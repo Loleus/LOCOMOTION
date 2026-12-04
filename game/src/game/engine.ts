@@ -83,7 +83,10 @@ export class Engine {
   extraPoints = 0
   crashPenalty = 0
   timeLeft: number
-  spawnTimers: number[] = []
+  /** global spawn clock — the C64 had ONE spawner ($6AB3), not one per station */
+  spawnTimer = 0
+  /** round-robin station pointer ($6C22, advanced by $71E0) */
+  spawnStation = 0
   nextId = 1
   acc = 0
   time = 0 // total simulated seconds
@@ -103,7 +106,8 @@ export class Engine {
     this.events = events
     this.rnd = rnd
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
-    this.spawnTimers = this.level.stations.map(() => this.params.traffic)
+    // board starts EMPTY (C64 $6C24=0); first train enters after a short beat
+    this.spawnTimer = Math.max(1.2, this.params.traffic)
   }
 
   restart() {
@@ -149,23 +153,25 @@ export class Engine {
   }
 
   spawnRobot() {
-    // pick a station with fewest waiting robots near it
-    const candidates: number[] = []
-    for (let i = 0; i < this.level.stations.length; i++) {
-      const st = this.level.stations[i]
-      const near = this.robots.filter((r) => !r.dead && (r.home === i || (r.from === st.vertex || r.to === st.vertex))).length
-      if (near < 2) candidates.push(i)
+    // round-robin over stations (C64 $71E0), a few attempts if one is unusable
+    const n = this.level.stations.length
+    if (n === 0) return false
+    for (let attempt = 0; attempt < n; attempt++) {
+      this.spawnStation = (this.spawnStation + 1) % n
+      if (this.spawnRobotAt(this.spawnStation)) return true
     }
-    if (candidates.length === 0) return
-    const homeIdx = candidates[Math.floor(this.rnd() * candidates.length)]
+    return false
+  }
+
+  private spawnRobotAt(homeIdx: number): boolean {
     // destination: any other station
     let dest = homeIdx
     let guard = 0
     while (dest === homeIdx && guard++ < 20) dest = Math.floor(this.rnd() * this.level.stations.length)
-    if (dest === homeIdx) return
+    if (dest === homeIdx) return false
     const st = this.level.stations[homeIdx]
     const v = st.vertex
-    if (v.deg === 0) return
+    if (v.deg === 0) return false
     // prefer an edge that leads into the network (avoid dead-end spurs when possible)
     const netEdges = v.edges.filter((e) => {
       const o = e.a === v ? e.b : e.a
@@ -188,13 +194,16 @@ export class Engine {
       home: homeIdx,
       state: 'run',
       waitT: 0,
-      spawnGrace: 1.0,
+      // C64: a new train spends ~100 game ticks ($6C6A=$64) driving in from the
+      // depot loop before it joins traffic — entry protection, no early crashes
+      spawnGrace: 3.0,
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
       jitter: 0,
       justSpawned: true,
     })
+    return true
   }
 
   step(dt: number) {
@@ -230,14 +239,13 @@ export class Engine {
       return
     }
 
-    // spawning
-    for (let i = 0; i < this.spawnTimers.length; i++) {
-      this.spawnTimers[i] -= dt
-      if (this.spawnTimers[i] <= 0) {
-        this.spawnTimers[i] = this.params.traffic * (0.7 + this.rnd() * 0.8)
-        if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
-          this.spawnRobot()
-        }
+    // spawning — ONE global clock, ONE train at a time (C64 $6AB3: attempt
+    // every $6A70[w4] game ticks, cap $6C18 = w5, round-robin station entry)
+    this.spawnTimer -= dt
+    if (this.spawnTimer <= 0) {
+      this.spawnTimer = this.params.traffic
+      if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
+        this.spawnRobot()
       }
     }
 
@@ -296,17 +304,17 @@ export class Engine {
     const ax = a.from.px + (a.to.px - a.from.px) * a.t
     const ay = a.from.py + (a.to.py - a.from.py) * a.t
     for (let k = 0; k < 26; k++) {
-      const ang = Math.random() * Math.PI * 2
-      const spd = 60 + Math.random() * 220
+      const ang = this.rnd() * Math.PI * 2
+      const spd = 60 + this.rnd() * 220
       this.sparks.push({
         x: ax,
         y: ay,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 60,
-        life: 0.5 + Math.random() * 0.7,
+        life: 0.5 + this.rnd() * 0.7,
         maxLife: 1.2,
-        hue: 20 + Math.random() * 40,
-        size: 2 + Math.random() * 3,
+        hue: 20 + this.rnd() * 40,
+        size: 2 + this.rnd() * 3,
       })
     }
     this.crashPenalty += 50
@@ -403,7 +411,7 @@ export class Engine {
     r.edge = exitEdge
     r.t = 0
     // occasional derelict glitch hop
-    if (Math.random() < 0.012) r.jitter = 1
+    if (this.rnd() < 0.012) r.jitter = 1
   }
 
   private levelClear() {

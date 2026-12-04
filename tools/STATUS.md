@@ -205,3 +205,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     na ciemnym loże, pivot-jasny punkt; flash żółty przy przełączaniu,
     (c) roboty: usunięty KAŻDY offset pozycyjny (glitch=0) — derelict tylko
     delikatnie pulsuje świeceniem (amber ring, alpha sin).
+42. SPAWN LOGIC = ORYGINAL C64 (fix "słonek na starcie"): pełny rozkód
+    pętli IRQ $6DD0-$6E34 → BNE $6E20 POMIJA całą symulację → symulacja
+    (spawner $6AB3 + ruch $750E + reszta) rusza TYLKO gdy $3F wygasa,
+    co $6C11[w6] klatek = GLOBALNY GAME TICK. Spawner: własny licznik
+    $3C=$6A70[w4] ticków między próbami, cap $6C24<$6C18 (w5), stacje
+    ROUND-ROBIN ($71E0: $6C22++), slot $6C7E,X=$80|PRNG + $6C6A,X=$64=100
+    ticków WEJŚCIA (pętla depot na pasku dekoracyjnym; sprite przypięty
+    przy 1 przez $6AE5: stan 1→2). PRNG $71F1 = stream ($58)+Y ^ $5A ^ $5B.
+    Engine: spawnTimer globalny (max(1.2, traffic)), spawnStation RR,
+    spawnGrace 3.0 (wejście z depot), WYKASTROWANE Math.random → this.rnd
+    (sparks, jitter) = deterministyczne. Probe: L1 t=1s live=0, t=5s live=3
+    (cap), first crash never/7.7s (było: instant swarm + crashes).
