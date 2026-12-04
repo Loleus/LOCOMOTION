@@ -144,3 +144,36 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     tools/deparsed/LOCOMOTION_DATA{A-L}.bin z depack4.py + dump $9A21).
     Build+smoke: `cd game && npm run build && npx esbuild tools/smoke.ts
     --bundle --platform=node --outfile=/tmp/smoke.js && node /tmp/smoke.js`.
+
+## SESJA 2026-12-04 (kont. 2): KROK 2 + 3 ZAMKNIĘTE
+32. **High-score paste (Restore-64 $8B56-$8C4E)**: plik zapisu HIGH-SCORE GAMEA,
+    NIE jest MPIC (depack śmieci — FE/FF=$83C8). Format: 8 rekordów po ~30B:
+    litery = PETSCII-$41 (LHBGH=MICHI, BAMRIYXAM+C8=CANSIZYAN), separator $2C
+    (kropka w screen codes = $2E? nie: 2C = ","), wynik 3 cyfry ($19=9? nie:
+    $19,$18 = 9,8 → 800). Dump $8B56 ma WERSJĘ ZDEKODOWANĄ (MICHAEL STUTZ 800,
+    MICHI CANSIZYAN 700, MATT STREMLOW 600, MIKE TSCHOEGL 500, MANUEL KOHLER
+    400, THOMY SCHNEIDER 300, MARLIES KOHLER 200, MARK METTELMANN 100).
+    Loader "@:HIGH-SCORE GAMEA" pod $9D60 (LDA #$10/JSR $FFBD — bez "MPIC"!).
+    $9CCE: memmove rekordów przy nowym wyniku; $9C0D/$9C12: koder (+$BF carry,
+    mod 10 — szyfr wirusów/analogiczny dla liter). NIEDOKOŃCZONE: dokładny
+    algorytm kodowania pliku (niepotrzebny do gry — to tylko tabela wyników).
+33. **Deparsed regeneracja = bit-to-bit identyczna (18/18 plików)**: pełna
+    pętla depack4 (SHAPES1-6 + DATAA-L, cpu.mem snapshoty 64K) — "off-by-one
+    F-I" z poprzedniej sesji NIE ISTNIEJE (deterministyczna emulacja).
+    Dane wejściowe build_c64_boards.py potwierdzone.
+34. **$2000-$3FFF = HIRES BITMAP ekranu gry** (VIC standard, 25 charrows):
+    plansza = 8×10 kafli 24×24px (3×3 znaki), kafel (r,c) na charrow 3r,
+    charcol 3c → plansza wypełnia charrows 0-23 / charcols 0-29 (240×192),
+    charrow 24 = status, charcols 30-39 = panel dekoracyjny.
+35. **Atlas kafli**: $CDAD/$CE15 (wypełniane przez $7403, stride $18) =
+    dest[slot=13r+c] do bitmapy ekranu ORAZ (hi+$20) src[tile] do bitmapy
+    SHAPESn ($4000-$5FFF); strip 24B, wiersze src +$140; $6982×$7465 kopiuje
+    3×24B → ekran. $6998 pre-fill $4000-$4297 = $FF (puste kafle).
+    Screen RAM $0400+ = pary fg/bg per komórka hires (lo=set, hi=clear).
+    $7CC9=[n,0,n,0,n,...] per gra; $695E = operand LDX Brett przed $7844.
+    DEPACK DATA (chunki+params → $7B00) dzieje się przy LOAD z dysku ($CFA0),
+    nie w ścieżce startu poziomu — do capturów wstrzykować deparsed!
+36. **tools/extract_tiles.py**: 36 capturów (12 gier × 3 Bretty, breakpoint
+    $6997), walidacja 80/80 NA KAŻDEJ planszy; outputs tools/visuals/:
+    tiles_<1-6>.png (arkusze 48 kafli), tiles.json (art 3×24B + kolory 9×fg/bg
+    per kafel), board_<A-L><1-3>.png (240×192, autentyczny wygląd).
