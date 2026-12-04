@@ -112,7 +112,9 @@ export default function App() {
 
   const startLevel = useCallback((levelIdx1: number, score: number) => {
     const runState = { levelIdx1, score }
-    const engine = new Engine(levelIdx1, score, makeEvents(runState))
+    const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
+      infiniteTime: saveRef.current.settings.trainerTime,
+    })
     engineRef.current = engine
     engine.setPhase('running')
     setSummary(null)
@@ -182,7 +184,12 @@ export default function App() {
         f.last = now
       }
 
-      renderFrame(canvas, engine, alpha, { scale: scaleRef.current, cursor: cursorRef.current, hoverJunction: hoverRef.current })
+      renderFrame(canvas, engine, alpha, {
+        scale: scaleRef.current,
+        cursor: cursorRef.current,
+        hoverJunction: hoverRef.current,
+        showTargets: saveRef.current.settings.trainerShowTargets,
+      })
 
       const hudNow = {
         score: engine.score,
@@ -321,7 +328,7 @@ export default function App() {
       <div className="topbar">
         <span className="title">LOCO BOTS</span>
         <span className="stat">WYNIK <b>{hud.score}</b></span>
-        <span className="stat">CZAS <b style={{ color: hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{Math.floor(hud.time / 60)}:{String(hud.time % 60).padStart(2, '0')}</b></span>
+        <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
         <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
         <span className="stat">BOTY <b>{hud.robots}</b></span>
         <span className="spacer" />

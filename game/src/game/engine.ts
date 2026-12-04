@@ -60,6 +60,11 @@ export function paramsForLevel(levelIdx1: number): LevelParams {
   return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed }
 }
 
+export interface EngineOptions {
+  /** TRAINER: freeze the countdown timer */
+  infiniteTime?: boolean
+}
+
 export interface EngineEvents {
   onDeliver(points: number, extra: boolean): void
   onCrash(penalty: number): void
@@ -94,8 +99,9 @@ export class Engine {
   private stationCooldown: number[] = []
   private events: EngineEvents
   private rnd: () => number
+  private infiniteTime: boolean
 
-  constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random) {
+  constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random, opts: EngineOptions = {}) {
     this.levelIdx1 = levelIdx1
     this.level = buildLevel(levelIdx1 - 1)
     // boards are cached/shared across levels — reset junction states for a fresh run
@@ -105,6 +111,7 @@ export class Engine {
     this.timeLeft = this.params.time
     this.events = events
     this.rnd = rnd
+    this.infiniteTime = !!opts.infiniteTime
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
     // board starts EMPTY (C64 $6C24=0); first train enters after a short beat
     this.spawnTimer = Math.max(1.2, this.params.traffic)
@@ -230,9 +237,9 @@ export class Engine {
       return
     }
 
-    // timer
-    this.timeLeft -= dt
-    if (this.timeLeft <= 0) {
+    // timer (TRAINER: infinite time freezes the countdown)
+    this.timeLeft -= this.infiniteTime ? 0 : dt
+    if (!this.infiniteTime && this.timeLeft <= 0) {
       this.timeLeft = 0
       this.phase = 'gameover'
       this.events.onGameOver(this.score)

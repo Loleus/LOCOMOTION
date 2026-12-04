@@ -230,3 +230,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ✕ wyłącza settings.tutorialOn; pokazywany na poziomie 1) + toggle
     PODPOWIEDZI w USTAWIENIACH + rozbudowane JAK GRAĆ (3 stany, legenda
     kolorów, pusta plansza na starcie, zajezdnia, ochrona wejścia).
+46. TRAINER (wg feedbacku): USTAWIENIA → TRAINER: trainerTime (NIESKOŃCZONY
+    CZAS — EngineOptions.infiniteTime, licznik zamrożony, HUD '∞') i
+    trainerShowTargets (PODŚWIETLAJ CEL — pierścień w kolorze robota pulsuje
+    na stacji docelowej + litera nad nią; renderFrame opts.showTargets).
+    Tabliczka celu robota większa (13×11.5, font 9px, jasna obwódka w hue).
+    JAK GRAĆ: pełne zasady ELIMINACJI (czołowe/dogonienie na odcinku,
+    oba odpadają −50, standing może być dogniatany, ochrona wejścia).
+    Probe: infiniteTime 376s → running/timeLeft=125.0; normal → gameover 130s.

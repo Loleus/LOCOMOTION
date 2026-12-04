@@ -75,8 +75,11 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           {t('sfxOn', 'EFEKTY')}
           {t('showFps', 'LICZNIK FPS')}
           {t('tutorialOn', 'PODPOWIEDZI (tutorial w grze)')}
+          <h2>TRAINER</h2>
+          {t('trainerTime', 'NIESKOŃCZONY CZAS (licznik stoi)')}
+          {t('trainerShowTargets', 'PODŚWIETLAJ CEL ROBOTA (pierścień na stacji)')}
           <p style={{ fontSize: 11 }}>
-            Muzyka domyślnie wyłączona. Wszystko zapisywane lokalnie w przeglądarce.
+            Trainer to opcje ułatwień — działają od razu przy starcie poziomu.
           </p>
           <div style={{ marginTop: 14 }}>
             <button className="primary" onClick={() => setScreen('menu')}>WSTECZ</button>
@@ -97,6 +100,13 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
             <li>Klikaj <b>zwrotnice</b> (mysz / dotyk / D-pad + ⟳ / spacja przy kursorze). Klik <b>cykluje 3 stany</b>: zawsze dokładnie jedna odnoga jest zamknięta.</li>
             <li>Legenda zwrotnicy: <b style={{ color: '#7ee787' }}>zielone odnogi</b> = połączone, <b style={{ color: '#ff6363' }}>czerwona przerywana</b> = zamknięta, jasna kropka = mechanizm. Robot ustawiony pod zamkniętą odnogę <b>staje i czeka</b>.</li>
             <li>Stacja z niezgodną literą = robot <b>zawraca</b>. Zderzenie = <b>−50 pkt</b> i iskry; roboty wjeżdżające z zajezdni mają chwilę ochrony.</li>
+            <li>
+              <b>Eliminacja na trasie:</b> dwa roboty rozbijają się, gdy spotkają się na tym samym odcinku toru —
+              <b> czołowo</b> (jadą z przeciwnych stron i miną się przy końcach odcinka) albo gdy jeden <b>dogniata drugi</b>
+              (ten sam kierunek, dziura poniżej bezpiecznej odległości). Odpadają <b>oba</b> (−50, iskry). Robot stojący na zamkniętej
+              zwrotnicy też może zostać dogniatany — nie ucieknie. Roboty wjeżdżające z zajezdni (chwilę po pojawieniu) są nietykalne.
+            </li>
+            <li>Trainer w <b>USTAWIENIACH</b>: nieskończony czas i podświetlanie celu każdego robota (pierścień w kolorze robota na stacji docelowej).</li>
             <li>Dostarcz wymagane roboty zanim <b>czas minie</b> (ZEIT/AUFTRAG × AUFRÄGE — parametry 1:1 z oryginalnych danych C64).</li>
             <li>Poziomy odblokowują <b>hasła</b> (AYTB…AYTL) — jak w oryginale z 1992. Podpowiedzi w grze włączysz/wyłączysz w <b>USTAWIENIACH</b>.</li>
           </ul>

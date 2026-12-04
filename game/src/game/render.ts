@@ -255,18 +255,18 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
 
   // destination plate
   ctx.rotate(-ang) // keep plate upright
-  ctx.fillStyle = 'rgba(10,8,16,0.85)'
-  roundRect(ctx, -5, -16, 10, 9, 2)
+  ctx.fillStyle = 'rgba(8,6,14,0.94)'
+  roundRect(ctx, -6.5, -18.5, 13, 11.5, 2.5)
   ctx.fill()
-  ctx.strokeStyle = `hsl(${hue},80%,55%)`
-  ctx.lineWidth = 0.8
+  ctx.strokeStyle = `hsl(${hue},85%,62%)`
+  ctx.lineWidth = 1.2
   ctx.stroke()
-  ctx.fillStyle = `hsl(${hue},95%,75%)`
-  ctx.font = 'bold 7px monospace'
+  ctx.fillStyle = `hsl(${hue},95%,78%)`
+  ctx.font = 'bold 9px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.globalAlpha = alpha
-  ctx.fillText(r.destLetter ?? '?', 0, -11.5)
+  ctx.fillText(r.destLetter ?? '?', 0, -12.7)
   ctx.globalAlpha = 1
 
   // bonus package
@@ -289,6 +289,8 @@ export interface RenderOpts {
   cursor?: { x: number; y: number } | null
   hoverJunction?: number // junction idx or -1
   levelPreviewLabel?: string
+  /** TRAINER: pulse-ring each robot's destination station in the robot's hue */
+  showTargets?: boolean
 }
 
 export function renderFrame(
@@ -322,6 +324,27 @@ export function renderFrame(
   ctx.drawImage(staticLayer, 0, 0)
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
+
+  // TRAINER: highlight each robot's destination station
+  if (opts.showTargets) {
+    for (const r of engine.robots) {
+      if (r.dead) continue
+      const st = level.stations[r.dest]
+      if (!st) continue
+      const hue = (r.dest * 47) % 360
+      const pulse = 11 + Math.sin(engine.time * 4 + r.id * 1.3) * 2
+      ctx.strokeStyle = `hsla(${hue},92%,66%,0.9)`
+      ctx.lineWidth = 2.4
+      ctx.beginPath()
+      ctx.arc(st.px, st.py, pulse, 0, Math.PI * 2)
+      ctx.stroke()
+      // colored ray toward the station tinted with the same hue family
+      ctx.fillStyle = `hsla(${hue},92%,70%,0.9)`
+      ctx.font = 'bold 10px monospace'
+      ctx.textAlign = 'center'
+      ctx.fillText(r.destLetter ?? '?', st.px, st.py - pulse - 5)
+    }
+  }
 
   // junction switch markers: show WHICH branches are connected
   for (const j of level.junctions) {
