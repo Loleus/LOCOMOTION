@@ -11,8 +11,9 @@ for k,lv in sorted(d36.items()):
     off=(lv['level']-1)*80
     for cy in range(8):
         for cx in range(13):
+            if cx==12: continue
             pid=grid_pid = blob[off+cy*10+cx] if cx<10 else tpl[cy*3+(cx-10)]
-            chars=tuple(scr[(3*cy+ry)*40+3*cx+rx] for ry in range(3) for rx in range(3))
+            chars=tuple(scr[(1+3*cy+ry)*40+2+3*cx+rx] for ry in range(3) for rx in range(3))
             sig[pid][chars]+=1
 
 def bitmap(chars):
