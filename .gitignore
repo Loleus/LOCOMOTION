@@ -1,0 +1,7 @@
+# generated validation renders (analysis artifacts)
+tools/validate*.png
+tools/dataa_*.png
+tools/glyph_sheet.png
+image-search/
+# python
+__pycache__/

@@ -1,0 +1,433 @@
+import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from './level'
+import { music } from './audio'
+
+export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
+export const TICK_MS = 1000 / TICK_RATE
+
+export type Phase = 'ready' | 'running' | 'paused' | 'levelclear' | 'gameover'
+
+export interface Robot {
+  id: number
+  edge: Edge
+  from: Vertex
+  to: Vertex
+  t: number // progress along edge 0..1
+  speed: number // cells (vertex-to-vertex units) per second
+  dest: number // station idx destination
+  destLetter: string
+  home: number // station idx where spawned
+  state: 'run' | 'blocked' | 'reversing'
+  waitT: number
+  spawnGrace: number // ticks of spawn protection
+  bonus: boolean // EXTRA package
+  dead: boolean
+  wobble: number // animation phase
+  jitter: number // derelict glitch
+  justSpawned: boolean
+  renderPrev?: { x: number; y: number }
+}
+
+export interface Spark {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  life: number
+  maxLife: number
+  hue: number
+  size: number
+}
+
+export interface FloatText {
+  x: number
+  y: number
+  text: string
+  life: number
+  color: string
+}
+
+export interface LevelParams {
+  orders: number // deliveries required
+  time: number // seconds
+  traffic: number // spawn interval base (seconds)
+  maxRobots: number
+  speed: number // robot speed cells/s
+}
+
+export function paramsForLevel(levelIdx1: number): LevelParams {
+  // faithful ramp modeled on the original parameter table (AUFTRÄGE / ZEIT / VERKEHR / GESCHWINDIGK.)
+  const n = levelIdx1
+  const orders = n <= 1 ? 8 : n >= 12 ? 11 : 9 + ((n % 3) === 0 ? 1 : 0)
+  const time = Math.max(120, 210 - n * 6)
+  const traffic = Math.max(1.6, 5.2 - n * 0.3)
+  const maxRobots = Math.min(9, 4 + Math.floor(n / 2))
+  const speed = 1.6 + Math.min(2.4, n * 0.2)
+  return { orders, time, traffic, maxRobots, speed }
+}
+
+export interface EngineEvents {
+  onDeliver(points: number, extra: boolean): void
+  onCrash(penalty: number): void
+  onLevelClear(summary: { timeBonus: number; orderPoints: number; crashPenalty: number; total: number; extraPoints: number }): void
+  onGameOver(score: number): void
+  onTick(): void
+}
+
+export class Engine {
+  level: LevelGraph
+  levelIdx1: number // 1-based
+  params: LevelParams
+  phase: Phase = 'ready'
+  robots: Robot[] = []
+  sparks: Spark[] = []
+  floats: FloatText[] = []
+  score = 0
+  delivered = 0
+  crashes = 0
+  orderPoints = 0
+  extraPoints = 0
+  crashPenalty = 0
+  timeLeft: number
+  spawnTimers: number[] = []
+  nextId = 1
+  acc = 0
+  time = 0 // total simulated seconds
+  junctionFlash = new Map<number, number>()
+  private stationCooldown: number[] = []
+  private events: EngineEvents
+  private rnd: () => number
+
+  constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random) {
+    this.levelIdx1 = levelIdx1
+    this.level = buildLevel(levelIdx1 - 1)
+    this.params = paramsForLevel(levelIdx1)
+    this.score = startScore
+    this.timeLeft = this.params.time
+    this.events = events
+    this.rnd = rnd
+    this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
+    this.spawnTimers = this.level.stations.map(() => this.params.traffic)
+  }
+
+  restart() {
+    this.phase = 'running'
+  }
+
+  setPhase(p: Phase) {
+    this.phase = p
+  }
+
+  /** toggle the junction nearest to pixel position; returns true if toggled */
+  toggleAt(px: number, py: number, radius = CELL * 1.2): boolean {
+    let best = -1
+    let bestD = radius * radius
+    for (const j of this.level.junctions) {
+      const dx = j.vertex.px - px
+      const dy = j.vertex.py - py
+      const d = dx * dx + dy * dy
+      if (d < bestD) {
+        bestD = d
+        best = j.idx
+      }
+    }
+    if (best < 0) return false
+    this.toggleJunction(best)
+    return true
+  }
+
+  toggleJunction(idx: number) {
+    const j = this.level.junctions[idx]
+    if (!j) return
+    j.state = j.state === 0 ? 1 : 0
+    this.junctionFlash.set(idx, 0.35)
+    music.toggleJunction()
+    // unblock robots waiting here
+    for (const r of this.robots) {
+      if (r.state === 'blocked' && r.to === j.vertex) {
+        // re-evaluate next frame
+        r.state = 'run'
+        r.waitT = 0
+      }
+    }
+  }
+
+  spawnRobot() {
+    // pick a station with fewest waiting robots near it
+    const candidates: number[] = []
+    for (let i = 0; i < this.level.stations.length; i++) {
+      const st = this.level.stations[i]
+      const near = this.robots.filter((r) => !r.dead && (r.home === i || (r.from === st.vertex || r.to === st.vertex))).length
+      if (near < 2) candidates.push(i)
+    }
+    if (candidates.length === 0) return
+    const homeIdx = candidates[Math.floor(this.rnd() * candidates.length)]
+    // destination: any other station
+    let dest = homeIdx
+    let guard = 0
+    while (dest === homeIdx && guard++ < 20) dest = Math.floor(this.rnd() * this.level.stations.length)
+    if (dest === homeIdx) return
+    const st = this.level.stations[homeIdx]
+    const v = st.vertex
+    if (v.deg === 0) return
+    // prefer an edge that leads into the network (avoid dead-end spurs when possible)
+    const netEdges = v.edges.filter((e) => {
+      const o = e.a === v ? e.b : e.a
+      return o.deg >= 2
+    })
+    const pool = netEdges.length > 0 ? netEdges : v.edges
+    const edge = pool[Math.floor(this.rnd() * pool.length)]
+    const from = v
+    const to = edge.a === v ? edge.b : edge.a
+    const bonus = this.rnd() < 0.14
+    this.robots.push({
+      id: this.nextId++,
+      edge,
+      from,
+      to,
+      t: 0.02,
+      speed: this.params.speed * (0.9 + this.rnd() * 0.25),
+      dest,
+      destLetter: this.level.stations[dest].letter,
+      home: homeIdx,
+      state: 'run',
+      waitT: 0,
+      spawnGrace: 1.0,
+      bonus,
+      dead: false,
+      wobble: this.rnd() * Math.PI * 2,
+      jitter: 0,
+      justSpawned: true,
+    })
+  }
+
+  step(dt: number) {
+    this.time += dt
+    // flashes & particles decay
+    for (const [k, v] of this.junctionFlash) {
+      const nv = v - dt
+      if (nv <= 0) this.junctionFlash.delete(k)
+      else this.junctionFlash.set(k, nv)
+    }
+    for (const s of this.sparks) {
+      s.x += s.vx * dt
+      s.y += s.vy * dt
+      s.vy += 220 * dt
+      s.life -= dt
+    }
+    this.sparks = this.sparks.filter((s) => s.life > 0)
+    for (const f of this.floats) f.life -= dt
+    this.floats = this.floats.filter((f) => f.life > 0)
+
+    if (this.phase !== 'running') {
+      this.events.onTick()
+      return
+    }
+
+    // timer
+    this.timeLeft -= dt
+    if (this.timeLeft <= 0) {
+      this.timeLeft = 0
+      this.phase = 'gameover'
+      this.events.onGameOver(this.score)
+      this.events.onTick()
+      return
+    }
+
+    // spawning
+    for (let i = 0; i < this.spawnTimers.length; i++) {
+      this.spawnTimers[i] -= dt
+      if (this.spawnTimers[i] <= 0) {
+        this.spawnTimers[i] = this.params.traffic * (0.7 + this.rnd() * 0.8)
+        if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
+          this.spawnRobot()
+        }
+      }
+    }
+
+    // robots
+    const live = this.robots.filter((r) => !r.dead)
+    for (const r of live) {
+      r.wobble += dt * 9
+      if (r.spawnGrace > 0) r.spawnGrace -= dt
+      r.jitter = Math.max(0, r.jitter - dt * 3)
+
+      if (r.state === 'blocked') {
+        r.renderPrev = this.robotPixel(r)
+        r.waitT += dt
+        // random glitchy struggle
+        if (this.rnd() < dt * 2) r.jitter = 1
+        continue
+      }
+
+      r.renderPrev = this.robotPixel(r)
+      const stepLen = r.speed * dt // in vertex units
+      r.t += stepLen
+      while (r.t >= 1) {
+        r.t -= 1
+        this.arriveVertex(r)
+        if (r.dead || (r.state as string) === 'blocked') break
+      }
+    }
+
+    // collisions — same edge
+    for (let i = 0; i < live.length; i++) {
+      const a = live[i]
+      if (a.dead) continue
+      for (let j = i + 1; j < live.length; j++) {
+        const b = live[j]
+        if (b.dead || b.edge !== a.edge) continue
+        const aSameDir = a.from === b.from
+        const dist = aSameDir ? Math.abs(a.t - b.t) : a.t + b.t - 1
+        const threshold = 0.16
+        const headOn = !aSameDir && a.t + b.t >= 1 - threshold
+        const rearEnd = aSameDir && dist < threshold
+        const grace = a.spawnGrace > 0 || b.spawnGrace > 0
+        if ((headOn || rearEnd) && !grace) {
+          this.crash(a, b)
+        }
+      }
+    }
+
+    this.robots = this.robots.filter((r) => !r.dead || false)
+    this.events.onTick()
+  }
+
+  private crash(a: Robot, b: Robot) {
+    a.dead = true
+    b.dead = true
+    this.crashes++
+    const ax = a.from.px + (a.to.px - a.from.px) * a.t
+    const ay = a.from.py + (a.to.py - a.from.py) * a.t
+    for (let k = 0; k < 26; k++) {
+      const ang = Math.random() * Math.PI * 2
+      const spd = 60 + Math.random() * 220
+      this.sparks.push({
+        x: ax,
+        y: ay,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        life: 0.5 + Math.random() * 0.7,
+        maxLife: 1.2,
+        hue: 20 + Math.random() * 40,
+        size: 2 + Math.random() * 3,
+      })
+    }
+    this.crashPenalty += 50
+    this.score = Math.max(0, this.score - 50)
+    this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
+    music.crash()
+    this.events.onCrash(50)
+    if (this.robots.every((r) => r.dead)) this.robots = []
+    else this.robots = this.robots.filter((r) => !r.dead)
+  }
+
+  private arriveVertex(r: Robot) {
+    const v = r.to
+    // delivery?
+    if (v.stationIdx >= 0) {
+      const st = this.level.stations[v.stationIdx]
+      if (v.stationIdx === r.dest) {
+        // delivered!
+        const pts = r.bonus ? 200 : 100
+        this.orderPoints += pts
+        if (r.bonus) this.extraPoints += 100
+        this.score += pts
+        this.delivered++
+        r.dead = true
+        this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: r.bonus ? '#ffd34d' : '#7dff9a' })
+        music.deliver()
+        this.events.onDeliver(pts, r.bonus)
+        if (this.delivered >= this.params.orders) {
+          this.levelClear()
+        }
+        return
+      }
+      // wrong station — reverse (unless just spawned here)
+      if (r.justSpawned) {
+        r.justSpawned = false
+      } else {
+        const back = r.from
+        r.from = v
+        r.to = back
+        r.t = 0
+        return
+      }
+    }
+    r.justSpawned = false
+
+    // dead end — reverse
+    if (v.deg <= 1) {
+      const back = r.from
+      r.from = v
+      r.to = back
+      r.t = 0
+      return
+    }
+
+    let exitEdge: Edge | null = null
+    const entryEdge = r.edge
+
+    if (v.junctionIdx >= 0 && v.deg === 3) {
+      const j = this.level.junctions[v.junctionIdx]
+      const pairing = j.pairings[j.state]
+      const entryIdx = v.edges.indexOf(entryEdge)
+      if (!pairing.includes(entryIdx)) {
+        // junction set against us — stop right before it and wait (original behavior)
+        r.state = 'blocked'
+        r.t = 1
+        return
+      }
+      const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
+      exitEdge = v.edges[exitIdx]
+    } else if (v.crossing) {
+      // prefer straight through
+      const dx = v.px - r.from.px
+      const dy = v.py - r.from.py
+      const straight = v.edges.find((e) => {
+        const o = e.a === v ? e.b : e.a
+        return o !== r.from && (o.px - v.px) * dx + (o.py - v.py) * dy > 0 && Math.abs((o.px - v.px) * dy - (o.py - v.py) * dx) < 1
+      })
+      exitEdge = straight ?? v.edges.find((e) => e !== entryEdge) ?? null
+    } else {
+      exitEdge = v.edges.find((e) => e !== entryEdge) ?? null
+    }
+
+    if (!exitEdge) {
+      // nowhere to go — reverse
+      const back = r.from
+      r.from = v
+      r.to = back
+      r.t = 0
+      return
+    }
+
+    r.from = v
+    r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
+    r.edge = exitEdge
+    r.t = 0
+    // occasional derelict glitch hop
+    if (Math.random() < 0.012) r.jitter = 1
+  }
+
+  private levelClear() {
+    const timeBonus = Math.floor(this.timeLeft) * 5
+    const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus + 500
+    this.score += timeBonus + 500
+    this.phase = 'levelclear'
+    this.events.onLevelClear({
+      timeBonus,
+      orderPoints: this.orderPoints,
+      crashPenalty: this.crashPenalty,
+      extraPoints: this.extraPoints,
+      total,
+    })
+  }
+
+  robotPixel(r: Robot): { x: number; y: number; dx: number; dy: number } {
+    const x = r.from.px + (r.to.px - r.from.px) * r.t
+    const y = r.from.py + (r.to.py - r.from.py) * r.t
+    const dx = r.to.px - r.from.px
+    const dy = r.to.py - r.from.py
+    return { x, y, dx, dy }
+  }
+}
