@@ -1,5 +1,6 @@
 import rawData from '../data/levels.json'
 
+/** A track board (BRETT 1-3 of a game) — the network layout. */
 export interface RawLevel {
   name: string
   W: number
@@ -10,6 +11,18 @@ export interface RawLevel {
   crossings: [number, number][]
   deadends: [number, number][]
   stations: [number, number][]
+}
+
+/** A playable level: original model = 12 games (A-L) x 9 levels, each level
+ *  plays on one of the game's 3 boards with its own parameter set. */
+export interface RawLevelMeta {
+  name: string
+  board: string
+  orders: number
+  time: number
+  traffic: number
+  maxRobots: number
+  speed: number
 }
 
 export const CELL = 24 // px per C64 character cell
@@ -168,27 +181,57 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
   }
 }
 
-export const RAW_LEVELS = rawData as unknown as RawLevel[]
+const DATA = rawData as unknown as { boards: RawLevel[]; levels: RawLevelMeta[] }
+export const BOARDS = DATA.boards // 36 boards (12 games x BRETT 1-3)
+export const RAW_LEVELS = DATA.levels // 108 levels (12 games x 9)
 export const LEVEL_COUNT = RAW_LEVELS.length
+export const LEVELS_PER_GAME = 9
 
+const boardIdxByName = new Map(BOARDS.map((b, i) => [b.name, i]))
+const graphCache = new Map<number, LevelGraph>()
+
+/** Build (and cache) the board graph a level plays on. idx is 0-based level index. */
 export function buildLevel(idx: number): LevelGraph {
-  return buildGraph(idx, RAW_LEVELS[idx])
+  const meta = RAW_LEVELS[idx]
+  const bIdx = boardIdxByName.get(meta.board) ?? 0
+  let g = graphCache.get(bIdx)
+  if (!g) {
+    g = buildGraph(bIdx, BOARDS[bIdx])
+    graphCache.set(bIdx, g)
+  }
+  return g
 }
 
-/** Progress passwords: PASSWORDS[i] unlocks level i+1 (index 0 unused). 36 levels = 12 boards x 3 levels. */
-export const PASSWORDS = ['',
-  'ROBO','GEAR','WREN','PIST','COGS','BOLT','FUSE','WIRE','DYNO','STEM','RAIL','TURB',
-  'SERV','CRNK','VALV','WELD','RIVT','ANVL','MOTR','DRIL','AXLE','SPNG','SOCK','PSTN',
-  'TORQ','GASK','SOLR','CAMS','SPRO','MAGN','COIL','PLAS','NUTS','JAWS','SAWS','CHAS',
-]
+/** 1-based level index at which game g1 (1 = B, 11 = L) starts. */
+export function gameStartLevel(g1: number): number {
+  return g1 * LEVELS_PER_GAME + 1
+}
 
-/** Display name of a 1-based level: 'A1' .. 'L3' (board letter + level digit). */
+/** Game letter ('A'..'L') of a 1-based level index. */
+export function gameLetterOf(levelIdx1: number): string {
+  return levelName(levelIdx1)[0]
+}
+
+/** Display name of a 1-based level: 'A1'..'A9', 'B1'..'B9', ... 'L9'. */
 export function levelName(levelIdx1: number): string {
   return RAW_LEVELS[levelIdx1 - 1]?.name ?? String(levelIdx1)
 }
 
-/** Board letter ('A'..'L') and level digit (1..3) of a 1-based level index. */
-export function boardLevelOf(levelIdx1: number): { board: string; level: number } {
-  const n = levelName(levelIdx1)
-  return { board: n[0], level: Number(n[1]) || 1 }
+/** Level metadata (board + parameters) of a 1-based level index. */
+export function levelMeta(levelIdx1: number): RawLevelMeta {
+  const m = RAW_LEVELS[levelIdx1 - 1]
+  if (!m) throw new Error('bad level index ' + levelIdx1)
+  return m
 }
+
+/** Board name ('A1'..'L3' = game letter + BRETT number) a level plays on. */
+export function boardNameOf(levelIdx1: number): string {
+  return RAW_LEVELS[levelIdx1 - 1]?.board ?? ''
+}
+
+/**
+ * ORIGINAL passwords from the C64 code (table at $80F1: AYTB..AYTL).
+ * PASSWORDS[i] unlocks game i+1 (B..L); the manual: you get it after
+ * clearing level 9 of the previous game.
+ */
+export const PASSWORDS = ['AYTB', 'AYTC', 'AYTD', 'AYTE', 'AYTF', 'AYTG', 'AYTH', 'AYTI', 'AYTJ', 'AYTK', 'AYTL']

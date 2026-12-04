@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { music } from '../game/audio'
-import { LEVEL_COUNT, PASSWORDS, levelName } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, boardNameOf, gameStartLevel, levelName } from '../game/level'
 import type { SaveData, Settings } from '../game/storage'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help'
@@ -22,9 +22,10 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   const tryPassword = () => {
     const p = pass.trim().toUpperCase()
     const idx = PASSWORDS.findIndex((x) => x === p)
-    if (idx > 0) {
-      showToast(`Hasło OK → poziom ${idx + 1}`)
-      onStart(idx + 1)
+    if (idx >= 0) {
+      const start = gameStartLevel(idx + 1)
+      showToast(`Hasło OK → gra ${String.fromCharCode(65 + idx + 1)}`)
+      onStart(start)
     } else {
       showToast('Błędne hasło!')
       music.blip(160, 0.15, 'square', 0.2)
@@ -126,6 +127,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <div className="keyrow">
             <button onClick={() => setLevelSel(Math.max(1, levelSel - 1))}>−</button>
             <span style={{ minWidth: 34, textAlign: 'center', color: levelSel <= save.maxLevel ? 'var(--accent)' : 'var(--dim)' }}>{levelName(levelSel)}</span>
+            <span style={{ color: 'var(--dim)', fontSize: 12 }}>gra {levelName(levelSel)[0]}, plansza {boardNameOf(levelSel)}</span>
             <button onClick={() => setLevelSel(Math.min(LEVEL_COUNT, levelSel + 1))}>+</button>
             <button
               disabled={levelSel > save.maxLevel}

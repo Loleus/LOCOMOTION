@@ -230,5 +230,5 @@ for name, d in sorted(boards.items(), key=lambda kv: (kv[0][0], int(kv[0][1]))):
         'deadends':[[round(nlist[i]['x']/8,3), round(nlist[i]['y']/8,3)] for i in deadends],
         'stations':stt})
 
-json.dump(out, open('game/src/data/levels.json','w'), separators=(',',':'))
-print('saved v10: %d levels' % len(out))
+json.dump(out, open('tools/boards36.json','w'), separators=(',',':'))
+print('saved boards36: %d' % len(out))

@@ -1,4 +1,4 @@
-import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from './level'
+import { buildLevel, CELL, levelMeta, type Edge, type LevelGraph, type Vertex } from './level'
 import { music } from './audio'
 
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
@@ -55,14 +55,9 @@ export interface LevelParams {
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {
-  // faithful ramp modeled on the original parameter table (AUFTRÄGE / ZEIT / VERKEHR / GESCHWINDIGK.)
-  const n = levelIdx1 - 1 // 0..35 (12 boards x 3 levels)
-  const orders = n <= 0 ? 8 : Math.min(11, 8 + Math.floor(n / 9))
-  const time = Math.max(120, Math.round(210 - n * 2.6))
-  const traffic = Math.max(1.6, 5.2 - n * 0.1)
-  const maxRobots = Math.min(9, 4 + Math.floor(n / 4))
-  const speed = 1.6 + Math.min(2.4, n * 0.067)
-  return { orders, time, traffic, maxRobots, speed }
+  // per-level parameters from the level data (12 games x 9 levels)
+  const meta = levelMeta(levelIdx1)
+  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed }
 }
 
 export interface EngineEvents {
@@ -100,6 +95,8 @@ export class Engine {
   constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random) {
     this.levelIdx1 = levelIdx1
     this.level = buildLevel(levelIdx1 - 1)
+    // boards are cached/shared across levels — reset junction states for a fresh run
+    for (const j of this.level.junctions) j.state = 0
     this.params = paramsForLevel(levelIdx1)
     this.score = startScore
     this.timeLeft = this.params.time
