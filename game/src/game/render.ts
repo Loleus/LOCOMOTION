@@ -1,5 +1,50 @@
 import { CELL, type LevelGraph } from './level'
 import type { Engine, Robot } from './engine'
+import sheet1 from '../assets/tiles_1.png'
+import sheet2 from '../assets/tiles_2.png'
+import sheet3 from '../assets/tiles_3.png'
+import sheet4 from '../assets/tiles_4.png'
+import sheet5 from '../assets/tiles_5.png'
+import sheet6 from '../assets/tiles_6.png'
+
+/**
+ * Authentic tile art, extracted from the original C64 graphics pipeline
+ * (tools/extract_tiles.py): one 24px-per-tile sheet per game pair
+ * (1=A/B .. 6=K/L); tile t lives at ((t%10)*24, (t//10)*24). Images load
+ * async — until then the renderer falls back to the neutral vector look.
+ */
+const SHEET_URLS = [sheet1, sheet2, sheet3, sheet4, sheet5, sheet6]
+const sheets: (HTMLImageElement | null)[] = SHEET_URLS.map(() => null)
+let sheetsRequested = false
+
+function ensureSheets() {
+  if (sheetsRequested || typeof document === 'undefined') return
+  sheetsRequested = true
+  SHEET_URLS.forEach((url, i) => {
+    const img = new Image()
+    img.onload = () => {
+      sheets[i] = img
+      invalidateStatic()
+    }
+    img.src = url
+  })
+}
+
+function sheetFor(level: LevelGraph): HTMLImageElement | null {
+  return sheets[level.sheetN - 1] ?? null
+}
+
+/** Blit the board's original 10x8 tile grid from the game-pair sheet. */
+function drawTiles(ctx: CanvasRenderingContext2D, level: LevelGraph, sheet: HTMLImageElement) {
+  ctx.imageSmoothingEnabled = false
+  for (let r = 0; r < level.H; r++) {
+    const row = level.tiles[r]
+    for (let c = 0; c < level.W; c++) {
+      const t = row[c]
+      ctx.drawImage(sheet, (t % 10) * 24, ((t / 10) | 0) * 24, 24, 24, c * CELL, r * CELL, CELL, CELL)
+    }
+  }
+}
 
 export interface ViewTheme {
   bg: string
@@ -52,6 +97,27 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
   // background
   ctx.fillStyle = THEME.bg
   ctx.fillRect(0, 0, level.widthPx, level.heightPx)
+
+  // authentic C64 tiles (per game pair) when the sheet has loaded
+  const sheet = sheetFor(level)
+  if (sheet) {
+    drawTiles(ctx, level, sheet)
+    // compact destination letter tags over the depot tiles
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    for (const st of level.stations) {
+      ctx.fillStyle = 'rgba(13,11,20,0.82)'
+      roundRect(ctx, st.px - 9, st.py + 2, 18, 10, 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255,233,184,0.55)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+      ctx.fillStyle = '#ffe9b8'
+      ctx.font = 'bold 9px monospace'
+      ctx.fillText(st.letter, st.px, st.py + 7.5)
+    }
+    return cv
+  }
 
   // subtle grid
   ctx.strokeStyle = THEME.gridLine
@@ -276,6 +342,7 @@ export function renderFrame(
   const scale = opts.scale
   const ctx = canvas.getContext('2d')!
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
+  ensureSheets()
 
   const w = Math.ceil(level.widthPx * scale)
   const h = Math.ceil(level.heightPx * scale)

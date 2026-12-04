@@ -36,10 +36,13 @@ Tile port bitmask (walker $9967 checks, mutually):
 Stations = tile IDs $1E-$21, each with exactly ONE open port; letters are
 assigned in scan order (row-major), same as the game's $7321.
 
-Output: game/src/data/levels.json {boards:[36], levels:[108]} (v10 schema,
-see game/src/game/level.ts buildGraph: edges are polylines in tile-center
-coords t+0.5; junctions must land on deg-3 vertices; stations snap to the
-nearest vertex).
+Output: game/src/data/levels.json {boards:[36], levels:[108]} — boards carry
+W=10/H=8 (tile units; CELL=24 px per tile in the web engine -> the canvas is the
+authentic C64 board 240x192 px) plus 'tiles' = the 10x8 tile-ID grid so the web
+renderer can blit the original art from tools/visuals/tiles_<1-6>.png (sheet per
+game pair: 1=A/B..6=K/L, tile t at ((t%10)*24,(t//10)*24)).
+(level.ts buildGraph: edges are polylines in tile-center coords t+0.5;
+junctions must land on deg-3 vertices; stations snap to the nearest vertex).
 """
 import json
 import sys
@@ -109,7 +112,7 @@ def main():
                         crossings.append([x, y])
                     elif p == 1:
                         deadends.append([x, y])
-            boards.append({'name': name, 'W': 30, 'H': 24, 'edges': edges,
+            boards.append({'name': name, 'W': 10, 'H': 8, 'tiles': grid, 'edges': edges,
                            'junctions': junctions, 'crossings': crossings,
                            'deadends': deadends, 'stations': stations})
 

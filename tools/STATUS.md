@@ -177,3 +177,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     $6997), walidacja 80/80 NA KAŻDEJ planszy; outputs tools/visuals/:
     tiles_<1-6>.png (arkusze 48 kafli), tiles.json (art 3×24B + kolory 9×fg/bg
     per kafel), board_<A-L><1-3>.png (240×192, autentyczny wygląd).
+
+## SESJA 2026-12-04 (kont. 3): TILES PODŁĄCZONE DO WEB RENDERERA
+37. levels.json: boards mają 'tiles' (10×8 tile-ID) + W/H w KAFELKACH (10×8 →
+    canvas 240×192 = autentyczny rozmiar planszy; CELL=24 = px na KAFEK).
+38. render.ts: arkusze tiles_1..6.png (game/src/assets/, vite import) ładowane
+    async → invalidateStatic; buildStatic rysuje siatkę kafli drawImage
+    ((t%10)*24,(t//10)*24,24,24 → c*24,r*24), imageSmoothing off, kompaktowe
+    plakietki liter stacji; FALLBACK = neutralne linie (gdy arkusz nie
+    zdążył się wczytać). sheetN = 1+(letter-'A')>>1 w LevelGraph.
+39. game/src/vite-env.d.ts (vite/client) dla importów .png; smoke 108/108,
+    tsc strict OK; root build zregenerowany (nieśledzony).

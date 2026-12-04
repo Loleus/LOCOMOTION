@@ -1,10 +1,14 @@
 import rawData from '../data/levels.json'
 
-/** A track board (BRETT 1-3 of a game) — the network layout. */
+/** A track board (BRETT 1-3 of a game) — the network layout.
+ *  W/H are in TILE units (10x8, CELL px per tile); `tiles` = the original
+ *  10x8 C64 tile-ID grid for the authentic art (sheets tiles_1..6.png, one
+ *  per game pair A/B..K/L: tile t at ((t%10)*24,(t//10)*24) on sheet n). */
 export interface RawLevel {
   name: string
   W: number
   H: number
+  tiles: number[][]
   /** polylines in tile-center coords: [x0,y0,x1,y1,...] */
   edges: number[][]
   junctions: [number, number][]
@@ -25,7 +29,7 @@ export interface RawLevelMeta {
   speed: number
 }
 
-export const CELL = 24 // px per C64 character cell
+export const CELL = 24 // px per board tile (a 3x3-char C64 tile, native 24x24 px)
 
 export interface Vertex {
   /** half-tile grid coords (tile center = 2t+1) */
@@ -68,6 +72,10 @@ export interface LevelGraph {
   H: number
   widthPx: number
   heightPx: number
+  /** original tile-ID grid (10x8) for the authentic renderer */
+  tiles: number[][]
+  /** tile-sheet number 1-6 (SHAPESn charset of the game pair A/B..K/L) */
+  sheetN: number
   vertices: Vertex[]
   edges: Edge[]
   junctions: Junction[]
@@ -174,6 +182,8 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     H: raw.H,
     widthPx: raw.W * CELL,
     heightPx: raw.H * CELL,
+    tiles: raw.tiles,
+    sheetN: 1 + ((raw.name.charCodeAt(0) - 65) >> 1),
     vertices,
     edges,
     junctions,
