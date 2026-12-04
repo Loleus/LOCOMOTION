@@ -73,7 +73,7 @@ export default function App() {
     const fit = () => {
       const availW = stage.clientWidth - 8
       const availH = stage.clientHeight - 8
-      const s = Math.max(0.35, Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 2.4))
+      const s = Math.max(0.35, Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 3.2))
       scaleRef.current = s
     }
     fit()

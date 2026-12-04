@@ -188,3 +188,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zdążył się wczytać). sheetN = 1+(letter-'A')>>1 w LevelGraph.
 39. game/src/vite-env.d.ts (vite/client) dla importów .png; smoke 108/108,
     tsc strict OK; root build zregenerowany (nieśledzony).
+
+## DECYZJA UŻYTKOWNIKA (2026-12-04) — WIĄŻĄCA
+40. Web gra = NOWOCZESNY REMAKE z oryginalną mechaniką/logiką. Oryginalne
+    kafle NIE trafiają do gry (próba z commit 083647a cofnięta w kolejnym
+    commicie): autentyczna grafika C64 ("krzaki") zasłaniała rozgrywkę.
+    tools/extract_tiles.py + tools/visuals/* pozostają jako artefakty
+    badawcze/walidacyjne. levels.json zachowuje 'tiles' (dane, nieużywane
+    przez renderer). Renderer: usunięty glitch-shake robotów (Math.random
+    per frame → gładki sin efekt), dodane: podkładka kontrastowa robota,
+    pulsujący czerwony pierścień blocked, halo + obwódka strzałek zwrotnic;
+    max scale 2.4→3.2 (canvas 240×192 natywnie).

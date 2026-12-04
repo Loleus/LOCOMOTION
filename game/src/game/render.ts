@@ -1,50 +1,5 @@
 import { CELL, type LevelGraph } from './level'
 import type { Engine, Robot } from './engine'
-import sheet1 from '../assets/tiles_1.png'
-import sheet2 from '../assets/tiles_2.png'
-import sheet3 from '../assets/tiles_3.png'
-import sheet4 from '../assets/tiles_4.png'
-import sheet5 from '../assets/tiles_5.png'
-import sheet6 from '../assets/tiles_6.png'
-
-/**
- * Authentic tile art, extracted from the original C64 graphics pipeline
- * (tools/extract_tiles.py): one 24px-per-tile sheet per game pair
- * (1=A/B .. 6=K/L); tile t lives at ((t%10)*24, (t//10)*24). Images load
- * async — until then the renderer falls back to the neutral vector look.
- */
-const SHEET_URLS = [sheet1, sheet2, sheet3, sheet4, sheet5, sheet6]
-const sheets: (HTMLImageElement | null)[] = SHEET_URLS.map(() => null)
-let sheetsRequested = false
-
-function ensureSheets() {
-  if (sheetsRequested || typeof document === 'undefined') return
-  sheetsRequested = true
-  SHEET_URLS.forEach((url, i) => {
-    const img = new Image()
-    img.onload = () => {
-      sheets[i] = img
-      invalidateStatic()
-    }
-    img.src = url
-  })
-}
-
-function sheetFor(level: LevelGraph): HTMLImageElement | null {
-  return sheets[level.sheetN - 1] ?? null
-}
-
-/** Blit the board's original 10x8 tile grid from the game-pair sheet. */
-function drawTiles(ctx: CanvasRenderingContext2D, level: LevelGraph, sheet: HTMLImageElement) {
-  ctx.imageSmoothingEnabled = false
-  for (let r = 0; r < level.H; r++) {
-    const row = level.tiles[r]
-    for (let c = 0; c < level.W; c++) {
-      const t = row[c]
-      ctx.drawImage(sheet, (t % 10) * 24, ((t / 10) | 0) * 24, 24, 24, c * CELL, r * CELL, CELL, CELL)
-    }
-  }
-}
 
 export interface ViewTheme {
   bg: string
@@ -97,27 +52,6 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
   // background
   ctx.fillStyle = THEME.bg
   ctx.fillRect(0, 0, level.widthPx, level.heightPx)
-
-  // authentic C64 tiles (per game pair) when the sheet has loaded
-  const sheet = sheetFor(level)
-  if (sheet) {
-    drawTiles(ctx, level, sheet)
-    // compact destination letter tags over the depot tiles
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    for (const st of level.stations) {
-      ctx.fillStyle = 'rgba(13,11,20,0.82)'
-      roundRect(ctx, st.px - 9, st.py + 2, 18, 10, 2)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(255,233,184,0.55)'
-      ctx.lineWidth = 1
-      ctx.stroke()
-      ctx.fillStyle = '#ffe9b8'
-      ctx.font = 'bold 9px monospace'
-      ctx.fillText(st.letter, st.px, st.py + 7.5)
-    }
-    return cv
-  }
 
   // subtle grid
   ctx.strokeStyle = THEME.gridLine
@@ -228,7 +162,8 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
 function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number) {
   const ang = Math.atan2(uy, ux)
   const wobble = Math.sin(r.wobble) * 0.09
-  const glitch = r.jitter > 0 ? (Math.random() - 0.5) * 3 : 0
+  // derelict glitch: smooth, deterministic micro-offset (no per-frame noise)
+  const glitch = r.jitter > 0 ? Math.sin(r.wobble * 9) * 1.4 : 0
 
   ctx.save()
   ctx.translate(x + glitch, y + glitch)
@@ -242,6 +177,21 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.beginPath()
   ctx.ellipse(0, 5, 9, 4, 0, 0, Math.PI * 2)
   ctx.fill()
+
+  // backing plate — keeps the robot readable on any background
+  ctx.fillStyle = 'rgba(8,6,14,0.55)'
+  roundRect(ctx, -11, -9, 22, 19, 4)
+  ctx.fill()
+
+  // blocked robots pulse — impossible to miss at a junction
+  if (r.state === 'blocked') {
+    const pulse = 10 + Math.sin(r.wobble * 3) * 2
+    ctx.strokeStyle = 'rgba(255,77,77,0.8)'
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.arc(0, 0, pulse, 0, Math.PI * 2)
+    ctx.stroke()
+  }
 
   // treads/wheels
   ctx.fillStyle = '#191624'
@@ -342,7 +292,6 @@ export function renderFrame(
   const scale = opts.scale
   const ctx = canvas.getContext('2d')!
   const dpr = Math.min(window.devicePixelRatio || 1, 3)
-  ensureSheets()
 
   const w = Math.ceil(level.widthPx * scale)
   const h = Math.ceil(level.heightPx * scale)
@@ -370,6 +319,11 @@ export function renderFrame(
     const flash = engine.junctionFlash.get(j.idx)
     const v = j.vertex
     const pairing = j.pairings[j.state]
+    // dark halo keeps the marker visible against busy art
+    ctx.fillStyle = 'rgba(10,8,16,0.5)'
+    ctx.beginPath()
+    ctx.arc(v.px, v.py, 9, 0, Math.PI * 2)
+    ctx.fill()
     ctx.save()
     ctx.translate(v.px, v.py)
     // switch arm: point toward active exit edges
@@ -383,17 +337,15 @@ export function renderFrame(
     ctx.rotate(am)
     ctx.fillStyle = flash ? '#ffd34d' : '#c8b8ff'
     ctx.beginPath()
-    ctx.moveTo(7, 0)
-    ctx.lineTo(-3, 4.5)
-    ctx.lineTo(-3, -4.5)
+    ctx.moveTo(8.5, 0)
+    ctx.lineTo(-3.5, 5.5)
+    ctx.lineTo(-3.5, -5.5)
     ctx.closePath()
     ctx.fill()
+    ctx.strokeStyle = 'rgba(10,8,16,0.8)'
+    ctx.lineWidth = 1
+    ctx.stroke()
     ctx.restore()
-    // small base dot
-    ctx.fillStyle = '#7a6fa0'
-    ctx.beginPath()
-    ctx.arc(v.px, v.py, 2.2, 0, Math.PI * 2)
-    ctx.fill()
   }
 
   // robots (interpolated positions)
