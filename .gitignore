@@ -1,7 +1,15 @@
-# generated validation renders (analysis artifacts)
-tools/validate*.png
-tools/dataa_*.png
-tools/glyph_sheet.png
+node_modules/
+dist/
 image-search/
-# python
+validate*.png
+dataa_*.png
+glyph_sheet.png
+render_*.png
+crop_*.png
+# local playable build (regenerate: bash tools/sync_root_build.sh)
+/index.html
+/assets/
+/icons/
+/sw.js
+/manifest.webmanifest
 __pycache__/

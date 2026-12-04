@@ -4,24 +4,20 @@ Remake gry **Locomotion** (C64, Kingsoft 1992) jako gra przeglądarkowa.
 Zamiast pociągów — **szalone, zdezelowane roboty**. Plansze, zasady i timing
 odwzorowane z oryginalnego kodu C64 (dumpy + emulator w `tools/`).
 
-## ▶️ Jak od razu zagrać / sprawdzić, że działa
-
-**Opcja 1 — zbudowana wersja (root repo):**
-
-```bash
-python3 -m http.server 8000        # z katalogu głównego repo
-# otwórz http://localhost:8000
-```
-
-Cała zbudowana gra leży **wprost w rootcie** (`index.html`, `assets/`, `icons/`,
-`sw.js`, `manifest.webmanifest`) — żaden serwer statyczny z roota ją obsłuży.
-Po pierwszym załadowaniu działa offline (PWA).
-
-**Opcja 2 — dev (hot-reload):**
+## ▶️ Jak uruchomić (wersja developerska = `game/`)
 
 ```bash
 cd game && npm install && npm run dev   # http://localhost:5173
 ```
+
+Wersja produkcyjna (do lokalnego sprawdzenia / PWA):
+
+```bash
+cd game && npm run build && npx vite preview   # albo:
+bash tools/sync_root_build.sh && python3 -m http.server 8000
+```
+
+Build NIE jest commitowany do repo (gitignore) — repo trzyma tylko źródła.
 
 
 ## 🧩 Model danych oryginału (zdekodowany)
