@@ -6,6 +6,7 @@ import { loadSave, persist, submitScore, type SaveData, type Settings } from './
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
+import { Tutorial, TUT_STEPS } from './components/Tutorial'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help'
 
@@ -23,6 +24,8 @@ export default function App() {
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean } | null>(null)
   const [isPortraitMobile, setIsPortraitMobile] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+  // in-game tutorial: -1 = off, else current step index into TUT_STEPS
+  const [tut, setTut] = useState(-1)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -84,8 +87,11 @@ export default function App() {
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
     onDeliver: () => {
       if (saveRef.current.settings.sfxOn) music.deliver()
+      setTut((s) => (s === 2 ? 3 : s))
     },
-    onCrash: () => {},
+    onCrash: () => {
+      setTut((s) => (s === 3 ? 4 : s))
+    },
     onLevelClear: (s) => {
       setSummary(s)
       const nextLevel = runState.levelIdx1 + 1
@@ -113,6 +119,8 @@ export default function App() {
     setGameOver(null)
     setRun(runState)
     setScreen('game')
+    // tutorial runs during the first level (unless disabled in USTAWIENIA)
+    setTut(saveRef.current.settings.tutorialOn && levelIdx1 === 1 ? 0 : -1)
     invalidateStatic()
     if (saveRef.current.settings.musicOn) music.start().catch(() => {})
   }, [makeEvents])
@@ -249,6 +257,7 @@ export default function App() {
     cursorRef.current = p
     if (engine.toggleAt(p.x, p.y)) {
       hoverRef.current = nearestJunction(engine, p.x, p.y)
+      setTut((s) => (s === 1 ? 2 : s))
     }
   }, [pointerToBoard])
 
@@ -275,7 +284,9 @@ export default function App() {
   const dpadToggle = useCallback(() => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
-    if (cursorRef.current) engine.toggleAt(cursorRef.current.x, cursorRef.current.y)
+    if (cursorRef.current && engine.toggleAt(cursorRef.current.x, cursorRef.current.y)) {
+      setTut((s) => (s === 1 ? 2 : s))
+    }
   }, [])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
@@ -332,6 +343,16 @@ export default function App() {
             style={{ touchAction: 'none' }}
           />
           <div className="levelbanner">{levelBanner}</div>
+          {tut >= 0 && tut < TUT_STEPS.length && (
+            <Tutorial
+              step={tut}
+              onNext={() => setTut((s) => s + 1)}
+              onDismiss={() => {
+                setTut(-1)
+                setSettings({ tutorialOn: false })
+              }}
+            />
+          )}
           {save.settings.showFps && <div className="fps">{hud.fps} FPS</div>}
           {hud.phase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>

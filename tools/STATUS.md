@@ -217,3 +217,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     spawnGrace 3.0 (wejście z depot), WYKASTROWANE Math.random → this.rnd
     (sparks, jitter) = deterministyczne. Probe: L1 t=1s live=0, t=5s live=3
     (cap), first crash never/7.7s (było: instant swarm + crashes).
+43. ZWROTNICE 3-STANOWE (fix "nie przyjmują wszystkich stanów" + "nie
+    parkują w A/C"): buildGraph wypychał tylko 2 z 3 pairings — stan
+    0↔1 (prosto) był NIEOSIĄGALNY → część stacji niemożliwa do dojechania.
+    Teraz: pairings[0..2], toggleJunction cykluje %3, Junction.state: 0|1|2.
+    Probe parkowania (robot 1 edge od celu): L1/L2/L5/L30/L56/L108 —
+    wszystkie stacje (do 12 liter) DELIVERED.
+44. Stacje: kompaktowy depot 20×20 wyśrodkowany na kafelku (apron 24×24,
+    pas dachu accent, litera w tabliczce) zamiast koślawego bloku 46×30.
+45. TUTORIAL in-game (Tutorial.tsx, 5 kroków PL, banner .tutbar na dole:
+    start→zwrotnice→cel→punkty→koniec; auto-advance 0 i 4; DALEJ/✕;
+    ✕ wyłącza settings.tutorialOn; pokazywany na poziomie 1) + toggle
+    PODPOWIEDZI w USTAWIENIACH + rozbudowane JAK GRAĆ (3 stany, legenda
+    kolorów, pusta plansza na starcie, zajezdnia, ochrona wejścia).

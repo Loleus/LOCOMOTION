@@ -74,6 +74,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           {t('musicOn', 'MUZYKA (krajowa, 64 takty)')}
           {t('sfxOn', 'EFEKTY')}
           {t('showFps', 'LICZNIK FPS')}
+          {t('tutorialOn', 'PODPOWIEDZI (tutorial w grze)')}
           <p style={{ fontSize: 11 }}>
             Muzyka domyślnie wyłączona. Wszystko zapisywane lokalnie w przeglądarce.
           </p>
@@ -91,12 +92,13 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         <div className="panelbox">
           <h1>JAK GRAĆ</h1>
           <ul>
-            <li>Stacje wypluwają <b>zdezelowane roboty</b>. Każdy ma tabliczkę z literą — to stacja docelowa.</li>
-            <li>Klikaj <b>żółte zwrotnice</b> (mysz / dotyk / D-pad + ⟳ / spacja przy kursorze), by kierować ruchem.</li>
-            <li>Robot przy zwrotnicy ustawionej pod niego <b>staje i czeka</b>.</li>
-            <li>Zły cel = <b>zawraca</b>. Zderzenie = <b>−50 pkt</b> i iskry.</li>
-            <li>Dostarcz wymagane roboty zanim czas minie. Pakunek <b style={{ color: 'var(--accent)' }}>żółty</b> = podwójne punkty EXTRA.</li>
-            <li>Poziomy odblokowują <b>hasła</b> (AYTB…AYTL) — jak w oryginale z 1992.</li>
+            <li>Na starcie plansza jest <b>pusta</b> — roboty wyjeżdżają ze stacji <b>pojedynczo</b> (jak w oryginale; pociąg najpierw „wjeżdża” z zajezdni).</li>
+            <li>Każdy robot ma tabliczkę z <b>literą</b> — to jego stacja docelowa. Doprowadź go tam, a zostanie <b>dostarczony</b> (+100, żółty pakunek = podwójne EXTRA).</li>
+            <li>Klikaj <b>zwrotnice</b> (mysz / dotyk / D-pad + ⟳ / spacja przy kursorze). Klik <b>cykluje 3 stany</b>: zawsze dokładnie jedna odnoga jest zamknięta.</li>
+            <li>Legenda zwrotnicy: <b style={{ color: '#7ee787' }}>zielone odnogi</b> = połączone, <b style={{ color: '#ff6363' }}>czerwona przerywana</b> = zamknięta, jasna kropka = mechanizm. Robot ustawiony pod zamkniętą odnogę <b>staje i czeka</b>.</li>
+            <li>Stacja z niezgodną literą = robot <b>zawraca</b>. Zderzenie = <b>−50 pkt</b> i iskry; roboty wjeżdżające z zajezdni mają chwilę ochrony.</li>
+            <li>Dostarcz wymagane roboty zanim <b>czas minie</b> (ZEIT/AUFTRAG × AUFRÄGE — parametry 1:1 z oryginalnych danych C64).</li>
+            <li>Poziomy odblokowują <b>hasła</b> (AYTB…AYTL) — jak w oryginale z 1992. Podpowiedzi w grze włączysz/wyłączysz w <b>USTAWIENIACH</b>.</li>
           </ul>
           <div style={{ marginTop: 14 }}>
             <button className="primary" onClick={() => setScreen('menu')}>WSTECZ</button>

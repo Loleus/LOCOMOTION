@@ -2,6 +2,7 @@ export interface Settings {
   musicOn: boolean
   sfxOn: boolean
   showFps: boolean
+  tutorialOn: boolean
 }
 
 export interface ScoreEntry {
@@ -21,7 +22,7 @@ export interface SaveData {
 const KEY = 'locobots-save-v1'
 
 const DEFAULTS: SaveData = {
-  settings: { musicOn: false, sfxOn: true, showFps: false },
+  settings: { musicOn: false, sfxOn: true, showFps: false, tutorialOn: true },
   maxLevel: 1,
   scores: [],
   lastScore: 0,

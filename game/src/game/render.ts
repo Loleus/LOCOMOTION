@@ -127,32 +127,33 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     }
   }
 
-  // stations: industrial depot blocks
+  // stations: compact depot, aligned to the tile — body 20x20 centered on the
+  // station vertex (= tile center), accent roof bar on top, letter inside
   for (const st of level.stations) {
-    const w = 46
-    const h = 30
-    const x = st.px - w / 2
-    const y = st.py - h / 2
-    ctx.fillStyle = THEME.stationBody
-    roundRect(ctx, x, y, w, h, 4)
+    // platform apron hugging the tile
+    ctx.fillStyle = 'rgba(20,17,31,0.85)'
+    roundRect(ctx, st.px - 12, st.py - 12, 24, 24, 5)
     ctx.fill()
-    ctx.strokeStyle = '#4a4260'
-    ctx.lineWidth = 1.5
+    // depot body
+    ctx.fillStyle = THEME.stationBody
+    roundRect(ctx, st.px - 10, st.py - 10, 20, 20, 4)
+    ctx.fill()
+    ctx.strokeStyle = '#544b6b'
+    ctx.lineWidth = 1.4
     ctx.stroke()
-    // roof stripes
+    // roof bar (accent) — sits flush on the body's top edge
     ctx.fillStyle = THEME.stationRoof
-    for (let i = 0; i < 3; i++) {
-      ctx.fillRect(x + 4 + i * 14, y - 5, 10, 6)
-    }
+    roundRect(ctx, st.px - 8, st.py - 13.5, 16, 4, 2)
+    ctx.fill()
     // letter plate
     ctx.fillStyle = '#0d0b14'
-    roundRect(ctx, st.px - 12, st.py - 9, 24, 18, 3)
+    roundRect(ctx, st.px - 8, st.py - 6, 16, 14, 3)
     ctx.fill()
     ctx.fillStyle = THEME.stationText
-    ctx.font = 'bold 13px monospace'
+    ctx.font = 'bold 11px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(st.letter, st.px, st.py + 1)
+    ctx.fillText(st.letter, st.px, st.py + 1.5)
   }
 
   return cv

@@ -61,7 +61,7 @@ export interface Station {
 export interface Junction {
   idx: number
   vertex: Vertex
-  state: 0 | 1
+  state: 0 | 1 | 2 // 3-way switch: which branch is closed
   pairings: [number, number][]
 }
 
@@ -126,21 +126,22 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     v.crossing = v.deg >= 4
   }
 
-  // switchable junctions: exactly degree 3
-  const junctions: Junction[] = []
-  for (const [jx, jy] of raw.junctions) {
-    const [kx, ky] = [polyKey(jx), polyKey(jy)]
-    const v = vertexMap.get(keyOf(kx, ky))
-    if (!v || v.deg !== 3) continue
-    const pairings: [number, number][] = []
-    for (let out = 0; out < 3; out++) {
-      const pair: number[] = []
-      for (let i = 0; i < 3; i++) if (i !== out) pair.push(i)
-      pairings.push([pair[0], pair[1]])
+    // switchable junctions: exactly degree 3 — a 3-way switch has THREE
+    // states (any one of the branches can be the closed one)
+    const junctions: Junction[] = []
+    for (const [jx, jy] of raw.junctions) {
+      const [kx, ky] = [polyKey(jx), polyKey(jy)]
+      const v = vertexMap.get(keyOf(kx, ky))
+      if (!v || v.deg !== 3) continue
+      const pairings: [number, number][] = []
+      for (let out = 0; out < 3; out++) {
+        const pair: number[] = []
+        for (let i = 0; i < 3; i++) if (i !== out) pair.push(i)
+        pairings.push([pair[0], pair[1]])
+      }
+      junctions.push({ idx: junctions.length, vertex: v, state: 0, pairings: [pairings[0], pairings[1], pairings[2]] })
+      v.junctionIdx = junctions.length - 1
     }
-    junctions.push({ idx: junctions.length, vertex: v, state: 0, pairings: [pairings[0], pairings[1]] })
-    v.junctionIdx = junctions.length - 1
-  }
 
   // stations: snap exported node coords to nearest existing vertex
   const stations: Station[] = []

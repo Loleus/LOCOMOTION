@@ -139,7 +139,8 @@ export class Engine {
   toggleJunction(idx: number) {
     const j = this.level.junctions[idx]
     if (!j) return
-    j.state = j.state === 0 ? 1 : 0
+    // cycle ALL states: at a 3-way switch any one of the branches can be closed
+    j.state = ((j.state + 1) % j.pairings.length) as 0 | 1 | 2
     this.junctionFlash.set(idx, 0.35)
     music.toggleJunction()
     // unblock robots waiting here
