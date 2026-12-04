@@ -46,3 +46,25 @@ Semantyczne grafy (make_levels14) NIE są w grze — fragmentacja portów
    (c) szukanie kopi loadera w regionach $0E00-$0FFF unpacked_full.
    Po zdobyciu entry: depack w Pythonie (bit reader + klasyfikacja ADC/SBC
    juz rozlozone) → charset 8x8 → walidacja symetrii glifów szyn.
+
+## SESJA 2 (2026-12-04) — entry ZNALEZIONY, depack offline prawie działa
+10. **Entry $B500 rozwiązanym problemem**: driver = $CF60-$CF9F (w dumpie!),
+    instalowany przez $CFA0 (kopiowanie $CF5F,X→$B4FF,X, X=$40..0) ORAZ przez
+    installer $67A4-$67C6 (template $6760→$B500 PRZED load, template $6720→
+    $B500 PO depacku — swappable driver, body $B540+ jest stały).
+11. Driver $CF60-$CF8A czyta NAGŁÓWEK strumienia z ($AE),Y zaczynając od
+    Y=$F2 (patchuje stałe body: $B682, $B692, $B693, $00F6) — czyli kursor
+    $AE/$AF wskazuje buffer-242 (serial loader buforuje 256 B naprzód).
+    Potem kaskada klasyfikacji $CF8B-$CF9E (JSR $B5CD/CC + ADC/SBC).
+12. **PROOF menu charset pusty dla torów**: render A1 z level_state charset
+    przy offsetach 0/1 = czarny plansza (tylko cyfry HUD) → SHAPES JEDYNE
+    źródło glifów. Heurystyczne ekstrakcje portów z charsetu=dead end.
+13. Offline-depack (tools/depack_shapes.py): emulacja $CFA0 z przechwyconym
+    KERNAL LOAD (inject $4000) + $AE/$AF=$3F0E — wykonuje się, ale wyjście
+    NIE jest czystym charsetem ($2000=stream-tail garbage, $4000=entropy);
+    semantyka kursora strumienia/klasyfikator wymaga dokładnego portowania.
+14. **NEXT (najczystsza droga): transpilacja dekompresora $B500-$B6FF do
+    Pythona 1:1** (~150 instrukcji, stan = FA/FB/FE/FF/F7/F8/48/49/4A/FC/FD/
+    AE/AF + RAM) — bez emulacji CPU, stream = bajty pliku. Walidacja: glify
+    szyn symetryczne, bordo A1 renderuje się jak screen 3 (image-search).
+    Alternatywa: VICE z prawdziwym dyskiem + watchpoint $CFA0.
