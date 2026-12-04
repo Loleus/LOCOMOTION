@@ -34,3 +34,15 @@ Semantyczne grafy (make_levels14) NIE są w grze — fragmentacja portów
    8×8 → walidacja: glify szyn symetryczne poziomo/pionowo.
 7. Parametry 108 poziomów (ogonki blobów) — BEZ ZMIAN, czeka po SHAPES
    (depack SHAPES da też pewnie klucz do pozostałych zaszyfrowanych bloków).
+8. SHAPES PRG load-addrs: SHAPES1-3 = $3BA8, SHAPES4-6 = $7460 (z packera;
+   $CFA0 i tak ładuje na $4000 przez override X/Y). SHAPES4-6 NIE mogą
+   ładować się na $7460 w gameplay (skasowałyby builder $7465+).
+9. Entry $B500 nie istnieje w żadnym z dwóch dumpów (param-copy w game,
+   śmieci w full) — realny C64 ma tam kod ładowany w fazie bootowania
+   pomiedzy unpackem a pierwszym SHAPES-load. Drogi do zdobycia:
+   (a) pełna emulacja bootu z dyskiem (VICE) + dump $B500 przed 1. $CFA0,
+   (b) rekonstrukcja entry z semantyki: init $FA=0/$FB=0, stream $FE/$FF =
+   $4000, koniec $F7/$F8 = $4000+size, Y=0, potem JSR $B542-loop,
+   (c) szukanie kopi loadera w regionach $0E00-$0FFF unpacked_full.
+   Po zdobyciu entry: depack w Pythonie (bit reader + klasyfikacja ADC/SBC
+   juz rozlozone) → charset 8x8 → walidacja symetrii glifów szyn.
