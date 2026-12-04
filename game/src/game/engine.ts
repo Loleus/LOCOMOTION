@@ -127,8 +127,8 @@ export class Engine {
     this.rnd = rnd
     this.infiniteTime = !!opts.infiniteTime
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
-    // board starts EMPTY (C64 $6C24=0); first train enters after a short beat
-    this.spawnTimer = Math.max(1.2, this.params.traffic)
+    // board starts EMPTY (C64 $6C24=0); first announcement after ~2 s
+    this.spawnTimer = 2
   }
 
   restart() {
@@ -184,7 +184,7 @@ export class Engine {
       if (st.vertex.deg > 0) {
         // C64: 100 game ticks ($6C6A=$64...=$100) between the announcement
         // blink and the train materialising on the station
-        const total = this.params.tick > 0 ? Math.max(3, Math.min(6, this.params.tick * 100)) : 3
+        const total = (this.params.tick > 0 ? Math.max(3, Math.min(6, this.params.tick * 100)) : 3) + this.rnd() * 1.5
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
@@ -289,11 +289,13 @@ export class Engine {
     for (const p of ready) {
       if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
         this.spawnRobotAt(p.station)
+        // C64: each slot gets a RANDOM countdown ($80-$FF game ticks) —
+        // the next announcement only starts well after this one materialized
+        this.spawnTimer = 5 + this.params.traffic * 4 + this.rnd() * 5
       }
     }
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0) {
-      this.spawnTimer = this.params.traffic
       const used = this.robots.filter((r) => !r.dead).length + this.pendingEntries.length
       if (used < this.params.maxRobots && this.pendingEntries.length === 0) {
         this.queueStationEntry()

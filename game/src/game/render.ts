@@ -265,9 +265,7 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.font = 'bold 9px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.globalAlpha = alpha
   ctx.fillText(r.destLetter ?? '?', 0, -12.7)
-  ctx.globalAlpha = 1
 
   // bonus package
   if (r.bonus) {

@@ -95,7 +95,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         <div className="panelbox">
           <h1>JAK GRAĆ</h1>
           <ul>
-            <li>Na starcie plansza jest <b>pusta</b>. Stacja najpierw <b>miga ~3 s</b> (żółty puls „IN”) — zapowiedź przyjazdu; potem robot <b>pojawia się NA stacji</b>, stoi dobą sekundę (czas na przestawienie zwrotnic) i dopiero rusza. Roboty wjeżdżają <b>pojedynczo</b>, plansza zapełnia się stopniowo — jak w oryginale.</li>
+            <li>Na starcie plansza jest <b>pusta</b>. Stacja najpierw <b>miga ~3 s</b> (żółty puls „IN”) — zapowiedź przyjazdu; potem robot <b>pojawia się NA stacji</b>, stoi dobą sekundę (czas na przestawienie zwrotnic) i dopiero rusza. Roboty wjeżdżają <b>pojedynczo, w odstępach ~10-15 s</b> (losowe liczniki slotów, jak na C64) — plansza zapełnia się powoli.</li>
             <li>Każdy robot ma tabliczkę z <b>literą</b> — to jego stacja docelowa. Doprowadź go tam, a zostanie <b>dostarczony</b> (+100, żółty pakunek = podwójne EXTRA).</li>
             <li>Klikaj <b>zwrotnice</b> (mysz / dotyk / D-pad + ⟳ / spacja przy kursorze). Klik <b>cykluje 3 stany</b>: zawsze dokładnie jedna odnoga jest zamknięta.</li>
             <li>Legenda zwrotnicy: <b style={{ color: '#7ee787' }}>zielone odnogi</b> = połączone, <b style={{ color: '#ff6363' }}>czerwona przerywana</b> = zamknięta, jasna kropka = mechanizm. Robot ustawiony pod zamkniętą odnogę <b>staje i czeka</b>.</li>

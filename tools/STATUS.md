@@ -257,3 +257,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     spawnGrace 4.0. Prędkość robotów 0.45+0.15*w7 (było 1.4+0.4 — user:
     2-3x za szybko). levels.json: pole 'tick'. Probe L1/L2/L30/L108:
     live=0 do 2s; blink 2→4.2s; pierwszy robot NA stacji 4.2s; cap: 3/4/7/5.
+49. KADENCJA WJAZDÓW + FIX LITERY CELU (feedback "za szybko następne" +
+    "litery szare/gasną"): (a) PO MATERIALIZACJI robota następna zapowiedź
+    dopiero po gap = 5 + traffic*4 + rnd*5 s (7-14 s; wzorowane na losowych
+    licznikach slotów $80-$FF ticków z $6AD9); blink 3s+rnd*1.5; pierwsza
+    zapowiedź po 2s. Probe L1: materializacje 6.2/18.4/31.2s (cap 3),
+    L30: 5.9/18.3/30.3/45.8/59.4/70.8/86.5 (cap 7). (b) Litera celu robota
+    MIGOTAŁA szarą, bo rysowana z globalAlpha=alpha (interpolacja klatki
+    0..1 co tick!) — usunięte; litera zawsze pełna, w kolorze hue robota.
