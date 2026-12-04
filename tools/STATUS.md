@@ -1,8 +1,10 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Gra: dane v10 (ostatni działający, SMOKE OK 108/108)
-Semantyczne grafy (make_levels14) NIE są w grze — fragmentacja portów
-(brakujące glify) psuje łączność → smoke 102/108 FAIL. Czekają na SHAPES.
+## Gra: dane v12 = ROADMAP STEP 1 ZAKOŃCZONY (SMOKE OK 108/108)
+**tools/build_c64_boards.py v2 — EXACT grafy + parametry z oryginalnych danych,
+zero heurystyk.** Zasada: graf planszy = chunk 80B (kafle) + tabela masek portów
+$9A21 w dumpie gry; parametry = rekordy $7BF0+24*lv w zdepakowanych DATAx.
+Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
 
 ## Co ustalone tej sesji (duży postęp w zrozumieniu!)
 1. **Offset siatki**: wiersze OK (1+3*cy), kolumny — dwuznaczność 0/1/2;
@@ -106,3 +108,39 @@ Semantyczne grafy (make_levels14) NIE są w grze — fragmentacja portów
     (b) render DataA chunks z charsetem SHAPES1 → A1 == screenshot,
     (c) grafy 1:1 z tile-ID (już bez zgadywania offsetów), (d) interpretacja
     parametrów z kodu konsumenta, (e) remap stacji $78E5.
+
+## SESJA 2026-12-04 (kont.): ROZSĄDZONE W SZCZEGÓŁACH — wyniki FINALNE
+23. **Kod startu gry**: menu dispatch $825D (tabela wektorów); wpis 0 = $8267
+    (LDA #1 STA $20; JSR $8591 clear screen; JSR $82FA; JSR $6800 reset).
+    $81AA: $879B (gra 0-11) → ADC #$41 → patch litery w nazwie "LOCOMOTION
+    DATA?" pod $9D6D → JSR $9D3B (loader DATA gry).
+24. **Level runner $9967** (wołany z $827D w pętli 3 poziomów, X=$8379[Y]):
+    liczy stations ($1E-$21) i puste $22 w chunku $7B00+X (X=offset Brett),
+    walidator spójności toru $9A21 — jeśli board broken → $9A20=1.
+25. **TABELA MASEK PORTÓW $9A21 (34 wpisy $00-$21)** — decydująca:
+    $01=UP, $02=RIGHT, $04=DOWN, $08=LEFT. Reguła wzajemna (walker sprawdza
+    sąsiadów z bitami $04/$08/$01/$02): 0F=krzyż, 0A=poziom, 05=pion,
+    07/0D/0E/0B=T-złącza, 03/06/09/0C=łuki, stacje $1E-$21=$08/$04/$02/$01
+    (jedno portowe: R/D/L/U). Tile $00/$22+ = maska 0 = puste.
+26. **Reader parametrów $86F0**: LDX $888B (poziom 1-9); $86F3: kopiuj 10B
+    rekordu $7BF0+24*lv → ZP $13-$1C; tabela wskaźników $876F,X → $13=w0,
+    $14=w1, $888E=w2, $15=w3, $16=w4, $17=w5, $18=w6, $19=w7.
+27. **$6A29 = konfiguracja poziomu**: w0→$785F (offset chunka Brett!),
+    w4→$3D=$6A70[w4]=[10,8,6,4,2,0] ticków, w5→$6C18 = CAP pociągów,
+    w6→$6C11[w6]=[6,5,4,3,2,1,0] ticków, w7→$3E (speed).
+28. **Spawner $6AB3 (co frame IRQ)**: co $3D ticków próba spawnu; compares
+    $6C24 (aktywnych) vs $6C18 (w5=cap) — MAXIMAL ZÜGE (w4) = INTERWAŁ,
+    ZIEL-ANZEIGE (w5) = LIMIT! Co $3F=$6C17 ticków generacja ORDERÓW
+    ($6C11[w6]=VERKEHRSAUFKOMMEN). Poprzednia interpretacja w4=cap ZŁA.
+29. **levels.json v12**: 36 boards "A1".."L3" (W=30,H=24, edges = polylines
+    w środkach kafli t+0.5, junctions = deg3, crossings deg4, stations
+    $1E-$21 w scan order) + 108 levels {orders=w1, time=w1*w2, traffic=
+    $6A70[w4]/10 s, maxRobots=w5, speed=1.4+0.4*w7}. Walidacja: 0 dangling
+    portów na wszystkich 36 planszach (kafle wzajemnie spójne 100%).
+30. **Litery stacji**: do 12 na planszę (D3/E3/G2=12) → level.ts letters
+    'ABCDEFGHIJKL' (było 8 → duplikaty A-D). Engine: traffic=spawn interval
+    bazowy (s), speed=cells/s, time=odliczanie — wprost z engine.ts.
+31. Regeneracja danych: `python3 tools/build_c64_boards.py` (wymaga
+    tools/deparsed/LOCOMOTION_DATA{A-L}.bin z depack4.py + dump $9A21).
+    Build+smoke: `cd game && npm run build && npx esbuild tools/smoke.ts
+    --bundle --platform=node --outfile=/tmp/smoke.js && node /tmp/smoke.js`.

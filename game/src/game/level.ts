@@ -136,7 +136,7 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
 
   // stations: snap exported node coords to nearest existing vertex
   const stations: Station[] = []
-  const letters = 'ABCDEFGH'
+  const letters = 'ABCDEFGHIJKL' // C64 stations: up to 12 lettered slots per board
   for (const [sx, sy] of raw.stations) {
     const [kx, ky] = [polyKey(sx), polyKey(sy)]
     let best: Vertex | null = null
@@ -164,7 +164,7 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
       best = alt
     }
     best.stationIdx = stations.length
-    stations.push({ idx: stations.length, letter: letters[stations.length % 8], px: best.px, py: best.py, vertex: best })
+    stations.push({ idx: stations.length, letter: letters[stations.length % 12], px: best.px, py: best.py, vertex: best })
   }
 
   return {
