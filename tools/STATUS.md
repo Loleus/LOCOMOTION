@@ -199,3 +199,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     per frame → gładki sin efekt), dodane: podkładka kontrastowa robota,
     pulsujący czerwony pierścień blocked, halo + obwódka strzałek zwrotnic;
     max scale 2.4→3.2 (canvas 240×192 natywnie).
+41. UX fix wg feedbacku: (a) tory = podkładka-ballast + podkłady + 2 crisp
+    szyny (bez glow-pasków), (b) zwrotnice = czytelny stan: ODNogi PODŚWIETLONE
+    na zielono (+kropki) = połączone, zamknięta = krótka przerywana czerwona
+    na ciemnym loże, pivot-jasny punkt; flash żółty przy przełączaniu,
+    (c) roboty: usunięty KAŻDY offset pozycyjny (glitch=0) — derelict tylko
+    delikatnie pulsuje świeceniem (amber ring, alpha sin).

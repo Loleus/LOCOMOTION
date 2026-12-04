@@ -4,8 +4,8 @@ import type { Engine, Robot } from './engine'
 export interface ViewTheme {
   bg: string
   gridLine: string
+  bed: string
   rail: string
-  railGlow: string
   tie: string
   stationBody: string
   stationRoof: string
@@ -15,9 +15,9 @@ export interface ViewTheme {
 const THEME: ViewTheme = {
   bg: '#14121f',
   gridLine: '#1f1c30',
-  rail: '#b9c4d6',
-  railGlow: '#5a6f9e',
-  tie: '#3a3448',
+  bed: '#221e30',
+  rail: '#cfd6e4',
+  tie: '#39344a',
   stationBody: '#2c2740',
   stationRoof: '#c85a3c',
   stationText: '#ffe9b8',
@@ -85,7 +85,7 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     ctx.fill()
   }
 
-  // rails: draw each edge as a double line with ties
+  // rails: proper track look — dark ballast bed, sleepers, two crisp rails
   for (const e of level.edges) {
     const x1 = e.a.px
     const y1 = e.a.py
@@ -96,33 +96,33 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     const len = Math.hypot(dx, dy)
     const ux = dx / len
     const uy = dy / len
-    // glow underlay
-    ctx.strokeStyle = THEME.railGlow
-    ctx.lineWidth = 5.5
+    // ballast bed
+    ctx.strokeStyle = THEME.bed
+    ctx.lineWidth = 7
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)
     ctx.stroke()
-    // rails (two parallel)
-    for (const side of [-1.6, 1.6]) {
-      ctx.strokeStyle = THEME.rail
-      ctx.lineWidth = 1.4
-      ctx.beginPath()
-      ctx.moveTo(x1 - uy * side, y1 + ux * side)
-      ctx.lineTo(x2 - uy * side, y2 + ux * side)
-      ctx.stroke()
-    }
-    // ties
-    const tieCount = Math.max(1, Math.round(len / 8))
+    // sleepers
     ctx.strokeStyle = THEME.tie
-    ctx.lineWidth = 2.4
+    ctx.lineWidth = 2.6
+    const tieCount = Math.max(2, Math.round(len / 9))
     for (let i = 0; i < tieCount; i++) {
       const t = (i + 0.5) / tieCount
       const mx = x1 + dx * t
       const my = y1 + dy * t
       ctx.beginPath()
-      ctx.moveTo(mx - uy * 4.4, my + ux * 4.4)
-      ctx.lineTo(mx + uy * 4.4, my - ux * 4.4)
+      ctx.moveTo(mx - uy * 4.2, my + ux * 4.2)
+      ctx.lineTo(mx + uy * 4.2, my - ux * 4.2)
+      ctx.stroke()
+    }
+    // two crisp rails
+    ctx.strokeStyle = THEME.rail
+    ctx.lineWidth = 1.5
+    for (const side of [-1.7, 1.7]) {
+      ctx.beginPath()
+      ctx.moveTo(x1 - uy * side, y1 + ux * side)
+      ctx.lineTo(x2 - uy * side, y2 + ux * side)
       ctx.stroke()
     }
   }
@@ -162,15 +162,23 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
 function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number) {
   const ang = Math.atan2(uy, ux)
   const wobble = Math.sin(r.wobble) * 0.09
-  // derelict glitch: smooth, deterministic micro-offset (no per-frame noise)
-  const glitch = r.jitter > 0 ? Math.sin(r.wobble * 9) * 1.4 : 0
 
   ctx.save()
-  ctx.translate(x + glitch, y + glitch)
+  ctx.translate(x, y)
   ctx.rotate(ang + wobble * 0.3)
 
   const hue = (r.dest * 47) % 360
   const bodyHue = 210
+
+  // derelict robots: gentle glow pulse, no positional shake
+  if (r.jitter > 0) {
+    const pulse = 0.5 + 0.5 * Math.sin(r.wobble * 4)
+    ctx.strokeStyle = `rgba(255,138,101,${(0.18 + 0.3 * pulse).toFixed(3)})`
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.arc(0, 0, 12 + pulse * 2, 0, Math.PI * 2)
+    ctx.stroke()
+  }
 
   // shadow
   ctx.fillStyle = 'rgba(0,0,0,0.35)'
@@ -314,38 +322,54 @@ export function renderFrame(
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
 
-  // junction switch markers
+  // junction switch markers: show WHICH branches are connected
   for (const j of level.junctions) {
     const flash = engine.junctionFlash.get(j.idx)
     const v = j.vertex
     const pairing = j.pairings[j.state]
-    // dark halo keeps the marker visible against busy art
-    ctx.fillStyle = 'rgba(10,8,16,0.5)'
-    ctx.beginPath()
-    ctx.arc(v.px, v.py, 9, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.save()
-    ctx.translate(v.px, v.py)
-    // switch arm: point toward active exit edges
-    const e1 = v.edges[pairing[0]]
-    const e2 = v.edges[pairing[1]]
-    const o1 = e1.a === v ? e1.b : e1.a
-    const o2 = e2.a === v ? e2.b : e2.a
-    const a1 = Math.atan2(o1.py - v.py, o1.px - v.px)
-    const a2 = Math.atan2(o2.py - v.py, o2.px - v.px)
-    const am = (a1 + a2) / 2 + (Math.abs(a1 - a2) > Math.PI ? Math.PI : 0)
-    ctx.rotate(am)
-    ctx.fillStyle = flash ? '#ffd34d' : '#c8b8ff'
-    ctx.beginPath()
-    ctx.moveTo(8.5, 0)
-    ctx.lineTo(-3.5, 5.5)
-    ctx.lineTo(-3.5, -5.5)
-    ctx.closePath()
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(10,8,16,0.8)'
+    const active = new Set(pairing)
+    for (let i = 0; i < v.edges.length; i++) {
+      const e = v.edges[i]
+      const o = e.a === v ? e.b : e.a
+      const dx = o.px - v.px
+      const dy = o.py - v.py
+      const len = Math.hypot(dx, dy) || 1
+      const ux = dx / len
+      const uy = dy / len
+      const on = active.has(i)
+      const L = on ? 13 : 8
+      // closed branch: dark bed under the muted red stub so it reads as "cut off"
+      if (!on) {
+        ctx.strokeStyle = 'rgba(10,8,16,0.65)'
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.moveTo(v.px + ux * 2, v.py + uy * 2)
+        ctx.lineTo(v.px + ux * L, v.py + uy * L)
+        ctx.stroke()
+      }
+      ctx.strokeStyle = on ? (flash ? '#ffd34d' : '#7ee787') : 'rgba(255,99,99,0.45)'
+      ctx.lineWidth = on ? 3.4 : 2
+      ctx.setLineDash(on ? [] : [3, 3])
+      ctx.beginPath()
+      ctx.moveTo(v.px + ux * 2.5, v.py + uy * 2.5)
+      ctx.lineTo(v.px + ux * L, v.py + uy * L)
+      ctx.stroke()
+      ctx.setLineDash([])
+      if (on) {
+        ctx.fillStyle = flash ? '#ffd34d' : '#7ee787'
+        ctx.beginPath()
+        ctx.arc(v.px + ux * L, v.py + uy * L, 2.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    // pivot
+    ctx.fillStyle = flash ? '#ffd34d' : '#e6e6fa'
+    ctx.strokeStyle = 'rgba(10,8,16,0.85)'
     ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.arc(v.px, v.py, 3.2, 0, Math.PI * 2)
+    ctx.fill()
     ctx.stroke()
-    ctx.restore()
   }
 
   // robots (interpolated positions)
