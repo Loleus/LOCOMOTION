@@ -3,7 +3,7 @@ import { Engine, TICK_MS, type EngineEvents, type Phase } from './game/engine'
 import { renderFrame, invalidateStatic } from './game/render'
 import { music } from './game/audio'
 import { loadSave, persist, submitScore, type SaveData, type Settings } from './game/storage'
-import { LEVEL_COUNT, PASSWORDS } from './game/level'
+import { LEVEL_COUNT, PASSWORDS, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 
@@ -345,7 +345,7 @@ export default function App() {
                   Karawrecki: −{summary.crashPenalty}<br />
                   Bonus za poziom: +500
                 </p>
-                <p>{run && run.levelIdx1 < LEVEL_COUNT ? `Hasło do poziomu ${run.levelIdx1 + 1}: ${PASSWORDS[run.levelIdx1]}` : 'KAMPANIA UKOŃCZONA!'}</p>
+                <p>{run && run.levelIdx1 < LEVEL_COUNT ? `Hasło do poziomu ${run.levelIdx1 + 1} (${levelName(run.levelIdx1 + 1)}): ${PASSWORDS[run.levelIdx1]}` : 'KAMPANIA UKOŃCZONA!'}</p>
                 {run && run.levelIdx1 < LEVEL_COUNT
                   ? <button className="primary" onClick={nextLevel}>DALEJ →</button>
                   : <button className="primary" onClick={backToMenu}>DO MENU</button>}

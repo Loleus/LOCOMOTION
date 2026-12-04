@@ -23,6 +23,16 @@ Po pierwszym załadowaniu działa offline (PWA).
 cd game && npm install && npm run dev   # http://localhost:5173
 ```
 
+
+## 🧩 Model danych oryginału (zdekodowany)
+
+- **PLANSZE = litery A–L** (12 sztuk, każda z własną teksturą/klimatem), **POZIOMY = cyfry 1–3** w każdej planszy → **36 leveli**.
+- Plik `LOCOMOTION DATA?.PRG` = 3 chunki po 80 B (tabela offsetów `$6A6D` = `00 50 A0`), chunk i = poziom i.
+- Chunk → kopiowany (z rozrzutem 10+3) do nagłówka `$78E5` jako **siatka 8×13 kawałków**: kolumny 0–9 = dane poziomu, kolumny 10–12 = stałe ID kolumny prawej (`456/ABC/789/DEF/:;</GHI/=>?/JKL`).
+- Kawałek (piece) = **3×3 znaki** ekranu (13×3+1=40, 8×3+HUD=25). Pełna tabela ID→wzorzec w `tools/pieces_rails.json`.
+- Ekstrakcja: `tools/extract36.py` (emulacja per chunk) → `tools/levels36.json`; grafy: `tools/make_levels10.py` → `game/src/data/levels.json` (v10, 36 poziomów).
+- Ciekawostka: plansze **D i E mają identyczne dane** (takte w oryginale).
+
 ## 🎮 Sterowanie
 
 | Akcja | Mysz | Dotyk | Klawiatura |
@@ -41,7 +51,7 @@ poziomy (jak w oryginale).
 |---|---|
 | `index.html`, `assets/`, `icons/`, `sw.js`, `manifest.webmanifest` | **zbudowana gra (root = playable build)** |
 | `game/` | źródła: Vite + React + TS, silnik `src/game/`, UI `src/components/`, dane `src/data/levels.json` |
-| `game/tools/smoke.ts` | testy dymne silnika (wszystkie 12 poziomów): `npx esbuild tools/smoke.ts --bundle --platform=node --outfile=/tmp/s.mjs && node /tmp/s.mjs` |
+| `game/tools/smoke.ts` | testy dymne silnika (wszystkie 36 poziomów): `npx esbuild tools/smoke.ts --bundle --platform=node --outfile=/tmp/s.mjs && node /tmp/s.mjs` |
 | `asm/`, `prg/` | oryginalne PRG C64 (DE/EN): main, 12× DATA (plansze), HIGH-SCORE, SHAPES |
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |
@@ -53,7 +63,7 @@ poziomy (jak w oryginale).
 
 ## 🧪 Status
 
-- [x] 12 plansz wyekstrahowanych z oryginału (graf torowy + zwrotnice + skrzyżowania)
+- [x] 12 plansz (A–L) × 3 poziomy (1–3) = 36 wyekstrahowanych z oryginału (graf torowy + zwrotnice + skrzyżowania)
 - [x] Silnik: stały krok 60 Hz, interpolacja renderu (60–240 Hz), Canvas 2D
 - [x] Roboty, zwrotnice, zderzenia, dostawy, EXTRA, punkty, pauza
 - [x] 64-taktowa pętla country (Web Audio), domyślnie WYŁ.

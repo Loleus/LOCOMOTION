@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { music } from '../game/audio'
-import { LEVEL_COUNT, PASSWORDS } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, levelName } from '../game/level'
 import type { SaveData, Settings } from '../game/storage'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help'
@@ -116,7 +116,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <span>Poziom startowy</span>
           <div className="keyrow">
             <button onClick={() => onContinue()} disabled={save.maxLevel <= 1} className="primary">
-              KONTYNUUJ ({Math.min(save.maxLevel, LEVEL_COUNT)})
+              KONTYNUUJ ({levelName(Math.min(save.maxLevel, LEVEL_COUNT))})
             </button>
             <button onClick={() => onStart(1)}>OD NOWA</button>
           </div>
@@ -125,7 +125,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <span>Wybór poziomu</span>
           <div className="keyrow">
             <button onClick={() => setLevelSel(Math.max(1, levelSel - 1))}>−</button>
-            <span style={{ minWidth: 22, textAlign: 'center', color: levelSel <= save.maxLevel ? 'var(--accent)' : 'var(--dim)' }}>{levelSel}</span>
+            <span style={{ minWidth: 34, textAlign: 'center', color: levelSel <= save.maxLevel ? 'var(--accent)' : 'var(--dim)' }}>{levelName(levelSel)}</span>
             <button onClick={() => setLevelSel(Math.min(LEVEL_COUNT, levelSel + 1))}>+</button>
             <button
               disabled={levelSel > save.maxLevel}

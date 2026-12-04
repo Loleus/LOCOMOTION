@@ -175,5 +175,20 @@ export function buildLevel(idx: number): LevelGraph {
   return buildGraph(idx, RAW_LEVELS[idx])
 }
 
-/** Progress passwords: PASSWORDS[i] unlocks level i+1 (index 0 unused). */
-export const PASSWORDS = ['', 'ROBO', 'GEAR', 'WREN', 'PIST', 'COGS', 'BOLT', 'FUSE', 'WIRE', 'DYNO', 'STEAM', 'RAIL']
+/** Progress passwords: PASSWORDS[i] unlocks level i+1 (index 0 unused). 36 levels = 12 boards x 3 levels. */
+export const PASSWORDS = ['',
+  'ROBO','GEAR','WREN','PIST','COGS','BOLT','FUSE','WIRE','DYNO','STEM','RAIL','TURB',
+  'SERV','CRNK','VALV','WELD','RIVT','ANVL','MOTR','DRIL','AXLE','SPNG','SOCK','PSTN',
+  'TORQ','GASK','SOLR','CAMS','SPRO','MAGN','COIL','PLAS','NUTS','JAWS','SAWS','CHAS',
+]
+
+/** Display name of a 1-based level: 'A1' .. 'L3' (board letter + level digit). */
+export function levelName(levelIdx1: number): string {
+  return RAW_LEVELS[levelIdx1 - 1]?.name ?? String(levelIdx1)
+}
+
+/** Board letter ('A'..'L') and level digit (1..3) of a 1-based level index. */
+export function boardLevelOf(levelIdx1: number): { board: string; level: number } {
+  const n = levelName(levelIdx1)
+  return { board: n[0], level: Number(n[1]) || 1 }
+}

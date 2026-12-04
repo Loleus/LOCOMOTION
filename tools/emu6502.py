@@ -243,6 +243,13 @@ class CPU:
             0x0C:lambda:ab(),0x1C:lambda:abx(),0x3C:lambda:abx(),0x5C:lambda:abx(),0x7C:lambda:abx(),
             0xDC:lambda:abx(),0xFC:lambda:abx(),
         }
+        if op==0x02:  # JAM encountered in level-blob unwind path (DATAL): treat as 1-byte NOP
+            return
+        if op==0x9F:  # SHA abs,Y : store A&X&(high+1)
+            a=self.PC; self.PC=(a+2)&0xFFFF
+            base=self.rd(a)|(self.rd(a+1)<<8); addr=(base+self.Y)&0xFFFF
+            val=self.A & self.X & (((base+self.Y)>>8)&0xFF)
+            self.wr(addr,val); return
         if op==0x9C:  # SHY abs,X : store Y & (high+1)
             a=self.PC; self.PC=(a+2)&0xFFFF
             base=self.rd(a)|(self.rd(a+1)<<8); addr=(base+self.X)&0xFFFF

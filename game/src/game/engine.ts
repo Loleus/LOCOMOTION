@@ -56,12 +56,12 @@ export interface LevelParams {
 
 export function paramsForLevel(levelIdx1: number): LevelParams {
   // faithful ramp modeled on the original parameter table (AUFTRÄGE / ZEIT / VERKEHR / GESCHWINDIGK.)
-  const n = levelIdx1
-  const orders = n <= 1 ? 8 : n >= 12 ? 11 : 9 + ((n % 3) === 0 ? 1 : 0)
-  const time = Math.max(120, 210 - n * 6)
-  const traffic = Math.max(1.6, 5.2 - n * 0.3)
-  const maxRobots = Math.min(9, 4 + Math.floor(n / 2))
-  const speed = 1.6 + Math.min(2.4, n * 0.2)
+  const n = levelIdx1 - 1 // 0..35 (12 boards x 3 levels)
+  const orders = n <= 0 ? 8 : Math.min(11, 8 + Math.floor(n / 9))
+  const time = Math.max(120, Math.round(210 - n * 2.6))
+  const traffic = Math.max(1.6, 5.2 - n * 0.1)
+  const maxRobots = Math.min(9, 4 + Math.floor(n / 4))
+  const speed = 1.6 + Math.min(2.4, n * 0.067)
   return { orders, time, traffic, maxRobots, speed }
 }
 
