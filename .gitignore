@@ -13,3 +13,7 @@ crop_*.png
 /sw.js
 /manifest.webmanifest
 __pycache__/
+# session-3 analysis artifacts (regenerable via tools/depack4.py)
+tools/deparsed/
+tools/mem_depack*.bin
+tools/charset_*.png

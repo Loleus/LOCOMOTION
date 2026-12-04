@@ -68,3 +68,41 @@ Semantyczne grafy (make_levels14) NIE są w grze — fragmentacja portów
     AE/AF + RAM) — bez emulacji CPU, stream = bajty pliku. Walidacja: glify
     szyn symetryczne, bordo A1 renderuje się jak screen 3 (image-search).
     Alternatywa: VICE z prawdziwym dyskiem + watchpoint $CFA0.
+
+## SESJA 3 (2026-12-04) — MPIC ROZBITY: SHAPES+DATA w całości zdepakowane, tabela 108 poziomów!
+15. **Nagłówek MPIC = OSTATNIE 14 bajtów pliku** (nie pierwsze!): KERNAL LOAD
+    zostawia $AE/$AF = koniec pliku; driver $CF60 robi DEC $AF (high bajt!),
+    LDY #$F2 → ($AE),Y czyta ogon: tail[0]→stos (RTS-adres $6820), tail[1..3]
+    →$B682/$B692/$B693 (patche tablicy długości kodów $B680), tail[4..13]
+    →ZP $F6-$FF. Stare odczyty "load addr $3BA8/$7460/$DB47" to bajty 2-3
+    PLIKU (tail bytes), nie nagłówki PRG. Wszystkie SHAPES: PRG $00 40 → $4000.
+16. ZP z ogona: F6=param, F7/F8=marker końca strumienia (SHAPES $3FFC, DATA
+    $7AFC), F9=param, FA/FB=init bitbyte/bity, FC/FD=wskaźnik WYJŚCIA (start
+    $677E SHAPES / $7CFE DATA), FE/FF=wskaźnik strumienia (start koniec-1,
+    czytany W DÓŁ). Strumień czyta `LDA ($FF,X)` z X=$FF ≙ ($FE).
+17. **tools/depack4.py — DZIAŁA BIT-PERFECT**: emulacja $CFA0 z LOAD-hook
+    (ustawia $AE/$AF=end, inject payload). SHAPES1 → 4096/4096 bajtów $5000-
+    $5FFF + $4000-$4FFF == obraz gry (depack odtwarza oryginalną pamięć!).
+    Wyjście pisane W DÓŁ od $5FFF (FC/FD przepatchowane ze strumienia).
+18. **SHAPES1-6 = 6 charsetów** (1 na 2 gry: A/B,C/D,E/F,G/H,I/J,K/L).
+    SHAPES1 ≈ obraz gry (dump był z charsetem 1). Glify szyn: $5000-$57FF
+    (pionowe segmenty toru, przejazdy, krzywe), font+symbole $5800+.
+    Regeneracja: python3 tools/depack4.py (zapis tools/deparsed/*.bin),
+    render: python3 tools/render_charset.py 5000 200 out.png.
+19. **DATAx zdepakowane → struktura** (reg. $7B00-$7CFE): $78DD string
+    "SHAPES*    MPIC" (loader); $78E5-$7944 remap-glify stacji (grupy po 3,
+    8 grup = 8 stacji/Brett, $22=blank); $7B00-$7BEF = 3 kafle × 80B
+    (8 wierszy × 10 tile-ID, tile = komórka 3×3 znaki); $7BF0+ = TABELA
+    PARAMETRÓW: 9 rekordów × 24B (8 słów BE 16-bit + 8 zer), potem $1A-filler.
+20. **TABELA PARAMETRÓW 108 poziomów** (słowa w1..w8; wypis w logu depack):
+    w1=Brett idx (0/1/2, cykl np. A: 2,1,0), w2=AUFTRÄGE (5..30, rośnie),
+    w3=ZEIT? (25..7, maleje/gry sobie), w4=(10/8/6), w5=(0..3 maleje),
+    w6=GESCHW? (3..7 rośnie), w7=(1..4), w8=flaga (1, końcówki 0).
+    Do skonsumowania: znaleźć kod czytający $7BF0 (adres patchowany przez
+    loader $7844/$6A6D,X) → pewna interpretacja pól.
+21. Boot-emulacja (boot_capture.py) niepotrzebna — usunięta razem z
+    depack2/depack3 (superseded). emu6502: dodane nielegalne BB/93/9B/8B/AB.
+22. NEXT: (a) disasm buildera $7465 → mapowanie tile-ID→wzór 3×3 znaków,
+    (b) render DataA chunks z charsetem SHAPES1 → A1 == screenshot,
+    (c) grafy 1:1 z tile-ID (już bez zgadywania offsetów), (d) interpretacja
+    parametrów z kodu konsumenta, (e) remap stacji $78E5.

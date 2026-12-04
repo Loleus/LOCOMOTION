@@ -260,6 +260,23 @@ class CPU:
             base=self.rd(a)|(self.rd(a+1)<<8); addr=(base+self.Y)&0xFFFF
             val=(self.A&self.X&(((base>>8)+1)&0xFF))
             self.wr(addr,val); return
+        if op==0xBB:  # LAS abs,Y : A=X=S=M & SP
+            a=self.PC; self.PC=(a+2)&0xFFFF
+            base=self.rd(a)|(self.rd(a+1)<<8); addr=(base+self.Y)&0xFFFF
+            v=self.rd(addr)&self.SP
+            self.A=self.X=self.nz(v); self.SP=v; return
+        if op==0x93:  # SHA (zp),Y : store A&X&(high+1)
+            z=imm(); base=self.rd(z)|(self.rd((z+1)&0xFF)<<8); addr=(base+self.Y)&0xFFFF
+            self.wr(addr, self.A&self.X&((((base+self.Y)>>8)&0xFF))); return
+        if op==0x9B:  # TAS abs,Y : S=A&X, store A&X&(high+1)
+            a=self.PC; self.PC=(a+2)&0xFFFF
+            base=self.rd(a)|(self.rd(a+1)<<8); addr=(base+self.Y)&0xFFFF
+            self.SP=self.A&self.X
+            self.wr(addr, self.SP&((((base+self.Y)>>8)&0xFF))); return
+        if op==0x8B:  # XAA/ANE (unstable): A = A & X & imm (common approximation)
+            v=self.rd(imm()); self.A=self.nz(self.A&self.X&v); return
+        if op==0xAB:  # LXA (unstable): A = A & imm
+            v=self.rd(imm()); self.A=self.nz(self.A&v); return
         if op in table:
             table[op]()
             return
