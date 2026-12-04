@@ -27,6 +27,8 @@ export interface RawLevelMeta {
   traffic: number
   maxRobots: number
   speed: number
+  /** C64 game-tick seconds — paces the station announcement blink */
+  tick?: number
 }
 
 export const CELL = 24 // px per board tile (a 3x3-char C64 tile, native 24x24 px)

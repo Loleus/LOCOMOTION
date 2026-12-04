@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
  * DALEJ button; the whole thing can be dismissed (also via USTAWIENIA).
  */
 export const TUT_STEPS = [
-  'Roboty wyjeżdżają ze stacji pojedynczo. Litera na tabliczce robota = jego stacja docelowa.',
+  'Na starcie plansza jest pusta. Stacja najpierw MIGA ~3 s — zapowiedź przyjazdu. Robot pojawia się NA stacji, chwilę stoi, potem rusza. Litera na tabliczce = cel.',
   'Klikaj zwrotnice (kropka z odnogami): zielone odnogi są połączone, czerwona przerywana = zamknięta. Klik cykluje 3 stany.',
   'Ustaw zwrotnice tak, by robot dojechał do stacji o swojej literze — dotrze tam i zostanie dostarczony.',
   'Dostawa = punkty, żółty pakunek = podwójne EXTRA. Zderzenie = −50. Zawracające roboty mają chwilę ochrony.',

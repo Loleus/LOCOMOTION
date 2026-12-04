@@ -23,6 +23,7 @@ export interface Robot {
   dead: boolean
   wobble: number // animation phase
   jitter: number // derelict glitch
+  holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
 }
@@ -52,12 +53,21 @@ export interface LevelParams {
   traffic: number // spawn interval base (seconds)
   maxRobots: number
   speed: number // robot speed cells/s
+  tick: number // C64 game-tick seconds ($6C11[w6]/100) — paces station announcements
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {
   // per-level parameters from the level data (12 games x 9 levels)
   const meta = levelMeta(levelIdx1)
-  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed }
+  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, tick: (meta as { tick?: number }).tick ?? 0 }
+}
+
+/** A station blink: the C64 announces an incoming train (~3 s) before it
+ *  materialises ON the station, stands a beat, then departs. */
+export interface PendingEntry {
+  station: number
+  remaining: number
+  total: number
 }
 
 export interface EngineOptions {
@@ -92,6 +102,8 @@ export class Engine {
   spawnTimer = 0
   /** round-robin station pointer ($6C22, advanced by $71E0) */
   spawnStation = 0
+  /** stations announcing an incoming train (blinking) */
+  pendingEntries: PendingEntry[] = []
   nextId = 1
   acc = 0
   time = 0 // total simulated seconds
@@ -162,8 +174,25 @@ export class Engine {
     }
   }
 
+  /** announce an incoming train: pick the next usable station (RR) and let it blink */
+  private queueStationEntry() {
+    const n = this.level.stations.length
+    if (n === 0) return
+    for (let attempt = 0; attempt < n; attempt++) {
+      this.spawnStation = (this.spawnStation + 1) % n
+      const st = this.level.stations[this.spawnStation]
+      if (st.vertex.deg > 0) {
+        // C64: 100 game ticks ($6C6A=$64...=$100) between the announcement
+        // blink and the train materialising on the station
+        const total = this.params.tick > 0 ? Math.max(3, Math.min(6, this.params.tick * 100)) : 3
+        this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
+        return
+      }
+    }
+  }
+
   spawnRobot() {
-    // round-robin over stations (C64 $71E0), a few attempts if one is unusable
+    // direct spawn (kept for tools/debug): round-robin, immediate
     const n = this.level.stations.length
     if (n === 0) return false
     for (let attempt = 0; attempt < n; attempt++) {
@@ -204,9 +233,10 @@ export class Engine {
       home: homeIdx,
       state: 'run',
       waitT: 0,
-      // C64: a new train spends ~100 game ticks ($6C6A=$64) driving in from the
-      // depot loop before it joins traffic — entry protection, no early crashes
-      spawnGrace: 3.0,
+      // C64: the train appears ON the station and stands ~1 s (you can preset
+      // switches), then departs; protection covers entry + hold + margin
+      holdT: 1.2,
+      spawnGrace: 4.0,
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
@@ -249,13 +279,24 @@ export class Engine {
       return
     }
 
-    // spawning — ONE global clock, ONE train at a time (C64 $6AB3: attempt
-    // every $6A70[w4] game ticks, cap $6C18 = w5, round-robin station entry)
+    // spawning — C64 pipeline: ONE global clock ($6AB3), round-robin station,
+    // the station BLINKS for a few seconds (slot countdown $6C7E/$6C6A), then
+    // the train appears ON the station, stands ~1 s and departs. Max one train
+    // in the entry pipeline at a time — the board fills up gradually.
+    for (const p of this.pendingEntries) p.remaining -= dt
+    const ready = this.pendingEntries.filter((p) => p.remaining <= 0)
+    this.pendingEntries = this.pendingEntries.filter((p) => p.remaining > 0)
+    for (const p of ready) {
+      if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
+        this.spawnRobotAt(p.station)
+      }
+    }
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0) {
       this.spawnTimer = this.params.traffic
-      if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
-        this.spawnRobot()
+      const used = this.robots.filter((r) => !r.dead).length + this.pendingEntries.length
+      if (used < this.params.maxRobots && this.pendingEntries.length === 0) {
+        this.queueStationEntry()
       }
     }
 
@@ -265,6 +306,14 @@ export class Engine {
       r.wobble += dt * 9
       if (r.spawnGrace > 0) r.spawnGrace -= dt
       r.jitter = Math.max(0, r.jitter - dt * 3)
+
+      if ((r.holdT ?? 0) > 0) {
+        // standing at the station before departing
+        r.holdT = (r.holdT ?? 0) - dt
+        r.renderPrev = this.robotPixel(r)
+        r.wobble += dt * 3
+        continue
+      }
 
       if (r.state === 'blocked') {
         r.renderPrev = this.robotPixel(r)

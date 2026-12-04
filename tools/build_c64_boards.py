@@ -26,7 +26,8 @@ Field semantics (gameplay consumers, all verified in code):
   w6 -> $6C11=[6,5,4,3,2,1,0] ticks: ORDER GENERATION interval ($3F/$6C17)
   w7 GESCHWINDIGKEIT   speed setting 0/1 ($3E, robot movement)
 Engine mapping: maxRobots = w5; traffic(s) = $6A70[w4]/10 (spawn pressure);
-speed = 1.4 + 0.4*w7 cells/s; time = orders*w2.
+speed = 0.45 + 0.15*w7 cells/s (C64 robots crawl — observed ~3x slower than
+the earlier 1.4+0.4*w7 guess); time = orders*w2.
 
 Tile port bitmask (walker $9967 checks, mutually):
   $01 = open UP    (neighbor above must have $04)
@@ -122,14 +123,16 @@ def main():
             if not 0 <= brett <= 2:
                 warnings.append('%s level %d: bad BRETT-NUMMER %d' % (letter, lv + 1, brett))
                 brett = min(max(brett, 0), 2)
+            tick = ORDER_TABLE[w[6]] / 100.0  # one game tick in seconds (0 -> fallback)
             levels.append({
                 'name': '%s%d' % (letter, lv + 1),
                 'board': letter + str(brett + 1),
                 'orders': w[1],
                 'time': w[1] * w[2],
+                'tick': round(tick, 3),
                 'traffic': round(max(0.2, SPAWN_TABLE[w[4]] / 10) if w[4] < len(SPAWN_TABLE) else 1.0, 2),
                 'maxRobots': w[5],
-                'speed': round(1.4 + 0.4 * w[7], 2),
+                'speed': round(0.45 + 0.15 * w[7], 2),
             })
 
     with open(OUT, 'w') as f:

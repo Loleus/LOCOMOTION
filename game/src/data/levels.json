@@ -20377,972 +20377,1080 @@
    "board": "A3",
    "orders": 5,
    "time": 125,
+   "tick": 0.02,
    "traffic": 0.4,
    "maxRobots": 3,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A2",
    "board": "A2",
    "orders": 10,
    "time": 250,
+   "tick": 0.02,
    "traffic": 0.6,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A3",
    "board": "A1",
    "orders": 10,
    "time": 250,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A4",
    "board": "A3",
    "orders": 10,
    "time": 230,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A5",
    "board": "A2",
    "orders": 10,
    "time": 200,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A6",
    "board": "A1",
    "orders": 10,
    "time": 220,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A7",
    "board": "A3",
    "orders": 15,
    "time": 315,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A8",
    "board": "A2",
    "orders": 15,
    "time": 270,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "A9",
    "board": "A1",
    "orders": 15,
    "time": 300,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B1",
    "board": "B1",
    "orders": 15,
    "time": 270,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B2",
    "board": "B2",
    "orders": 10,
    "time": 110,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B3",
    "board": "B3",
    "orders": 15,
    "time": 255,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B4",
    "board": "B1",
    "orders": 15,
    "time": 255,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B5",
    "board": "B2",
    "orders": 15,
    "time": 135,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B6",
    "board": "B3",
    "orders": 15,
    "time": 225,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B7",
    "board": "B1",
    "orders": 20,
    "time": 300,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B8",
    "board": "B2",
    "orders": 20,
    "time": 140,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "B9",
    "board": "B3",
    "orders": 20,
    "time": 280,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C1",
    "board": "C1",
    "orders": 15,
    "time": 240,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C2",
    "board": "C2",
    "orders": 15,
    "time": 225,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C3",
    "board": "C3",
    "orders": 15,
    "time": 210,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C4",
    "board": "C1",
    "orders": 15,
    "time": 225,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C5",
    "board": "C2",
    "orders": 15,
    "time": 210,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C6",
    "board": "C3",
    "orders": 20,
    "time": 240,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C7",
    "board": "C1",
    "orders": 20,
    "time": 280,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C8",
    "board": "C2",
    "orders": 20,
    "time": 260,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "C9",
    "board": "C3",
    "orders": 25,
    "time": 250,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D1",
    "board": "D1",
    "orders": 15,
    "time": 255,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D2",
    "board": "D2",
    "orders": 15,
    "time": 450,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D3",
    "board": "D3",
    "orders": 15,
    "time": 225,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D4",
    "board": "D1",
    "orders": 20,
    "time": 320,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D5",
    "board": "D2",
    "orders": 15,
    "time": 435,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D6",
    "board": "D3",
    "orders": 20,
    "time": 280,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D7",
    "board": "D1",
    "orders": 25,
    "time": 375,
+   "tick": 0.03,
    "traffic": 1.0,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D8",
    "board": "D2",
    "orders": 10,
    "time": 280,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "D9",
    "board": "D3",
    "orders": 20,
    "time": 260,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E1",
    "board": "E1",
    "orders": 15,
    "time": 255,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E2",
    "board": "E2",
    "orders": 15,
    "time": 450,
+   "tick": 0.03,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E3",
    "board": "E3",
    "orders": 15,
    "time": 225,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E4",
    "board": "E1",
    "orders": 20,
    "time": 320,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E5",
    "board": "E2",
    "orders": 15,
    "time": 435,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E6",
    "board": "E3",
    "orders": 20,
    "time": 280,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E7",
    "board": "E1",
    "orders": 25,
    "time": 375,
+   "tick": 0.03,
    "traffic": 1.0,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E8",
    "board": "E2",
    "orders": 10,
    "time": 280,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "E9",
    "board": "E3",
    "orders": 20,
    "time": 260,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F1",
    "board": "F1",
    "orders": 15,
    "time": 255,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F2",
    "board": "F2",
    "orders": 20,
    "time": 400,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F3",
    "board": "F3",
    "orders": 20,
    "time": 440,
+   "tick": 0.04,
    "traffic": 0.4,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F4",
    "board": "F1",
    "orders": 20,
    "time": 320,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F5",
    "board": "F2",
    "orders": 20,
    "time": 380,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F6",
    "board": "F3",
    "orders": 20,
    "time": 400,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F7",
    "board": "F1",
    "orders": 25,
    "time": 375,
+   "tick": 0.03,
    "traffic": 1.0,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F8",
    "board": "F2",
    "orders": 25,
    "time": 450,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "F9",
    "board": "F3",
    "orders": 25,
    "time": 475,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G1",
    "board": "G1",
    "orders": 20,
    "time": 340,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G2",
    "board": "G2",
    "orders": 20,
    "time": 400,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G3",
    "board": "G3",
    "orders": 20,
    "time": 320,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G4",
    "board": "G1",
    "orders": 25,
    "time": 400,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G5",
    "board": "G3",
    "orders": 25,
    "time": 400,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G6",
    "board": "G2",
    "orders": 25,
    "time": 475,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G7",
    "board": "G3",
    "orders": 25,
    "time": 375,
+   "tick": 0.05,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G8",
    "board": "G2",
    "orders": 25,
    "time": 450,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "G9",
    "board": "G1",
    "orders": 30,
    "time": 450,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H1",
    "board": "H1",
    "orders": 20,
    "time": 380,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H2",
    "board": "H2",
    "orders": 15,
    "time": 240,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H3",
    "board": "H3",
    "orders": 20,
    "time": 400,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 4,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H4",
    "board": "H1",
    "orders": 20,
    "time": 340,
+   "tick": 0.04,
    "traffic": 1.0,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H5",
    "board": "H2",
    "orders": 20,
    "time": 300,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H6",
    "board": "H3",
    "orders": 20,
    "time": 380,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H7",
    "board": "H1",
    "orders": 20,
    "time": 340,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H8",
    "board": "H2",
    "orders": 20,
    "time": 280,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "H9",
    "board": "H3",
    "orders": 20,
    "time": 360,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I1",
    "board": "I1",
    "orders": 20,
    "time": 380,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I2",
    "board": "I2",
    "orders": 20,
    "time": 300,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I3",
    "board": "I3",
    "orders": 20,
    "time": 420,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I4",
    "board": "I1",
    "orders": 20,
    "time": 340,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I5",
    "board": "I2",
    "orders": 25,
    "time": 325,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I6",
    "board": "I3",
    "orders": 20,
    "time": 380,
+   "tick": 0.04,
    "traffic": 1.0,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "I7",
    "board": "I1",
    "orders": 15,
    "time": 285,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "I8",
    "board": "I2",
    "orders": 15,
    "time": 225,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "I9",
    "board": "I1",
    "orders": 15,
    "time": 315,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "J1",
    "board": "J3",
    "orders": 15,
    "time": 300,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "J2",
    "board": "J2",
    "orders": 20,
    "time": 360,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "J3",
    "board": "J1",
    "orders": 20,
    "time": 460,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "J4",
    "board": "J3",
    "orders": 20,
    "time": 380,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "J5",
    "board": "J2",
    "orders": 20,
    "time": 320,
+   "tick": 0.03,
    "traffic": 1.0,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "J6",
    "board": "J1",
    "orders": 25,
    "time": 525,
+   "tick": 0.04,
    "traffic": 1.0,
    "maxRobots": 7,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "J7",
    "board": "J3",
    "orders": 20,
    "time": 380,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 7,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "J8",
    "board": "J2",
    "orders": 20,
    "time": 320,
+   "tick": 0.03,
    "traffic": 1.0,
    "maxRobots": 6,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "J9",
    "board": "J1",
    "orders": 25,
    "time": 525,
+   "tick": 0.04,
    "traffic": 1.0,
    "maxRobots": 7,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "K1",
    "board": "K1",
    "orders": 15,
    "time": 255,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "K2",
    "board": "K2",
    "orders": 20,
    "time": 300,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "K3",
    "board": "K3",
    "orders": 20,
    "time": 400,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "K4",
    "board": "K1",
    "orders": 20,
    "time": 340,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "K5",
    "board": "K2",
    "orders": 20,
    "time": 320,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "K6",
    "board": "K3",
    "orders": 20,
    "time": 400,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "K7",
    "board": "K1",
    "orders": 25,
    "time": 425,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 6,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "K8",
    "board": "K2",
    "orders": 25,
    "time": 375,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "K9",
    "board": "K3",
    "orders": 25,
    "time": 475,
+   "tick": 0.05,
    "traffic": 0.8,
    "maxRobots": 6,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "L1",
    "board": "L1",
    "orders": 15,
    "time": 300,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L2",
    "board": "L2",
    "orders": 15,
    "time": 300,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L3",
    "board": "L3",
    "orders": 15,
    "time": 300,
+   "tick": 0.03,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L4",
    "board": "L1",
    "orders": 20,
    "time": 440,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L5",
    "board": "L2",
    "orders": 20,
    "time": 440,
+   "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L6",
    "board": "L3",
    "orders": 20,
    "time": 440,
+   "tick": 0.04,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L7",
    "board": "L1",
    "orders": 25,
    "time": 500,
+   "tick": 0.05,
    "traffic": 0.8,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   },
   {
    "name": "L8",
    "board": "L2",
    "orders": 25,
    "time": 500,
+   "tick": 0.04,
    "traffic": 0.6,
    "maxRobots": 5,
-   "speed": 1.4
+   "speed": 0.45
   },
   {
    "name": "L9",
    "board": "L3",
    "orders": 25,
    "time": 500,
+   "tick": 0.03,
    "traffic": 1.0,
    "maxRobots": 5,
-   "speed": 1.8
+   "speed": 0.6
   }
  ]
 }

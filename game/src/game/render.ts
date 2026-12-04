@@ -325,6 +325,24 @@ export function renderFrame(
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
 
+  // incoming-train announcement: the station blinks (C64 slot countdown)
+  for (const p of engine.pendingEntries) {
+    const st = level.stations[p.station]
+    if (!st) continue
+    const ph = engine.time * 9
+    if (Math.sin(ph) < -0.25) continue
+    const rr = 13 + Math.sin(ph) * 1.6
+    ctx.strokeStyle = 'rgba(255,211,77,0.92)'
+    ctx.lineWidth = 2.6
+    ctx.beginPath()
+    ctx.arc(st.px, st.py, rr, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.fillStyle = 'rgba(255,211,77,0.92)'
+    ctx.font = 'bold 9px monospace'
+    ctx.textAlign = 'center'
+    ctx.fillText('IN', st.px, st.py - rr - 5)
+  }
+
   // TRAINER: highlight each robot's destination station
   if (opts.showTargets) {
     for (const r of engine.robots) {

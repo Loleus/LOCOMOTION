@@ -248,3 +248,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     z różnych krawędzi w oknie 0.12s + vertexPass map (przejście przez
     wierzchołek <0.15s od poprzedniego = crash). Probe 4 scenariuszy:
     A czołowe=1, B dogonienie=0, C zwrotnica=1, D odstęp=0. Smoke 108/108.
+48. TIMING WG FILMU YT (4gDjlHFHf28, user ground truth): C64 pipeline
+    wjazdowy w pełni w engine: (1) stacja MIGA ~3s (pendingEntries, żółty
+    pierścień + "IN", renderer, blink sin(9t)), entryDelay = clamp(tick*100,
+    3,6) gdzie tick = $6C11[w6]/100 s (trudniejsze = szybszy tick = krótsza
+    zapowiedź, min 3s); MAX 1 pending naraz; (2) robot MATERIALIZUJE SIĘ NA
+    stacji, stoi holdT=1.2s (wobble slow, bez ruchu), (3) dopiero rusza;
+    spawnGrace 4.0. Prędkość robotów 0.45+0.15*w7 (było 1.4+0.4 — user:
+    2-3x za szybko). levels.json: pole 'tick'. Probe L1/L2/L30/L108:
+    live=0 do 2s; blink 2→4.2s; pierwszy robot NA stacji 4.2s; cap: 3/4/7/5.
