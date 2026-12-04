@@ -283,3 +283,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     połączonych odnogach + bariera-buffer (ciemnoczerwona, rim NW, X) na
     zamkniętej; robot: gradient NW jasny→SE ciemny, rim highlight NW,
     cień SE, koła ciemne. Probe: scoring ON score=100, OFF score=0.
+50b. FIX OCHRONY WEJŚCIA (feedback "rozwalają się od razu"): spawnGrace był
+    sprawdzany TYLKO w zderzeniu czołowym — konflikt na zwrotnicy (b) i
+    vertexPass (przejście przez wierzchołek <0.15s) NIE respektowały gracji
+    → robot wjeżdżający ze stacji rozbijał się na PIERWSZYM wierzchołku
+    (ktoś tam przejechał chwilę wcześniej / podjeżdżał równocześnie).
+    Fix: (b) skip gdy a/b ma grację; vertexPass skip gdy r lub other ma
+    grację. Probe: S1 pass-vs-graced=0, S2 simultaneous-vs-graced=0,
+    S3 bez-gracji=1 (reguła nietknięta), S4 bounce-off-station vs
+    wyjeżdżający=0. Smoke 108/108.

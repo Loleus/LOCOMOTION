@@ -388,6 +388,7 @@ export class Engine {
         for (let j = i + 1; j < appr.length; j++) {
           const b = appr[j]
           if (b.dead || a.dead || a.to !== b.to || a.edge === b.edge) continue
+          if (a.spawnGrace > 0 || b.spawnGrace > 0) continue // entry protection
           const ta = (1 - a.t) / a.speed
           const tb = (1 - b.t) / b.speed
           if (Math.abs(ta - tb) < 0.12) {
@@ -433,11 +434,12 @@ export class Engine {
 
   private arriveVertex(r: Robot) {
     const v = r.to
-    // junction pass-through conflict: another robot crossed this vertex a moment ago
+    // junction pass-through conflict: another robot crossed this vertex a
+    // moment ago — never for robots under entry protection (either side)
     const pass = this.vertexPass.get(v)
     if (pass && pass.id !== r.id && this.time - pass.time < 0.15) {
       const other = this.robots.find((q) => q.id === pass.id && !q.dead)
-      if (other) {
+      if (other && r.spawnGrace <= 0 && other.spawnGrace <= 0) {
         this.crash(r, other)
         return
       }
