@@ -265,3 +265,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     L30: 5.9/18.3/30.3/45.8/59.4/70.8/86.5 (cap 7). (b) Litera celu robota
     MIGOTAŁA szarą, bo rysowana z globalAlpha=alpha (interpolacja klatki
     0..1 co tick!) — usunięte; litera zawsze pełna, w kolorze hue robota.
+50. PROGRES + RANKING + MARS THEME (feedback):
+    storage v2 (migracja z v1): progress {level, score} (frontier kampanii,
+    KONTYNUUJ wznawia oba), levelBest {levelIdx: best} (ranking per-poziom),
+    resetProgress() (RESET PROGRESU w menu: zera punkty/odblokowania/best;
+    fix clamp maxLevel 12→108!). Zasady: scoring tylko na FRONTIER
+    (level >= progress.level); powtórki starszych = TRENING (engine
+    opts.scoring=false: score 0, brak -50, brak timeBonus; iskry/dostawy
+    działają; levelBest zapisywany zawsze; banner "TRENING (bez punktów)",
+    HUD wynik przygaszony); DALEJ po treningu wraca do frontieru;
+    retry (reset gry) = świeża plansza + score od startScore poziomu.
+    MARS: THEME czerwono-marsjański; drawMarsGround = generator kafli
+    terenu (mulberry32 per level: regolith 2x2, wydmy, kratery z rimem
+    NW/jasny + SE/cień, skałki) — JEDNO źródło światła NW (SUN), cienie
+    SE wszędzie; ballast z deterministycznymi speckles (hash krawędzi);
+    zwrotnice = KAFLE TRASY: maszerujące chevrony (3, anim time*1.8) na
+    połączonych odnogach + bariera-buffer (ciemnoczerwona, rim NW, X) na
+    zamkniętej; robot: gradient NW jasny→SE ciemny, rim highlight NW,
+    cień SE, koła ciemne. Probe: scoring ON score=100, OFF score=0.

@@ -12,10 +12,11 @@ interface Props {
   setSettings: (s: Partial<Settings>) => void
   onStart: (level: number) => void
   onContinue: () => void
+  onResetProgress: () => void
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, showToast }: Props) {
+export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, showToast }: Props) {
   const [levelSel, setLevelSel] = useState(1)
   const [pass, setPass] = useState('')
 
@@ -49,6 +50,25 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
               </tbody>
             </table>
           )}
+          <h2 style={{ marginTop: 18 }}>RANKING POZIOMÓW (BEST)</h2>
+          {Object.keys(save.levelBest).length === 0 ? (
+            <p style={{ fontSize: 11 }}>Brak — zagraj poziomy, żeby zapisać najlepsze wyniki.</p>
+          ) : (
+            <table className="scores">
+              <thead><tr><th>POZIOM</th><th>NAJLEPSZY WYNIK</th></tr></thead>
+              <tbody>
+                {Object.entries(save.levelBest)
+                  .map(([k, v]) => ({ lvl: Number(k), v }))
+                  .sort((a, b) => a.lvl - b.lvl)
+                  .map((row) => (
+                    <tr key={row.lvl}><td>{levelName(row.lvl)}</td><td>{row.v}</td></tr>
+                  ))}
+              </tbody>
+            </table>
+          )}
+          <p style={{ fontSize: 10, color: 'var(--dim)' }}>
+            Powtórki zaliczonych poziomów nie dodają punktów do kampanii — zapisują tylko BEST poziomu.
+          </p>
           <div style={{ marginTop: 14 }}>
             <button className="primary" onClick={() => setScreen('menu')}>WSTECZ</button>
           </div>
@@ -167,6 +187,13 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <button onClick={() => setScreen('scores')}>WYNIKI</button>
           <button onClick={() => setScreen('settings')}>USTAWIENIA</button>
           <button onClick={() => setScreen('help')}>JAK GRAĆ</button>
+        </div>
+
+        <p style={{ fontSize: 10, marginTop: 14, color: 'var(--dim)' }}>
+          Postęp: poziom {save.progress.level}, wynik {save.progress.score}. KONTYNUUJ wraca tuż tuż.
+        </p>
+        <div className="row">
+          <button onClick={onResetProgress}>RESET PROGRESU</button>
         </div>
       </div>
     </div>

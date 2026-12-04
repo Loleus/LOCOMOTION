@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, TICK_MS, type EngineEvents, type Phase } from './game/engine'
 import { renderFrame, invalidateStatic } from './game/render'
 import { music } from './game/audio'
-import { loadSave, persist, submitScore, type SaveData, type Settings } from './game/storage'
+import { loadSave, persist, submitScore, recordLevelBest, resetProgress, type SaveData, type Settings } from './game/storage'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
@@ -13,6 +13,10 @@ type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help'
 interface RunState {
   levelIdx1: number
   score: number
+  /** score at level start (retry resets the board to this) */
+  startScore: number
+  /** false = replay of a cleared level: no campaign scoring, level-best only */
+  scoring: boolean
 }
 
 export default function App() {
@@ -94,15 +98,24 @@ export default function App() {
     },
     onLevelClear: (s) => {
       setSummary(s)
-      const nextLevel = runState.levelIdx1 + 1
-      const newSave = { ...saveRef.current }
-      if (nextLevel > newSave.maxLevel && nextLevel <= LEVEL_COUNT) newSave.maxLevel = nextLevel
+      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, engineRef.current?.score ?? 0)
+      if (runState.scoring) {
+        // campaign frontier advances: remember progress (level + carried score)
+        const nextLevel = runState.levelIdx1 + 1
+        if (nextLevel > newSave.maxLevel && nextLevel <= LEVEL_COUNT) newSave.maxLevel = nextLevel
+        newSave.progress = {
+          level: Math.min(nextLevel, LEVEL_COUNT),
+          score: engineRef.current?.score ?? 0,
+        }
+      }
       setSave(newSave)
       persist(newSave)
       engineRef.current!.setPhase('levelclear')
     },
     onGameOver: (score) => {
-      const newSave = submitScore({ ...saveRef.current }, score, runState.levelIdx1)
+      let newSave = submitScore({ ...saveRef.current }, score, runState.levelIdx1)
+      newSave = recordLevelBest(newSave, runState.levelIdx1, score)
+      persist(newSave)
       setSave(newSave)
       const isHigh = newSave.scores.length === 0 || newSave.scores[0].score <= score
       setGameOver({ score, newHigh: isHigh })
@@ -111,9 +124,13 @@ export default function App() {
   }), [])
 
   const startLevel = useCallback((levelIdx1: number, score: number) => {
-    const runState = { levelIdx1, score }
+    // campaign scoring only on the frontier level (progress.level); replays of
+    // cleared levels are training runs — per-level best ranking only
+    const scoring = levelIdx1 >= saveRef.current.progress.level
+    const runState: RunState = { levelIdx1, score, startScore: score, scoring }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       infiniteTime: saveRef.current.settings.trainerTime,
+      scoring,
     })
     engineRef.current = engine
     engine.setPhase('running')
@@ -129,6 +146,12 @@ export default function App() {
 
   const nextLevel = useCallback(() => {
     if (!run) return
+    // replay of a cleared level: DALEJ resumes the campaign at the frontier
+    if (!run.scoring) {
+      const p = saveRef.current.progress
+      startLevel(p.level, p.score)
+      return
+    }
     const nxt = run.levelIdx1 + 1
     if (nxt > LEVEL_COUNT) {
       // campaign complete
@@ -142,7 +165,8 @@ export default function App() {
 
   const retryLevel = useCallback(() => {
     if (!run) return
-    startLevel(run.levelIdx1, Math.max(0, engineRef.current?.score ?? run.score))
+    // reset gry = fresh board; score rewinds to the level-start value
+    startLevel(run.levelIdx1, run.startScore)
   }, [run, startLevel])
 
   const backToMenu = useCallback(() => {
@@ -305,8 +329,11 @@ export default function App() {
   }, [])
 
   const levelBanner = useMemo(
-    () => (run ? `GRA ${gameLetterOf(run.levelIdx1)} · POZIOM ${levelName(run.levelIdx1)} (${run.levelIdx1}/${LEVEL_COUNT})` : ''),
-    [run?.levelIdx1],
+    () =>
+      run
+        ? `GRA ${gameLetterOf(run.levelIdx1)} · POZIOM ${levelName(run.levelIdx1)} (${run.levelIdx1}/${LEVEL_COUNT})${run.scoring ? '' : ' · TRENING (bez punktów)'}`
+        : '',
+    [run?.levelIdx1, run?.scoring],
   )
 
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help') {
@@ -317,7 +344,13 @@ export default function App() {
         save={save}
         setSettings={setSettings}
         onStart={(lvl) => startLevel(lvl, 0)}
-        onContinue={() => startLevel(Math.min(save.maxLevel, LEVEL_COUNT), 0)}
+        onContinue={() => startLevel(save.progress.level, save.progress.score)}
+        onResetProgress={() => {
+          if (window.confirm('Wyzerować CAŁY progres? Punkty, odblokowane poziomy i ranking zostaną usunięte.')) {
+            setSave(resetProgress())
+            showToast('Progres wyzerowany — bacground do zera, gra A1 od nowa.')
+          }
+        }}
         showToast={showToast}
       />
     )
@@ -327,7 +360,7 @@ export default function App() {
     <div className="app">
       <div className="topbar">
         <span className="title">LOCO BOTS</span>
-        <span className="stat">WYNIK <b>{hud.score}</b></span>
+        <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
         <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
         <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
         <span className="stat">BOTY <b>{hud.robots}</b></span>

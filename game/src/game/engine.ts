@@ -73,6 +73,8 @@ export interface PendingEntry {
 export interface EngineOptions {
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
+  /** replay of a cleared level: no campaign scoring (per-level best only) */
+  scoring?: boolean
 }
 
 export interface EngineEvents {
@@ -114,6 +116,8 @@ export class Engine {
   private events: EngineEvents
   private rnd: () => number
   private infiniteTime: boolean
+  /** false = training replay: score stays 0 (level-best recorded by the app) */
+  scoring = true
 
   constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random, opts: EngineOptions = {}) {
     this.levelIdx1 = levelIdx1
@@ -126,6 +130,7 @@ export class Engine {
     this.events = events
     this.rnd = rnd
     this.infiniteTime = !!opts.infiniteTime
+    this.scoring = opts.scoring !== false
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
     // board starts EMPTY (C64 $6C24=0); first announcement after ~2 s
     this.spawnTimer = 2
@@ -416,6 +421,7 @@ export class Engine {
         size: 2 + this.rnd() * 3,
       })
     }
+    if (!this.scoring) return // training replay: spectacle, no penalty
     this.crashPenalty += 50
     this.score = Math.max(0, this.score - 50)
     this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
@@ -442,9 +448,11 @@ export class Engine {
       if (v.stationIdx === r.dest) {
         // delivered!
         const pts = r.bonus ? 200 : 100
-        this.orderPoints += pts
-        if (r.bonus) this.extraPoints += 100
-        this.score += pts
+        if (this.scoring) {
+          this.orderPoints += pts
+          if (r.bonus) this.extraPoints += 100
+          this.score += pts
+        }
         this.delivered++
         r.dead = true
         this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: r.bonus ? '#ffd34d' : '#7dff9a' })
@@ -526,6 +534,11 @@ export class Engine {
   }
 
   private levelClear() {
+    if (!this.scoring) {
+      this.phase = 'levelclear'
+      this.events.onLevelClear({ timeBonus: 0, orderPoints: 0, crashPenalty: 0, extraPoints: 0, total: 0 })
+      return
+    }
     const timeBonus = Math.floor(this.timeLeft) * 5
     const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus + 500
     this.score += timeBonus + 500

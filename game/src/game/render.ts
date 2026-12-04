@@ -12,15 +12,111 @@ export interface ViewTheme {
   stationText: string
 }
 
+// MARS: transport routes of delivery rovers on the red planet.
+// Single light source — the sun — fixed at NORTH-WEST; every highlight and
+// shadow in every texture is consistent with it.
 const THEME: ViewTheme = {
-  bg: '#14121f',
-  gridLine: '#1f1c30',
-  bed: '#221e30',
-  rail: '#cfd6e4',
-  tie: '#39344a',
-  stationBody: '#2c2740',
-  stationRoof: '#c85a3c',
-  stationText: '#ffe9b8',
+  bg: '#200f0b', // martian dusk soil
+  gridLine: '#2c1712',
+  bed: '#3d2118', // basalt ballast
+  rail: '#e8d9c0', // sun-dusted rails
+  tie: '#52301f',
+  stationBody: '#41261c',
+  stationRoof: '#e0703c',
+  stationText: '#ffe2c4',
+}
+
+/** sun direction (NW) — all shading derives from this */
+const SUN = { x: -0.66, y: -0.75 }
+
+/** deterministic PRNG (mulberry32) for the procedural terrain tiles */
+function marsRng(seed: number) {
+  let a = seed >>> 0
+  return () => {
+    a |= 0
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Procedural martian terrain generator (tiles laid per 2x2-char cell):
+ * regolith patches, dust dunes, craters and rocks — all shaded by the single
+ * NW sun. Deterministic per level.
+ */
+function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
+  ctx.fillStyle = THEME.bg
+  ctx.fillRect(0, 0, level.widthPx, level.heightPx)
+  const rnd = marsRng(level.idx * 7919 + 1013)
+  const W = level.widthPx
+  const H = level.heightPx
+
+  // regolith patches (2x2 tile blocks of slightly varying dust)
+  for (let i = 0; i < 90; i++) {
+    const x = Math.floor(rnd() * (level.W / 2)) * 2 * CELL
+    const y = Math.floor(rnd() * (level.H / 2)) * 2 * CELL
+    const tone = rnd()
+    ctx.fillStyle = tone > 0.5 ? 'rgba(255,140,90,0.055)' : 'rgba(40,10,6,0.10)'
+    ctx.fillRect(x, y, 2 * CELL, 2 * CELL)
+  }
+
+  // dust dunes — elongated, lit on the NW side
+  for (let i = 0; i < 46; i++) {
+    const x = rnd() * W
+    const y = rnd() * H
+    const r = 10 + rnd() * 34
+    const ang = Math.atan2(SUN.y, SUN.x) + Math.PI + (rnd() - 0.5) * 0.9
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(ang)
+    ctx.fillStyle = 'rgba(255,150,100,0.045)'
+    ctx.beginPath()
+    ctx.ellipse(0, 0, r, r * 0.32, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(30,8,5,0.10)'
+    ctx.beginPath()
+    ctx.ellipse(0, r * 0.14, r * 0.9, r * 0.2, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  // craters — rim lit NW, floor shadowed SE
+  for (let i = 0; i < 11; i++) {
+    const x = 20 + rnd() * (W - 40)
+    const y = 20 + rnd() * (H - 40)
+    const r = 6 + rnd() * 16
+    ctx.fillStyle = 'rgba(24,7,4,0.42)'
+    ctx.beginPath()
+    ctx.ellipse(x, y, r, r * (0.72 + rnd() * 0.2), rnd() * 3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255,168,120,0.30)' // sun-facing rim
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.75)
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(0,0,0,0.34)' // shadow rim
+    ctx.lineWidth = 1.4
+    ctx.beginPath()
+    ctx.arc(x, y, r, -Math.PI * 0.25, Math.PI * 0.75)
+    ctx.stroke()
+  }
+
+  // rocks — dark boulders with NW highlight speck
+  for (let i = 0; i < 60; i++) {
+    const x = rnd() * W
+    const y = rnd() * H
+    const r = 1.2 + rnd() * 2.8
+    ctx.fillStyle = 'rgba(18,6,3,0.6)'
+    ctx.beginPath()
+    ctx.arc(x + r * 0.25, y + r * 0.3, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(255,170,120,0.5)'
+    ctx.beginPath()
+    ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.45, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }
 
 let staticLayer: HTMLCanvasElement | null = null
@@ -49,9 +145,8 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
 
-  // background
-  ctx.fillStyle = THEME.bg
-  ctx.fillRect(0, 0, level.widthPx, level.heightPx)
+  // martian terrain (procedural tiles, single NW sun)
+  drawMarsGround(ctx, level)
 
   // subtle grid
   ctx.strokeStyle = THEME.gridLine
@@ -69,23 +164,7 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     ctx.stroke()
   }
 
-  // factory floor patches (decor, deterministic)
-  let seed = level.idx * 7919 + 13
-  const rnd = () => {
-    seed = (seed * 1103515245 + 12345) & 0x7fffffff
-    return seed / 0x7fffffff
-  }
-  for (let i = 0; i < 26; i++) {
-    const px = rnd() * level.widthPx
-    const py = rnd() * level.heightPx
-    const rr = 8 + rnd() * 26
-    ctx.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.015)' : 'rgba(0,0,0,0.10)'
-    ctx.beginPath()
-    ctx.ellipse(px, py, rr, rr * 0.6, rnd() * 3, 0, Math.PI * 2)
-    ctx.fill()
-  }
-
-  // rails: proper track look — dark ballast bed, sleepers, two crisp rails
+  // rails: generated track tiles — speckled basalt bed + sleepers + rails — dark ballast bed, sleepers, two crisp rails
   for (const e of level.edges) {
     const x1 = e.a.px
     const y1 = e.a.py
@@ -96,13 +175,24 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     const len = Math.hypot(dx, dy)
     const ux = dx / len
     const uy = dy / len
-    // ballast bed
+    // ballast bed with deterministic speckles (generated track tile)
     ctx.strokeStyle = THEME.bed
     ctx.lineWidth = 7
     ctx.beginPath()
     ctx.moveTo(x1, y1)
     ctx.lineTo(x2, y2)
     ctx.stroke()
+    const srnd = marsRng((e.a.kx * 73856093) ^ (e.b.ky * 19349663) ^ level.idx)
+    const speckles = Math.max(3, Math.round(len / 6))
+    for (let i = 0; i < speckles; i++) {
+      const t = srnd()
+      const side = (srnd() - 0.5) * 5
+      const lit = srnd() > 0.4
+      const px = x1 + dx * t - uy * side
+      const py = y1 + dy * t + ux * side
+      ctx.fillStyle = lit ? 'rgba(255,178,130,0.20)' : 'rgba(12,4,2,0.30)'
+      ctx.fillRect(px, py, 1.3, 1.3)
+    }
     // sleepers
     ctx.strokeStyle = THEME.tie
     ctx.lineWidth = 2.6
@@ -181,10 +271,10 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     ctx.stroke()
   }
 
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'
+  // shadow — cast to the SOUTH-EAST, consistent with the NW sun
+  ctx.fillStyle = 'rgba(8,2,1,0.45)'
   ctx.beginPath()
-  ctx.ellipse(0, 5, 9, 4, 0, 0, Math.PI * 2)
+  ctx.ellipse(3.5, 4, 9.5, 4.5, 0, 0, Math.PI * 2)
   ctx.fill()
 
   // backing plate — keeps the robot readable on any background
@@ -202,8 +292,8 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     ctx.stroke()
   }
 
-  // treads/wheels
-  ctx.fillStyle = '#191624'
+  // treads/wheels (rock guards), lit speck on the NW side
+  ctx.fillStyle = '#1c120c'
   for (const wy of [-5, 5]) {
     ctx.beginPath()
     ctx.arc(-3, wy, 2.6, 0, Math.PI * 2)
@@ -219,15 +309,32 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     ctx.stroke()
   }
 
-  // body — rusty box
-  const grad = ctx.createLinearGradient(-8, -6, 8, 6)
-  grad.addColorStop(0, `hsl(${bodyHue},18%,${26 + (r.jitter > 0 ? 8 : 0)}%)`)
-  grad.addColorStop(1, `hsl(${bodyHue},22%,17%)`)
+  // body — dust-caked rover hull, lit by the NW sun
+  const grad = ctx.createLinearGradient(-9, -8, 9, 8)
+  grad.addColorStop(0, `hsl(${bodyHue},30%,${34 + (r.jitter > 0 ? 8 : 0)}%)`) // sunlit face
+  grad.addColorStop(0.55, `hsl(${bodyHue},20%,21%)`)
+  grad.addColorStop(1, `hsl(${bodyHue},26%,11%)`) // shadowed face
   ctx.fillStyle = grad
   roundRect(ctx, -8, -6, 16, 12, 2.5)
   ctx.fill()
-  ctx.strokeStyle = '#544b6b'
+  // sun rim highlight along the NW edges
+  ctx.strokeStyle = 'rgba(255,196,140,0.75)'
+  ctx.lineWidth = 1.1
+  ctx.beginPath()
+  ctx.moveTo(-8, -3.2)
+  ctx.lineTo(-8, -3.5)
+  ctx.moveTo(-7.2, -6)
+  ctx.lineTo(5.6, -6)
+  ctx.moveTo(-8, -4.8)
+  ctx.lineTo(-8, -6)
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(20,6,3,0.8)'
   ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(8, 1)
+  ctx.lineTo(8, 3.5)
+  ctx.moveTo(6.5, 6)
+  ctx.lineTo(-6, 6)
   ctx.stroke()
 
   // rust patches
@@ -362,12 +469,15 @@ export function renderFrame(
     }
   }
 
-  // junction switch markers: show WHICH branches are connected
+  // junction switch markers rendered as ROUTE TILES: marching chevrons light
+  // the two connected branches (direction!), the closed branch gets a buffer
+  // barrier block — direction is readable from the tiles, not just color
   for (const j of level.junctions) {
     const flash = engine.junctionFlash.get(j.idx)
     const v = j.vertex
     const pairing = j.pairings[j.state]
     const active = new Set(pairing)
+    const march = engine.time * 1.8
     for (let i = 0; i < v.edges.length; i++) {
       const e = v.edges[i]
       const o = e.a === v ? e.b : e.a
@@ -377,39 +487,64 @@ export function renderFrame(
       const ux = dx / len
       const uy = dy / len
       const on = active.has(i)
-      const L = on ? 13 : 8
-      // closed branch: dark bed under the muted red stub so it reads as "cut off"
       if (!on) {
-        ctx.strokeStyle = 'rgba(10,8,16,0.65)'
-        ctx.lineWidth = 4
+        // closed branch: dark bed + BARRIER tile (buffer stop with sun rim)
+        ctx.strokeStyle = 'rgba(12,5,3,0.7)'
+        ctx.lineWidth = 5
         ctx.beginPath()
         ctx.moveTo(v.px + ux * 2, v.py + uy * 2)
-        ctx.lineTo(v.px + ux * L, v.py + uy * L)
+        ctx.lineTo(v.px + ux * 11, v.py + uy * 11)
         ctx.stroke()
-      }
-      ctx.strokeStyle = on ? (flash ? '#ffd34d' : '#7ee787') : 'rgba(255,99,99,0.45)'
-      ctx.lineWidth = on ? 3.4 : 2
-      ctx.setLineDash(on ? [] : [3, 3])
-      ctx.beginPath()
-      ctx.moveTo(v.px + ux * 2.5, v.py + uy * 2.5)
-      ctx.lineTo(v.px + ux * L, v.py + uy * L)
-      ctx.stroke()
-      ctx.setLineDash([])
-      if (on) {
-        ctx.fillStyle = flash ? '#ffd34d' : '#7ee787'
+        ctx.save()
+        ctx.translate(v.px + ux * 12.5, v.py + uy * 12.5)
+        ctx.rotate(Math.atan2(uy, ux))
+        ctx.fillStyle = '#7e2f1f'
+        ctx.fillRect(-2.2, -4.4, 4.4, 8.8)
+        ctx.fillStyle = 'rgba(255,178,130,0.55)' // sun rim (NW face)
+        ctx.fillRect(-2.2, -4.4, 4.4, 1.6)
+        ctx.strokeStyle = 'rgba(255,110,90,0.85)'
+        ctx.lineWidth = 1.4
         ctx.beginPath()
-        ctx.arc(v.px + ux * L, v.py + uy * L, 2.2, 0, Math.PI * 2)
-        ctx.fill()
+        ctx.moveTo(-1.6, -3)
+        ctx.lineTo(1.6, 3)
+        ctx.moveTo(1.6, -3)
+        ctx.lineTo(-1.6, 3)
+        ctx.stroke()
+        ctx.restore()
+        continue
       }
+      // connected branch: 3 marching chevrons pointing AWAY from the pivot
+      const col = flash ? '#ffd34d' : '#69e77e'
+      for (let k = 0; k < 3; k++) {
+        const t = (march + k / 3 + i * 0.21) % 1
+        const d = 3.5 + t * 10
+        const px = v.px + ux * d
+        const py = v.py + uy * d
+        ctx.strokeStyle = col
+        ctx.lineWidth = 2.2
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(px - ux * 2.6 - uy * 2.2, py - uy * 2.6 + ux * 2.2)
+        ctx.lineTo(px + ux * 1.4, py + uy * 1.4)
+        ctx.lineTo(px - ux * 2.6 + uy * 2.2, py - uy * 2.6 - ux * 2.2)
+        ctx.stroke()
+        ctx.lineCap = 'butt'
+      }
+      // route pad at the branch end
+      ctx.fillStyle = col
+      ctx.beginPath()
+      ctx.arc(v.px + ux * 15.5, v.py + uy * 15.5, 2.4, 0, Math.PI * 2)
+      ctx.fill()
     }
-    // pivot
-    ctx.fillStyle = flash ? '#ffd34d' : '#e6e6fa'
-    ctx.strokeStyle = 'rgba(10,8,16,0.85)'
-    ctx.lineWidth = 1
+    // pivot: dark plate + sun-lit cap
+    ctx.fillStyle = 'rgba(12,5,3,0.8)'
     ctx.beginPath()
-    ctx.arc(v.px, v.py, 3.2, 0, Math.PI * 2)
+    ctx.arc(v.px, v.py, 4.6, 0, Math.PI * 2)
     ctx.fill()
-    ctx.stroke()
+    ctx.fillStyle = flash ? '#ffd34d' : '#f2e6d8'
+    ctx.beginPath()
+    ctx.arc(v.px - 0.9, v.py - 1.1, 2.6, 0, Math.PI * 2)
+    ctx.fill()
   }
 
   // robots (interpolated positions)
