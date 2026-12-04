@@ -96,6 +96,8 @@ export class Engine {
   acc = 0
   time = 0 // total simulated seconds
   junctionFlash = new Map<number, number>()
+  /** recent pass-throughs per vertex — junction pass-through conflicts (b) */
+  private vertexPass = new Map<Vertex, { id: number; time: number }>()
   private stationCooldown: number[] = []
   private events: EngineEvents
   private rnd: () => number
@@ -273,6 +275,29 @@ export class Engine {
       }
 
       r.renderPrev = this.robotPixel(r)
+
+      // QUEUE KEEPING — a robot never rear-ends the one ahead; it waits behind it
+      let wait = false
+      for (const q of live) {
+        if (q === r || q.dead || q.edge !== r.edge || q.from !== r.from || q.t <= r.t) continue
+        if (q.t - r.t < 0.18) {
+          wait = true
+          break
+        }
+      }
+      // stop just before a junction where another robot is stuck
+      if (!wait && r.t > 0.85) {
+        for (const q of live) {
+          if (q === r || q.dead || q.state !== 'blocked' || q.to !== r.to) continue
+          if (q.t >= 0.95) {
+            r.t = Math.min(r.t, 0.85)
+            wait = true
+            break
+          }
+        }
+      }
+      if (wait) continue
+
       const stepLen = r.speed * dt // in vertex units
       r.t += stepLen
       while (r.t >= 1) {
@@ -282,21 +307,36 @@ export class Engine {
       }
     }
 
-    // collisions — same edge
+    // collisions:
+    //  (a) head-on on a shared edge — the only mid-edge crash
     for (let i = 0; i < live.length; i++) {
       const a = live[i]
       if (a.dead) continue
       for (let j = i + 1; j < live.length; j++) {
         const b = live[j]
         if (b.dead || b.edge !== a.edge) continue
-        const aSameDir = a.from === b.from
-        const dist = aSameDir ? Math.abs(a.t - b.t) : a.t + b.t - 1
-        const threshold = 0.16
-        const headOn = !aSameDir && a.t + b.t >= 1 - threshold
-        const rearEnd = aSameDir && dist < threshold
+        const sameDir = a.from === b.from
         const grace = a.spawnGrace > 0 || b.spawnGrace > 0
-        if ((headOn || rearEnd) && !grace) {
+        if (!sameDir && !grace && a.t + b.t >= 0.88) {
           this.crash(a, b)
+        }
+      }
+    }
+    //  (b) junction conflicts — two robots arriving at the same vertex from
+    //      different edges at (nearly) the same moment; pass-throughs are fatal
+    {
+      const appr = live.filter((q) => !q.dead && q.state !== 'blocked' && (1 - q.t) / q.speed < 0.25)
+      for (let i = 0; i < appr.length; i++) {
+        const a = appr[i]
+        if (a.dead) continue
+        for (let j = i + 1; j < appr.length; j++) {
+          const b = appr[j]
+          if (b.dead || a.dead || a.to !== b.to || a.edge === b.edge) continue
+          const ta = (1 - a.t) / a.speed
+          const tb = (1 - b.t) / b.speed
+          if (Math.abs(ta - tb) < 0.12) {
+            this.crash(a, b)
+          }
         }
       }
     }
@@ -336,6 +376,15 @@ export class Engine {
 
   private arriveVertex(r: Robot) {
     const v = r.to
+    // junction pass-through conflict: another robot crossed this vertex a moment ago
+    const pass = this.vertexPass.get(v)
+    if (pass && pass.id !== r.id && this.time - pass.time < 0.15) {
+      const other = this.robots.find((q) => q.id === pass.id && !q.dead)
+      if (other) {
+        this.crash(r, other)
+        return
+      }
+    }
     // delivery?
     if (v.stationIdx >= 0) {
       const st = this.level.stations[v.stationIdx]
@@ -359,6 +408,7 @@ export class Engine {
       if (r.justSpawned) {
         r.justSpawned = false
       } else {
+        this.vertexPass.set(v, { id: r.id, time: this.time })
         const back = r.from
         r.from = v
         r.to = back
@@ -370,6 +420,7 @@ export class Engine {
 
     // dead end — reverse
     if (v.deg <= 1) {
+      this.vertexPass.set(v, { id: r.id, time: this.time })
       const back = r.from
       r.from = v
       r.to = back
@@ -414,6 +465,7 @@ export class Engine {
       return
     }
 
+    this.vertexPass.set(v, { id: r.id, time: this.time })
     r.from = v
     r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
     r.edge = exitEdge

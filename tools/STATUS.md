@@ -238,3 +238,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     JAK GRAĆ: pełne zasady ELIMINACJI (czołowe/dogonienie na odcinku,
     oba odpadają −50, standing może być dogniatany, ochrona wejścia).
     Probe: infiniteTime 376s → running/timeLeft=125.0; normal → gameover 130s.
+47. MODEL ZDERZEŃ PRZEPISANY (fix "giną przypadkowo"): stary = rear-end przy
+    dist<0.16 (zależny od losowej prędkości!) + BRAK sprawdzania konfliktów
+    na zwrotnicach (roboty PRZEJEŻDŻAŁY przez siebie na punktach). Nowy:
+    (a) KOLEJKA — robot nigdy nie zderza się z tyłu; czeka za poprzednikiem
+    (gap 0.18) i przed zwrotnicą z stojącym robotem (t clamp 0.85);
+    (b) CZOŁOWO na wspólnym odcinku = crash (a.t+b.t>=0.88);
+    (c) KONFLIKT NA ZWROTNICY = crash: podejście do tego samego wierzchołka
+    z różnych krawędzi w oknie 0.12s + vertexPass map (przejście przez
+    wierzchołek <0.15s od poprzedniego = crash). Probe 4 scenariuszy:
+    A czołowe=1, B dogonienie=0, C zwrotnica=1, D odstęp=0. Smoke 108/108.

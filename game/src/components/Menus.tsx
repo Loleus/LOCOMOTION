@@ -101,10 +101,11 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
             <li>Legenda zwrotnicy: <b style={{ color: '#7ee787' }}>zielone odnogi</b> = połączone, <b style={{ color: '#ff6363' }}>czerwona przerywana</b> = zamknięta, jasna kropka = mechanizm. Robot ustawiony pod zamkniętą odnogę <b>staje i czeka</b>.</li>
             <li>Stacja z niezgodną literą = robot <b>zawraca</b>. Zderzenie = <b>−50 pkt</b> i iskry; roboty wjeżdżające z zajezdni mają chwilę ochrony.</li>
             <li>
-              <b>Eliminacja na trasie:</b> dwa roboty rozbijają się, gdy spotkają się na tym samym odcinku toru —
-              <b> czołowo</b> (jadą z przeciwnych stron i miną się przy końcach odcinka) albo gdy jeden <b>dogniata drugi</b>
-              (ten sam kierunek, dziura poniżej bezpiecznej odległości). Odpadają <b>oba</b> (−50, iskry). Robot stojący na zamkniętej
-              zwrotnicy też może zostać dogniatany — nie ucieknie. Roboty wjeżdżające z zajezdni (chwilę po pojawieniu) są nietykalne.
+              <b>Eliminacja na trasie</b> — zderzenie zdarza się tylko w dwóch sytuacjach i zawsze odpadają <b>oba</b> roboty (−50, iskry):
+              <br />• <b>czołowo na odcinku</b> — dwa roboty jadą po tym samym torze naprzeciw sobie;
+              <br />• <b>konflikt na zwrotnicy</b> — dwa roboty podjeżdżają do tego samego punktu w tej samej chwili z różnych odnóg.
+              <br />W innych przypadkach roboty <b>nie rozbijają się</b>: doganiający <b>czeka w kolejce</b> za poprzednikiem, a przed zwrotnicą zajęty
+              przez stojącego robota — zatrzymuje się przed nią. Roboty wjeżdżające z zajezdni mają chwilę ochrony.
             </li>
             <li>Trainer w <b>USTAWIENIACH</b>: nieskończony czas i podświetlanie celu każdego robota (pierścień w kolorze robota na stacji docelowej).</li>
             <li>Dostarcz wymagane roboty zanim <b>czas minie</b> (ZEIT/AUFTRAG × AUFRÄGE — parametry 1:1 z oryginalnych danych C64).</li>
