@@ -836,20 +836,27 @@ export function renderFrame(
     const dx = cur.x - p.x
     const dy = cur.y - p.y
     const len = Math.hypot(dx, dy) || 1
-    // parked AT a station: pull the sprite 4px toward the ENTRANCE — the
-    // rover stops short of the platform, same 4px for vertical and
-    // horizontal stations (tiles are squares, the parking is uniform);
-    // its far-side reach then ends at 4.25px from the tile centre, so the
-    // nameplate chip at 8.4px is never covered in EITHER orientation
+    // parked AT a station: the sprite holds 4px toward the ENTRANCE (short
+    // of the platform, uniform for every orientation). The pull is a
+    // CONTINUOUS ramp over the first 4px of travel — sprite position =
+    // travel + pull = exactly 4px while parked AND while departing, so the
+    // departure starts from the parked spot with no 4px snap-back (the old
+    // binary pull vanished on the first moving frame and the rover visibly
+    // reversed before moving off).
     for (const q of level.stations) {
-      if (Math.abs(q.px - x) < 1 && Math.abs(q.py - y) < 1 && q.vertex.edges.length === 1) {
-        const e0 = q.vertex.edges[0]
-        const o = e0.a === q.vertex ? e0.b : e0.a
-        const ex2 = o.px - q.px
-        const ey2 = o.py - q.py
-        const l2 = Math.hypot(ex2, ey2) || 1
-        x += (ex2 / l2) * 4
-        y += (ey2 / l2) * 4
+      if (q.vertex.edges.length !== 1) continue
+      const e0 = q.vertex.edges[0]
+      const o = e0.a === q.vertex ? e0.b : e0.a
+      const ex2 = o.px - q.px
+      const ey2 = o.py - q.py
+      const l2 = Math.hypot(ex2, ey2) || 1
+      const ux2 = ex2 / l2
+      const uy2 = ey2 / l2
+      const d = (x - q.px) * ux2 + (y - q.py) * uy2 // signed distance along the entrance axis
+      if (d > -2 && d < 4.2) {
+        const pull = 4 * Math.max(0, 1 - Math.max(d, 0) / 4)
+        x += ux2 * pull
+        y += uy2 * pull
         break
       }
     }

@@ -1634,3 +1634,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     crash, nie korek. revolve_dev nie ma kolizji (kulki w rurach) -
     weryfikacja wg oryginlu C64. Smoke 108/108, build index-BO0dWvT_.js,
     sync ✓.
+50dd. User: "przed ruszeniem robot delikatnie sie cofa o kilka pikseli
+    niz jego pozycja startowa": przyczyna: parking-pull 4px na stacji
+    (50cy) byl BINARNY (|q.px-x|<1) - w postoju sprite przyciagniety 4px
+    ku wjazdowi, w PIERWSZEJ klatce odjazdu (pozycja >1px od centrum)
+    pull znikal skokowo -> sprite cofal sie ~4px wzgledem punktu
+    startowego. NAPRAWA: pull = ciagly ramp 4*(1-d/4) dla podpisanej
+    odleglosci d od centrum wzdluz osi wjazdu (d w (-2, 4.2)): pozycja
+    sprite = d + pull = dokladnie 4px Zarowno w postoju (d=0.5, pull=3.5)
+    Jak i w calym odjezdzaniu (d=1..4, suma stale 4px), potem naturalnie
+    rosnie - odjazd startuje z punktu zaparkowania, zero skoku; robot
+    wjezdzajacy do stacji rowniez plynnie zatrzymuje sie na 4px. Smoke
+    108/108, build index-DneI21Q8.js, sync ✓.
