@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { music } from '../game/audio'
 import { buildLevel } from '../game/level'
 import { buildStatic } from '../game/render'
+import { FsButton } from './FsButton'
 import { LEVEL_COUNT, PASSWORDS, boardNameOf, gameStartLevel, levelName } from '../game/level'
 import type { SaveData, Settings } from '../game/storage'
 
@@ -77,6 +78,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <div className="menuCenter">{inner}</div>
           <div className="sidebar">
             <div className="btnrow">
+              <FsButton />
               <button onClick={() => setScreen('menu')}>MENU</button>
               <button onClick={() => setScreen('scores')}>WYNIKI</button>
               <button onClick={() => setScreen('settings')}>USTAWIENIA</button>

@@ -7,6 +7,7 @@ import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from 
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { computeBoardHint, BoardHintChip, type BoardHint } from './components/Tutorial'
+import { FsButton } from './components/FsButton'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help'
 
@@ -465,6 +466,7 @@ export default function App() {
 
         <div className={`sidebar ${isPortraitMobile ? 'mobile-bottom' : ''}`}>
           <div className="btnrow">
+            <FsButton />
             <button className="primary" onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
               {hud.phase === 'paused' ? 'START' : 'PAUZA'}
             </button>

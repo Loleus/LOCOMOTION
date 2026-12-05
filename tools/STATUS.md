@@ -471,3 +471,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     na tle strony; overlay panelu position:relative zIndex:1 NAD
     canvasem (static paintowałby POD positioned). Fix splice-artifact
     (lewy } z style object). Build OK.
+50r. PRZYCISK PEŁNY EKRAN (feedback "górny prawy róg, wszystkie systemy
+    łącznie z iOS"): FsButton component — standard requestFullscreen +
+    webkit prefixy (Safari/iPadOS), exit analogicznie; sync przez
+    fullscreenchange + webkitfullscreenchange (label PEŁNY EKRAN ↔ OKNO);
+    iPhone Safari (brak API dla stron) → alert z instrukcją Dodaj do
+    ekranu początkowego. Umiejscowienie: PIERWSZY przycisk prawego paska
+    = górny prawy róg w grze i we wszystkich 4 ekranach menu (shell).
