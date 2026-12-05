@@ -1027,3 +1027,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     RETIRED (scores/help → menu; ustawienia → onCloseSettings); Props:
     onCloseSettings. Pauza zostaje TYLKO dla ręcznego ⏸ (overlay PAUZA
     świadomy) i ⚙→restart itd. Smoke 108/108, build ✓, sync ✓.
+50bd. "GDZIE SĄ PRZYCISKI PO PRAWEJ JAK W WOZZLE (4 RAZ); PASEK NA GÓRZE
+    PRZEZRROCZYSTY I NIE INGERUJE W UKŁAD GRY; CO TO ZA BAZA PRZYCISKÓW NA
+    PRAWYM PASKU" — wozzle header skopiowany DOKŁADNIE (wz2 App :155):
+    .gameTop = FIXED/absolute top inset-x-0, bg TRANSPARENT, h-44px,
+    pointer-events-none (dzieci auto), justify-between: LEWO = chip logo
+    LOCO BOTS (28px, klik → menu, jak wozzle logo-button), PRAWO = 4 chipy
+    28×28 (h-7 w-7 wozzle): ⏸/▶ ↻ ⛶(fsInline 28px override) ⚙ — NO GRID,
+    NO PANEL. WYNIKI = .gameSide przezroczysty pasek LEWO pod logo
+    (absolute top 42px, text-shadow dla czytelności nad planszą):
+    WYNIK/CZAS/DOSTAWY/BOTY/FPS. Plansza = CAŁY ekran pod overlayami
+    (stage jedynym dzieckiem .app; fit mierzy stage — overlaye nie
+    ingerują w układ). gamebar+gamePanel CSS wywalone. Smoke 108/108,
+    build ✓, sync ✓.

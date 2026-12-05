@@ -404,33 +404,35 @@ export default function App() {
 
   return (
     <div className="app appGame">
-      {/* NO BARS: the board fills the whole screen height. All game chrome
-          lives on the SLIM SIDE PANEL: logo + menu exit, RESULTS under the
-          logo, then the icon stack (pause / restart / fullscreen / settings).
-          Audio lives ONLY in USTAWIENIA; the D-pad is a SETTING (default off). */}
-      <div className="sidepanel gamePanel">
-        <div className="gpLogo">LOCO BOTS</div>
-        <button className="iconBtn gpMenu" onClick={backToMenu} title="MENU" aria-label="Menu">☰</button>
-        <div className="gpStats">
-          <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
-          <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
-          <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
-          <span className="stat">BOTY <b>{hud.robots}</b></span>
-          {save.settings.showFps && <span className="stat">{hud.fps} FPS</span>}
+      {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
+          space. Logo chip LEFT (exit to menu), control chips RIGHT
+          (pause / restart / fullscreen / settings) exactly like wozzle.
+          RESULTS on the transparent side strip under the logo. Audio lives
+          ONLY in USTAWIENIA; the D-pad is a SETTING (default off). */}
+      <div className="gameTop">
+        <div className="gtLeft">
+          <button className="chip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu">LOCO BOTS</button>
         </div>
-        <div className="gpBtns">
+        <div className="gtRight">
           <button
-            className="iconBtn"
+            className="chip"
             onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
             title={hud.phase === 'paused' ? 'START' : 'PAUZA'}
             aria-label={hud.phase === 'paused' ? 'Start' : 'Pauza'}
           >
             {hud.phase === 'paused' ? '▶' : '⏸'}
           </button>
-          <button className="iconBtn" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
+          <button className="chip" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
           <FsButton inline />
-          <button className="iconBtn" onClick={openSettings} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
+          <button className="chip" onClick={openSettings} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
         </div>
+      </div>
+      <div className="gameSide">
+        <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
+        <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
+        <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
+        <span className="stat">BOTY <b>{hud.robots}</b></span>
+        {save.settings.showFps && <span className="stat">{hud.fps} FPS</span>}
       </div>
       <div className="stage" ref={stageRef} style={{ flex: 1 }}>
           <canvas
