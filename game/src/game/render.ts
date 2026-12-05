@@ -607,7 +607,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // under the rails), NOT a full-tile slab (never wanted). Warm dark brown,
   // clearly darker than the texture but never black; the grain reads through.
   ctx.strokeStyle = 'rgba(46, 26, 12, 0.66)'
-  ctx.lineWidth = 16.4
+  ctx.lineWidth = 11.8
   ctx.lineJoin = 'round'
   ctx.beginPath()
   ctx.moveTo(cx + oA.x * 12, cy + oA.y * 12)

@@ -1389,3 +1389,8 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     6.4 -> 16.4 px (mija ~5.75 px kazdej strony poza szynami zamiast
     ~0.75). Kolor/k silhouette bez zmian (os ramie->centrum->ramie,
     rgba(46,26,12,0.66)). Smoke 108/108, build index-Cl0EsGm1.js, sync ✓.
+50ch. User: "o za bardzo wystaja, o 40% mniej niech wystaja te koryta,
+    teraz prawie caly kafel zajmuje": szerokosc kanalu 16.4 -> 11.8 px
+    (wystawanie poza krawedz szyn 5.75 -> 3.45 px/strone, czyli dokladnie
+    -40%; kafel 16.4/24 -> 11.8/24). Smoke 108/108, build index-I6PTmvSY.js,
+    sync ✓.
