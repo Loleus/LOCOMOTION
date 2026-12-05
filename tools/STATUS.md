@@ -1501,3 +1501,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
       mocno różne (A-E 26, A-L 49 vs wewnątrz 25.7), brzeg gładki
       row0-row1 jump 1.7 (surowe foto 8-15). Smoke 108/108, build
       index-C4JvbOW8.js, sync ✓ (96 plików w root gfx).
+50cr. User: "zamiast kola/okregu co miga nad stacja niech pulsuje litera
+    stacji jak w c64, okrag wywal; roboty mniejsze, wystaja poza kafle,
+    wygladaja jak tluste pączki": (1) pendingEntries: okrag r13 + label
+    'IN' USUNIETE; zamiast tego LITERA stacji pulsuje zlotem #ffd34d
+    (alpha 0.3..0.7+0.3, sin time*9) rysowana DOKLADNIE na plycie depotu
+    (ten sam far-side offset ox/oy co w statycznym rysunku z 50cd) -
+    nadpisuje wbudowana litere na miejscu; (2) drawRobot: uniform
+    ctx.scale(0.75, 0.75) po translate/rotate - cale roboty (cien, plyta,
+    gasienice, kadub, kopulka, naklejka, paczka) 25% mniejsze: plyta
+    22x19 -> 16.5x14.25, zostaje w kaflu z marginesem. Smoke 108/108,
+    build index-BR8sEXz1.js, sync ✓.

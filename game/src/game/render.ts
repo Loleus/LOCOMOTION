@@ -298,6 +298,7 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
+  ctx.scale(0.75, 0.75) // compact rover: no longer fills the tile like a fat donut
 
   const hue = (r.dest * 47) % 360
   const bodyHue = 210
@@ -719,22 +720,30 @@ export function renderFrame(
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
 
-  // incoming-train announcement: the station blinks (C64 slot countdown)
+  // incoming-train announcement (C64): the station's LETTER pulses gold —
+  // no ring, no "IN" label. Same far-side plate position as the static
+  // depot drawing, so the pulse overdraws the baked letter in place.
   for (const p of engine.pendingEntries) {
     const st = level.stations[p.station]
     if (!st) continue
-    const ph = engine.time * 9
-    if (Math.sin(ph) < -0.25) continue
-    const rr = 13 + Math.sin(ph) * 1.6
-    ctx.strokeStyle = 'rgba(255,211,77,0.92)'
-    ctx.lineWidth = 2.6
-    ctx.beginPath()
-    ctx.arc(st.px, st.py, rr, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.fillStyle = 'rgba(255,211,77,0.92)'
-    ctx.font = 'bold 9px monospace'
+    let ox = 0
+    let oy = 0
+    if (st.vertex.edges.length === 1) {
+      const e0 = st.vertex.edges[0]
+      const o = e0.a === st.vertex ? e0.b : e0.a
+      const dx = o.px - st.px
+      const dy = o.py - st.py
+      if (dy < -0.5) oy = 4
+      else if (dy > 0.5) oy = -4
+      else if (dx > 0.5) ox = -4
+      else ox = 4
+    }
+    const glow = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(engine.time * 9))
+    ctx.fillStyle = `rgba(255, 211, 77, ${glow.toFixed(3)})`
+    ctx.font = 'bold 10px monospace'
     ctx.textAlign = 'center'
-    ctx.fillText('IN', st.px, st.py - rr - 5)
+    ctx.textBaseline = 'middle'
+    ctx.fillText(st.letter, st.px + ox, st.py + oy + 2)
   }
 
   // TRAINER: highlight each robot's destination station
