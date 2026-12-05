@@ -651,3 +651,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kolejowy; sleepers 4/12/20 = jednostajny rytm 8px w nieskończoność
     (24%8=0); dead-end (deg1) = prosty kafel wzdłuż ramienia; per-edge
     loop = tylko bed+speckles; Y atlas @K=4. Smoke 108/108.
+50af. CZYSTE PROSTE + PEŁNE TŁO KAFLA Y (feedback image-17 "kreski
+    poprzeczne wywal z prostych, niech będą jak zakręty; zwrotnice czarne;
+    nie wszystko się renderuje"): (1) drawStraightTile BEZ podkładów
+    (czyste podwójne szyny, spójne z kaflami łuków które nigdy nie miały)
+    — dotychczasowe ticks 4/12/20 wyglądały jak poprzeczki; (2) kafel Y:
+    PEŁNE TŁO BED 24×24 + 10 speckles (marsRng deterministyczny) —
+    zamknięte ramię to ciemny bed, nie czarna dziura do gołego mars
+    ground; + SYGNAŁ ZAMKNIĘCIA na zamkniętym ramieniu: podkłady 5/9 +
+    END TIE/belka na granicy (fillRect policzony z nn/closed) — wszystkie
+    elementy w kaflu; drawYMerged dostaje closed?: Pt (atlas: DIRS[closed],
+    fallback: trzeci dir). MOCK probe: atlas 24 rail strokes/0 degenerate
+    (mock-fix: strokeStyle nie style). atlas 1911/0/0. bstop7 ALL OK.
+    Smoke 108/108. UWAGA user może patrzeć na STALE bundle → hard refresh.
