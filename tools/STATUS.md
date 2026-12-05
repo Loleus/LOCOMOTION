@@ -751,3 +751,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kropki na czarnym bez sensu). Zgodne z REVOLVE (ciemne kanały w kamieniu)
     i C64 (czarne kafle torowe). Geometry probe 2293/0 ✓, bstop7 ALL OK,
     smoke 108/108.
+50al. "SKRZYŻOWANIE CZY ZWROTNICA? DLACZEGO SKRĘCA A NIE JEDZIE PROSTO?"
+    (image-21) — ODPOWIEDŹ (bez zmian kodu): kafel deg-4 = SKRZYŻOWANIE
+    (CROSS tile, szyny na 4 strony, klik NIC nie robi); deg-3 = ZWROTNICA
+    (klik cykluje 3 stany, zamknięta odnoga = przerwa w szynach). Zachowanie
+    skrzyżowania = decyzja usera z arc 33: robot ZAMYKA trasę — wybiera
+    odnogę do SWOJEGO CELU (BFS), prosto tylko gdy co najmniej tak dobre.
+    NOWY PROBE (crossprobe): wszystkie 108 plansz × 75 skrzyżowań × 27
+    kombinacji (wejście × cel): 1608 decyzji — 804 prosto / 804 skręt;
+    ground-truth Dijkstra w PIKSELACH: 0 skrętów "na oko" — KAŻDY skręt
+    ma trasę krótszą w px niż prosto (hop-BFS==px-Dijkstra zgodne na tych
+    grafach). Robot skręca więc TYLKO gdy jego cel (literka na robocie)
+    jest faktycznie bliżej w tę stronę. Opcja "czyste pass-through (zawsze
+    prosto)" = do zrobienia na komendę usera (ale to zaprzeczenie arc 33).
