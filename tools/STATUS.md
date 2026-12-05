@@ -1672,3 +1672,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     para mechanizmow obrotowych); (3) szyny WSZEDZIE cieńsze: lw 1.5 ->
     1.1 (proste, luki, Y) - linie jak tory, nie placki; krzyzyk kursora
     1.5 bez zmian. Smoke 108/108, build index-BXhnz6yM.js, sync ✓.
+50dg. User: "koryta na zwrotnicach jasniejsze; wszystkie tory kolor torow
+    ze zwrotnicy, nie biale": (1) bed #664422 -> #7d5533 (jasniejszy
+    cieply braz, dalej ciemniejszy od tekstury); (2) THEME.rail
+    #e8d9c0 -> #b89878 - JEDEN kolor szyn wszedzie (proste/luki/Y) =
+    utleniona stal jak na zwrotnicach; nic białego w torach. Smoke
+    108/108, build index-CdmIusvh.js, sync ✓.

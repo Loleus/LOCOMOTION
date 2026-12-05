@@ -15,7 +15,7 @@ export interface ViewTheme {
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 const THEME: ViewTheme = {
-  rail: '#e8d9c0', // sun-dusted rails
+  rail: '#b89878', // oxidised steel — the track colour everywhere (plain and switch)
 }
 
 /** sun direction (NW) — all shading derives from this */
@@ -553,8 +553,8 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // blobs). A filled disc at the centre rounds the joint. Width 6.4px:
   // the soil rim shows LESS past the rails than the tie ends do (ties
   // reach ±3.4), per the user.
-  ctx.strokeStyle = '#664422'
-  ctx.fillStyle = '#664422'
+  ctx.strokeStyle = '#7d5533'
+  ctx.fillStyle = '#7d5533'
   ctx.lineWidth = 6.4
   ctx.lineCap = 'butt'
   for (const o of [oA, oB, oC] as const) {
