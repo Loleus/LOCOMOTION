@@ -257,3 +257,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .iconBtn.soundOn { color: var(--accent); }
 .iconBtn.soundOff { color: var(--dim); }
 .fsInline { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 15px; line-height: 1; }
+
+/* WOZZLE GAME BAR: logo + menu exit left, control icons right; board fills
+   the rest of the screen (single layout for every orientation) */
+.gamebar { display: flex; align-items: center; gap: 12px; padding: 6px 10px; background: linear-gradient(180deg, #1e1a34, #191530); border-bottom: 1px solid #2e2750; flex-wrap: wrap; }
+.gbLeft { display: flex; align-items: center; gap: 10px; }
+.gbLogo { font-weight: bold; letter-spacing: 2px; color: var(--accent); }
+.gbStats { flex: 1; display: flex; gap: 14px; flex-wrap: wrap; }
+.gbStats .stat { font-size: 13px; color: var(--dim); }
+.gbStats .stat b { color: var(--ink); }
+.gbRight { display: flex; gap: 6px; align-items: center; }
+/* D-pad overlay (only when DPAD is enabled in USTAWIENIA and the game runs) */
+.dpadWrap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 9; background: rgba(10, 8, 18, 0.55); border-radius: 12px; padding: 6px; }

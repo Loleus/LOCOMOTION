@@ -26,7 +26,6 @@ export default function App() {
   const [hud, setHud] = useState({ score: 0, time: 0, delivered: 0, orders: 0, robots: 0, fps: 0, phase: 'ready' as Phase })
   const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean } | null>(null)
-  const [isPortraitMobile, setIsPortraitMobile] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
   // concern, when the situation actually happens; each shows once
@@ -72,20 +71,6 @@ export default function App() {
     return () => document.removeEventListener('pointerdown', kick)
   }, [])
 
-  // layout: portrait mobile -> sidebar below board
-  useEffect(() => {
-    const check = () => {
-      setIsPortraitMobile(window.innerHeight > window.innerWidth && window.innerWidth < 820)
-    }
-    check()
-    window.addEventListener('resize', check)
-    window.addEventListener('orientationchange', check)
-    return () => {
-      window.removeEventListener('resize', check)
-      window.removeEventListener('orientationchange', check)
-    }
-  }, [])
-
   // scale board to fit stage
   useEffect(() => {
     const stage = stageRef.current
@@ -94,16 +79,8 @@ export default function App() {
     const engine = engineRef.current
     if (!engine) return
     const fit = () => {
-      // measure the LAYOUT CONTAINER (the stage may hug the canvas in portrait)
-      const parent = stage.parentElement
-      if (!parent) return
       const availW = stage.clientWidth
-      let availH = parent.clientHeight
-      if (isPortraitMobile) {
-        // portrait: HUD above (outside) and controls below (inside) the container
-        const sib = stage.nextElementSibling as HTMLElement | null
-        if (sib && sib !== stage) availH -= sib.offsetHeight
-      }
+      const availH = stage.clientHeight
       if (availW < 40 || availH < 40) return // layout not settled yet: keep previous scale
       // the board must span the full available height (no top/bottom bars):
       // scale from height, clamped only by width; NO artificial margins - they
@@ -116,14 +93,14 @@ export default function App() {
     fit()
     const ro = new ResizeObserver(() => fit())
     ro.observe(stage)
-    const parent = stage.parentElement
-    if (parent) ro.observe(parent)
+    const appEl = stage.parentElement
+    if (appEl) ro.observe(appEl)
     window.addEventListener('resize', fit)
     return () => {
       ro.disconnect()
       window.removeEventListener('resize', fit)
     }
-  }, [screen, run?.levelIdx1, isPortraitMobile])
+  }, [screen, run?.levelIdx1])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
     onDeliver: () => {}, // sfx live in the engine (single source, sfxEnabled)
@@ -207,6 +184,13 @@ export default function App() {
     setGameOver(null)
     setScreen('menu')
   }, [])
+
+  // wozzle: leaving the game for ANYWHERE (the settings gear) pauses the engine
+  const openSettings = () => {
+    const en = engineRef.current
+    if (en && en.phase === 'running') en.setPhase('paused')
+    setScreen('settings')
+  }
 
   // ===== main loop: fixed 60Hz logic + interpolated render (60–240Hz displays) =====
   useEffect(() => {
@@ -355,8 +339,6 @@ export default function App() {
   }, [])
 
   // level info lives in the SIDE panel, not on the board
-  const infoGame = run ? `GRA ${gameLetterOf(run.levelIdx1)}` : ''
-  const infoLevel = run ? `${levelName(run.levelIdx1)}${run.levelIdx1 > LEVEL_COUNT ? ' (WŁASNY PLAN)' : ` (${run.levelIdx1}/${LEVEL_COUNT})`}` : ''
 
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor') {
     return (
@@ -402,51 +384,53 @@ export default function App() {
           showToast('Wszystkie poziomy odblokowane.')
         }}
         showToast={showToast}
+        exitTo={run ? 'game' : 'menu'}
       />
       </>
     )
   }
 
-  // in-game sound = ONE master icon: on when any audio channel is on; a click
-  // mutes everything, another click brings both back (settings keep the
-  // fine-grained MUZYKA/EFEKTY control)
-  const soundOn = save.settings.musicOn || save.settings.sfxOn
-  const toggleSound = () => setSettings({ musicOn: !soundOn, sfxOn: !soundOn })
-
-  const hudBox = (
-    <>
-      <div className="sideTitle">LOCO BOTS</div>
-      {run && (
-        <div className="levelinfo">
-          <span className="liGame">{infoGame}</span>
-          <span className="liLevel">{infoLevel}</span>
-          {!run.scoring && <span className="liTrain">TRENING — bez punktów kampanii</span>}
-        </div>
-      )}
-      <div className="statgrid">
-        <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
-        <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
-        <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
-        <span className="stat">BOTY <b>{hud.robots}</b></span>
-      </div>
-      {save.settings.showFps && <div className="fpsline">{hud.fps} FPS</div>}
-    </>
-  )
-
   return (
     <div className="app">
-      {/* mid-game fullscreen lives IN THE SIDEBAR BUTTON ROW (inline) — the
-          fixed corner variant floated over the board corner */}
-      {isPortraitMobile && <div className="panel-top">{hudBox}</div>}
-      <div className={isPortraitMobile ? 'layout-col-mobile' : 'layout-row'} style={{ flex: 1, minHeight: 0 }}>
-        {!isPortraitMobile && <div className="sidepanel left">{hudBox}</div>}
-        <div className={`stage ${isPortraitMobile ? 'stage-hug' : ''}`} ref={stageRef} style={{ flex: 1 }}>
+      {/* WOZZLE GAME BAR: logo + menu exit on the LEFT, control icons on the
+          RIGHT (pause / restart / fullscreen / settings). Audio lives ONLY in
+          USTAWIENIA. The D-pad is a SETTING (default off), never a fixture. */}
+      <div className="gamebar">
+        <div className="gbLeft">
+          <span className="gbLogo">LOCO BOTS</span>
+          <button className="iconBtn" onClick={backToMenu} title="MENU" aria-label="Menu">☰</button>
+        </div>
+        <div className="gbStats">
+          <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
+          <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
+          <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
+          <span className="stat">BOTY <b>{hud.robots}</b></span>
+          {save.settings.showFps && <span className="stat">{hud.fps} FPS</span>}
+        </div>
+        <div className="gbRight">
+          <button
+            className="iconBtn"
+            onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
+            title={hud.phase === 'paused' ? 'START' : 'PAUZA'}
+            aria-label={hud.phase === 'paused' ? 'Start' : 'Pauza'}
+          >
+            {hud.phase === 'paused' ? '▶' : '⏸'}
+          </button>
+          <button className="iconBtn" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
+          <FsButton inline />
+          <button className="iconBtn" onClick={openSettings} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
+        </div>
+      </div>
+      <div className="stage" ref={stageRef} style={{ flex: 1 }}>
           <canvas
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             style={{ touchAction: 'none' }}
           />
+          {save.settings.showDpad && hud.phase === 'running' && (
+            <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
+          )}
           {hud.phase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
           )}
@@ -489,31 +473,6 @@ export default function App() {
           )}
           {toast && <div className="toast">{toast}</div>}
         </div>
-
-        <div className={`sidebar ${isPortraitMobile ? 'mobile-bottom' : ''}`}>
-          <div className="btnrow">
-            <button
-              className="iconBtn"
-              onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
-              title={hud.phase === 'paused' ? 'START' : 'PAUZA'}
-              aria-label={hud.phase === 'paused' ? 'Start' : 'Pauza'}
-            >
-              {hud.phase === 'paused' ? '▶' : '⏸'}
-            </button>
-            <button
-              className={`iconBtn ${soundOn ? 'soundOn' : 'soundOff'}`}
-              onClick={toggleSound}
-              title={soundOn ? 'DŹWIĘK: WŁ' : 'DŹWIĘK: WYŁ'}
-              aria-label="Dźwięk"
-            >
-              {soundOn ? '🔊' : '🔇'}
-            </button>
-            <FsButton inline />
-            <button className="iconBtn" onClick={backToMenu} title="MENU" aria-label="Menu">☰</button>
-          </div>
-          <DPad onMove={dpadMove} onToggle={dpadToggle} />
-        </div>
-      </div>
     </div>
   )
 }

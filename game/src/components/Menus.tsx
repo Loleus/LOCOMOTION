@@ -5,7 +5,7 @@ import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, levelMeta, boardName
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
 
 interface Props {
   screen: Screen
@@ -16,6 +16,7 @@ interface Props {
   onContinue: () => void
   onResetProgress: () => void
   onResetLevels: () => void
+  exitTo: 'menu' | 'game'
   onUnlockAll: () => void
   onSaveBoard: (b: CustomBoard) => void
   onDeleteBoard: (name: string) => void
@@ -265,7 +266,7 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
   )
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
+export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast, exitTo }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -463,7 +464,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         {label} {save.settings[key] ? 'ON' : 'OFF'}
       </button>
     )
-    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', () => setScreen('menu'), (
+    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', () => setScreen(exitTo), (
       <>
         <div className="wgrid2">
           {t('musicOn', 'MUZYKA')}
@@ -473,7 +474,10 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           {t('trainerTime', 'INF CZAS')}
           {t('trainerShowTargets', 'CEL ROBOTA')}
         </div>
-        {t('showFps', 'FPS')}
+        <div className="wgrid2">
+          {t('showFps', 'FPS')}
+          {t('showDpad', 'DPAD')}
+        </div>
         <div className="wh2">HASŁO</div>
         <div className="wsel" ref={codeRef}>
           <button
@@ -536,7 +540,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'help') {
-    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen('menu'), (
+    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen(exitTo), (
       <>
         <ul className="whelp">
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
@@ -550,7 +554,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'scores') {
-    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen('menu'), (
+    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen(exitTo), (
       <>
         {save.scores.length === 0 ? (
           <p className="wnote">Brak wyników.</p>

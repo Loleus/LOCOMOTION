@@ -984,3 +984,27 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ☰ menu (backToMenu). Tekstowe PAUZA/MUZYKA:AN/WY/MENU WYWALONE z rzędu
     (font-emoji niezależne od fontu mono; .iconBtn.soundOn color accent,
     .soundOff dim). Smoke 108/108, build ✓, sync ✓.
+50ba. "JAK W WOZZLE: PO LEWEJ LOGO + WYJŚCIE DO MENU, PO PRAWEJ PAUZA
+    RESTART FULLSCREEN USTAWIENIA; AUDIO WYPIERDOL (W USTAWIENIACH);
+    KAŻDE WYJŚCIE DO USTAWIEŃ CZY GDZIEKOLWIEK PAUZUJE GRĘ; PRZYCISKI
+    KLAWISZY KURSORA PO CO JAK GRA M SIĘ NA DESKTOP; DPAD WŁĄCZANY Z
+    MENU JAK W WOZZLE, OSTATNI RAZ PISZĘ" — LAYOUT GRY = WOZZLE App.tsx
+    1:1: (1) SIDEBARY WYWALONE CAŁKOWICIE (sidepanel left + sidebar z
+    btnrow+DPad; layout-row/layout-col-mobile/panel-top/stage-hug/
+    isPortraitMobile — stan+effect+fit-gałęzie usunięte) → JEDEN układ:
+    .gamebar (logo LOCO BOTS + ☰menu po LEWEJ; statystyki WYNIK/CZAS/
+    DOSTAWY/BOTY/FPS w środku; ⏸/▶ ↻ ⛶ ⚙ po PRAWEJ) + .stage flex:1
+    pod barem (plansza na całą resztę wysokości, portrait też). (2) AUDIO
+    Z PASKA WYPIERDOLONE (soundOn/toggleSound usunięte) — DŹWIĘK tylko w
+    USTAWIENIACH (MUZYKA/EFEKTY). (3) ↻ = restart poziomu (retryLevel,
+    jak wozzle restart_level). (4) ⚙ = openSettings: PAUZUJE silnik
+    (phase running → paused) PRZED wejściem w ustawienia — "każde wyjście
+    gdziekolwiek pauzuje"; ✕ karty ustawień/wyników/instrukcji wraca do
+    GRY gdy run istnieje (NOWY PROP exitTo = run?'game':'menu'; Screen
+    w Menus += 'game'), inaczej do menu. (5) D-PAD = USTAWIENIE
+    showDpad (storage DEFAULTS false, toggle DPAD w USTAWIENIACH obok
+    FPS) — renderowany TYLKO gdy showDpad && phase==='running' jako
+    overlay .dpadWrap (bottom-center nad planszą); przymusowy DPad z
+    bocznego paska USUNIĘTY (desktop: czysto). fit(): mierzy stage
+    bezpośrednio (clientHeight = app − gamebar), RO na stage+app; bundle
+    267.86 kB (mniejszy o sidebary). Smoke 108/108, build ✓, sync ✓.
