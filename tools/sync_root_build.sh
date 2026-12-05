@@ -5,6 +5,6 @@ set -e
 cd "$(dirname "$0")/../game"
 npm run build
 cd ..
-rm -rf assets icons
-cp -r game/dist/index.html game/dist/sw.js game/dist/manifest.webmanifest game/dist/assets game/dist/icons .
-echo "Root build updated: index.html, assets/, icons/, sw.js, manifest.webmanifest"
+rm -rf assets icons gfx
+cp -r game/dist/index.html game/dist/sw.js game/dist/manifest.webmanifest game/dist/assets game/dist/icons game/dist/gfx .
+echo "Root build updated: index.html, assets/, icons/, gfx/, sw.js, manifest.webmanifest"

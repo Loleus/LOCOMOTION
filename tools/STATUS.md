@@ -1213,3 +1213,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     buildStatic: pętla tx,ty drawImage atlasu na każdy CELL. Palette:
     grain alpha w gore (.32/.40), +crack/crackLite/pebbleLite/edge.
     Smoke 108/108, build ✓, sync ✓.
+50bt. "W OGÓLE NIE WYGENEROWAŁEŚ KAFLI; MUSISZ NAJPIERW ODPAILIĆ SKRYPT
+    GENERATORA I UMIEŚCIĆ TEKSTURY W REPO" — WORKFLOW REOLVE (asset
+    model): NOWY SKRYPT tools/generate_ground.py (PIL, bez numpy):
+    12 zestawów (GAME_SETS A..L hue/sat mirror render.ts) × 6 wariantów
+    × 96px → 12 arkuszy 576×96 PNG w game/public/gfx/ground-<L>.png,
+    COMMITOWANE DO REPO; na kaflu: mottling 2-oktawowy (effect_noise →
+    bilinear → light/dark split), 2400 ziaren (0.8-3px, rect, alpha
+    55-120), 2-4 mikro-rysy (random walk + lit companion offset NW=SUN),
+    4-8 kamyków (ciemna podstawa + lit NW rdzeń), rant kafla. render.ts:
+    bake G_K/G_K-atlas USUNIĘTY (bundle -2kB) → groundSheet(level) =
+    new Image gfx/ground-<L>.png (Map cache, onload → invalidateStatic,
+    non-A..L → A fallback, async fallback = plain bg fill do czasu
+    loadu); buildStatic: drawImage(sheet, v*96, 0, 96,96, tx*CELL,
+    ty*CELL, 24,24) — MINIFIKACJA 96→24 = ostrość foto (revolve: 144→64).
+    sync_root_build.sh: kopiuje gfx/ do roota (vite public/* → dist/*).
+    Smoke 108/108, build ✓, sync ✓.

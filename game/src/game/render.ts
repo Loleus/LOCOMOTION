@@ -135,98 +135,23 @@ function marsRng(seed: number) {
  * pebbles, a slightly darker rim so tiles read as tiles.
  */
 const G_VARIANTS = 6
-const G_K = 4
-const groundAtlases = new Map<string, HTMLCanvasElement>()
+const G_TILE = 96 // bake size in the generated sheets (tools/generate_ground.py)
+const groundSheets = new Map<string, HTMLImageElement>()
 
-function bakeGroundTile(ctx: CanvasRenderingContext2D, P: GroundPalette, rnd: () => number) {
-  // base soil
-  ctx.fillStyle = P.bg
-  ctx.fillRect(0, 0, 96, 96)
-  // two soft tone blobs per tile keep large areas from looking flat
-  for (let i = 0; i < 2; i++) {
-    const x = rnd() * 96
-    const y = rnd() * 96
-    const r = 26 + rnd() * 40
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    g.addColorStop(0, rnd() > 0.5 ? P.regHi : P.regLo)
-    g.addColorStop(1, 'transparent')
-    ctx.fillStyle = g
-    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+/** The GENERATED ground sheet for the board's game (game/public/gfx/
+ *  ground-<L>.png, committed to the repo). Loads async; the static layer
+ *  rebuilds the moment it arrives. Non A..L letters fall back to A. */
+function groundSheet(level: LevelGraph): HTMLImageElement | null {
+  const letter = level.name?.[0] ?? 'A'
+  const key = GAME_SETS[letter] ? letter : 'A'
+  let img = groundSheets.get(key)
+  if (!img) {
+    img = new Image()
+    img.onload = () => invalidateStatic()
+    img.src = `gfx/ground-${key}.png`
+    groundSheets.set(key, img)
   }
-  // DENSE SHARP GRAIN — the photos are dominated by it
-  for (let i = 0; i < 300; i++) {
-    const x = rnd() * 96
-    const y = rnd() * 96
-    const w = 0.9 + rnd() * 2.4
-    ctx.fillStyle = rnd() > 0.5 ? P.grainHi : P.grainLo
-    ctx.fillRect(x, y, w, w * (0.5 + rnd() * 0.9))
-  }
-  // MICRO-CRACKS: short random walks, dark groove + thin lit companion
-  // (the sun catches the NW edge of the groove)
-  const nC = 2 + Math.floor(rnd() * 3)
-  for (let c = 0; c < nC; c++) {
-    let x = 8 + rnd() * 80
-    let y = 8 + rnd() * 80
-    let ang = rnd() * Math.PI * 2
-    const segs = 3 + Math.floor(rnd() * 4)
-    const pts: { x: number; y: number }[] = [{ x, y }]
-    for (let k = 0; k < segs; k++) {
-      ang += (rnd() - 0.5) * 1.1
-      x += Math.cos(ang) * (7 + rnd() * 12)
-      y += Math.sin(ang) * (7 + rnd() * 12)
-      pts.push({ x, y })
-    }
-    ctx.strokeStyle = P.crack
-    ctx.lineWidth = 1.3 + rnd() * 1.2
-    ctx.beginPath()
-    ctx.moveTo(pts[0].x, pts[0].y)
-    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y)
-    ctx.stroke()
-    ctx.strokeStyle = P.crackLite
-    ctx.lineWidth = 0.7
-    ctx.beginPath()
-    ctx.moveTo(pts[0].x + SUN.x * 1.4, pts[0].y + SUN.y * 1.4)
-    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x + SUN.x * 1.4, pts[k].y + SUN.y * 1.4)
-    ctx.stroke()
-  }
-  // IRREGULAR PEBBLES — small, flat, NW-lit / SE-shaded (photo 2)
-  const nP = 3 + Math.floor(rnd() * 5)
-  for (let i = 0; i < nP; i++) {
-    const x = 6 + rnd() * 84
-    const y = 6 + rnd() * 84
-    const r = 1.6 + rnd() * 3.4
-    ctx.fillStyle = P.crack
-    ctx.beginPath()
-    ctx.ellipse(x + r * 0.2, y + r * 0.25, r, r * (0.65 + rnd() * 0.3), rnd() * 3, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = P.pebbleLite
-    ctx.beginPath()
-    ctx.ellipse(x - r * 0.15, y - r * 0.2, r * 0.75, r * (0.5 + rnd() * 0.25), rnd() * 3, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  // TILE RIM — slightly darker so single tiles read, like revolve's seams
-  ctx.strokeStyle = P.edge
-  ctx.lineWidth = 2.4
-  ctx.strokeRect(0, 0, 96, 96)
-}
-
-function groundAtlas(level: LevelGraph): HTMLCanvasElement {
-  const key = level.name?.[0] ?? 'A'
-  const hit = groundAtlases.get(key)
-  if (hit) return hit
-  const P = groundPalette(level)
-  const cv = document.createElement('canvas')
-  cv.width = G_VARIANTS * 24 * G_K
-  cv.height = 24 * G_K
-  const ctx = cv.getContext('2d')!
-  for (let v = 0; v < G_VARIANTS; v++) {
-    ctx.save()
-    ctx.setTransform(G_K, 0, 0, G_K, v * 24 * G_K, 0)
-    bakeGroundTile(ctx, P, marsRng(1013 + v * 7919 + key.charCodeAt(0) * 31337))
-    ctx.restore()
-  }
-  groundAtlases.set(key, cv)
-  return cv
+  return img.complete && img.naturalWidth > 0 ? img : null
 }
 
 let staticLayer: HTMLCanvasElement | null = null
@@ -256,13 +181,20 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
 
-  // martian terrain: DETAILED GROUND TILES (revolve model), one atlas per
-  // game set, 6 variants picked per cell
-  const GA = groundAtlas(level)
-  for (let ty = 0; ty < level.H; ty++) {
-    for (let tx = 0; tx < level.W; tx++) {
-      const v = Math.abs((tx * 73856093) ^ (ty * 19349663) ^ (level.idx * 2654435761)) % G_VARIANTS
-      ctx.drawImage(GA, v * 24 * G_K, 0, 24 * G_K, 24 * G_K, tx * CELL, ty * CELL, CELL, CELL)
+  // martian terrain: the GENERATED GROUND TILES (revolve asset model —
+  // the sheets are built by tools/generate_ground.py and live in the repo),
+  // 6 variants per game set picked deterministically per cell, each
+  // minified 96 -> 24 px (the minification is what makes the grain sharp)
+  const GS = groundSheet(level)
+  if (!GS) {
+    ctx.fillStyle = groundPalette(level).bg
+    ctx.fillRect(0, 0, level.widthPx, level.heightPx)
+  } else {
+    for (let ty = 0; ty < level.H; ty++) {
+      for (let tx = 0; tx < level.W; tx++) {
+        const v = Math.abs((tx * 73856093) ^ (ty * 19349663) ^ (level.idx * 2654435761)) % G_VARIANTS
+        ctx.drawImage(GS, v * G_TILE, 0, G_TILE, G_TILE, tx * CELL, ty * CELL, CELL, CELL)
+      }
     }
   }
   const P = groundPalette(level)
