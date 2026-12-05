@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
-import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, levelMeta, boardNameOf, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
@@ -58,17 +58,9 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     window.addEventListener('resize', draw)
     return () => window.removeEventListener('resize', draw)
   }, [levelIdx1])
-  // the C64 table cycles the same 3 BRETTs within a game (A4 IS plan A1 with
-  // harder parameters) — the badge tells the player why the map "repeats"
-  const meta = levelMeta(levelIdx1)
-  const bn = boardNameOf(levelIdx1)
-  const repeat = bn !== levelName(levelIdx1)
   return (
     <>
       <canvas ref={ref} className="menuBoard" style={{ position: 'absolute', inset: 0, margin: 'auto', zIndex: 0, pointerEvents: 'none' }} />
-      <div className="mbadge">
-        {repeat ? `PLAN ${bn} · ` : ''}ZLECEŃ {meta.orders} · CZAS {meta.time} s
-      </div>
     </>
   )
 }

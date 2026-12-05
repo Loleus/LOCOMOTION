@@ -1144,3 +1144,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ReactNode); .wsubLink teal #a2d0ce, hover underline + jaśniejszy.
     Zasada: ŻADNYCH tekstów ozdobnych których user nie zamówił. Smoke
     108/108, build ✓, sync ✓.
+50bn. "NIESPÓJNE: LVL 7/108 A7 A NA DOLE PLAN A1 — CO TO JEST I PO CO,
+    KOGO TO OBCHODZI JAKI TO PLAN?" — .mbadge ("PLAN A1 · ZLECEŃ 15 ·
+    CZAS 315 s", mój dodatek z 50as) USUNIĘTY CAŁKOWICIE: JSX + .mbadge
+    CSS + importy levelMeta/boardNameOf; MenuBoard = sam canvas
+    (zamierzenie badge: wyjaśnić cykl 3 BRETTów — efektywnie mylący,
+    sprzeczny z selectem; ZASADA: minimum tekstów, żadnych notek których
+    user nie prosi). Select (LVL 007/108 · A7) = jedyne źródło info.
+    Smoke 108/108, build ✓, sync ✓.
