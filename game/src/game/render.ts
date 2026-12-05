@@ -221,47 +221,6 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     }
   }
 
-  // switch TILES: the junction is a property of ONE CELL (40x40), not an
-  // entity floating over the track. The tile base (ballast plate + sleepers
-  // on the same world rhythm) is drawn here, BEFORE the stations — switch
-  // tiles always sit UNDER station tiles, never over them.
-  for (const j of level.junctions) {
-    const v = j.vertex
-    if (v.stationIdx >= 0) continue
-    // tile plate: ballast square clipped to the cell
-    ctx.fillStyle = THEME.bed
-    roundRect(ctx, v.px - 19, v.py - 19, 38, 38, 6)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(12,4,2,0.55)'
-    ctx.lineWidth = 1.5
-    ctx.stroke()
-    // deterministic speckles for tile texture
-    const srnd = marsRng((v.kx * 7919) ^ (v.ky * 104729) ^ level.idx)
-    for (let i = 0; i < 14; i++) {
-      ctx.fillStyle = srnd() > 0.45 ? 'rgba(255,178,130,0.16)' : 'rgba(12,4,2,0.25)'
-      ctx.fillRect(v.px - 17 + srnd() * 34, v.py - 17 + srnd() * 34, 1.3, 1.3)
-    }
-    // sleepers on the stubs at the same 9-px radii as plain track
-    ctx.strokeStyle = THEME.tie
-    ctx.lineWidth = 2.6
-    for (const e of v.edges) {
-      const o = e.a === v ? e.b : e.a
-      const dx = o.px - v.px
-      const dy = o.py - v.py
-      const el = Math.hypot(dx, dy) || 1
-      const ux = dx / el
-      const uy = dy / el
-      for (const d of [9, 18]) {
-        const mx = v.px + ux * d
-        const my = v.py + uy * d
-        ctx.beginPath()
-        ctx.moveTo(mx - uy * 4.2, my + ux * 4.2)
-        ctx.lineTo(mx + uy * 4.2, my - ux * 4.2)
-        ctx.stroke()
-      }
-    }
-  }
-
   // stations: compact depot, aligned to the tile — body 20x20 centered on the
   // station vertex (= tile center), accent roof bar on top, letter inside
   for (const st of level.stations) {
@@ -529,22 +488,22 @@ export function renderFrame(
       ctx.translate(v.px, v.py)
       ctx.rotate(Math.atan2(uy, ux))
       if (!active.has(i)) {
-        // CLOSED: cut THIS branch's rails — but only INSIDE the switch tile
-        // (radius ≤ 19 < half-cell 20), buffer beam inside the cell too.
-        // Beyond the tile the branch is plain track, exactly like the C64:
+        // CLOSED: cut THIS branch's rails — strictly INSIDE the switch tile
+        // (radius ≤ CELL/2), end tie + buffer beam within the cell. Beyond
+        // the tile boundary the branch is plain track, exactly like the C64:
         // the switch tile itself shows the blocked route. Overpaint own
         // rails only (never a rect — neighbours' rails pass the crossing).
         ctx.strokeStyle = THEME.bed
         ctx.lineWidth = 4 // covers both rails (±1.7)
         ctx.beginPath()
         ctx.moveTo(2, 0)
-        ctx.lineTo(19, 0)
+        ctx.lineTo(10.2, 0)
         ctx.stroke()
-        // end tie + buffer beam, both within the cell
+        // end tie + buffer beam, both within the cell (≤ CELL/2)
         ctx.fillStyle = '#3a2418'
-        ctx.fillRect(15.5, -5, 3.4, 10)
+        ctx.fillRect(8.2, -4.6, 2, 9.2)
         ctx.fillStyle = '#2a1610'
-        ctx.fillRect(18.4, -4.2, 1.9, 8.4)
+        ctx.fillRect(10.4, -3.9, 1.6, 7.8)
         ctx.restore()
         continue
       }
@@ -554,18 +513,18 @@ export function renderFrame(
       ctx.lineWidth = 1.6
       ctx.beginPath()
       ctx.moveTo(2, -2)
-      ctx.lineTo(13.5, -1.1)
+      ctx.lineTo(10.5, -1.3)
       ctx.moveTo(2, 2)
-      ctx.lineTo(13.5, 1.1)
+      ctx.lineTo(10.5, 1.3)
       ctx.stroke()
       ctx.restore()
     }
     // pivot: a small tie block under the crossing — no cap, no flash
     ctx.fillStyle = THEME.tie
-    ctx.fillRect(v.px - 3, v.py - 3, 6, 6)
+    ctx.fillRect(v.px - 2.5, v.py - 2.5, 5, 5)
     ctx.strokeStyle = 'rgba(12,5,3,0.8)'
     ctx.lineWidth = 1
-    ctx.strokeRect(v.px - 3, v.py - 3, 6, 6)
+    ctx.strokeRect(v.px - 2.5, v.py - 2.5, 5, 5)
   }
 
   // robots (interpolated positions)

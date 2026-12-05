@@ -15,6 +15,7 @@ interface Props {
   onStart: (level: number) => void
   onContinue: () => void
   onResetProgress: () => void
+  onUnlockAll: () => void
   showToast: (msg: string) => void
 }
 
@@ -50,19 +51,41 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
   return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 0, pointerEvents: 'none' }} />
 }
 
-function shell(levelIdx1: number, inner: ReactNode) {
-  return (
-    <>
-      <MenuBoard levelIdx1={levelIdx1} />
-      <div className="app" style={{ position: 'relative', zIndex: 1 }}>{inner}</div>
-    </>
-  )
-}
 
-export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, showToast }: Props) {
+
+export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, showToast }: Props) {
   // the selector opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [pass, setPass] = useState('')
+
+  // menu shell: the SAME left/right bars as the game screen, around the
+  // centered panel, with the static board preview underneath
+  const shell = (idx: number, inner: ReactNode) => (
+    <>
+      <MenuBoard levelIdx1={idx} />
+      <div className="app" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="menuLayout">
+          <div className="sidepanel left">
+            <div className="sideTitle">LOCO BOTS</div>
+            <div className="levelinfo">
+              <span className="liLevel">Postęp: poziom {save.progress.level}</span>
+              <span className="liLevel">Wynik: {save.progress.score}</span>
+            </div>
+            <button onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
+          </div>
+          <div className="menuCenter">{inner}</div>
+          <div className="sidebar">
+            <div className="btnrow">
+              <button onClick={() => setScreen('menu')}>MENU</button>
+              <button onClick={() => setScreen('scores')}>WYNIKI</button>
+              <button onClick={() => setScreen('settings')}>USTAWIENIA</button>
+              <button onClick={() => setScreen('help')}>JAK GRAĆ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  )
 
   const tryPassword = () => {
     const p = pass.trim().toUpperCase()
@@ -205,7 +228,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
             <button onClick={() => setLevelSel(Math.max(1, levelSel - 1))}>−</button>
             <span style={{ minWidth: 34, textAlign: 'center', color: levelSel <= save.maxLevel ? 'var(--accent)' : 'var(--dim)' }}>{levelName(levelSel)}</span>
             <span style={{ color: 'var(--dim)', fontSize: 14.5 }}>gra {levelName(levelSel)[0]}, plansza {boardNameOf(levelSel)}</span>
-            <button onClick={() => setLevelSel(Math.min(LEVEL_COUNT, levelSel + 1))}>+</button>
+            <button onClick={() => setLevelSel(Math.min(save.maxLevel, levelSel + 1))} disabled={levelSel >= save.maxLevel}>+</button>
             <button
               disabled={levelSel > save.maxLevel}
               onClick={() => onStart(levelSel)}

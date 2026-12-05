@@ -408,3 +408,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     wierzchołku podkłady w tych samych promieniach = rzędy SIĘ STYKAJĄ.
     Probes: jgeo2 extent[2,19] 1911/5733/0 clip; overlap.ts: 1911 tiles /
     0 station-overlaps. Smoke 108/108.
+50m. KOMÓRKA 24px + PLACKI USUNIĘTE + LOCK/UNLOCK + PASKI W MENU (feedback
+    "PLACKI POD ZWROTNICAMI, nic nie może wystawać poza kafelek, tory
+    wykrzywione/nie łączą się, zablokuj przewijanie, unlock all, paski
+    L/P w menu"): ROOT CAUSE placków/wystawania — CELL=24 (nie 40!):
+    moje promienie (iglice 13.5, cut→19, buffer 20.3, plate ±19) wychodziły
+    ~8px POZA połowę kafla (12) NA SĄSIADÓW → smużenie po ich szynach
+    = "wykrzywione, nie łączą się". Fix: (1) plate bazy kafla USUNIĘTY
+    (placki zniknęły); (2) cały overlay W KOMÓRCE: cut 2→10.2, end tie
+    8.2-10.2, buffer 10.4-12.0 (dokładnie do krawędzi kafla), iglice
+    2→10.5, pivot 5x5 — max promień 12 = CELL/2; (3) selektor: + disabled
+    na levelSel >= save.maxLevel (przewijanie tylko ukończone); (4)
+    ODBLOKUJ WSZYSTKIE w lewym pasku menu (persist maxLevel=108); (5)
+    shell w Menus: menuLayout [sidepanel.left: LOCO BOTS + postęp +
+    ODBLOKUJ] [menuCenter] [sidebar: MENU/WYNIKI/USTAWIENIA/JAK GRAĆ] —
+    paski jak w grze, media query <700px kolumna. Probes: jgeo2 [2,12]
+    1911/5733/0; overlap 0. Smoke 108/108.

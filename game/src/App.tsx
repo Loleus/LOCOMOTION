@@ -372,6 +372,14 @@ export default function App() {
             showToast('Progres wyzerowany — bacground do zera, gra A1 od nowa.')
           }
         }}
+        onUnlockAll={() => {
+          setSave((prev) => {
+            const next = { ...prev, maxLevel: LEVEL_COUNT }
+            persist(next)
+            return next
+          })
+          showToast('Wszystkie poziomy odblokowane.')
+        }}
         showToast={showToast}
       />
     )

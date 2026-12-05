@@ -54,6 +54,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 .stage { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
 .stage canvas { image-rendering: auto; display: block; }
 
+/* menu layout mirrors the game: left bar, center, right bar */
+.menuLayout { display: flex; flex-direction: row; width: 100%; height: 100%; }
+.menuCenter { flex: 1; display: flex; min-height: 0; min-width: 0; }
+@media (max-width: 700px) {
+  .menuLayout { flex-direction: column; }
+  .menuLayout .sidepanel.left { width: 100%; flex-direction: row; align-items: center; }
+  .menuLayout .sidebar { width: 100%; }
+}
 /* mobile portrait: HUD strip goes ABOVE the board, controls BELOW */
 .layout-row { display: flex; flex-direction: row; width: 100%; height: 100%; }
 .layout-col-mobile { display: flex; flex-direction: column; width: 100%; height: 100%; }
