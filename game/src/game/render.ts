@@ -226,118 +226,95 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
   }
 
-  // rails as MITERED CHAINS: walk the maximal deg-2 chains of the graph and
-  // stroke each rail side as ONE polyline — at corners canvas MITERS the
-  // joint, so elbows are truly connected (no overshoot stubs, no notches);
-  // chains end (butt) at stations, junctions, crossings and dead ends
+  // ---- CANONICAL TILES: one tile kind per object ----
+  // PROSTY (straight segment) / ŁUK (corner: inner point + outer quarter-arc)
+  // / ZWROTNICA (Y, dynamic layer) / SKRZYŻOWANIE (#) / STACJA (depot).
+  // Each edge draws its two rails with per-end trims; the joint geometry is
+  // exact railway corner math, not polylines.
   {
-    const used = new Set<Edge>()
-    const chains: { vs: Vertex[]; es: Edge[] }[] = []
-    for (const e0 of level.edges) {
-      if (used.has(e0)) continue
-      used.add(e0)
-      const es: Edge[] = [e0]
-      const vsF: Vertex[] = []
-      let last: Edge = e0
-      let cur = e0.b
-      while (cur.deg === 2 && cur.stationIdx < 0 && cur.junctionIdx < 0 && !cur.crossing) {
-        const nxt = cur.edges.find((x) => x !== last)!
-        used.add(nxt)
-        es.push(nxt)
-        vsF.push(nxt.a === cur ? nxt.b : nxt.a)
-        last = nxt
-        cur = nxt.a === cur ? nxt.b : nxt.a
-      }
-      const vsB: Vertex[] = []
-      last = e0
-      cur = e0.a
-      while (cur.deg === 2 && cur.stationIdx < 0 && cur.junctionIdx < 0 && !cur.crossing) {
-        const nxt = cur.edges.find((x) => x !== last)!
-        used.add(nxt)
-        es.unshift(nxt)
-        vsB.unshift(nxt.a === cur ? nxt.b : nxt.a)
-        last = nxt
-        cur = nxt.a === cur ? nxt.b : nxt.a
-      }
-      chains.push({ vs: [...vsB, e0.a, e0.b, ...vsF], es })
+    const nrm = (x: number, y: number) => {
+      const l = Math.hypot(x, y) || 1
+      return { x: x / l, y: y / l }
     }
-    const segDir = (e: Edge, at: Vertex) => {
-      // direction of travel pointing AT `at` along e (traversal-consistent)
-      const sx = e.a === at ? e.a.px - e.b.px : e.b.px - e.a.px
-      const sy = e.a === at ? e.a.py - e.b.py : e.b.py - e.a.py
-      const l = Math.hypot(sx, sy) || 1
-      return { x: sx / l, y: sy / l }
+    const outward = (e: Edge, v: Vertex) => (e.a === v ? nrm(v.px - e.b.px, v.py - e.b.py) : nrm(v.px - e.a.px, v.py - e.a.py))
+    for (const e of level.edges) {
+      const d = nrm(e.b.px - e.a.px, e.b.py - e.a.py) // a -> b
+      const n = { x: -d.y, y: d.x }
+      const trims: number[] = []
+      const arms: { x: number; y: number }[] = []
+      for (const vv of [e.a, e.b] as const) {
+        const u = outward(e, vv) // from the vertex INTO this edge's arm
+        arms.push(u)
+        let t = 0
+        if (vv.stationIdx >= 0) t = 10
+        else if (vv.junctionIdx >= 0 && vv.deg === 3) t = CELL / 2
+        else if (vv.crossing || vv.deg !== 2) t = 0
+        else {
+          const oe = vv.edges.find((x) => x !== e)!
+          const uo = outward(oe, vv)
+          t = Math.abs(u.x * uo.x + u.y * uo.y) > 0.5 ? 0 : 1.7 // straight through | corner
+        }
+        trims.push(t)
+      }
+      const pA = { x: e.a.px + arms[0].x * trims[0], y: e.a.py + arms[0].y * trims[0] }
+      const pB = { x: e.b.px + arms[1].x * trims[1], y: e.b.py + arms[1].y * trims[1] }
+      ctx.strokeStyle = THEME.rail
+      ctx.lineWidth = 1.5
+      for (const side of [-1.7, 1.7]) {
+        ctx.beginPath()
+        ctx.moveTo(pA.x + n.x * side, pA.y + n.y * side)
+        ctx.lineTo(pB.x + n.x * side, pB.y + n.y * side)
+        ctx.stroke()
+      }
     }
+    // ŁUK tiles: at every plain deg-2 corner, the inner rails already meet
+    // exactly at the inner corner point I (both trimmed 1.7); the outer rail
+    // is a quarter-arc centred at I (radius 3.4) — railway corner, C64 style
     ctx.strokeStyle = THEME.rail
     ctx.lineWidth = 1.5
-    for (const side of [-1.7, 1.7]) {
-      ctx.beginPath()
-      for (const { vs, es } of chains) {
-        for (let i = 0; i < vs.length; i++) {
-          const v = vs[i]
-          const eIn: Edge | undefined = es[i - 1]
-          const eOut: Edge | undefined = es[i]
-          let px: number
-          let py: number
-          if (eIn && eOut) {
-            // internal point: normals from the TRAVERSAL direction (never
-            // from the edge storage order — that flipped signs and wove
-            // the rails into crosses at elbows)
-            const d1 = segDir(eIn, v)
-            const d2 = segDir(eOut, v)
-            const n1 = { x: -d1.y, y: d1.x }
-            const n2 = { x: -d2.y, y: d2.x }
-            if (Math.abs(n1.x - n2.x) < 1e-6 && Math.abs(n1.y - n2.y) < 1e-6) {
-              px = v.px + n1.x * side
-              py = v.py + n1.y * side
-            } else {
-              // corner: the miter point of the two offset rail lines —
-              // inner rail meets inner rail, outer meets outer
-              px = v.px + (n1.x + n2.x) * side
-              py = v.py + (n1.y + n2.y) * side
-            }
-          } else {
-            const d = segDir((eIn ?? eOut)!, v)
-            const n = { x: -d.y, y: d.x }
-            if (v.junctionIdx >= 0 && v.deg === 3) {
-              // rails stop at the switch-tile boundary — the tile interior
-              // belongs to the junction's merged-route render
-              px = v.px - d.x * (CELL / 2) + n.x * side
-              py = v.py - d.y * (CELL / 2) + n.y * side
-            } else {
-              px = v.px + n.x * side
-              py = v.py + n.y * side
-            }
-          }
-          if (i === 0) ctx.moveTo(px, py)
-          else ctx.lineTo(px, py)
-        }
+    for (const v of level.vertices) {
+      if (v.deg !== 2 || v.stationIdx >= 0 || v.junctionIdx >= 0 || v.crossing) continue
+      const e1 = v.edges[0]
+      const e2 = v.edges[1]
+      const u1 = outward(e1, v)
+      const u2 = outward(e2, v)
+      if (Math.abs(u1.x * u2.x + u1.y * u2.y) > 0.5) continue // straight through — no arc
+      const perpToward = (u: { x: number; y: number }, toward: { x: number; y: number }) => {
+        const p = { x: -u.y, y: u.x }
+        return p.x * toward.x + p.y * toward.y > 0 ? p : { x: -p.x, y: -p.y }
       }
+      const o1 = perpToward(u1, u2)
+      const o2 = perpToward(u2, u1)
+      const I = { x: v.px + (o1.x + o2.x) * 1.7, y: v.py + (o1.y + o2.y) * 1.7 }
+      const P1 = { x: v.px + (u1.x - o1.x) * 1.7, y: v.py + (u1.y - o1.y) * 1.7 }
+      const P2 = { x: v.px + (u2.x - o2.x) * 1.7, y: v.py + (u2.y - o2.y) * 1.7 }
+      const a1 = Math.atan2(P1.y - I.y, P1.x - I.x)
+      const a2 = Math.atan2(P2.y - I.y, P2.x - I.x)
+      let diff = a2 - a1
+      while (diff > Math.PI) diff -= 2 * Math.PI
+      while (diff < -Math.PI) diff += 2 * Math.PI
+      ctx.beginPath()
+      ctx.arc(I.x, I.y, 3.4, a1, a2, diff < 0)
       ctx.stroke()
     }
-    // crossings: every incident branch's rails weave through the centre —
-    // 1.7px stubs past the centre fill all four corner notches (the '#'
-    // look of the original)
+    // SKRZYŻOWANIE (#): every branch's rails weave 1.7px past the centre —
+    // the authentic crossing pattern
     for (const v of level.vertices) {
       if (!v.crossing) continue
       for (const e of v.edges) {
-        const o = e.a === v ? e.b : e.a
-        const ddx = v.px - o.px
-        const ddy = v.py - o.py
-        const l = Math.hypot(ddx, ddy) || 1
-        const ux = ddx / l
-        const uy = ddy / l
+        const u = outward(e, v)
+        const nn = { x: -u.y, y: u.x }
         for (const side of [-1.7, 1.7]) {
           ctx.beginPath()
-          ctx.moveTo(v.px - uy * side, v.py + ux * side)
-          ctx.lineTo(v.px + ux * 1.7 - uy * side, v.py + uy * 1.7 + ux * side)
+          ctx.moveTo(v.px - nn.x * side, v.py - nn.y * side)
+          ctx.lineTo(v.px + u.x * 1.7 - nn.x * side, v.py + u.y * 1.7 - nn.y * side)
           ctx.stroke()
         }
       }
     }
   }
 
-  // stations: compact depot, aligned to the tile — body 20x20 centered on the
+    // stations: compact depot, aligned to the tile — body 20x20 centered on the
   // station vertex (= tile center), accent roof bar on top, letter inside
   for (const st of level.stations) {
     // platform apron hugging the tile

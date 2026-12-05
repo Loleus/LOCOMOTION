@@ -604,3 +604,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kaflach zwrotnic; toggle = Y fizycznie przełącza parę = WIELKA
     zmiana wizualna. Probes: mergeY 5733 states 0 out-of-tile; chains3
     3304/6519/0; bstop7 ALL OK; smoke 108/108.
+50ac. KANONICZNE KAFLE (feedback "czemu osobno tory i kafle, kafel z
+    każdym rodzajem obiektu i tyle, bez wynalazków"): chainy WEAVE
+    USUNIĘTE. Render = zestaw kanonicznych kafli: PROSTY (segment:
+    2 szyny ±1.7 z per-end trimem: stacja 10 / zwrotnica CELL/2 /
+    crossing-dead 0 / róg 1.7), ŁUK (róg deg-2 ⊥: szyna WEWNĘTRZNA
+    obu segmentów kończy się DOKŁADNIE w punkcie I=v+(o1+o2)*1.7
+    [zbiegają się w JEDEN punkt], zewnętrzna = ĆWIERĆ-ŁUK center I
+    r3.4 [prawdziwa kolejowa geometria, jak C64]), ZWROTNICA (scalony
+    Y — warstwa dynamiczna, bez zmian), SKRZYŻOWANIE (#: stuby 1.7px
+    past center), STACJA (depot przykrywa joint). Static rails
+    kończą się na granicy kafla zwrotnicy = interior należy do Y.
+    Probes: tiles 6519 edges / 1192 arcs / 1911 junctions / 0 trim
+    violations; mergeY 5733/0 out-of-tile; bstop7 ALL OK; smoke 108/108.
