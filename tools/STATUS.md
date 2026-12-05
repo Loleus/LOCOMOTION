@@ -363,3 +363,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     blit ŚRODKOWEGO wycinka (sw/sh = viewport*scale*dpr, sx/sy = center)
     na STAŁY canvas viewportu (innerWidth*dpr, tylko mój resize). Cover
     scale liczony z window.innerWidth/Height (nie z canvas.width).
+50j. FIX GEOMETRII ZWROTNIC (feedback "brązowy kwadrat, nie widać torów,
+    roboty skręcają tam gdzie nie ma torów"): ROOT CAUSE — sektor
+    wymazywania fillRect(1,-7,17,14) zaczynał się od promienia 1 →
+    PRZYKRYWAŁ środek skrzyżowania i ścierał szyny/ballast PROSTOPADŁYCH
+    otwartych odnóg (ich tory przechodzą przez pivot). Routing engine
+    był poprawny (roboty NIGDY nie jadą w zamkniętą) — wyglądały jak na
+    "torless". Fix: ZAMIAST wymazywać rectem — OVERPAINT szyn własnym
+    osadem (stroke bed lineWidth 4 po własnej osi 2→15, półszer 2 >
+    offset szyn 1.7; szyny sąsiadów na |x|=1.7 < 2 = nietknięte),
+    podkłady zostają (odczyt: tory bez szyn + belka buforowa), end tie
+    + buffer 18; iglice otwarte 2→13.5 lw1.6; pivot 6x6. PROBE jgeo2:
+    1911 zwrotnic / 5733 stany / badDeg=0 / diagonalBranches=0 /
+    clippedStates=0 (sampling szyn s∈[0,40] vs stroke rect).

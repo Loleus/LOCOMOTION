@@ -484,33 +484,52 @@ export function renderFrame(
       ctx.translate(v.px, v.py)
       ctx.rotate(Math.atan2(uy, ux))
       if (!active.has(i)) {
-        // CLOSED: break the track — raw regolith gap, then a buffer stop
-        ctx.fillStyle = THEME.bg
-        ctx.fillRect(1, -7, 17, 14)
-        ctx.fillStyle = THEME.tie
-        ctx.fillRect(15, -6.5, 3.6, 13) // end tie
+        // CLOSED: the switch cuts THIS branch only. Never erase with a rect
+        // (a rect starting near the pivot would wipe the neighbouring
+        // branches' rails that pass through the crossing) — instead overpaint
+        // this branch's own rails with its bed colour: sleepers stay, rails
+        // vanish, then the end tie + buffer beam close the route.
+        ctx.strokeStyle = THEME.bed
+        ctx.lineWidth = 4 // covers both rails (±1.7)
+        ctx.beginPath()
+        ctx.moveTo(2, 0)
+        ctx.lineTo(15, 0)
+        ctx.stroke()
+        // ballast speckle over the painted strip (texture continuity)
+        ctx.strokeStyle = THEME.tie
+        ctx.lineWidth = 2.6
+        for (const tx of [5, 9.5, 14]) {
+          ctx.beginPath()
+          ctx.moveTo(tx, -4.2)
+          ctx.lineTo(tx, 4.2)
+          ctx.stroke()
+        }
+        // end tie + buffer beam
+        ctx.fillStyle = '#3a2418'
+        ctx.fillRect(15.5, -5, 3.4, 10)
         ctx.fillStyle = '#2a1610'
-        ctx.fillRect(17.6, -5.5, 2.8, 11) // buffer beam
+        ctx.fillRect(18, -4.2, 2.6, 8.4)
         ctx.restore()
         continue
       }
-      // OPEN: static points blades converging at the pivot (rail metal)
+      // OPEN: static points blades converging at the pivot (rail metal on
+      // top of the normal track tiles — the route reads as continuous rail)
       ctx.strokeStyle = THEME.rail
-      ctx.lineWidth = 1.4
+      ctx.lineWidth = 1.6
       ctx.beginPath()
-      ctx.moveTo(1.5, -1.8)
-      ctx.lineTo(12, -1.2)
-      ctx.moveTo(1.5, 1.8)
-      ctx.lineTo(12, 1.2)
+      ctx.moveTo(2, -2)
+      ctx.lineTo(13.5, -1.1)
+      ctx.moveTo(2, 2)
+      ctx.lineTo(13.5, 1.1)
       ctx.stroke()
       ctx.restore()
     }
-    // pivot: a plain tie block under the crossing — no white cap, no flash
+    // pivot: a small tie block under the crossing — no cap, no flash
     ctx.fillStyle = THEME.tie
-    ctx.fillRect(v.px - 3.5, v.py - 3.5, 7, 7)
+    ctx.fillRect(v.px - 3, v.py - 3, 6, 6)
     ctx.strokeStyle = 'rgba(12,5,3,0.8)'
     ctx.lineWidth = 1
-    ctx.strokeRect(v.px - 3.5, v.py - 3.5, 7, 7)
+    ctx.strokeRect(v.px - 3, v.py - 3, 6, 6)
   }
 
   // robots (interpolated positions)
