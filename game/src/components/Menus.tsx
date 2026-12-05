@@ -277,14 +277,19 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
 
-  // exiting a run back to the menu re-selects the campaign frontier: START
-  // becomes KONTYNUUJ and carries the score (the old KONTYNUUJ button lives
-  // here now); browsing levels inside the menu keeps the selection
+  // the selection follows the campaign FRONTIER whenever it moves: a reset
+  // (progress/levels) visibly returns the select, the highlight and the
+  // preview to A1; a cleared level re-selects the next one
+  useEffect(() => {
+    setLevelSel(save.progress.level)
+  }, [save.progress.level])
+  // exiting a run re-selects the frontier too (START = KONTYNUUJ with the
+  // carried score); browsing inside the menu keeps the selection
   const prevScreen = useRef<string>(screen)
   useEffect(() => {
     if (screen === 'menu' && prevScreen.current === 'game') setLevelSel(save.progress.level)
     prevScreen.current = screen
-  }, [screen, save.progress.level])
+  }, [screen])
 
   // a screen change starts from the top of the page container (the board
   // preview is absolutely positioned against it)

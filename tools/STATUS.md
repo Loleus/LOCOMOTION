@@ -968,3 +968,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (select + highlight + preview + notka Postęp), zaliczenie poziomu
     re-selektuje kolejny; game→menu re-select zostaje (KONTYNUUJ); browsowanie
     menu→ustawienia→menu nie rusza wyboru. Smoke 108/108, build ✓, sync ✓.
+50ay. KOREKTA 50ax: commit 93dbb5a poszedł BEZ KODU (python assert na
+    useRef(screen) vs useRef<string>(screen) — fix TS z 50as zmienił
+    tekst wzorca; heredoc poza łańcuchem && nie zatrzymał build/commit).
+    Naprawa właściwa: effect [save.progress.level] → setLevelSel (reset →
+    A1 widocznie: select+highlight+preview+Postęp) + game→menu re-select
+    zostaje (deps bez progress.level).
