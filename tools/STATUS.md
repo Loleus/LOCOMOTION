@@ -740,3 +740,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (pierwszy run "FAIL" był ze STALEGO bundle'a). bstop7 ALL OK (silnik
     bez zmian — "C stoi" = wizualnie odwrócona zwrotnica wyglądała jak
     otwarta droga), smoke 108/108.
+50ak. TRASA NIEWIDOCZNA (user: "miejsce gdzie mogą być tory i tło torów —
+    ten sam kolor, nie widać jak przebiega CAŁA trasa; zrób całkiem czarne
+    albo jaśniejsze ale nie jaśniejsze od torów") — bed '#3d2118' był
+    JASNIEJSZY od gruntu '#200f0b' i zlewony z kraterami (kompozyt
+    ~#170b08) → route ginęła. FIX (opcja 1 usera): bed → '#0d0705'
+    CZARNY KANAŁ — ciemniejszy od wszystkiego na planszy (bg/grid/kratery/
+    dunes); kremowe szyny '#e8d9c0' = maks kontrast; speckles na czarnym:
+    lit rgba(255,178,130,0.22), dark → rgba(255,140,90,0.09) (ciemne
+    kropki na czarnym bez sensu). Zgodne z REVOLVE (ciemne kanały w kamieniu)
+    i C64 (czarne kafle torowe). Geometry probe 2293/0 ✓, bstop7 ALL OK,
+    smoke 108/108.

@@ -18,7 +18,7 @@ export interface ViewTheme {
 const THEME: ViewTheme = {
   bg: '#200f0b', // martian dusk soil
   gridLine: '#2c1712',
-  bed: '#3d2118', // basalt ballast
+  bed: '#0d0705', // carved basalt channel: BLACK, darker than every ground tone - the whole route reads at a glance (C64-black track tiles)
   rail: '#e8d9c0', // sun-dusted rails
   tie: '#52301f',
   stationBody: '#41261c',
@@ -202,7 +202,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
       const lit = srnd() > 0.4
       const px = x1 + dx * t - uy * side
       const py = y1 + dy * t + ux * side
-      ctx.fillStyle = lit ? 'rgba(255,178,130,0.20)' : 'rgba(12,4,2,0.30)'
+      ctx.fillStyle = lit ? 'rgba(255,178,130,0.22)' : 'rgba(255,140,90,0.09)'
       ctx.fillRect(px, py, 1.3, 1.3)
     }
   }
