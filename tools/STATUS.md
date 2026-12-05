@@ -1283,3 +1283,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     sama KLASA ziarna (0.4-1.2px) zachowana (żadnych grubszych). Seed v6.
     Sheet-inspection PIL: 6 strukturalnie różnych, spójnych tekstur.
     Smoke 108/108, build ✓, sync ✓.
+50by. "CZEMU NIE WYCIęSZE PO KAWAŁKU TEKSTURY KTÓRĄ WYSŁAŁEM? W REVOLVE
+    TO DZIAŁA; TYLKO NIC NIE SKALUJ BO TO PSUJE WSZYSTKO" — GENERATOR =
+    PHOTO-CUT MODEL (dokładnie jak revolve): narzędzie tnie USEROWE FOTO
+    (tools/assets/mars_src.jpg = 7-2480820885.jpg 3840×2160, w repo)
+    NA 6 WYCINKÓW 96×96 (auto-wybór po jasności/wariancji: najjaśniejszy
+    żwir, najciemniejsza gruda, najwyższy kontrast + 3 mid-detal roz
+   łożone ≥200px); TINT per gra (HSV: rotacja hue do GAME_SETS h, sat ×
+    s/48; LUMEN nietknięty — detal foto 100%); WYCINKI BEZ TRANSFORMACJI
+    (żadnych obrótów/syntezy — nic nie skalujemy: cell = 24×scale dev-px
+    ≤ ~84px < 96px source → DOWNSAMPLE/1:1, NIGDY upscale). Proceduralne
+    bake/mottle/speck_field USUNIĘTE ze skryptu. 12 arkuszy ground-<L>.png
+    (crop+tint). render.ts bez zmian (G_TILE=96, VARIANTS=6, regionalne
+    Voronoi + dither + rotacje zostają). Source 1.5MB w repo (asset).
+    Smoke 108/108, build ✓, sync ✓.

@@ -90,98 +90,59 @@ def speck_field(d, rng, n, size_lo, size_hi, color, a_lo, a_hi, region=None):
         d.rectangle([x, y, x + w, y + h], fill=(*color[:3], rng.randint(a_lo, a_hi)))
 
 
-def bake_tile(P, rng, kind):
-    img = Image.new('RGBA', (TILE, TILE), P['base'])
+# ---- PHOTO CROPS (the revolve model, properly): tiles are CUT from the
+# user's reference photo (tools/assets/mars_src.jpg, 4K) and shown at
+# ~1:1 — our cells display at 24 * fit-scale device px, typically
+# <= 84 px, so a 96px source crop is NEVER upscaled (downsample or 1:1
+# only, which is what keeps photo detail sharp).
+SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_src.jpg')
+CROP = 96
 
-    # soft tone mottling (two octaves — the photos' broad uneven tone)
-    for octave, strength in ((5, 0.20), (11, 0.12)):
-        lo, hi = mottle(P, strength, octave)
-        img.alpha_composite(hi)
-        img.alpha_composite(lo)
 
-    layer = Image.new('RGBA', (TILE, TILE), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
+def pick_photo_tiles(img):
+    """six 96px crops covering different characters of the photo:
+    brightest gravel, dark rough crust, most contrast, three mid-detail
+    crops spread apart"""
+    px = img.convert('L')
+    w, h = img.size
+    cands = []
+    for y in range(0, h - CROP, 128):
+        for x in range(0, w - CROP, 128):
+            win = px.crop((x, y, x + CROP, y + CROP))
+            hist = win.histogram()
+            total = sum(hist)
+            mean = sum(i * c for i, c in enumerate(hist)) / total
+            var = sum(((i - mean) ** 2) * c for i, c in enumerate(hist)) / total
+            cands.append((mean, var ** 0.5, x, y))
+    brightest = max(cands, key=lambda c: c[0])
+    darkest = min(cands, key=lambda c: c[0])
+    contrast = max(cands, key=lambda c: c[1])
+    picked = [brightest, darkest, contrast]
+    mid = [c for c in cands if c not in picked]
+    mid.sort(key=lambda c: abs(c[0] - 110))
+    for c in mid:
+        if len(picked) >= 6:
+            break
+        if all(abs(c[2] - q[2]) > 200 or abs(c[3] - q[3]) > 200 for q in picked):
+            picked.append(c)
+    return [img.crop((x, y, x + CROP, y + CROP)) for _m, _s, x, y in picked[:6]]
 
-    # FINE GRAIN — sub-pixel specks: after the 96 -> 24 minification this
-    # reads as continuous photo texture, not squares
-    speck_field(d, rng, 3600, 0.4, 1.1, P['light'], 26, 64)
-    speck_field(d, rng, 2600, 0.4, 1.2, P['dark'], 30, 70)
 
-    ox = int(SUN[0] * 3)
-    oy = int(SUN[1] * 3)
-
-    # kind flavour is HOMOGENEOUS and SUBTLE — every variant keeps the SAME
-    # fine grain character (no coarse-vs-soap mixes); the renderer does the
-    # macro variation by assigning whole REGIONS a kind (revolve model)
-    if kind == 1:
-        # PEBBLY: evenly sparse small pebbles
-        for _ in range(rng.randint(9, 14)):
-            x = rng.uniform(5, TILE - 5)
-            y = rng.uniform(5, TILE - 5)
-            r = rng.uniform(1.4, 3.6)
-            d.ellipse([x - r, y - r, x + r, y + r], fill=(*P['dark'][:3], 90))
-            d.ellipse([x - r * 0.72 + ox * 0.4, y - r * 0.72 + oy * 0.4,
-                       x + r * 0.72 + ox * 0.4, y + r * 0.72 + oy * 0.4],
-                      fill=(*P['pebbleLite'][:3], rng.randint(45, 80)))
-    elif kind == 2:
-        # DARK CRUST: a subtle step darker, same grain
-        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 72))
-    elif kind == 3:
-        # GRAVEL FIELD: slightly brighter fine specks — same size class as
-        # the base grain, never a coarser second texture
-        speck_field(d, rng, 1150, 0.4, 1.0, P['pebbleLite'], 44, 88)
-    elif kind == 4:
-        # CRACKED: 3-4 micro-cracks with a thin sun-lit companion
-        for _ in range(rng.randint(3, 4)):
-            x, y = rng.uniform(10, TILE - 10), rng.uniform(10, TILE - 10)
-            ang = rng.uniform(0, 6.28)
-            pts = [(x, y)]
-            for _ in range(rng.randint(3, 6)):
-                ang += rng.uniform(-0.55, 0.55)
-                x += math.cos(ang) * rng.uniform(6, 14)
-                y += math.sin(ang) * rng.uniform(6, 14)
-                pts.append((x, y))
-            d.line(pts, fill=P['crack'], width=rng.randint(1, 2))
-            d.line([(px_ + ox, py_ + oy) for px_, py_ in pts], fill=P['crackLite'], width=1)
-    elif kind == 5:
-        # WRINKLED: several short curved ridge chains — dark dash + lit
-        # companion per dash, gently changing direction; never a long beam
-        for _ in range(rng.randint(6, 9)):
-            x, y = rng.uniform(8, TILE - 8), rng.uniform(8, TILE - 8)
-            ang = rng.uniform(0, math.pi * 2)
-            for _ in range(rng.randint(3, 6)):
-                ang += rng.uniform(-0.4, 0.4)
-                x += math.cos(ang) * rng.uniform(3, 7)
-                y += math.sin(ang) * rng.uniform(3, 7)
-                w = rng.uniform(0.8, 1.8)
-                d.rectangle([x, y, x + w, y + w], fill=(*P['dark'][:3], rng.randint(40, 75)))
-                d.rectangle([x + ox * 0.7, y + oy * 0.7,
-                             x + ox * 0.7 + w * 0.8, y + oy * 0.7 + w * 0.8],
-                            fill=(*P['light'][:3], rng.randint(28, 55)))
-    # kind 0 = RIPPLED: broken dash-bands along one random axis (wind-formed
-    # crust) — dashes are short, jittered and 30% missing, so they read as
-    # ripple texture, never as beams
-    ang0 = rng.uniform(0, math.pi)
-    dx0, dy0 = math.cos(ang0), math.sin(ang0)
-    for ui in range(-10, 11):
-        u = ui * 9
-        bright = ui % 2 == 0
-        for seg in range(10):
-            if rng.random() < 0.3:
-                continue
-            a = -48 + seg * 10 + rng.uniform(-3, 3)
-            ju = u + rng.uniform(-1.8, 1.8)
-            cx_ = 48 + dx0 * a - dy0 * ju
-            cy_ = 48 + dy0 * a + dx0 * ju
-            if not (0 <= cx_ < TILE and 0 <= cy_ < TILE):
-                continue
-            w = rng.uniform(0.5, 1.1)
-            c = P['light'] if bright else P['dark']
-            al = rng.randint(26, 52) if bright else rng.randint(26, 54)
-            d.rectangle([cx_, cy_, cx_ + w, cy_ + w], fill=(*c[:3], al))
-
-    img.alpha_composite(layer)
-    return img
+def tint(crop, letter):
+    """shift the crop's palette toward the game set (hue rotation + sat
+    scale) WITHOUT touching luminance structure — the photo detail stays
+    100% intact, only the temperature changes per game"""
+    h, sat = GAME_SETS[letter]
+    hsv = crop.convert('HSV')
+    px = hsv.load()
+    base_h = 20  # the source photo's rust family
+    dh = int(round(((h - base_h) % 360) / 360 * 255))
+    sf = sat / 48.0
+    for y in range(crop.height):
+        for x in range(crop.width):
+            H_, S_, V_ = px[x, y]
+            px[x, y] = ((H_ + dh) & 255, max(0, min(255, int(S_ * sf))), V_)
+    return hsv.convert('RGB')
 
 
 # structural variants: rippled / pebbly / dark-crust / gravel / cracked / wrinkled
@@ -190,15 +151,15 @@ KINDS = [0, 1, 2, 3, 4, 5]
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    img = Image.open(SRC).convert('RGB')
+    crops = pick_photo_tiles(img)
+    print(f'photo crops: {len(crops)} x {CROP}px')
     for letter in GAME_SETS:
-        P = palette(letter)
-        sheet = Image.new('RGBA', (TILE * VARIANTS, TILE))
-        for v in range(VARIANTS):
-            rng = random.Random(f'{letter}-ground-v6-{v}-mars')
-            tile = bake_tile(P, rng, KINDS[v])
-            sheet.paste(tile, (v * TILE, 0))
+        sheet = Image.new('RGB', (CROP * len(crops), CROP))
+        for v, crop in enumerate(crops):
+            sheet.paste(tint(crop, letter), (v * CROP, 0))
         path = os.path.join(OUT, f'ground-{letter}.png')
-        sheet.convert('RGB').save(path, optimize=True)
+        sheet.save(path, optimize=True)
         print(f'{path}  {sheet.size[0]}x{sheet.size[1]}')
 
 
