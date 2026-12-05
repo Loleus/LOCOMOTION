@@ -552,3 +552,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     potem płyta wraca. Kontrakt C64: decyzja RAZ na wejściu w kafel,
     stop na granicy, zamrożona trasa przez kafel, obraz = ruch.
     Smoke 108/108, oba probes OK.
+50y. ROUTING NA SKRZYŻOWANIACH (feedback "nie domyka trasy, jedzie prosto
+    a ma 4 drogi otwarte"): deg-4 crossing wcześniej ZAWSZE prosto →
+    robot z celem za rogiem gnał na wprost i krążył (trasa niedomknięta).
+    Teraz: Robot.routeMap = BFS (od stacji celu, graph undirected, cached
+    per robot) → decision na crossing wybiera gałąź minimalizującą dystans
+    do celu; PROSTO tylko gdy jest najlepsze/ remis (oryginalny pass-
+    through dla przejazdów w drodze); fallback entry!=exit. Probe: 3
+    decyzje, 2 skręty gdy cel z boku, 0 błędnych prosto (remisowe prosto
+    zostają). Smoke 108/108.

@@ -27,6 +27,7 @@ export interface Robot {
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
   lastRoute?: { v: Vertex; inE: Edge; outE: Edge } // the junction route this robot just traversed (for the tile render until it clears)
+  routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
@@ -560,14 +561,32 @@ export class Engine {
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
       exitEdge = v.edges[exitIdx]
     } else if (v.crossing) {
-      // prefer straight through
+      // 4-way crossing: the robot CLOSES its route — it takes the branch
+      // that leads to its destination station (BFS distances), preferring
+      // straight through when straight is at least as good (original
+      // pass-through behaviour for crossings on the way)
+      const dmap = this.routeMapFor(r)
+      const score = (e: Edge) => {
+        const o = e.a === v ? e.b : e.a
+        return dmap.get(o) ?? 9999
+      }
       const dx = v.px - r.from.px
       const dy = v.py - r.from.py
       const straight = v.edges.find((e) => {
         const o = e.a === v ? e.b : e.a
         return o !== r.from && (o.px - v.px) * dx + (o.py - v.py) * dy > 0 && Math.abs((o.px - v.px) * dy - (o.py - v.py) * dx) < 1
       })
-      exitEdge = straight ?? v.edges.find((e) => e !== entryEdge) ?? null
+      let best = straight ?? null
+      let bestScore = best ? score(best) : 9999
+      for (const e of v.edges) {
+        if (e === entryEdge || e === best) continue
+        const sc = score(e)
+        if (sc < bestScore) {
+          bestScore = sc
+          best = e
+        }
+      }
+      exitEdge = best ?? v.edges.find((e) => e !== entryEdge) ?? null
     } else {
       exitEdge = v.edges.find((e) => e !== entryEdge) ?? null
     }
@@ -612,6 +631,30 @@ export class Engine {
       extraPoints: this.extraPoints,
       total,
     })
+  }
+
+  /** BFS distances over the undirected graph, seeded at the robot's destination station */
+  private routeMapFor(r: Robot): Map<Vertex, number> {
+    if (r.routeMap) return r.routeMap
+    const dist = new Map<Vertex, number>()
+    const goal = this.level.stations[r.dest]?.vertex
+    if (goal) {
+      dist.set(goal, 0)
+      const q: Vertex[] = [goal]
+      while (q.length) {
+        const v = q.shift()!
+        const d = dist.get(v)!
+        for (const e of v.edges) {
+          const o = e.a === v ? e.b : e.a
+          if (!dist.has(o)) {
+            dist.set(o, d + 1)
+            q.push(o)
+          }
+        }
+      }
+    }
+    r.routeMap = dist
+    return dist
   }
 
   robotPixel(r: Robot): { x: number; y: number; dx: number; dy: number } {
