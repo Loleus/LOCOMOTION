@@ -1069,3 +1069,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     podkładu r4.6, który wyglądał jak czarny stroke i zasłaniał miter
     szyn); szyny Y-tile przebiegają przez środek widocznie. Smoke 108/108,
     build ✓, sync ✓.
+50bh. "DALEJ SĄ JAKIEŚ PASY, CO TO? NA RÓŻNYCH BOTACH DO RÓŻNYCH STACJI"
+    (screenshot image-24) — TO BYŁY GĄSIENICE: dwa ciemne biegi trakcyjne
+    z 5 kółkami each + ruchome tread-marks (mój "rover silhouette", NIE
+    element C64) — WYWALONE CAŁKOWICIE; kadłub = jeden pełny korpus
+    (roundRect 17×13, gradient + NW rim + SE cień). Pakunek bonusowy
+    (żółty kwadrat, gameplay EXTRA) zostaje ALE bez paska-przetaczki
+    przez środek (strokeRect outline). Robot czyta: kadłub + kopułka +
+    naklejka dest + [pakunek] + ring gdy blocked. Smoke 108/108, ✓, sync ✓.

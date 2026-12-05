@@ -300,56 +300,32 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     ctx.stroke()
   }
 
-  // TRACKS: two caterpillar runs along the flanks (rover silhouette)
-  for (const ty of [-6.2, 6.2]) {
-    ctx.fillStyle = '#1a0f09'
-    roundRect(ctx, -9.5, ty - 2.6, 19, 5.2, 2.2)
-    ctx.fill()
-    // road wheels
-    for (let k = 0; k < 5; k++) {
-      const wx = -7 + k * 3.5
-      ctx.fillStyle = '#332014'
-      ctx.beginPath()
-      ctx.arc(wx, ty, 1.7, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(255,178,130,0.30)' // NW-lit wheel rim
-      ctx.lineWidth = 0.7
-      ctx.stroke()
-    }
-    // rolling tread marks (move with wobble — the crawler turns, not jumps)
-    ctx.fillStyle = 'rgba(255,178,130,0.35)'
-    const off = (r.wobble * 1.6) % 3.5
-    for (let k = 0; k < 6; k++) {
-      const tx = -9.5 + ((k * 3.5 + off) % 18)
-      ctx.fillRect(tx, ty - 0.6, 1.4, 1.2)
-    }
-  }
-
-  // hull between the tracks — low profile, dust-caked, NW-lit
-  const grad = ctx.createLinearGradient(-9, -8, 9, 8)
+  // hull — one solid low rover body (the caterpillar tracks are GONE: their
+  // two dark runs read as unexplained parallel bars on the board)
+  const grad = ctx.createLinearGradient(-9, -7, 9, 7)
   grad.addColorStop(0, `hsl(${bodyHue},30%,36%)`) // sunlit face
   grad.addColorStop(0.55, `hsl(${bodyHue},20%,22%)`)
   grad.addColorStop(1, `hsl(${bodyHue},26%,12%)`) // shadowed face
   ctx.fillStyle = grad
-  roundRect(ctx, -8.5, -4.2, 17, 8.4, 2.5)
+  roundRect(ctx, -8.5, -6.5, 17, 13, 3.5)
   ctx.fill()
   // sun rim along the NW edge
   ctx.strokeStyle = 'rgba(255,196,140,0.8)'
   ctx.lineWidth = 1.1
   ctx.beginPath()
-  ctx.moveTo(-8.5, -2.2)
-  ctx.lineTo(-8.5, -4.2)
-  ctx.moveTo(-7, -4.2)
-  ctx.lineTo(4, -4.2)
+  ctx.moveTo(-8.5, -3)
+  ctx.lineTo(-8.5, -6.5)
+  ctx.moveTo(-7, -6.5)
+  ctx.lineTo(4, -6.5)
   ctx.stroke()
   // SE shadowed edge
   ctx.strokeStyle = 'rgba(20,6,3,0.85)'
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(8.5, 0.5)
-  ctx.lineTo(8.5, 2.4)
-  ctx.moveTo(6.5, 4.2)
-  ctx.lineTo(-5, 4.2)
+  ctx.moveTo(8.5, 1)
+  ctx.lineTo(8.5, 3)
+  ctx.moveTo(6.5, 6.5)
+  ctx.lineTo(-5, 6.5)
   ctx.stroke()
 
   // sensor dome (no antenna mast) — small, on the front deck
@@ -376,15 +352,13 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.textBaseline = 'middle'
   ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
 
-  // bonus package
+  // bonus package — flat crate, outline only (no strap across the middle)
   if (r.bonus) {
     ctx.fillStyle = '#ffd34d'
     ctx.fillRect(-3, -3, 6, 6)
     ctx.strokeStyle = '#8a6a1c'
-    ctx.beginPath()
-    ctx.moveTo(-3, 0)
-    ctx.lineTo(3, 0)
-    ctx.stroke()
+    ctx.lineWidth = 1
+    ctx.strokeRect(-3, -3, 6, 6)
   }
 
   // exhaust smoke puffs
