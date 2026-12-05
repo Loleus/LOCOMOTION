@@ -25,6 +25,7 @@ export interface Robot {
   jitter: number // derelict glitch
   angle?: number // displayed heading (radians) — lerped for smooth turns
   committed?: boolean // already inside the switch tile: its state was read at the boundary
+  forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
@@ -372,17 +373,16 @@ export class Engine {
       const stepLen = r.speed * dt // in vertex units
 
       // ORIGINAL BEHAVIOR: the switch is read when the robot reaches the
-      // switch tile. Closed against us -> the robot halts BEFORE the closed
-      // road — with its whole sprite (nose ~9.5 px) plus a visible gap in
-      // front of the switch tile's boundary, exactly like the trains in the
-      // original that queue up one tile before the switch. Open at the tile
-      // boundary -> committed: the robot rides through even if the switch
-      // changes mid-tile (no snap-backs).
+      // switch tile. Closed against us -> the robot halts right BEFORE the
+      // closed road, nose just outside the switch tile (like the trains in
+      // the original that queue up against the signal). On a standard grid
+      // edge the robot cannot fully fit between the tiles, so it stops at
+      // the previous tile's centre — never inside the closed tile. Open at
+      // the tile boundary -> committed: the exit branch is chosen THEN and
+      // frozen (mid-tile toggles cannot reroute or snap the robot back).
       if (r.to.junctionIdx >= 0 && r.to.deg === 3 && !r.committed) {
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
-        const nose = 9.5
-        const gap = 2.5
-        const blockDist = CELL / 2 + nose + gap // nose stops short of the tile
+        const blockDist = Math.min(CELL / 2 + 10, blen - 2) // nose at/just past the tile boundary, never on the previous vertex
         const blockT = Math.max(0, 1 - blockDist / blen)
         const commitT = 1 - (CELL / 2) / blen // the tile boundary itself
         if (r.t < commitT) {
@@ -396,6 +396,8 @@ export class Engine {
             }
           } else if (r.t + stepLen >= commitT) {
             r.committed = true
+            const exitIdx = jj.pairings[jj.state][0] === entryIdx ? jj.pairings[jj.state][1] : jj.pairings[jj.state][0]
+            r.forcedExit = r.to.edges[exitIdx]
           }
         }
       }
@@ -532,6 +534,7 @@ export class Engine {
       r.to = back
       r.t = 0
       r.committed = false
+      r.forcedExit = undefined
       return
     }
 
@@ -542,12 +545,15 @@ export class Engine {
       const j = this.level.junctions[v.junctionIdx]
       const pairing = j.pairings[j.state]
       const entryIdx = v.edges.indexOf(entryEdge)
-      if (!r.committed && !pairing.includes(entryIdx)) {
+      if (r.committed && r.forcedExit) {
+        // the exit was frozen when the robot crossed the tile boundary
+        exitEdge = r.forcedExit
+      } else if (!r.committed && !pairing.includes(entryIdx)) {
         // safety net: closed against us and never committed — halt before
         // the closed road (the boundary read normally handles this earlier)
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
         r.state = 'blocked'
-        r.t = Math.max(0, 1 - (CELL / 2 + 12) / blen)
+        r.t = Math.max(0, 1 - Math.min(CELL / 2 + 10, blen - 2) / blen)
         return
       }
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
@@ -572,6 +578,7 @@ export class Engine {
       r.to = back
       r.t = 0
       r.committed = false
+      r.forcedExit = undefined
       return
     }
 
@@ -581,6 +588,7 @@ export class Engine {
     r.edge = exitEdge
     r.t = 0
     r.committed = false
+    r.forcedExit = undefined
     // occasional derelict glitch hop
     if (this.rnd() < 0.012) r.jitter = 1
   }

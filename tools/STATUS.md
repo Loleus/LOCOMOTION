@@ -493,3 +493,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     przed zwrotnicą); commitT=12 bez zmian (wejście w kafel=committed);
     arrival safety net 24px. Probe: minDist nosa=14.50px>12 ✓, blocked ✓,
     po toggle crossed ✓. Smoke 108/108.
+50t. TRÓJNIKI: NIE STAJE NA WIERZCHOŁKU + FROZEN EXIT (feedback "roboty
+    zawieszają się na trójnikach i na nie wjeżdżają nawet jak prostopadła
+    droga"): (1) poprzednio blockDist=24 = CAŁA krawędź → t=0 = robot
+    STAŁ NA poprzednim wierzchołku (jeśli to zwrotnica — NA trójniku,
+    screenshot); teraz blockDist=min(CELL/2+10, len-2)=22 → t≈0.083,
+    robot staje W KRAWĘDZI (22.08px od wierzchołka), nos 12.58px ≥ 12 =
+    nigdy w zamkniętym kaflu, NIE na wierzchołku; (2) FROZEN EXIT: przy
+    commit (wejście w kafel gdy otwarta) wybierana jest gałąź wyjściowa
+    i FROZENOWANA (r.forcedExit) — toggle w trakcie kafla nie rerouteuje
+    (arriveVertex używa forcedExit gdy committed; reset na wszystkich
+    3 przejściach); (3) safety net ta sama formuła 22. Probe: minCenter
+    22.08, nose 12.58≥12, blocked, crossed po toggle, reroute=false.
+    Smoke 108/108.
