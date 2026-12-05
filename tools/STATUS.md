@@ -1417,3 +1417,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     nakladalaby sie ciemniej na laczeniach ramion); belki z explicity
     lineCap='butt' (krysp prostokat jak w C64). Smoke 108/108, build
     index-D_0nuyfo.js, sync ✓.
+50ck. User: "koryta za bardzo wystaja, maja mniej wystawac jak belki,
+    i sa dalej za ciemne": szerokosc kanalu 10.4 -> 6.4px (na strone
+    +/-3.2 < belek +/-3.4 - ziemia wystaje teraz MNIEJ niz konce belek),
+    kolor #4b2e18 -> #664422 (jasniejszy cieply brunat, dalej wyraznie
+    ciemniejszy od tekstury, tieki #7a4a24 o krok jasniejsze). Dysk wezla
+    r5.2 -> r3.2 (pol szerokosci). Smoke 108/108, build index-CkaNDNdu.js,
+    sync ✓.

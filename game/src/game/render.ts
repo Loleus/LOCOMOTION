@@ -610,14 +610,16 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // the CLOSED branch (rails only gap there) — the dark channel is what
   // tells the player the route continues that way once the switch is
   // thrown; bare texture read as "no way through".
-  // OPAQUE warm dark brown (never black): a translucent channel would
-  // stack darker where the arm strokes overlap at the joint. Each arm is
-  // stroked separately with a BUTT cap so the bed ends FLUSH at the tile
-  // edge — round caps bulged half-discs of soil onto the neighbouring
-  // tiles (the blobs). A filled disc at the centre rounds the joint.
-  ctx.strokeStyle = '#4b2e18'
-  ctx.fillStyle = '#4b2e18'
-  ctx.lineWidth = 10.4
+  // OPAQUE warm brown (never black): a translucent channel would stack
+  // darker where the arm strokes overlap at the joint. Each arm is stroked
+  // separately with a BUTT cap so the bed ends FLUSH at the tile edge —
+  // round caps bulged half-discs of soil onto the neighbouring tiles (the
+  // blobs). A filled disc at the centre rounds the joint. Width 6.4px:
+  // the soil rim shows LESS past the rails than the tie ends do (ties
+  // reach ±3.4), per the user.
+  ctx.strokeStyle = '#664422'
+  ctx.fillStyle = '#664422'
+  ctx.lineWidth = 6.4
   ctx.lineCap = 'butt'
   for (const o of [oA, oB, oC] as const) {
     if (!o) continue
@@ -627,7 +629,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
     ctx.stroke()
   }
   ctx.beginPath()
-  ctx.arc(cx, cy, 5.2, 0, Math.PI * 2)
+  ctx.arc(cx, cy, 3.2, 0, Math.PI * 2)
   ctx.fill()
 
   // C64 SLEEPERS: sparse brown ties under the open track — the switch
