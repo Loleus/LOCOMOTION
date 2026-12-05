@@ -78,15 +78,30 @@ export default function App() {
     const engine = engineRef.current
     if (!engine) return
     const fit = () => {
-      const availW = stage.clientWidth - 8
-      const availH = stage.clientHeight - 8
-      const s = Math.max(0.35, Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 3.2))
+      // measure the LAYOUT CONTAINER (the stage may hug the canvas in portrait)
+      const parent = stage.parentElement
+      if (!parent) return
+      const availW = stage.clientWidth - 4
+      let availH = parent.clientHeight - 4
+      if (isPortraitMobile) {
+        // portrait: HUD above (outside) and controls below (inside) the container
+        const sib = stage.nextElementSibling as HTMLElement | null
+        if (sib && sib !== stage) availH -= sib.offsetHeight
+      }
+      // the board must span the full available height (no top/bottom bars):
+      // scale from height, clamped only by width
+      const s = Math.max(0.35, Math.min(availH / engine.level.heightPx, availW / engine.level.widthPx))
       scaleRef.current = s
     }
     fit()
+    // one deferred pass so hugged layouts settle first
+    const t = window.setTimeout(fit, 60)
     window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
-  }, [screen, run?.levelIdx1])
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('resize', fit)
+    }
+  }, [screen, run?.levelIdx1, isPortraitMobile])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
     onDeliver: () => {
@@ -328,13 +343,9 @@ export default function App() {
     })
   }, [])
 
-  const levelBanner = useMemo(
-    () =>
-      run
-        ? `GRA ${gameLetterOf(run.levelIdx1)} · POZIOM ${levelName(run.levelIdx1)} (${run.levelIdx1}/${LEVEL_COUNT})${run.scoring ? '' : ' · TRENING (bez punktów)'}`
-        : '',
-    [run?.levelIdx1, run?.scoring],
-  )
+  // level info lives in the SIDE panel, not on the board
+  const infoGame = run ? `GRA ${gameLetterOf(run.levelIdx1)}` : ''
+  const infoLevel = run ? `${levelName(run.levelIdx1)} (${run.levelIdx1}/${LEVEL_COUNT})` : ''
 
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help') {
     return (
@@ -356,44 +367,48 @@ export default function App() {
     )
   }
 
-  return (
-    <div className="app">
-      <div className="topbar">
-        <span className="title">LOCO BOTS</span>
+  const hudBox = (
+    <>
+      <div className="sideTitle">LOCO BOTS</div>
+      {run && (
+        <div className="levelinfo">
+          <span className="liGame">{infoGame}</span>
+          <span className="liLevel">{infoLevel}</span>
+          {!run.scoring && <span className="liTrain">TRENING — bez punktów kampanii</span>}
+        </div>
+      )}
+      <div className="statgrid">
         <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
         <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
         <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
         <span className="stat">BOTY <b>{hud.robots}</b></span>
-        <span className="spacer" />
-        <button onClick={() => { const en = engineRef.current; if (!en) return; en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
-          {hud.phase === 'paused' ? '▶' : '❚❚'}
-        </button>
-        <button onClick={() => setSettings({ musicOn: !save.settings.musicOn })} title="muzyka">
-          {save.settings.musicOn ? '♪' : '♪̸'}
-        </button>
-        <button onClick={backToMenu}>MENU</button>
       </div>
+      {save.settings.showFps && <div className="fpsline">{hud.fps} FPS</div>}
+      {tut >= 0 && tut < TUT_STEPS.length && (
+        <Tutorial
+          step={tut}
+          onNext={() => setTut((s) => s + 1)}
+          onDismiss={() => {
+            setTut(-1)
+            setSettings({ tutorialOn: false })
+          }}
+        />
+      )}
+    </>
+  )
 
+  return (
+    <div className="app">
+      {isPortraitMobile && <div className="panel-top">{hudBox}</div>}
       <div className={isPortraitMobile ? 'layout-col-mobile' : 'layout-row'} style={{ flex: 1, minHeight: 0 }}>
-        <div className="stage" ref={stageRef} style={{ flex: 1 }}>
+        {!isPortraitMobile && <div className="sidepanel left">{hudBox}</div>}
+        <div className={`stage ${isPortraitMobile ? 'stage-hug' : ''}`} ref={stageRef} style={{ flex: 1 }}>
           <canvas
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             style={{ touchAction: 'none' }}
           />
-          <div className="levelbanner">{levelBanner}</div>
-          {tut >= 0 && tut < TUT_STEPS.length && (
-            <Tutorial
-              step={tut}
-              onNext={() => setTut((s) => s + 1)}
-              onDismiss={() => {
-                setTut(-1)
-                setSettings({ tutorialOn: false })
-              }}
-            />
-          )}
-          {save.settings.showFps && <div className="fps">{hud.fps} FPS</div>}
           {hud.phase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
           )}
@@ -439,16 +454,15 @@ export default function App() {
 
         <div className={`sidebar ${isPortraitMobile ? 'mobile-bottom' : ''}`}>
           <div className="btnrow">
-            <button onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
+            <button className="primary" onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
               {hud.phase === 'paused' ? '▶ START' : '❚❚ PAUZA'}
             </button>
-          </div>
-          <DPad onMove={dpadMove} onToggle={dpadToggle} />
-          <div className="btnrow">
             <button onClick={() => setSettings({ musicOn: !save.settings.musicOn })}>
               MUZYKA: {save.settings.musicOn ? 'AN' : 'WY'}
             </button>
+            <button onClick={backToMenu}>MENU</button>
           </div>
+          <DPad onMove={dpadMove} onToggle={dpadToggle} />
         </div>
       </div>
     </div>

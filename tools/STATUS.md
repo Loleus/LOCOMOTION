@@ -306,3 +306,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     niski kadłub 17x8.4 między nimi, sensor-dome (mała kopułka z glintem)
     ZAMIAST anteny-masztu; (3) litera celu = mała naklejka 9.4x8.6 w NW
     narożniku kadłuba (upright) — nie zastłania korpusu.
+50e. LAYOUT (feedback "plansza ma zająć cały ekran w pionie, wszystko w
+    panelach bocznych"): topbar WYPERCIELONY; levelbanner WYPERCIELONY.
+    Desktop: [panel L: LOCO BOTS, GRA/POZIOM/TRENING, staty (WYNIK/CZAS/
+    DOSTAWY/BOTY), FPS, tutorial-hint] [STAGE 100% wys.] [panel P: PAUZA/
+    MUZYKA/MENU + DPad]. Mobile portrait: panel-top (ten sam hudBox) NAD
+    grą, stage-hug (przytula canvas — zero letterbox), sidebar POD grą.
+    fit(): skala z WYSOKOŚCI kontenera (clamp tylko szerokością), w
+    portrait availH = kontener - sidebar; deferred fit 60ms; max clamp
+    usunięty (1080p → ~5.6x). Overlaye (PAUZA/podsumowania) zostają na
+    planszy jako modale; toast na dole stage'u.

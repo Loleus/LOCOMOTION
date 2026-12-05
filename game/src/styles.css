@@ -54,9 +54,36 @@ button:disabled { opacity: 0.4; cursor: default; }
 .stage { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
 .stage canvas { image-rendering: auto; display: block; }
 
-/* mobile portrait: right-side bar goes BELOW the board */
+/* mobile portrait: HUD strip goes ABOVE the board, controls BELOW */
 .layout-row { display: flex; flex-direction: row; width: 100%; height: 100%; }
 .layout-col-mobile { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.panel-top {
+  background: var(--panel); border-bottom: 1px solid #2e2750;
+  padding: 8px 10px; flex: 0 0 auto;
+}
+.sidepanel {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; background: var(--panel);
+  width: 200px; flex: 0 0 auto; overflow-y: auto;
+}
+.sidepanel.left { border-right: 1px solid #2e2750; }
+.sideTitle { font-weight: bold; letter-spacing: 2px; color: var(--accent); font-size: 15px; }
+.levelinfo { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.levelinfo .liGame { color: var(--accent); letter-spacing: 1px; }
+.levelinfo .liLevel { color: var(--ink); }
+.levelinfo .liTrain { color: var(--bad); font-size: 10.5px; }
+.statgrid { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.statgrid .stat { color: var(--dim); display: flex; justify-content: space-between; }
+.statgrid .stat b { color: var(--ink); }
+.fpsline { font-size: 11px; color: #5eff9a; opacity: 0.8; }
+/* the tutorial hint lives inside the side panel */
+.sidepanel .tutbar, .panel-top .tutbar {
+  position: static; transform: none; max-width: 100%;
+  box-shadow: none; font-size: 11.5px; padding: 7px 9px;
+}
+/* mobile portrait: stage hugs the canvas so no letterbox bars show */
+.stage-hug { flex: 0 0 auto !important; height: auto; width: 100%; background: var(--bg); }
+.stage-hug canvas { margin: 0 auto; }
 .sidebar {
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px;
