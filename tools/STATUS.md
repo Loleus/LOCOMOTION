@@ -1466,3 +1466,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (nakladania wymuszone: 39x224^2 = 11x pole strefy 480x360 - calkiem
     eliminowalne tylko przez zlamanie per-set zones). Smoke 108/108,
     build index-BO7sT9WD.js, sync ✓.
+50cp. User: "w atlasie co 2-3 kafel jest TAKI SAM": przyczyna fizyczna -
+    strefa 480x360 ma 11x mniej pola niz 39 okien 224px (39*224^2 = 11x
+    pole strefy) -> dedup z 50co spadal do progu 0.0 i wpuszczal
+    nakladajace sie okna = duplikaty. set_crops przepisany na model
+    TERYTORIUM + ROZRZUT: kandydaci z CALEGO foto (siatka 32px, ~1400
+    pozycji), sortowane wg odleglosci od centrum sektora 4x3 danej gry +
+    deterministyczny jitter per litera (rdzen terytorium = gra dalej
+    czyta sie jako wlasne podloze); przyjecie wymaga (a) min-distance od
+    kazdego wybranego (192 -> 96 tylko gdy trzeba) ORAZ (b) roznej
+    zawartosci pikselowej (mean-abs-diff 24px thumbs, prog 6.0 -> 1.5,
+    NIGDY 0 - identyczne okna nie maja wstępu). PIL: pary diff<4 w
+    calym atlasie 741 par: A/E/H/L = 0 (wczesniej A mialo 7), min para
+    5.1-7.0, sasiednie sloty mean 34-38 (50co: 15.6-17.8). Smoke 108/108,
+    build index-BO7sT9WD.js, sync ✓.

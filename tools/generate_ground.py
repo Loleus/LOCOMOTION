@@ -130,16 +130,19 @@ def stats(win_gray):
     return mean, var ** 0.5
 
 
-def set_crops(img_gray, img_rgb, zone):
-    """TILES_PER_SET crops from one zone. Candidates walk a 32px grid of
-    overlapping windows, so the picker must guarantee the sheet never
-    shows the same fragment twice: picks are spread across the zone
-    (min distance), DEDUPLICATED by pixel content (near-identical windows
-    are skipped — the old tail fill packed grid-neighbours side by side,
-    i.e. several identical fragments in a row), and the final list is
-    ORDERED as a greedy max-difference chain so neighbouring sheet slots
-    differ as much as possible."""
-    zx, zy, zw, zh = zone
+def set_crops(img_gray, img_rgb, zone, center, rng):
+    """TILES_PER_SET crops for one game set. A 480x360 zone holds 11x less
+    area than 39 windows of 224px need, so zone-only picking FORCES near
+    duplicates (the "same tile every 2-3 slots"). Each set therefore keeps
+    a TERRITORY CORE (its 4x3 sector centre — the set still reads as its
+    own ground) but fills by scattering over the WHOLE photo: candidates
+    are ordered by distance to the core + seeded jitter, then accepted
+    only if they are far enough from every pick (min distance relaxes
+    192->96 only when needed) AND differ in PIXEL CONTENT (mean-abs diff
+    on 24px thumbnails; threshold relaxes 6->1.5, never 0 — identical
+    windows can never slip in). The final sheet is laid out as a greedy
+    max-difference chain so adjacent slots differ as much as possible."""
+    W, H = img_gray.size
     small_cache = {}
 
     def small(x, y):
@@ -152,47 +155,36 @@ def set_crops(img_gray, img_rgb, zone):
         pa, pb = a.load(), b.load()
         return sum(abs(pa[i, j] - pb[i, j]) for i in range(24) for j in range(24)) / 576.0
 
+    # candidates on a 32px grid over the whole photo, biased toward the
+    # set's territory core (deterministic per-letter jitter)
     cands = []
-    for y in range(zy, zy + zh - CROP, 32):
-        for x in range(zx, zx + zw - CROP, 32):
-            mean, sd = stats(img_gray.crop((x, y, x + CROP, y + CROP)).resize((64, 64), Image.BILINEAR))
-            cands.append((mean, sd, x, y))
-    picked = []
-    keys = [max(cands, key=lambda c: c[1]), min(cands, key=lambda c: c[0]),
-            max(cands, key=lambda c: c[0])]
-    for k in keys:
-        if k not in picked:
-            picked.append(k)
-    rest = [c for c in cands if c not in picked]
-    rest.sort(key=lambda c: abs(c[0] - 115) + c[1] * 0.5)
-    for c in rest:
-        if len(picked) >= TILES_PER_SET:
-            break
-        if all(abs(c[2] - q[2]) >= 160 or abs(c[3] - q[3]) >= 160 for q in picked):
-            picked.append(c)
-    # content dedup: a candidate joins only if its pixels differ enough
-    # from EVERY already-picked window (threshold relaxed only if the
-    # strict pass cannot fill the set)
-    for thresh in (6.0, 3.0, 0.0):
-        for c in rest:
+    for y in range(0, H - CROP + 1, 32):
+        for x in range(0, W - CROP + 1, 32):
+            cands.append((x, y))
+    cx, cy = center
+    cands.sort(key=lambda c: (abs(c[0] + CROP / 2 - cx) + abs(c[1] + CROP / 2 - cy)) + rng.uniform(0, 420))
+
+    picked = []  # (x, y)
+    for mind, ct in ((192, 6.0), (160, 5.0), (128, 4.0), (96, 3.0), (96, 1.5)):
+        for (x, y) in cands:
             if len(picked) >= TILES_PER_SET:
                 break
-            if c in picked:
+            if any(abs(x - qx) < mind and abs(y - qy) < mind for qx, qy in picked):
                 continue
-            sc = small(c[2], c[3])
-            if all(diff(sc, small(q[2], q[3])) >= thresh for q in picked):
-                picked.append(c)
+            sc = small(x, y)
+            if all(diff(sc, small(qx, qy)) >= ct for qx, qy in picked):
+                picked.append((x, y))
         if len(picked) >= TILES_PER_SET:
             break
+
     # sheet order = greedy max-diff chain: every next slot is the picked
     # tile most different from the previous one
     ordered = [picked.pop(0)]
     while picked:
-        last = small(ordered[-1][2], ordered[-1][3])
-        best = max(picked, key=lambda c: diff(small(c[2], c[3]), last))
-        ordered.append(best)
-        picked.remove(best)
-    return [img_rgb.crop((x, y, x + CROP, y + CROP)) for _m, _sd, x, y in ordered[:TILES_PER_SET]]
+        last = small(ordered[-1][0], ordered[-1][1])
+        bi = max(range(len(picked)), key=lambda i: diff(small(picked[i][0], picked[i][1]), last))
+        ordered.append(picked.pop(bi))
+    return [img_rgb.crop((x, y, x + CROP, y + CROP)) for x, y in ordered[:TILES_PER_SET]]
 
 
 
@@ -210,12 +202,13 @@ def main():
     W, H = img.size
     print(f'source: {img.size}, {TILES_PER_SET} tiles x 12 sets')
     letters = list(GAME_SETS)
+    import random
     for zi, letter in enumerate(letters):
-        # 4x3 grid of zones: each set cuts ITS OWN region of the photo
-        zx = (zi % 4) * (W // 4)
-        zy = ((zi // 4) % 3) * (H // 3)
-        zone = (zx, zy, min(W // 4, W - zx), min(H // 3, H - zy))
-        crops = set_crops(gray, img, zone)
+        # territory core = the set's 4x3 sector centre; the scatter fills
+        # the rest of the photo so 39 DISTINCT 224px cuts are possible
+        center = (W / 4 * (zi % 4) + W / 8, H / 3 * (zi // 4) + H / 6)
+        rng = random.Random(f'scatter-{letter}')
+        crops = set_crops(gray, img, None, center, rng)
         sheet = Image.new('RGB', (CROP * len(crops), CROP))
         for v, crop in enumerate(crops):
             sheet.paste(tint(crop, letter), (v * CROP, 0))
