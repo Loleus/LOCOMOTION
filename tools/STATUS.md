@@ -1338,3 +1338,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     szyny idą PRZEZ kafel stacji; depot 20×20→16×16, roof 16→12, plate
     16×14→12×10 — szyny wchodzą i wychodzą WIDOCZNIE z budynku; robot
     (frame layer) wjeżdża NAD stacją — jak C64. Smoke 108/108, ✓, sync ✓.
+50cc. "W TEJ CHWILI TO COFNIJ — CO TO ZA PLAMY NA CAŁYM KAFLU?" (image-31:
+    ciemne zaokrąglone płyty na większości kafli trasy) — to był mój
+    backdrop rgba(10,6,4,0.55) z 50cb: level.junctions na małych planszach
+    (treningowych) obejmuje niemal wszystkie kaflie trasy (deg-3 + deg-4
+    pass-through), więc "tło tylko na zwrotnicach" = tło na 80% planszy,
+    czytane jako plamy. BACKDROP USUNIĘTY CAŁKOWICIE (revert hunka) —
+    zwrotnice czytają się wyłącznie przez ciemniejsze belki #4a2c12.
+    Zostaje z 50cb (wcześniejsze żądania usera): szyny na teksturze (bez
+    koryta) wszędzie, belki ciemniejsze, litery 10px, tory przez stacje
+    (depot 16×16). Smoke 108/108, build ✓, sync ✓.

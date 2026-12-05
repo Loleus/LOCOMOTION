@@ -767,11 +767,6 @@ export function renderFrame(
       continue
     }
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
-    // switch backdrop: DARK but not black — a shadowed soil slab under the
-    // switch tile, so it stands out from the photo texture around it
-    ctx.fillStyle = 'rgba(10, 6, 4, 0.55)'
-    roundRect(ctx, v.px - 12, v.py - 12, 24, 24, 5)
-    ctx.fill()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
