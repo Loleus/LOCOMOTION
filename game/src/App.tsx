@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, TICK_MS, type EngineEvents, type Phase } from './game/engine'
 import { renderFrame, invalidateStatic } from './game/render'
 import { music } from './game/audio'
-import { loadSave, persist, submitScore, recordLevelBest, resetProgress, type SaveData, type Settings } from './game/storage'
+import { loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
@@ -363,10 +363,14 @@ export default function App() {
         onStart={(lvl) => startLevel(lvl, 0)}
         onContinue={() => startLevel(save.progress.level, save.progress.score)}
         onResetProgress={() => {
-          if (window.confirm('Wyzerować CAŁY progres? Punkty, odblokowane poziomy i ranking zostaną usunięte.')) {
+          if (window.confirm('Wyzerować punkty i pozycję kampanii? Odblokowane levele i wyniki zostają.')) {
             setSave(resetProgress())
-            showToast('Progres wyzerowany — bacground do zera, gra A1 od nowa.')
+            showToast('Progres wyzerowany — odblokowane levele zostają.')
           }
+        }}
+        onResetLevels={() => {
+          setSave(resetLevels())
+          showToast('Level i progres wyzerowane — gramy od A1.')
         }}
         onSaveBoard={(b) => {
           setSave((prev) => {

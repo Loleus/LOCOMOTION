@@ -110,8 +110,18 @@ export function recordLevelBest(data: SaveData, levelIdx1: number, score: number
   return data
 }
 
-/** full player-progress reset: zeroes points, unlocks, per-level bests */
+/** SOFT player-progress reset: points + campaign position back to the start;
+ *  unlocked LEVELS, best scores, settings and editor plans STAY */
 export function resetProgress(): SaveData {
+  const fresh: SaveData = structuredClone(loadSave())
+  fresh.progress = { level: 1, score: 0 }
+  persist(fresh)
+  return fresh
+}
+
+/** FULL levels reset: everything back to the FIRST level (wozzle RESET ALL):
+ *  points, unlocks, bests — the campaign starts from zero */
+export function resetLevels(): SaveData {
   const fresh: SaveData = structuredClone(DEFAULTS)
   persist(fresh)
   return fresh

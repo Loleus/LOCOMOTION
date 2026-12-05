@@ -16,11 +16,14 @@ interface Props {
   onStart: (level: number) => void
   onContinue: () => void
   onResetProgress: () => void
+  onResetLevels: () => void
   onUnlockAll: () => void
   onSaveBoard: (b: CustomBoard) => void
   onDeleteBoard: (name: string) => void
   showToast: (msg: string) => void
 }
+
+const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLevelClear: () => {}, onGameOver: () => {}, onTick: () => {} }
 
 /**
  * Board PREVIEW under the menu: the selected board is built and rendered
@@ -45,7 +48,11 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
       const availW = Math.max(200, parent.clientWidth - 10)
       const availH = Math.max(200, parent.clientHeight - 10)
       const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx)
-      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      try {
+        renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      } catch (err) {
+        console.error('MenuBoard render failed for level', levelIdx1, err)
+      }
     }
     draw()
     window.addEventListener('resize', draw)
@@ -79,6 +86,14 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
 
   // preview = the REAL renderer (static layer + junction tiles from the
   // Y-atlas) over the DRAFT graph; every edit bumps version -> fresh cache
+  // REAL never-stepped engine whose level gets swapped for the draft graph:
+  // renderFrame reads every engine field (robots, sparks, floats, ...) and a
+  // hand-rolled fake object went BLACK the moment render gained a new field
+  // ("engine.sparks is not iterable" -> the effect died before the grid)
+  const previewEngine = useRef<Engine | null>(null)
+  if (!previewEngine.current) {
+    previewEngine.current = new Engine(1, 0, NOOP_EVENTS, Math.random, { infiniteTime: true, scoring: false })
+  }
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
@@ -88,8 +103,9 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     const availW = Math.max(160, (parent?.clientWidth ?? 320) - 10)
     const availH = Math.max(120, (parent?.clientHeight ?? 220) - 10)
     const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx)
-    const fake = { level: graph, robots: [], time: 0, pendingEntries: [] } as unknown as Engine
-    renderFrame(canvas, fake, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+    const engine = previewEngine.current!
+    engine.level = graph
+    renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
     // editor overlay: tile grid, station letters, broken-station rings
     const ctx = canvas.getContext('2d')!
     ctx.lineWidth = 1
@@ -238,10 +254,11 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
   )
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
+export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
+  const [confirmLevels, setConfirmLevels] = useState(false)
   const codeRef = useRef<HTMLDivElement | null>(null)
   const [dropOpen, setDropOpen] = useState(false)
   const dropRef = useRef<HTMLDivElement | null>(null)
@@ -249,15 +266,21 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
 
-  // keep the selection inside the unlocked range (unlock-all / reset)
+  // a screen change starts from the top of the page container (the board
+  // preview is absolutely positioned against it)
+  const wrapRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    setLevelSel((cur) => (cur <= save.maxLevel ? cur : save.maxLevel))
-  }, [save.maxLevel])
+    wrapRef.current?.scrollTo(0, 0)
+  }, [screen])
 
   // dropdown: close on outside click / Escape; scroll the selected row into view
   useEffect(() => {
     if (!dropOpen) return
-    selOptRef.current?.scrollIntoView({ block: 'nearest' })
+    // scroll the selected row INSIDE THE LIST only: scrollIntoView would also
+    // scroll the .wwrap page container and shove the board preview off-screen
+    const list = dropRef.current?.querySelector('.wlist') as HTMLElement | null
+    const opt = selOptRef.current
+    if (list && opt) list.scrollTop = opt.offsetTop + opt.offsetHeight / 2 - list.clientHeight / 2
     const onDown = (ev: MouseEvent) => {
       if (dropRef.current && !dropRef.current.contains(ev.target as Node)) setDropOpen(false)
     }
@@ -292,6 +315,12 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }, [codeOpen])
 
   const start = () => {
+    // preview is free (any row shows its board), starting is NOT: beyond the
+    // unlocked range you need a CODE or the previous levels
+    if (levelSel > save.maxLevel) {
+      showToast('POZIOM ZABLOKOWANY')
+      return
+    }
     // starting exactly AT the frontier = campaign continue (carried score);
     // anything else is a direct level start (App decides campaign scoring)
     if (levelSel === save.progress.level) onContinue()
@@ -300,8 +329,8 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
 
   // the wozzle-style card: menu at the TOP, board preview behind
   const card = (title: string, sub: string, close: (() => void) | null, inner: ReactNode) => (
-    <div className="wwrap">
-      <MenuBoard levelIdx1={levelSel} />
+    <div className="wwrap" ref={wrapRef}>
+      <MenuBoard key={levelSel} levelIdx1={levelSel} />
       <div className="wcard">
         <div className="whead">
           <div>
@@ -347,7 +376,6 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
                     type="button"
                     role="option"
                     aria-selected={sel}
-                    disabled={!unlocked}
                     className={`wopt ${sel ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
                     onClick={() => {
                       setLevelSel(idx)
@@ -462,6 +490,20 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
           <button className="wbtn" onClick={onResetProgress}>RESET PROGRESU</button>
         </div>
+        <button
+          className={`wbtn ${confirmLevels ? 'on-cyan' : 'muted'}`}
+          onClick={() => {
+            if (confirmLevels) {
+              setConfirmLevels(false)
+              onResetLevels()
+            } else {
+              setConfirmLevels(true)
+              window.setTimeout(() => setConfirmLevels(false), 3500)
+            }
+          }}
+        >
+          {confirmLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'RESET LEVELI — DO PIERWSZEGO'}
+        </button>
         <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
       </>
     ))

@@ -839,3 +839,30 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     004/108 · A4"; boardNameOf import out (relabel zostaje — mapowanie
     poziom→plansza bez zmian, tylko bez tekstu). Smoke 108/108, build ✓,
     sync ✓.
+50ar. "JAK W SELECIE NIE WYBIERAM PO KOLEI TO NIE POKAZUJE PLANSZY" + "EDYTOR
+    TO CZARNA PLANSZA" + reset: "RESET PROGRESU GRACZA (LEVELE ZOSTAJĄ) I
+    RESET LEVELI, DO PIERWSZEGO TAK JAK W WOZZLE I REVOLVE" — trzy zmiany:
+    (1) EDYTOR CZARNY: renderFrame czyta WSZYSTKIE pola engine'a (level,
+    robots, sparks, floats, robotPixel, time, pendingEntries) — fake obiekt
+    z arc-42 ({level, robots, time, pendingEntries} as Engine) NIE MA sparks
+    → "engine.sparks is not iterable" → effect umiera PRZED overlayem
+    siatki → canvas transparent na #0b1021 = czarna plansza (sparks przyszły
+    PO arc-42; probe headless /tmp/edflow2.mjs potwierdza throw i fix). FIX
+    TRWAŁY: BoardEditor tworzy PRAWDZIWY never-stepped Engine(1) w useRef i
+    PODMIENIA engine.level = draftGraph (wszystkie pola zawsze są; swap
+    level jest publiczny). Probe: empty/L-chain/T-junction/cross-deg4/
+    4-stations — 0 rzutów. (2) SELECT: wiersze LOCKED były disabled → klik
+    nic nie robił = "nie pokazuje planszy" przy wyborze nie-po-kolei (user
+    na fronterze A4, wiersze 5+ martwe). FIX: wybór wolny — KAŻDY wiersz
+    podgląda planszę (LOCKED zostaje badgem), START gated (toast POZIOM
+    ZABLOKOWANY gdy levelSel > maxLevel); clamp effect do maxLevel USUNIĘTY;
+    MenuBoard key={levelSel} (remount, zero stanu) + try/catch z
+    console.error; scrollIntoView → ręczny scrollTop listy (scrollIntoView
+    scrollował CAŁY .wwrap i wypychał podgląd poza ekran) + wrap.scrollTo(0,0)
+    na zmianie ekranu. (3) RESETY (wozzle SettingsModal: RESET ALL PROGRESS
+    + osobny reset map): RESET PROGRESU = SOFT (progress→{1,0}; maxLevel,
+    levelBest, ustawienia, plany ZOSTAJĄ; confirm tekst poprawiony) +
+    NOWY RESET LEVELI — DO PIERWSZEGO = FULL (DEFAULTS clone; dwa klika
+    "NA PEWNO? KLIKNIJ ZNOWU" jak wozzle CONFIRM RESET ALL?, timeout 3.5s);
+    storage: resetProgress() soft + resetLevels() full; App: onResetLevels.
+    Smoke 108/108, build ✓, sync ✓.
