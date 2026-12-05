@@ -45,8 +45,8 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
       const dpr = Math.min(window.devicePixelRatio || 1, 3)
       const parent = canvas.parentElement
       if (!parent) return
-      const availW = Math.max(200, parent.clientWidth - 10)
-      const availH = Math.max(200, parent.clientHeight - 10)
+      const availW = Math.max(200, parent.clientWidth)
+      const availH = Math.max(200, parent.clientHeight)
       const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx)
       try {
         renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
@@ -112,8 +112,8 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     const raw = customRaw({ name: 'U:draft' + version, edges, stations })
     const graph: LevelGraph = buildGraph(10000 + version, raw)
     const parent = canvas.parentElement
-    const availW = Math.max(160, (parent?.clientWidth ?? 320) - 10)
-    const availH = Math.max(120, (parent?.clientHeight ?? 220) - 10)
+    const availW = Math.max(160, parent?.clientWidth ?? 320)
+    const availH = Math.max(120, parent?.clientHeight ?? 220)
     const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx)
     const engine = previewEngine.current!
     engine.level = graph

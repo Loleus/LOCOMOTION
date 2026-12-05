@@ -92,24 +92,30 @@ export default function App() {
       // measure the LAYOUT CONTAINER (the stage may hug the canvas in portrait)
       const parent = stage.parentElement
       if (!parent) return
-      const availW = stage.clientWidth - 4
-      let availH = parent.clientHeight - 4
+      const availW = stage.clientWidth
+      let availH = parent.clientHeight
       if (isPortraitMobile) {
         // portrait: HUD above (outside) and controls below (inside) the container
         const sib = stage.nextElementSibling as HTMLElement | null
         if (sib && sib !== stage) availH -= sib.offsetHeight
       }
+      if (availW < 40 || availH < 40) return // layout not settled yet: keep previous scale
       // the board must span the full available height (no top/bottom bars):
-      // scale from height, clamped only by width
+      // scale from height, clamped only by width; NO artificial margins - they
+      // used to leave 3-4px background strips ("black frame") around the board
       const s = Math.max(0.35, Math.min(availH / engine.level.heightPx, availW / engine.level.widthPx))
-      scaleRef.current = s
+      if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
+    // ResizeObserver = exactly ONE settled fit (no 60ms second pass -> no
+    // visible few-pixel scale jump) and instant re-fit on any layout change
     fit()
-    // one deferred pass so hugged layouts settle first
-    const t = window.setTimeout(fit, 60)
+    const ro = new ResizeObserver(() => fit())
+    ro.observe(stage)
+    const parent = stage.parentElement
+    if (parent) ro.observe(parent)
     window.addEventListener('resize', fit)
     return () => {
-      window.clearTimeout(t)
+      ro.disconnect()
       window.removeEventListener('resize', fit)
     }
   }, [screen, run?.levelIdx1, isPortraitMobile])

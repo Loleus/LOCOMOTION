@@ -51,7 +51,7 @@ button {
 button.primary { color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: default; }
 
-.stage { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+.stage { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; background: var(--bg); }
 .stage canvas { image-rendering: auto; display: block; }
 
 /* menu layout mirrors the game: left bar, center, right bar */

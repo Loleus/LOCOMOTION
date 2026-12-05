@@ -886,3 +886,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     wyboru (prevScreen='settings'); START button = "KONTYNUUJ — A5" gdy
     levelSel===progress.level && score>0, inaczej "START — A5". Smoke
     108/108, build ✓, sync ✓.
+50at. "GLITCHE MENU-GRA: PASKI, GRA SIĘ SKALUJE O KILKA PIKSELI, CZARNA
+    RAMKA WYSKAKUJE — NIC TAM NIE MA SIĘ RUSZAĆ" — trzy źródła drgnięcia
+    na przejściu menu→gra: (1) fit() odejmował 4px od availW/availH +
+    renderFrame ceiluje wymiar canvasa → 3-4px paski tła wokół planszy
+    (czarna ramka; .stage bez tła → prześwitywało body). FIX: zero
+    sztucznych marginesów (fit z dokładnych wymiarów; nadmiar ≤1px od
+    ceilu klipuje overflow:hidden — nic nie widać) + .stage background:
+    var(--bg) (ewentualne szczeliny = tło strony, nie czarny). (2) fit()
+    szedł DWUKROTNIE: natychmiast + setTimeout(60ms) "so hugged layouts
+    settle" → skok skali o kilka px zaraz po wejściu. FIX: ResizeObserver
+    (stage + parent) = DOKŁADNIE JEDEN dopasowany fit (RO odpala po
+    layout, przed paint) + natychmiastowy re-fit przy każdej zmianie
+    layoutu; timeout WYWALONY; guard avail<40px (nieustalony layout
+    zachowuje poprzednią skalę); scaleRef tylko przy realnej zmianie
+    (>1e-9) — staticLayer cache (idx, scale) nie przebudowuje się
+    bez potrzeby. (3) MenuBoard/BoardEditor miały -10px marginesy = te
+    same paski w podglądach — WYWALONE. Smoke 108/108, build ✓, sync ✓.
