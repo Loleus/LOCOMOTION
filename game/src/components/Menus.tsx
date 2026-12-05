@@ -241,6 +241,7 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
 export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
+  const [code, setCode] = useState('')
   const [dropOpen, setDropOpen] = useState(false)
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
@@ -276,6 +277,17 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
     // boards are reused across levels of a game (authentic C64 table): when
     // the played plan differs from the level name, show it in the row
     return `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${n}${b !== n ? ` · PLANSZA ${b}` : ''}`
+  }
+
+  // wozzle-style CODE entry: a password unlocks its game immediately
+  const submitCode = () => {
+    const i = PASSWORDS.indexOf(code.trim().toUpperCase())
+    if (i >= 0) {
+      setCode('')
+      onStart(gameStartLevel(i + 1))
+    } else {
+      showToast('BŁĘDNY KOD')
+    }
   }
 
   const start = () => {
@@ -395,20 +407,29 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         {label} {save.settings[key] ? 'ON' : 'OFF'}
       </button>
     )
-    return card('USTAWIENIA', 'TRAINER · HASŁA · PLANY', () => setScreen('menu'), (
+    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', () => setScreen('menu'), (
       <>
+        <div className="wgrid2">
+          {t('musicOn', 'MUZYKA')}
+          {t('sfxOn', 'EFEKTY')}
+        </div>
         <div className="wgrid2">
           {t('trainerTime', 'INF CZAS')}
           {t('trainerShowTargets', 'CEL ROBOTA')}
         </div>
         {t('showFps', 'FPS')}
-        <div className="wh2">HASŁA — KLIK = GRAJ</div>
-        <div className="wrows">
-          {PASSWORDS.map((pw, i) => (
-            <button key={pw} className="wbtn" onClick={() => onStart(gameStartLevel(i + 1))}>
-              GRA {String.fromCharCode(65 + i + 1)} — {pw}
-            </button>
-          ))}
+        <div className="wh2">HASŁO</div>
+        <div className="wrow">
+          <input
+            className="winput"
+            value={code}
+            placeholder="KOD"
+            aria-label="Kod"
+            maxLength={4}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            onKeyDown={(e) => { if (e.key === 'Enter') submitCode() }}
+          />
+          <button className="wbtn on-green" onClick={submitCode}>GRAJ</button>
         </div>
         <div className="wh2">EDYTOR PLANÓW</div>
         <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>

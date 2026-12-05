@@ -810,3 +810,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     plansz/parametrów BEZ ZMIAN (diff 17 linii). Dangling refs: NONE. Smoke
     108/108, build ✓, sync ✓. (Proces: commit 5e63d64 poszedł PRZED smoke/sync
     — heredoc urwał łańcuch &&; smoke+sync doliczone teraz.)
+50ap. "W USTAWIENIACH MIAŁEŚ WYWALIĆ LISTĘ Z KODAMI I ZROBIĆ JAK W WOZZLE;
+    WYWALIŁEŚ MI JAKIEŚ USTAWIENIA, COŚ MAŁO TEGO, GDZIE DŹWIĘK" — trzy
+    rzeczy: (1) HASŁA: lista 11 wierszy → JEDNO pole KOD (wozzle CODE):
+    input 4 znaki uppercase + GRAJ (Enter też), poprawny AYTB..AYTL =
+    start gry natychmiast (gameStartLevel), błędny = toast BŁĘDNY KOD;
+    kody i tak dostawa gracz po ukończeniu gry (overlay). (2) USTAWIENIA:
+    wróciły MUZYKA/EFEKTY jako toggles (były tylko na pasku menu karty).
+    (3) DŹWIĘK NAPRAWDĘ DZIAŁA: App gate'ował muzykę do screen!=='menu' +
+    backToMenu robił music.stop() → menu ZAWSZE ciche i włączenie MUZYKA
+    na menu nic nie dawało; teraz muzyka gra GDZIEKOLWIEK gdy musicOn
+    (efekt na [musicOn], bez gate'u), backToMenu bez stop(), plus kick
+    pointerdown (autoplay policy — start() idempotentny) gdy musicOn
+    persistowany przy load. EFEKTY: wired music.crash() (onCrash był
+    PUSTY!) + music.toggleJunction() przy kliknięciu zwrotnicy; deliver
+    był. Engine audio.ts istniał od dawna — nic nie wołało crash/klik.
+    Smoke 108/108, build ✓, sync ✓.

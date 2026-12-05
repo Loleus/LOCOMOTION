@@ -48,13 +48,24 @@ export default function App() {
     window.setTimeout(() => setToast(null), 1600)
   }, [])
 
-  // settings sync
+  // settings sync — music plays wherever enabled (menu included, per wozzle)
   useEffect(() => {
-    if (save.settings.musicOn && screen !== 'menu') {
+    if (save.settings.musicOn) {
       music.start().catch(() => {})
+    } else {
+      music.stop()
     }
-    if (!save.settings.musicOn) music.stop()
-  }, [save.settings.musicOn, screen])
+  }, [save.settings.musicOn])
+
+  // autoplay policy: an AudioContext only starts after a user gesture — keep
+  // retrying on pointerdown (start() is idempotent) until it really runs
+  useEffect(() => {
+    const kick = () => {
+      if (saveRef.current.settings.musicOn) music.start().catch(() => {})
+    }
+    document.addEventListener('pointerdown', kick)
+    return () => document.removeEventListener('pointerdown', kick)
+  }, [])
 
   // layout: portrait mobile -> sidebar below board
   useEffect(() => {
@@ -108,6 +119,7 @@ export default function App() {
       if (saveRef.current.settings.sfxOn) music.deliver()
     },
     onCrash: () => {
+      if (saveRef.current.settings.sfxOn) music.crash()
     },
     onLevelClear: (s) => {
       setSummary(s)
@@ -186,7 +198,6 @@ export default function App() {
     setSummary(null)
     setGameOver(null)
     setScreen('menu')
-    music.stop()
   }, [])
 
   // ===== main loop: fixed 60Hz logic + interpolated render (60–240Hz displays) =====
@@ -298,7 +309,10 @@ export default function App() {
     if (!p) return
     cursorRef.current = p
     const toggled = engine.toggleAt(p.x, p.y)
-    if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
+    if (toggled) {
+      hoverRef.current = nearestJunction(engine, p.x, p.y)
+      if (saveRef.current.settings.sfxOn) music.toggleJunction()
+    }
   }, [pointerToBoard])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
