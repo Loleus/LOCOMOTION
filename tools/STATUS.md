@@ -298,3 +298,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     derelict glow wyłączony gdy blocked = nigdy 2 ringi); zwrotnica:
     łagodne halo-breathing (sin(time*1.4+idx*0.7), alpha 0.10-0.20,
     r 9.5-11) zamiast frenetycznego. drawRobot dostaje time param.
+50d. ROVER REDESIGN (feedback: "litera zastłania, skacze zamiast zakręcać,
+    mikrofalówka/kasownik"): (1) płynny skręt — Robot.angle lerpowany w
+    engine.step do nagłówka odcinka (max 8.6 rad/s, shortest-arc); drawRobot
+    używa r.angle; (2) sylwetka GĄSIENICOWA: 2 pasy traków po bokach
+    (19x5.2, 5 kółek r1.7, przewijające się nacięcia offsetu wobble*1.6),
+    niski kadłub 17x8.4 między nimi, sensor-dome (mała kopułka z glintem)
+    ZAMIAST anteny-masztu; (3) litera celu = mała naklejka 9.4x8.6 w NW
+    narożniku kadłuba (upright) — nie zastłania korpusu.

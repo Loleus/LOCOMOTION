@@ -23,6 +23,7 @@ export interface Robot {
   dead: boolean
   wobble: number // animation phase
   jitter: number // derelict glitch
+  angle?: number // displayed heading (radians) — lerped for smooth turns
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
@@ -331,6 +332,19 @@ export class Engine {
       }
 
       r.renderPrev = this.robotPixel(r)
+
+      // smooth turning: chase the current segment heading (max ~8.6 rad/s)
+      {
+        const dir = Math.atan2(r.to.py - r.from.py, r.to.px - r.from.px)
+        if (r.angle === undefined) r.angle = dir
+        else {
+          let d = dir - r.angle
+          while (d > Math.PI) d -= 2 * Math.PI
+          while (d < -Math.PI) d += 2 * Math.PI
+          const maxTurn = 8.6 * dt
+          r.angle += Math.max(-maxTurn, Math.min(maxTurn, d))
+        }
+      }
 
       // QUEUE KEEPING — a robot never rear-ends the one ahead; it waits behind it
       let wait = false

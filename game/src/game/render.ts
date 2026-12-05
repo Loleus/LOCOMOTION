@@ -251,7 +251,7 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
 
 /** Draw one derelict robot. */
 function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
-  const ang = Math.atan2(uy, ux)
+  const ang = r.angle ?? Math.atan2(uy, ux)
   const wobble = Math.sin(r.wobble) * 0.09
 
   ctx.save()
@@ -293,87 +293,81 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     ctx.stroke()
   }
 
-  // treads/wheels (rock guards), lit speck on the NW side
-  ctx.fillStyle = '#1c120c'
-  for (const wy of [-5, 5]) {
-    ctx.beginPath()
-    ctx.arc(-3, wy, 2.6, 0, Math.PI * 2)
+  // TRACKS: two caterpillar runs along the flanks (rover silhouette)
+  for (const ty of [-6.2, 6.2]) {
+    ctx.fillStyle = '#1a0f09'
+    roundRect(ctx, -9.5, ty - 2.6, 19, 5.2, 2.2)
     ctx.fill()
-    ctx.strokeStyle = '#3d3652'
-    ctx.lineWidth = 1
-    ctx.stroke()
-    // spinning spoke
-    ctx.beginPath()
-    ctx.moveTo(-3, wy)
-    const a0 = r.wobble * 2
-    ctx.lineTo(-3 + Math.cos(a0) * 2, wy + Math.sin(a0) * 2)
-    ctx.stroke()
+    // road wheels
+    for (let k = 0; k < 5; k++) {
+      const wx = -7 + k * 3.5
+      ctx.fillStyle = '#332014'
+      ctx.beginPath()
+      ctx.arc(wx, ty, 1.7, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255,178,130,0.30)' // NW-lit wheel rim
+      ctx.lineWidth = 0.7
+      ctx.stroke()
+    }
+    // rolling tread marks (move with wobble — the crawler turns, not jumps)
+    ctx.fillStyle = 'rgba(255,178,130,0.35)'
+    const off = (r.wobble * 1.6) % 3.5
+    for (let k = 0; k < 6; k++) {
+      const tx = -9.5 + ((k * 3.5 + off) % 18)
+      ctx.fillRect(tx, ty - 0.6, 1.4, 1.2)
+    }
   }
 
-  // body — dust-caked rover hull, lit by the NW sun
+  // hull between the tracks — low profile, dust-caked, NW-lit
   const grad = ctx.createLinearGradient(-9, -8, 9, 8)
-  grad.addColorStop(0, `hsl(${bodyHue},30%,${34 + (r.jitter > 0 ? 8 : 0)}%)`) // sunlit face
-  grad.addColorStop(0.55, `hsl(${bodyHue},20%,21%)`)
-  grad.addColorStop(1, `hsl(${bodyHue},26%,11%)`) // shadowed face
+  grad.addColorStop(0, `hsl(${bodyHue},30%,${36 + (r.jitter > 0 ? 8 : 0)}%)`) // sunlit face
+  grad.addColorStop(0.55, `hsl(${bodyHue},20%,22%)`)
+  grad.addColorStop(1, `hsl(${bodyHue},26%,12%)`) // shadowed face
   ctx.fillStyle = grad
-  roundRect(ctx, -8, -6, 16, 12, 2.5)
+  roundRect(ctx, -8.5, -4.2, 17, 8.4, 2.5)
   ctx.fill()
-  // sun rim highlight along the NW edges
-  ctx.strokeStyle = 'rgba(255,196,140,0.75)'
+  // sun rim along the NW edge
+  ctx.strokeStyle = 'rgba(255,196,140,0.8)'
   ctx.lineWidth = 1.1
   ctx.beginPath()
-  ctx.moveTo(-8, -3.2)
-  ctx.lineTo(-8, -3.5)
-  ctx.moveTo(-7.2, -6)
-  ctx.lineTo(5.6, -6)
-  ctx.moveTo(-8, -4.8)
-  ctx.lineTo(-8, -6)
+  ctx.moveTo(-8.5, -2.2)
+  ctx.lineTo(-8.5, -4.2)
+  ctx.moveTo(-7, -4.2)
+  ctx.lineTo(4, -4.2)
   ctx.stroke()
-  ctx.strokeStyle = 'rgba(20,6,3,0.8)'
+  // SE shadowed edge
+  ctx.strokeStyle = 'rgba(20,6,3,0.85)'
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(8, 1)
-  ctx.lineTo(8, 3.5)
-  ctx.moveTo(6.5, 6)
-  ctx.lineTo(-6, 6)
+  ctx.moveTo(8.5, 0.5)
+  ctx.lineTo(8.5, 2.4)
+  ctx.moveTo(6.5, 4.2)
+  ctx.lineTo(-5, 4.2)
   ctx.stroke()
 
-  // rust patches
-  ctx.fillStyle = 'rgba(160,82,45,0.5)'
-  ctx.fillRect(-6, 2, 3, 2)
-  ctx.fillRect(3, -4, 2, 3)
-
-  // headlight eye
-  ctx.fillStyle = r.state === 'blocked' ? '#ff4d4d' : `hsl(${hue},90%,62%)`
+  // sensor dome (no antenna mast) — small, on the front deck
+  ctx.fillStyle = r.state === 'blocked' ? '#ff5d4d' : `hsl(${hue},90%,62%)`
   ctx.beginPath()
-  ctx.arc(5, -1.5, 2.2, 0, Math.PI * 2)
+  ctx.arc(5, -0.4, 2.1, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(255,214,160,0.85)' // NW glint on the dome
+  ctx.beginPath()
+  ctx.arc(4.3, -1.1, 0.8, 0, Math.PI * 2)
   ctx.fill()
 
-  // antenna with destination color bulb
-  ctx.strokeStyle = '#8d84ad'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(-4, -6)
-  ctx.lineTo(-6 - Math.sin(wobble * 2), -11)
-  ctx.stroke()
-  ctx.fillStyle = `hsl(${hue},90%,60%)`
-  ctx.beginPath()
-  ctx.arc(-6 - Math.sin(wobble * 2), -11, 1.6, 0, Math.PI * 2)
-  ctx.fill()
-
-  // destination letter — ON the robot: upright plate mounted on the hull
+  // destination letter — small corner sticker, upright, on the hull's NW corner
   ctx.rotate(-ang)
-  ctx.fillStyle = 'rgba(10,6,3,0.92)'
-  roundRect(ctx, -6, -7.5, 12, 10.5, 2.5)
+  ctx.fillStyle = 'rgba(10,6,3,0.94)'
+  roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
   ctx.fill()
   ctx.strokeStyle = `hsl(${hue},85%,62%)`
-  ctx.lineWidth = 1.2
+  ctx.lineWidth = 1
   ctx.stroke()
-  ctx.fillStyle = `hsl(${hue},95%,78%)`
-  ctx.font = 'bold 8.5px monospace'
+  ctx.fillStyle = `hsl(${hue},95%,80%)`
+  ctx.font = 'bold 7.5px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(r.destLetter ?? '?', 0, -2.2)
+  ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
 
   // bonus package
   if (r.bonus) {
