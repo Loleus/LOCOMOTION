@@ -46,6 +46,10 @@ interface GroundPalette {
   craterFloorSoft: string
   grainHi: string
   grainLo: string
+  crack: string
+  crackLite: string
+  pebbleLite: string
+  edge: string
   rockDark: string
   rockLite: string
   speckLit: string
@@ -90,8 +94,12 @@ export function groundPalette(level: LevelGraph): GroundPalette {
     craterFloor: hsl(h, s, 9, 0.42),
     craterRim: hsl(h + 10, s, 40, 0.55),
     craterFloorSoft: hsl(h, s, 9, 0.18),
-    grainHi: hsl(h + 8, s, 60, 0.1),
-    grainLo: hsl(h, s, 7, 0.14),
+    grainHi: hsl(h + 8, s, 60, 0.32),
+    grainLo: hsl(h, s, 7, 0.4),
+    crack: hsl(h, s, 5, 0.6),
+    crackLite: hsl(h + 10, s, 55, 0.4),
+    pebbleLite: hsl(h + 12, s, 55, 0.55),
+    edge: hsl(h, s, 4, 0.5),
     rockDark: hsl(h, s, 8, 0.6),
     rockLite: hsl(h + 12, s, 60, 0.5),
     speckLit: hsl(h + 10, s, 62, 0.22),
@@ -117,115 +125,108 @@ function marsRng(seed: number) {
 }
 
 /**
- * Procedural martian terrain generator (tiles laid per 2x2-char cell):
- * regolith patches, dust dunes, craters and rocks — all shaded by the single
- * NW sun. Deterministic per level.
+ * GROUND TILE ATLAS — the revolve model: every 24x24 cell of the board is
+ * a DETAILED regolith tile baked at 96px and minified to 24 (revolve bakes
+ * 144px photo stones and shows them at 64; the minification is what turns
+ * fine grain into photographic sharpness). 6 variants per game set, picked
+ * deterministically per cell, so the field never reads as one repeated
+ * tile. Everything on a tile is texture the photos actually show: dense
+ * sharp grain, micro-cracks with a lit companion edge, a few irregular
+ * pebbles, a slightly darker rim so tiles read as tiles.
  */
-function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
-  const P = groundPalette(level)
-  ctx.fillStyle = P.bg
-  ctx.fillRect(0, 0, level.widthPx, level.heightPx)
-  const rnd = marsRng(level.idx * 7919 + 1013)
-  const W = level.widthPx
-  const H = level.heightPx
-  // track tiles are sacred: no dunes/craters/rocks inside any switch or
-  // station cell (curved rim arcs under the tiles read as phantom rails)
-  const protectedTiles: { x: number; y: number }[] = []
-  for (const j of level.junctions) protectedTiles.push({ x: j.vertex.px, y: j.vertex.py })
-  for (const st of level.stations) protectedTiles.push({ x: st.px, y: st.py })
-  const inTrackTile = (x: number, y: number) =>
-    protectedTiles.some((t) => Math.abs(t.x - x) < CELL && Math.abs(t.y - y) < CELL)
+const G_VARIANTS = 6
+const G_K = 4
+const groundAtlases = new Map<string, HTMLCanvasElement>()
 
-  // MACRO ALBEDO REGIONS — the photo's broad light/dark areas: big soft
-  // radial gradients, never hard-edged rects (those read as blotches)
-  for (let i = 0; i < 14; i++) {
-    const x = rnd() * W
-    const y = rnd() * H
-    const r = 70 + rnd() * 140
-    const light = rnd() > 0.45
+function bakeGroundTile(ctx: CanvasRenderingContext2D, P: GroundPalette, rnd: () => number) {
+  // base soil
+  ctx.fillStyle = P.bg
+  ctx.fillRect(0, 0, 96, 96)
+  // two soft tone blobs per tile keep large areas from looking flat
+  for (let i = 0; i < 2; i++) {
+    const x = rnd() * 96
+    const y = rnd() * 96
+    const r = 26 + rnd() * 40
     const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    g.addColorStop(0, light ? P.regHi : P.regLo)
-    g.addColorStop(1, light ? P.regHi.replace(/ \/ [0\.0-9]+\)$/, ' / 0)') : P.regLo.replace(/ \/ [0\.0-9]+\)$/, ' / 0)'))
+    g.addColorStop(0, rnd() > 0.5 ? P.regHi : P.regLo)
+    g.addColorStop(1, 'transparent')
     ctx.fillStyle = g
     ctx.fillRect(x - r, y - r, r * 2, r * 2)
   }
-
-  // FINE GRAIN — the photo is dominated by regolith speckle: thousands of
-  // 1px bright/dark grains at low alpha (density scales with the board)
-  const grain = Math.round((W * H) / 46)
-  for (let i = 0; i < grain; i++) {
+  // DENSE SHARP GRAIN — the photos are dominated by it
+  for (let i = 0; i < 300; i++) {
+    const x = rnd() * 96
+    const y = rnd() * 96
+    const w = 0.9 + rnd() * 2.4
     ctx.fillStyle = rnd() > 0.5 ? P.grainHi : P.grainLo
-    ctx.fillRect(rnd() * W, rnd() * H, 1, 1)
+    ctx.fillRect(x, y, w, w * (0.5 + rnd() * 0.9))
   }
-
-  // CRATER FIELDS — the depressions on the first photo, rendered as SOFT
-  // GRADIENTS ONLY: a dark bowl fading out plus a faint NW light kiss.
-  // No stroked rims, no drawn circles or half-circles anywhere.
-  const fields = 5 + Math.floor(rnd() * 4)
-  for (let f = 0; f < fields; f++) {
-    const cx = rnd() * W
-    const cy = rnd() * H
-    if (inTrackTile(cx, cy)) continue
-    const n = 7 + Math.floor(rnd() * 14)
-    for (let i = 0; i < n; i++) {
-      const x = cx + (rnd() + rnd() - 1) * 44
-      const y = cy + (rnd() + rnd() - 1) * 44
-      if (x < 4 || y < 4 || x > W - 4 || y > H - 4 || inTrackTile(x, y)) continue
-      const r = 2 + rnd() * rnd() * 8
-      const bowl = ctx.createRadialGradient(x, y, 0, x, y, r)
-      bowl.addColorStop(0, P.craterFloor)
-      bowl.addColorStop(0.65, P.craterFloorSoft)
-      bowl.addColorStop(1, 'transparent')
-      ctx.fillStyle = bowl
-      ctx.fillRect(x - r, y - r, r * 2, r * 2)
-      // NW light kiss — a soft blob offset toward the sun, never an arc
-      const lx = x + SUN.x * r * 0.4
-      const ly = y + SUN.y * r * 0.4
-      const kiss = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * 0.7)
-      kiss.addColorStop(0, P.craterRim)
-      kiss.addColorStop(1, 'transparent')
-      ctx.fillStyle = kiss
-      ctx.fillRect(lx - r, ly - r, r * 2, r * 2)
+  // MICRO-CRACKS: short random walks, dark groove + thin lit companion
+  // (the sun catches the NW edge of the groove)
+  const nC = 2 + Math.floor(rnd() * 3)
+  for (let c = 0; c < nC; c++) {
+    let x = 8 + rnd() * 80
+    let y = 8 + rnd() * 80
+    let ang = rnd() * Math.PI * 2
+    const segs = 3 + Math.floor(rnd() * 4)
+    const pts: { x: number; y: number }[] = [{ x, y }]
+    for (let k = 0; k < segs; k++) {
+      ang += (rnd() - 0.5) * 1.1
+      x += Math.cos(ang) * (7 + rnd() * 12)
+      y += Math.sin(ang) * (7 + rnd() * 12)
+      pts.push({ x, y })
     }
-  }
-
-  // WIND STREAKS  // WIND STREAKS — long thin curved strokes in one consistent direction
-  // (the photo's flow lines), not isolated blobs
-  for (let i = 0; i < 26; i++) {
-    const x = rnd() * W
-    const y = rnd() * H
-    if (inTrackTile(x, y)) continue
-    const len = 18 + rnd() * 50
-    const ang = -0.35 + (rnd() - 0.5) * 0.5
-    ctx.strokeStyle = rnd() > 0.5 ? P.duneHi : P.duneLo
-    ctx.lineWidth = 1 + rnd() * 1.6
+    ctx.strokeStyle = P.crack
+    ctx.lineWidth = 1.3 + rnd() * 1.2
     ctx.beginPath()
-    ctx.moveTo(x, y)
-    ctx.quadraticCurveTo(
-      x + Math.cos(ang) * len * 0.5 + Math.sin(ang) * (rnd() - 0.5) * 10,
-      y + Math.sin(ang) * len * 0.5 + Math.cos(ang) * (rnd() - 0.5) * 10,
-      x + Math.cos(ang) * len,
-      y + Math.sin(ang) * len,
-    )
+    ctx.moveTo(pts[0].x, pts[0].y)
+    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y)
+    ctx.stroke()
+    ctx.strokeStyle = P.crackLite
+    ctx.lineWidth = 0.7
+    ctx.beginPath()
+    ctx.moveTo(pts[0].x + SUN.x * 1.4, pts[0].y + SUN.y * 1.4)
+    for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x + SUN.x * 1.4, pts[k].y + SUN.y * 1.4)
     ctx.stroke()
   }
-
-  // GRAVEL — the second photo: patchy fields of small irregular pebbles
-  // (irregular specks only — never circles, never glinted stones)
-  const patches = 6 + Math.floor(rnd() * 5)
-  for (let f = 0; f < patches; f++) {
-    const cx = rnd() * W
-    const cy = rnd() * H
-    const n = 18 + Math.floor(rnd() * 30)
-    for (let i = 0; i < n; i++) {
-      const x = cx + (rnd() + rnd() - 1) * 60
-      const y = cy + (rnd() + rnd() - 1) * 60
-      if (x < 1 || y < 1 || x > W - 3 || y > H - 3 || inTrackTile(x, y)) continue
-      const w = 1 + rnd() * 2.4
-      ctx.fillStyle = rnd() > 0.5 ? P.grainHi : P.grainLo
-      ctx.fillRect(x, y, w, w * (0.5 + rnd() * 0.8))
-    }
+  // IRREGULAR PEBBLES — small, flat, NW-lit / SE-shaded (photo 2)
+  const nP = 3 + Math.floor(rnd() * 5)
+  for (let i = 0; i < nP; i++) {
+    const x = 6 + rnd() * 84
+    const y = 6 + rnd() * 84
+    const r = 1.6 + rnd() * 3.4
+    ctx.fillStyle = P.crack
+    ctx.beginPath()
+    ctx.ellipse(x + r * 0.2, y + r * 0.25, r, r * (0.65 + rnd() * 0.3), rnd() * 3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = P.pebbleLite
+    ctx.beginPath()
+    ctx.ellipse(x - r * 0.15, y - r * 0.2, r * 0.75, r * (0.5 + rnd() * 0.25), rnd() * 3, 0, Math.PI * 2)
+    ctx.fill()
   }
+  // TILE RIM — slightly darker so single tiles read, like revolve's seams
+  ctx.strokeStyle = P.edge
+  ctx.lineWidth = 2.4
+  ctx.strokeRect(0, 0, 96, 96)
+}
+
+function groundAtlas(level: LevelGraph): HTMLCanvasElement {
+  const key = level.name?.[0] ?? 'A'
+  const hit = groundAtlases.get(key)
+  if (hit) return hit
+  const P = groundPalette(level)
+  const cv = document.createElement('canvas')
+  cv.width = G_VARIANTS * 24 * G_K
+  cv.height = 24 * G_K
+  const ctx = cv.getContext('2d')!
+  for (let v = 0; v < G_VARIANTS; v++) {
+    ctx.save()
+    ctx.setTransform(G_K, 0, 0, G_K, v * 24 * G_K, 0)
+    bakeGroundTile(ctx, P, marsRng(1013 + v * 7919 + key.charCodeAt(0) * 31337))
+    ctx.restore()
+  }
+  groundAtlases.set(key, cv)
+  return cv
 }
 
 let staticLayer: HTMLCanvasElement | null = null
@@ -254,10 +255,17 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   cv.height = Math.ceil(level.heightPx * scale)
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
-  const P = groundPalette(level)
 
-  // martian terrain (procedural tiles, single NW sun)
-  drawMarsGround(ctx, level)
+  // martian terrain: DETAILED GROUND TILES (revolve model), one atlas per
+  // game set, 6 variants picked per cell
+  const GA = groundAtlas(level)
+  for (let ty = 0; ty < level.H; ty++) {
+    for (let tx = 0; tx < level.W; tx++) {
+      const v = Math.abs((tx * 73856093) ^ (ty * 19349663) ^ (level.idx * 2654435761)) % G_VARIANTS
+      ctx.drawImage(GA, v * 24 * G_K, 0, 24 * G_K, 24 * G_K, tx * CELL, ty * CELL, CELL, CELL)
+    }
+  }
+  const P = groundPalette(level)
 
   // subtle grid
   ctx.strokeStyle = P.gridLine

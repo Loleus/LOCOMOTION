@@ -1195,3 +1195,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     okruchów (fillRect 1-3.4px, proporcje losowe — nie koła), grainHi/
     grainLo. Zostaje: makro-albedo (gradienty), ziarno 1px, smugi wiatru
     (subtelne kreski — flow z foto-1). Smoke 108/108, build ✓, sync ✓.
+50bs. "TO JEST OKROPNES, MYDŁO, ZERO SZCZEGÓŁÓW; CZEMU NIE GENERUJESZ
+    KAFLI TYLKO ZMYŚLASZ I RYSUJESZ GÓWNO? PATRZ JAK W REVOLVE" —
+    klona revolve_dev: emptytile0-6/horiztile0-5... = PNG-fototekstury
+    144×144 (kamień: ziarno ostre, rysy, kamyki, warianty) wyświetlane
+    w 64px — MINIFIKACJA daje ostrość foto. NASZ EKUIWALENT: GROUND TILE
+    ATLAS (zamiast malowania po planszy): każdy kafel 24×24 wypiekany w
+    96px (G_K=4) + minifikowany przy drawImage; 6 WARIANTÓW na zestaw
+    (A..L, cache Map per litera), wybór per kafel deterministyczny
+    (hash tx,ty,idx); na kaflu: 2 miękkie bloby tonalne, 300 ZIAREN
+    (0.9-3.3px, alpha .32/.40 — ostre), 2-4 MIKRO-RYSY (random-walk 3-6
+    segmentów, ciemny groove 1.3-2.5px + LIT COMPANION 0.7px offset
+    NW=SUN), 3-7 NIEREGULARNYCH kamyków (elipsa ciemna SE + jasna NW
+    rdzeń), ciemniejszy RIM kafla (strokeRect 96, alpha .5) — kafl
+    CZYTA SIĘ jako kafl jak w revolve. drawMarsGround (makro-plamy/
+    ziarno/kratery gradientowe/smugi/skały — całe mydło malowane) USUNIĘTE;
+    buildStatic: pętla tx,ty drawImage atlasu na każdy CELL. Palette:
+    grain alpha w gore (.32/.40), +crack/crackLite/pebbleLite/edge.
+    Smoke 108/108, build ✓, sync ✓.
