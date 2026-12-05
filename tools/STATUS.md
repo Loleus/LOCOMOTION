@@ -460,3 +460,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     — po powrocie z gry menu dostawało warstwę w skali gry (zoom na tory).
     Fix: klucz cache = level.idx + scale (staticScale), rebuild przy
     zmianie skali (resize też). Smoke 108/108.
+50q. MENU PREVIEW: DECOUPLED od renderFrame (feedback "prawy pasek
+    wyjebany, gra dalej przeskalowana, nic nie zrobiłeś"): MenuBoard
+    przepisany — NIE używa renderFrame/engine W OGÓLE: buildLevel(idx-1)
+    → buildStatic(level, scale*dpr) BEZPOŚREDNIO (zero współdzielonego
+    cache skal — matematycznie niemożliwe żeby gra/przewiew wpływały);
+    canvas jest ELEMENTEM menuCenter (absolute inset 0 margin auto,
+    zIndex 0) NIE fixed na viewport → plansza FYTYCZNIE między paskami
+    (availW/H = parent.clientWidth/Height − 10), paski zawsze widoczne
+    na tle strony; overlay panelu position:relative zIndex:1 NAD
+    canvasem (static paintowałby POD positioned). Fix splice-artifact
+    (lewy } z style object). Build OK.

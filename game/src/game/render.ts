@@ -150,7 +150,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Draw the static board (rails, ties, stations, grid) into an offscreen layer. */
-function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
+export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = Math.ceil(level.widthPx * scale)
   cv.height = Math.ceil(level.heightPx * scale)

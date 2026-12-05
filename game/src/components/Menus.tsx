@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { music } from '../game/audio'
-import { Engine, type EngineEvents } from '../game/engine'
-import { renderFrame } from '../game/render'
+import { buildLevel } from '../game/level'
+import { buildStatic } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, boardNameOf, gameStartLevel, levelName } from '../game/level'
 import type { SaveData, Settings } from '../game/storage'
 
@@ -29,32 +29,30 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    const noop = () => {}
-    const events: EngineEvents = { onDeliver: noop, onCrash: noop, onLevelClear: noop, onGameOver: noop, onTick: noop }
-    const engine = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
-    const off = document.createElement('canvas')
+    // STATIC preview: the board itself, built directly with buildStatic —
+    // completely decoupled from renderFrame and its shared scale cache,
+    // so nothing can ever hand it a game-scale layer
+    const level = buildLevel(levelIdx1 - 1)
     const draw = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 3)
-      canvas.width = Math.max(320, Math.round(window.innerWidth * dpr))
-      canvas.height = Math.max(240, Math.round(window.innerHeight * dpr))
-      // fit like the GAME stage: reserve the same side bars (220px + padding)
-      const availW = Math.max(240, window.innerWidth - 2 * 236)
-      const availH = Math.max(240, window.innerHeight - 24)
-      const scale = Math.min((availW * dpr) / engine.level.widthPx, (availH * dpr) / engine.level.heightPx)
-      renderFrame(off, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
-      const ctx = canvas.getContext('2d')!
-      ctx.fillStyle = '#200f0b'
-      ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(off, 0, 0, off.width, off.height, Math.round((canvas.width - off.width) / 2), Math.round((canvas.height - off.height) / 2), off.width, off.height)
+      const parent = canvas.parentElement
+      if (!parent) return
+      const availW = Math.max(200, parent.clientWidth - 10)
+      const availH = Math.max(200, parent.clientHeight - 10)
+      const scale = Math.min(availW / level.widthPx, availH / level.heightPx)
+      const cv = buildStatic(level, scale * dpr)
+      canvas.width = cv.width
+      canvas.height = cv.height
+      canvas.style.width = Math.round(level.widthPx * scale) + 'px'
+      canvas.style.height = Math.round(level.heightPx * scale) + 'px'
+      canvas.getContext('2d')!.drawImage(cv, 0, 0)
     }
     draw()
     window.addEventListener('resize', draw)
     return () => window.removeEventListener('resize', draw)
   }, [levelIdx1])
-  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 0, pointerEvents: 'none' }} />
+  return <canvas ref={ref} className="menuBoard" style={{ position: 'absolute', inset: 0, margin: 'auto', zIndex: 0, pointerEvents: 'none' }} />
 }
-
-
 
 export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, showToast }: Props) {
   // the selector opens on the CURRENT frontier board, not A1
@@ -105,7 +103,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
 
   if (screen === 'scores') {
     return shell(levelSel, (
-      <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
+      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>NAJLEPSZE WYNIKI</h1>
           {save.scores.length === 0 ? (
@@ -158,7 +156,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
       </div>
     )
     return shell(levelSel, (
-      <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
+      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>USTAWIENIA</h1>
           {t('musicOn', 'MUZYKA (krajowa, 64 takty)')}
@@ -181,7 +179,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
 
   if (screen === 'help') {
     return shell(levelSel, (
-      <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
+      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>JAK GRAĆ</h1>
           <ul>
@@ -210,7 +208,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   return shell(levelSel, (
-    <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
+    <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
       <div className="panelbox">
         <h1>LOCO BOTS</h1>
         <p>Remake „Locomotion” (C64, 1992, Kingsoft). Zamiast pociągów — szalone, zdezelowane roboty. Plansze, zasady i timing zgodne z oryginałem.</p>
