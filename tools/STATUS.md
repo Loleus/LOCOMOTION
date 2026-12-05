@@ -1,0 +1,841 @@
+# Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
+
+## Gra: dane v12 = ROADMAP STEP 1 ZAKOŃCZONY (SMOKE OK 108/108)
+**tools/build_c64_boards.py v2 — EXACT grafy + parametry z oryginalnych danych,
+zero heurystyk.** Zasada: graf planszy = chunk 80B (kafle) + tabela masek portów
+$9A21 w dumpie gry; parametry = rekordy $7BF0+24*lv w zdepakowanych DATAx.
+Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
+
+## Co ustalone tej sesji (duży postęp w zrozumieniu!)
+1. **Offset siatki**: wiersze OK (1+3*cy), kolumny — dwuznaczność 0/1/2;
+   N/S zgodność portów 92.9% BOÇ pionowe runy są pełnowysokościowe
+   (niezależne od offsetu Y); E/W pada z POWODU GLIFÓW, nie offsetu.
+2. **ROOT CAUSE E/W 51%**: część glifów torów nie istnieje w level_state.bin
+   (menu charset) → runy ucięte → porty zjednostronne. Bez PRAWDZIWEGO
+   charsetu ekstrakcja portów nie będzie kompletna. KONIEC heurystyk.
+3. **SHAPES1-6 = spakowane bitem (Huffman/arytmetyczny FLT-v2)**, load addr
+   $3BA8, bez stuba — dekompresowane przez RESIDENT loader gry.
+4. **Loader SHAPES**: $7890: SETNAM "SHAPES* MPIC" → JSR $CFA0 (KERNAL LOAD
+   → $4000; SEI; JSR $B500 = depack IN-PLACE; params 64B z $CF5F/$CF1F →
+   $B4C0-$B4FF przed wywołaniem).
+5. **Dekoder $B500-$B680** (rozłożony):
+   - czytnik bitów $B5CE: $FA=bit buffer, $FB=bit count, czyta Y bitów
+     MSB-first do A/$10 (ASL $FA; ROL A; ROL $10; DEC $FB; DEY)
+   - trampoliny JSR $B5CB/$B5CC/$B5CD = INY ×1/2/3 (czytaj Y+1/2/3 bitów!)
+   - feed bajtu strumienia $B5E3-$B5FF: ($FF),Y → $FA, $FB=7; $FE/$FF =
+     kursor strumienia, $F7/$F8 = koniec strumienia (CPX $F8/$F7)
+   - klasyfikacja wartości: ADC/SBC stałych ($B540-$B5C0), tabele deltat
+     $B665 (00 08 18 38 78 F8), $B672, masks $B680+
+   - rekonstrukcja ptr: $B635 (wynik $48/$49 → $FE/$FF)
+6. **BLOKER**: entry $B500-$B53F SKASOWANY w dumpach (unpacked_game.bin ma
+   tam kopię tabeli $CF20-$CF5F; unpacked_full.bin ma ogon strumienia
+   packera). Kod entry trzeba zrekonstruować z semantyki (init $FA/$FB/$FE/
+   $FF/$F7/$F8, Y=0) LUB zdobyć dump z momentu PRZED pierwszym $CFA0.
+   Plan: (a) emulacja bootu z pułapką na pierwszym JSR $CFA0 — dump $B500,
+   (b) rekonstrukcja entry z param-blocka, (c) depack SHAPES1 → charset
+   8×8 → walidacja: glify szyn symetryczne poziomo/pionowo.
+7. Parametry 108 poziomów (ogonki blobów) — BEZ ZMIAN, czeka po SHAPES
+   (depack SHAPES da też pewnie klucz do pozostałych zaszyfrowanych bloków).
+8. SHAPES PRG load-addrs: SHAPES1-3 = $3BA8, SHAPES4-6 = $7460 (z packera;
+   $CFA0 i tak ładuje na $4000 przez override X/Y). SHAPES4-6 NIE mogą
+   ładować się na $7460 w gameplay (skasowałyby builder $7465+).
+9. Entry $B500 nie istnieje w żadnym z dwóch dumpów (param-copy w game,
+   śmieci w full) — realny C64 ma tam kod ładowany w fazie bootowania
+   pomiedzy unpackem a pierwszym SHAPES-load. Drogi do zdobycia:
+   (a) pełna emulacja bootu z dyskiem (VICE) + dump $B500 przed 1. $CFA0,
+   (b) rekonstrukcja entry z semantyki: init $FA=0/$FB=0, stream $FE/$FF =
+   $4000, koniec $F7/$F8 = $4000+size, Y=0, potem JSR $B542-loop,
+   (c) szukanie kopi loadera w regionach $0E00-$0FFF unpacked_full.
+   Po zdobyciu entry: depack w Pythonie (bit reader + klasyfikacja ADC/SBC
+   juz rozlozone) → charset 8x8 → walidacja symetrii glifów szyn.
+
+## SESJA 2 (2026-12-04) — entry ZNALEZIONY, depack offline prawie działa
+10. **Entry $B500 rozwiązanym problemem**: driver = $CF60-$CF9F (w dumpie!),
+    instalowany przez $CFA0 (kopiowanie $CF5F,X→$B4FF,X, X=$40..0) ORAZ przez
+    installer $67A4-$67C6 (template $6760→$B500 PRZED load, template $6720→
+    $B500 PO depacku — swappable driver, body $B540+ jest stały).
+11. Driver $CF60-$CF8A czyta NAGŁÓWEK strumienia z ($AE),Y zaczynając od
+    Y=$F2 (patchuje stałe body: $B682, $B692, $B693, $00F6) — czyli kursor
+    $AE/$AF wskazuje buffer-242 (serial loader buforuje 256 B naprzód).
+    Potem kaskada klasyfikacji $CF8B-$CF9E (JSR $B5CD/CC + ADC/SBC).
+12. **PROOF menu charset pusty dla torów**: render A1 z level_state charset
+    przy offsetach 0/1 = czarny plansza (tylko cyfry HUD) → SHAPES JEDYNE
+    źródło glifów. Heurystyczne ekstrakcje portów z charsetu=dead end.
+13. Offline-depack (tools/depack_shapes.py): emulacja $CFA0 z przechwyconym
+    KERNAL LOAD (inject $4000) + $AE/$AF=$3F0E — wykonuje się, ale wyjście
+    NIE jest czystym charsetem ($2000=stream-tail garbage, $4000=entropy);
+    semantyka kursora strumienia/klasyfikator wymaga dokładnego portowania.
+14. **NEXT (najczystsza droga): transpilacja dekompresora $B500-$B6FF do
+    Pythona 1:1** (~150 instrukcji, stan = FA/FB/FE/FF/F7/F8/48/49/4A/FC/FD/
+    AE/AF + RAM) — bez emulacji CPU, stream = bajty pliku. Walidacja: glify
+    szyn symetryczne, bordo A1 renderuje się jak screen 3 (image-search).
+    Alternatywa: VICE z prawdziwym dyskiem + watchpoint $CFA0.
+
+## SESJA 3 (2026-12-04) — MPIC ROZBITY: SHAPES+DATA w całości zdepakowane, tabela 108 poziomów!
+15. **Nagłówek MPIC = OSTATNIE 14 bajtów pliku** (nie pierwsze!): KERNAL LOAD
+    zostawia $AE/$AF = koniec pliku; driver $CF60 robi DEC $AF (high bajt!),
+    LDY #$F2 → ($AE),Y czyta ogon: tail[0]→stos (RTS-adres $6820), tail[1..3]
+    →$B682/$B692/$B693 (patche tablicy długości kodów $B680), tail[4..13]
+    →ZP $F6-$FF. Stare odczyty "load addr $3BA8/$7460/$DB47" to bajty 2-3
+    PLIKU (tail bytes), nie nagłówki PRG. Wszystkie SHAPES: PRG $00 40 → $4000.
+16. ZP z ogona: F6=param, F7/F8=marker końca strumienia (SHAPES $3FFC, DATA
+    $7AFC), F9=param, FA/FB=init bitbyte/bity, FC/FD=wskaźnik WYJŚCIA (start
+    $677E SHAPES / $7CFE DATA), FE/FF=wskaźnik strumienia (start koniec-1,
+    czytany W DÓŁ). Strumień czyta `LDA ($FF,X)` z X=$FF ≙ ($FE).
+17. **tools/depack4.py — DZIAŁA BIT-PERFECT**: emulacja $CFA0 z LOAD-hook
+    (ustawia $AE/$AF=end, inject payload). SHAPES1 → 4096/4096 bajtów $5000-
+    $5FFF + $4000-$4FFF == obraz gry (depack odtwarza oryginalną pamięć!).
+    Wyjście pisane W DÓŁ od $5FFF (FC/FD przepatchowane ze strumienia).
+18. **SHAPES1-6 = 6 charsetów** (1 na 2 gry: A/B,C/D,E/F,G/H,I/J,K/L).
+    SHAPES1 ≈ obraz gry (dump był z charsetem 1). Glify szyn: $5000-$57FF
+    (pionowe segmenty toru, przejazdy, krzywe), font+symbole $5800+.
+    Regeneracja: python3 tools/depack4.py (zapis tools/deparsed/*.bin),
+    render: python3 tools/render_charset.py 5000 200 out.png.
+19. **DATAx zdepakowane → struktura** (reg. $7B00-$7CFE): $78DD string
+    "SHAPES*    MPIC" (loader); $78E5-$7944 remap-glify stacji (grupy po 3,
+    8 grup = 8 stacji/Brett, $22=blank); $7B00-$7BEF = 3 kafle × 80B
+    (8 wierszy × 10 tile-ID, tile = komórka 3×3 znaki); $7BF0+ = TABELA
+    PARAMETRÓW: 9 rekordów × 24B (8 słów BE 16-bit + 8 zer), potem $1A-filler.
+20. **TABELA PARAMETRÓW 108 poziomów** (słowa w1..w8; wypis w logu depack):
+    w1=Brett idx (0/1/2, cykl np. A: 2,1,0), w2=AUFTRÄGE (5..30, rośnie),
+    w3=ZEIT? (25..7, maleje/gry sobie), w4=(10/8/6), w5=(0..3 maleje),
+    w6=GESCHW? (3..7 rośnie), w7=(1..4), w8=flaga (1, końcówki 0).
+    Do skonsumowania: znaleźć kod czytający $7BF0 (adres patchowany przez
+    loader $7844/$6A6D,X) → pewna interpretacja pól.
+21. Boot-emulacja (boot_capture.py) niepotrzebna — usunięta razem z
+    depack2/depack3 (superseded). emu6502: dodane nielegalne BB/93/9B/8B/AB.
+22. NEXT: (a) disasm buildera $7465 → mapowanie tile-ID→wzór 3×3 znaków,
+    (b) render DataA chunks z charsetem SHAPES1 → A1 == screenshot,
+    (c) grafy 1:1 z tile-ID (już bez zgadywania offsetów), (d) interpretacja
+    parametrów z kodu konsumenta, (e) remap stacji $78E5.
+
+## SESJA 2026-12-04 (kont.): ROZSĄDZONE W SZCZEGÓŁACH — wyniki FINALNE
+23. **Kod startu gry**: menu dispatch $825D (tabela wektorów); wpis 0 = $8267
+    (LDA #1 STA $20; JSR $8591 clear screen; JSR $82FA; JSR $6800 reset).
+    $81AA: $879B (gra 0-11) → ADC #$41 → patch litery w nazwie "LOCOMOTION
+    DATA?" pod $9D6D → JSR $9D3B (loader DATA gry).
+24. **Level runner $9967** (wołany z $827D w pętli 3 poziomów, X=$8379[Y]):
+    liczy stations ($1E-$21) i puste $22 w chunku $7B00+X (X=offset Brett),
+    walidator spójności toru $9A21 — jeśli board broken → $9A20=1.
+25. **TABELA MASEK PORTÓW $9A21 (34 wpisy $00-$21)** — decydująca:
+    $01=UP, $02=RIGHT, $04=DOWN, $08=LEFT. Reguła wzajemna (walker sprawdza
+    sąsiadów z bitami $04/$08/$01/$02): 0F=krzyż, 0A=poziom, 05=pion,
+    07/0D/0E/0B=T-złącza, 03/06/09/0C=łuki, stacje $1E-$21=$08/$04/$02/$01
+    (jedno portowe: R/D/L/U). Tile $00/$22+ = maska 0 = puste.
+26. **Reader parametrów $86F0**: LDX $888B (poziom 1-9); $86F3: kopiuj 10B
+    rekordu $7BF0+24*lv → ZP $13-$1C; tabela wskaźników $876F,X → $13=w0,
+    $14=w1, $888E=w2, $15=w3, $16=w4, $17=w5, $18=w6, $19=w7.
+27. **$6A29 = konfiguracja poziomu**: w0→$785F (offset chunka Brett!),
+    w4→$3D=$6A70[w4]=[10,8,6,4,2,0] ticków, w5→$6C18 = CAP pociągów,
+    w6→$6C11[w6]=[6,5,4,3,2,1,0] ticków, w7→$3E (speed).
+28. **Spawner $6AB3 (co frame IRQ)**: co $3D ticków próba spawnu; compares
+    $6C24 (aktywnych) vs $6C18 (w5=cap) — MAXIMAL ZÜGE (w4) = INTERWAŁ,
+    ZIEL-ANZEIGE (w5) = LIMIT! Co $3F=$6C17 ticków generacja ORDERÓW
+    ($6C11[w6]=VERKEHRSAUFKOMMEN). Poprzednia interpretacja w4=cap ZŁA.
+29. **levels.json v12**: 36 boards "A1".."L3" (W=30,H=24, edges = polylines
+    w środkach kafli t+0.5, junctions = deg3, crossings deg4, stations
+    $1E-$21 w scan order) + 108 levels {orders=w1, time=w1*w2, traffic=
+    $6A70[w4]/10 s, maxRobots=w5, speed=1.4+0.4*w7}. Walidacja: 0 dangling
+    portów na wszystkich 36 planszach (kafle wzajemnie spójne 100%).
+30. **Litery stacji**: do 12 na planszę (D3/E3/G2=12) → level.ts letters
+    'ABCDEFGHIJKL' (było 8 → duplikaty A-D). Engine: traffic=spawn interval
+    bazowy (s), speed=cells/s, time=odliczanie — wprost z engine.ts.
+31. Regeneracja danych: `python3 tools/build_c64_boards.py` (wymaga
+    tools/deparsed/LOCOMOTION_DATA{A-L}.bin z depack4.py + dump $9A21).
+    Build+smoke: `cd game && npm run build && npx esbuild tools/smoke.ts
+    --bundle --platform=node --outfile=/tmp/smoke.js && node /tmp/smoke.js`.
+
+## SESJA 2026-12-04 (kont. 2): KROK 2 + 3 ZAMKNIĘTE
+32. **High-score paste (Restore-64 $8B56-$8C4E)**: plik zapisu HIGH-SCORE GAMEA,
+    NIE jest MPIC (depack śmieci — FE/FF=$83C8). Format: 8 rekordów po ~30B:
+    litery = PETSCII-$41 (LHBGH=MICHI, BAMRIYXAM+C8=CANSIZYAN), separator $2C
+    (kropka w screen codes = $2E? nie: 2C = ","), wynik 3 cyfry ($19=9? nie:
+    $19,$18 = 9,8 → 800). Dump $8B56 ma WERSJĘ ZDEKODOWANĄ (MICHAEL STUTZ 800,
+    MICHI CANSIZYAN 700, MATT STREMLOW 600, MIKE TSCHOEGL 500, MANUEL KOHLER
+    400, THOMY SCHNEIDER 300, MARLIES KOHLER 200, MARK METTELMANN 100).
+    Loader "@:HIGH-SCORE GAMEA" pod $9D60 (LDA #$10/JSR $FFBD — bez "MPIC"!).
+    $9CCE: memmove rekordów przy nowym wyniku; $9C0D/$9C12: koder (+$BF carry,
+    mod 10 — szyfr wirusów/analogiczny dla liter). NIEDOKOŃCZONE: dokładny
+    algorytm kodowania pliku (niepotrzebny do gry — to tylko tabela wyników).
+33. **Deparsed regeneracja = bit-to-bit identyczna (18/18 plików)**: pełna
+    pętla depack4 (SHAPES1-6 + DATAA-L, cpu.mem snapshoty 64K) — "off-by-one
+    F-I" z poprzedniej sesji NIE ISTNIEJE (deterministyczna emulacja).
+    Dane wejściowe build_c64_boards.py potwierdzone.
+34. **$2000-$3FFF = HIRES BITMAP ekranu gry** (VIC standard, 25 charrows):
+    plansza = 8×10 kafli 24×24px (3×3 znaki), kafel (r,c) na charrow 3r,
+    charcol 3c → plansza wypełnia charrows 0-23 / charcols 0-29 (240×192),
+    charrow 24 = status, charcols 30-39 = panel dekoracyjny.
+35. **Atlas kafli**: $CDAD/$CE15 (wypełniane przez $7403, stride $18) =
+    dest[slot=13r+c] do bitmapy ekranu ORAZ (hi+$20) src[tile] do bitmapy
+    SHAPESn ($4000-$5FFF); strip 24B, wiersze src +$140; $6982×$7465 kopiuje
+    3×24B → ekran. $6998 pre-fill $4000-$4297 = $FF (puste kafle).
+    Screen RAM $0400+ = pary fg/bg per komórka hires (lo=set, hi=clear).
+    $7CC9=[n,0,n,0,n,...] per gra; $695E = operand LDX Brett przed $7844.
+    DEPACK DATA (chunki+params → $7B00) dzieje się przy LOAD z dysku ($CFA0),
+    nie w ścieżce startu poziomu — do capturów wstrzykować deparsed!
+36. **tools/extract_tiles.py**: 36 capturów (12 gier × 3 Bretty, breakpoint
+    $6997), walidacja 80/80 NA KAŻDEJ planszy; outputs tools/visuals/:
+    tiles_<1-6>.png (arkusze 48 kafli), tiles.json (art 3×24B + kolory 9×fg/bg
+    per kafel), board_<A-L><1-3>.png (240×192, autentyczny wygląd).
+
+## SESJA 2026-12-04 (kont. 3): TILES PODŁĄCZONE DO WEB RENDERERA
+37. levels.json: boards mają 'tiles' (10×8 tile-ID) + W/H w KAFELKACH (10×8 →
+    canvas 240×192 = autentyczny rozmiar planszy; CELL=24 = px na KAFEK).
+38. render.ts: arkusze tiles_1..6.png (game/src/assets/, vite import) ładowane
+    async → invalidateStatic; buildStatic rysuje siatkę kafli drawImage
+    ((t%10)*24,(t//10)*24,24,24 → c*24,r*24), imageSmoothing off, kompaktowe
+    plakietki liter stacji; FALLBACK = neutralne linie (gdy arkusz nie
+    zdążył się wczytać). sheetN = 1+(letter-'A')>>1 w LevelGraph.
+39. game/src/vite-env.d.ts (vite/client) dla importów .png; smoke 108/108,
+    tsc strict OK; root build zregenerowany (nieśledzony).
+
+## DECYZJA UŻYTKOWNIKA (2026-12-04) — WIĄŻĄCA
+40. Web gra = NOWOCZESNY REMAKE z oryginalną mechaniką/logiką. Oryginalne
+    kafle NIE trafiają do gry (próba z commit 083647a cofnięta w kolejnym
+    commicie): autentyczna grafika C64 ("krzaki") zasłaniała rozgrywkę.
+    tools/extract_tiles.py + tools/visuals/* pozostają jako artefakty
+    badawcze/walidacyjne. levels.json zachowuje 'tiles' (dane, nieużywane
+    przez renderer). Renderer: usunięty glitch-shake robotów (Math.random
+    per frame → gładki sin efekt), dodane: podkładka kontrastowa robota,
+    pulsujący czerwony pierścień blocked, halo + obwódka strzałek zwrotnic;
+    max scale 2.4→3.2 (canvas 240×192 natywnie).
+41. UX fix wg feedbacku: (a) tory = podkładka-ballast + podkłady + 2 crisp
+    szyny (bez glow-pasków), (b) zwrotnice = czytelny stan: ODNogi PODŚWIETLONE
+    na zielono (+kropki) = połączone, zamknięta = krótka przerywana czerwona
+    na ciemnym loże, pivot-jasny punkt; flash żółty przy przełączaniu,
+    (c) roboty: usunięty KAŻDY offset pozycyjny (glitch=0) — derelict tylko
+    delikatnie pulsuje świeceniem (amber ring, alpha sin).
+42. SPAWN LOGIC = ORYGINAL C64 (fix "słonek na starcie"): pełny rozkód
+    pętli IRQ $6DD0-$6E34 → BNE $6E20 POMIJA całą symulację → symulacja
+    (spawner $6AB3 + ruch $750E + reszta) rusza TYLKO gdy $3F wygasa,
+    co $6C11[w6] klatek = GLOBALNY GAME TICK. Spawner: własny licznik
+    $3C=$6A70[w4] ticków między próbami, cap $6C24<$6C18 (w5), stacje
+    ROUND-ROBIN ($71E0: $6C22++), slot $6C7E,X=$80|PRNG + $6C6A,X=$64=100
+    ticków WEJŚCIA (pętla depot na pasku dekoracyjnym; sprite przypięty
+    przy 1 przez $6AE5: stan 1→2). PRNG $71F1 = stream ($58)+Y ^ $5A ^ $5B.
+    Engine: spawnTimer globalny (max(1.2, traffic)), spawnStation RR,
+    spawnGrace 3.0 (wejście z depot), WYKASTROWANE Math.random → this.rnd
+    (sparks, jitter) = deterministyczne. Probe: L1 t=1s live=0, t=5s live=3
+    (cap), first crash never/7.7s (było: instant swarm + crashes).
+43. ZWROTNICE 3-STANOWE (fix "nie przyjmują wszystkich stanów" + "nie
+    parkują w A/C"): buildGraph wypychał tylko 2 z 3 pairings — stan
+    0↔1 (prosto) był NIEOSIĄGALNY → część stacji niemożliwa do dojechania.
+    Teraz: pairings[0..2], toggleJunction cykluje %3, Junction.state: 0|1|2.
+    Probe parkowania (robot 1 edge od celu): L1/L2/L5/L30/L56/L108 —
+    wszystkie stacje (do 12 liter) DELIVERED.
+44. Stacje: kompaktowy depot 20×20 wyśrodkowany na kafelku (apron 24×24,
+    pas dachu accent, litera w tabliczce) zamiast koślawego bloku 46×30.
+45. TUTORIAL in-game (Tutorial.tsx, 5 kroków PL, banner .tutbar na dole:
+    start→zwrotnice→cel→punkty→koniec; auto-advance 0 i 4; DALEJ/✕;
+    ✕ wyłącza settings.tutorialOn; pokazywany na poziomie 1) + toggle
+    PODPOWIEDZI w USTAWIENIACH + rozbudowane JAK GRAĆ (3 stany, legenda
+    kolorów, pusta plansza na starcie, zajezdnia, ochrona wejścia).
+46. TRAINER (wg feedbacku): USTAWIENIA → TRAINER: trainerTime (NIESKOŃCZONY
+    CZAS — EngineOptions.infiniteTime, licznik zamrożony, HUD '∞') i
+    trainerShowTargets (PODŚWIETLAJ CEL — pierścień w kolorze robota pulsuje
+    na stacji docelowej + litera nad nią; renderFrame opts.showTargets).
+    Tabliczka celu robota większa (13×11.5, font 9px, jasna obwódka w hue).
+    JAK GRAĆ: pełne zasady ELIMINACJI (czołowe/dogonienie na odcinku,
+    oba odpadają −50, standing może być dogniatany, ochrona wejścia).
+    Probe: infiniteTime 376s → running/timeLeft=125.0; normal → gameover 130s.
+47. MODEL ZDERZEŃ PRZEPISANY (fix "giną przypadkowo"): stary = rear-end przy
+    dist<0.16 (zależny od losowej prędkości!) + BRAK sprawdzania konfliktów
+    na zwrotnicach (roboty PRZEJEŻDŻAŁY przez siebie na punktach). Nowy:
+    (a) KOLEJKA — robot nigdy nie zderza się z tyłu; czeka za poprzednikiem
+    (gap 0.18) i przed zwrotnicą z stojącym robotem (t clamp 0.85);
+    (b) CZOŁOWO na wspólnym odcinku = crash (a.t+b.t>=0.88);
+    (c) KONFLIKT NA ZWROTNICY = crash: podejście do tego samego wierzchołka
+    z różnych krawędzi w oknie 0.12s + vertexPass map (przejście przez
+    wierzchołek <0.15s od poprzedniego = crash). Probe 4 scenariuszy:
+    A czołowe=1, B dogonienie=0, C zwrotnica=1, D odstęp=0. Smoke 108/108.
+48. TIMING WG FILMU YT (4gDjlHFHf28, user ground truth): C64 pipeline
+    wjazdowy w pełni w engine: (1) stacja MIGA ~3s (pendingEntries, żółty
+    pierścień + "IN", renderer, blink sin(9t)), entryDelay = clamp(tick*100,
+    3,6) gdzie tick = $6C11[w6]/100 s (trudniejsze = szybszy tick = krótsza
+    zapowiedź, min 3s); MAX 1 pending naraz; (2) robot MATERIALIZUJE SIĘ NA
+    stacji, stoi holdT=1.2s (wobble slow, bez ruchu), (3) dopiero rusza;
+    spawnGrace 4.0. Prędkość robotów 0.45+0.15*w7 (było 1.4+0.4 — user:
+    2-3x za szybko). levels.json: pole 'tick'. Probe L1/L2/L30/L108:
+    live=0 do 2s; blink 2→4.2s; pierwszy robot NA stacji 4.2s; cap: 3/4/7/5.
+49. KADENCJA WJAZDÓW + FIX LITERY CELU (feedback "za szybko następne" +
+    "litery szare/gasną"): (a) PO MATERIALIZACJI robota następna zapowiedź
+    dopiero po gap = 5 + traffic*4 + rnd*5 s (7-14 s; wzorowane na losowych
+    licznikach slotów $80-$FF ticków z $6AD9); blink 3s+rnd*1.5; pierwsza
+    zapowiedź po 2s. Probe L1: materializacje 6.2/18.4/31.2s (cap 3),
+    L30: 5.9/18.3/30.3/45.8/59.4/70.8/86.5 (cap 7). (b) Litera celu robota
+    MIGOTAŁA szarą, bo rysowana z globalAlpha=alpha (interpolacja klatki
+    0..1 co tick!) — usunięte; litera zawsze pełna, w kolorze hue robota.
+50. PROGRES + RANKING + MARS THEME (feedback):
+    storage v2 (migracja z v1): progress {level, score} (frontier kampanii,
+    KONTYNUUJ wznawia oba), levelBest {levelIdx: best} (ranking per-poziom),
+    resetProgress() (RESET PROGRESU w menu: zera punkty/odblokowania/best;
+    fix clamp maxLevel 12→108!). Zasady: scoring tylko na FRONTIER
+    (level >= progress.level); powtórki starszych = TRENING (engine
+    opts.scoring=false: score 0, brak -50, brak timeBonus; iskry/dostawy
+    działają; levelBest zapisywany zawsze; banner "TRENING (bez punktów)",
+    HUD wynik przygaszony); DALEJ po treningu wraca do frontieru;
+    retry (reset gry) = świeża plansza + score od startScore poziomu.
+    MARS: THEME czerwono-marsjański; drawMarsGround = generator kafli
+    terenu (mulberry32 per level: regolith 2x2, wydmy, kratery z rimem
+    NW/jasny + SE/cień, skałki) — JEDNO źródło światła NW (SUN), cienie
+    SE wszędzie; ballast z deterministycznymi speckles (hash krawędzi);
+    zwrotnice = KAFLE TRASY: maszerujące chevrony (3, anim time*1.8) na
+    połączonych odnogach + bariera-buffer (ciemnoczerwona, rim NW, X) na
+    zamkniętej; robot: gradient NW jasny→SE ciemny, rim highlight NW,
+    cień SE, koła ciemne. Probe: scoring ON score=100, OFF score=0.
+50b. FIX OCHRONY WEJŚCIA (feedback "rozwalają się od razu"): spawnGrace był
+    sprawdzany TYLKO w zderzeniu czołowym — konflikt na zwrotnicy (b) i
+    vertexPass (przejście przez wierzchołek <0.15s) NIE respektowały gracji
+    → robot wjeżdżający ze stacji rozbijał się na PIERWSZYM wierzchołku
+    (ktoś tam przejechał chwilę wcześniej / podjeżdżał równocześnie).
+    Fix: (b) skip gdy a/b ma grację; vertexPass skip gdy r lub other ma
+    grację. Probe: S1 pass-vs-graced=0, S2 simultaneous-vs-graced=0,
+    S3 bez-gracji=1 (reguła nietknięta), S4 bounce-off-station vs
+    wyjeżdżający=0. Smoke 108/108.
+50c. UX (feedback): litera celu NA robocie (plate 12x10.5 na kadłubie,
+    upright, wycentrowana na ciele — nie na wysięgniku nad); blocked ring:
+    JEDEN, łagodny oddech (sin(time*2.2), alpha 0.3-0.65, r=13 stały;
+    derelict glow wyłączony gdy blocked = nigdy 2 ringi); zwrotnica:
+    łagodne halo-breathing (sin(time*1.4+idx*0.7), alpha 0.10-0.20,
+    r 9.5-11) zamiast frenetycznego. drawRobot dostaje time param.
+50d. ROVER REDESIGN (feedback: "litera zastłania, skacze zamiast zakręcać,
+    mikrofalówka/kasownik"): (1) płynny skręt — Robot.angle lerpowany w
+    engine.step do nagłówka odcinka (max 8.6 rad/s, shortest-arc); drawRobot
+    używa r.angle; (2) sylwetka GĄSIENICOWA: 2 pasy traków po bokach
+    (19x5.2, 5 kółek r1.7, przewijające się nacięcia offsetu wobble*1.6),
+    niski kadłub 17x8.4 między nimi, sensor-dome (mała kopułka z glintem)
+    ZAMIAST anteny-masztu; (3) litera celu = mała naklejka 9.4x8.6 w NW
+    narożniku kadłuba (upright) — nie zastłania korpusu.
+50e. LAYOUT (feedback "plansza ma zająć cały ekran w pionie, wszystko w
+    panelach bocznych"): topbar WYPERCIELONY; levelbanner WYPERCIELONY.
+    Desktop: [panel L: LOCO BOTS, GRA/POZIOM/TRENING, staty (WYNIK/CZAS/
+    DOSTAWY/BOTY), FPS, tutorial-hint] [STAGE 100% wys.] [panel P: PAUZA/
+    MUZYKA/MENU + DPad]. Mobile portrait: panel-top (ten sam hudBox) NAD
+    grą, stage-hug (przytula canvas — zero letterbox), sidebar POD grą.
+    fit(): skala z WYSOKOŚCI kontenera (clamp tylko szerokością), w
+    portrait availH = kontener - sidebar; deferred fit 60ms; max clamp
+    usunięty (1080p → ~5.6x). Overlaye (PAUZA/podsumowania) zostają na
+    planszy jako modale; toast na dole stage'u.
+50f. TUTORIAL KONTEKSTOWY (feedback "podpowiedzi na planszy w miejscu
+    którego dotyczą, czekają na elementy, tylko A1, bez litanii w panelu"):
+    Tutorial.tsx przepisany → computeBoardHint (6 hintów: 0 stacja miga
+    [pendingEntries], 1 robot stoi NA stacji [holdT], 2 blocked, 3 zbliża
+    się do zwrotnicy <70px, 4 zbliża się do stacji celu <80px, 5 po 1.
+    dostawie EXTRA/-50] + BoardHintChip (DOM chip na canvasie: left =
+    rect.w/2 + (x - w/2)*scale, clamp w canvasie, fade-in). Każdy raz
+    jednorazowo (hintShownRef), auto-hide 5.2s, bramka: level.idx===0 &&
+    settings.tutorialOn. Stary step-tutorial USUNIĘTY (setTut/TUT_STEPS
+    0 referencji; dpadToggle/onToggle/onCrash nie pchają kroków). Panel:
+    bez litanii; hardening: button nowrap, stat nowrap, levelinfo wrap,
+    sidepanel 210px.
+50g. ZWROTNICE = KAFLE JAK W ORYGINALE (feedback "biała larwa, glizda na
+    zielono, kafle pokazywały otwartą drogę, PROSTE"): chevrony ZIELONE
+    (#69e77e) + kremowy pivot cap + halo + flash WYERDELONE. Nowy blok:
+    CLOSED branch = przerwa toru (regolit THEME.bg 17px) + podkłada
+    końcowa + belka buforowa (ciemna, bez rimów); OPEN branch = statyczne
+    iglice (2 cienkie linie rail-color zbiegające do pivota); pivot =
+    płaski klocek podkładowy 7x7 THEME.tie + obwódka, NIC nie miga.
+    junctionFlash nieużywany w renderze (engine zostawia). CZcionki+
+    (powiększone): station letter 11→14, dest sticker 7.5→9, button 13→15
+    (padding 5x8, text-align left), sideTitle 15→18, levelinfo 12→14,
+    liTrain 10.5→12.5, statgrid 13→15, boardhint 11.5→13.5, toast 12→14.
+    CHROME DEMONTAŻ: buttons transparent/noborder/no-hover (primary =
+    tylko kolor tekstu), sidepanel/sidebar/panel-top transparent bez
+    borderów, boardhint bez ramki/cienia/animacji (czarny translucent),
+    panelbox bez ramki/proma, toast bez ramki, label '▶ START/❚❚ PAUZA'
+    → 'START/PAUZA'.
+50h. MENU NA TLE ŻYWEJ PLANSZY (feedback "menu na tle gry, najnowszej
+    nie zdobytej, na środku nie u góry; małe napisy powiększyć nie wywalać"):
+    MenuBoard component = attract mode: Engine(save.progress.level)
+    phase running, infiniteTime, scoring=false, rAF loop, COVER scale
+    (max w/h), canvas fixed inset 0 z0 pod menu. Menu render w .app
+    (position relative z1) → overlay flex:1 WYPEŁNIA wysokość → panelbox
+    WYŚRODKOWANY (przyczyna "przy górnej krawędzi": Menus był rootem bez
+    kontenera .app → static overlay bez flex-parenta = auto wysokość u
+    góry). Overlay bg 0.82→0.60 (board widoczny). CZcionki małe
+    POWIĘKSZONE: Menus inline 11→14, 10→13 (×2), 12→14.5; .scores 12→14
+    (+padding), panelbox p/li 13→14.5, h2 15→17.
+50i. FIX RUNAWAY ZOOM w MenuBoard (feedback "plansza powiększona x100 i
+    powiększa się cały czas"): renderFrame SAM resize'uje target canvas
+    (width = board*scale*dpr + style px) → mój cover liczony z canvas.width
+    tworzył sprzężenie: scale → większy canvas → większa scale → ∞.
+    Fix: render do OFFSCREEN canvas (renderFrame go dowolnie resize'uje),
+    blit ŚRODKOWEGO wycinka (sw/sh = viewport*scale*dpr, sx/sy = center)
+    na STAŁY canvas viewportu (innerWidth*dpr, tylko mój resize). Cover
+    scale liczony z window.innerWidth/Height (nie z canvas.width).
+50j. FIX GEOMETRII ZWROTNIC (feedback "brązowy kwadrat, nie widać torów,
+    roboty skręcają tam gdzie nie ma torów"): ROOT CAUSE — sektor
+    wymazywania fillRect(1,-7,17,14) zaczynał się od promienia 1 →
+    PRZYKRYWAŁ środek skrzyżowania i ścierał szyny/ballast PROSTOPADŁYCH
+    otwartych odnóg (ich tory przechodzą przez pivot). Routing engine
+    był poprawny (roboty NIGDY nie jadą w zamkniętą) — wyglądały jak na
+    "torless". Fix: ZAMIAST wymazywać rectem — OVERPAINT szyn własnym
+    osadem (stroke bed lineWidth 4 po własnej osi 2→15, półszer 2 >
+    offset szyn 1.7; szyny sąsiadów na |x|=1.7 < 2 = nietknięte),
+    podkłady zostają (odczyt: tory bez szyn + belka buforowa), end tie
+    + buffer 18; iglice otwarte 2→13.5 lw1.6; pivot 6x6. PROBE jgeo2:
+    1911 zwrotnic / 5733 stany / badDeg=0 / diagonalBranches=0 /
+    clippedStates=0 (sampling szyn s∈[0,40] vs stroke rect).
+50k. FIX 4x (feedback "tło menu rozciągnięte, start od pierwszej planszy,
+    zwrotnice gówno na sąsiednich kafelkach, kreski nie stykają się"):
+    (1) MenuBoard: COVER→FIT jak w grze (min(w/h), cała plansza, centered,
+    pasy #200f0b) — zero rozciągania/cropu; (2) selektor poziomu w menu
+    startuje na save.progress.level (frontier) nie A1; (3) zamknięta
+    odnoga: overpaint szyn 2→len-2 CAŁĄ krawędź do następnego wierzchołka
+    (bufor len-6.5..len-3.2 — wcześniej bufór w połowie kafla = żywe szyny
+    za nim = "gówno na sąsiednich kafelkach"), podkłady 9,18,...len-9
+    (faza zgodna z sąsiadem); (4) podkłady buildStatic: REGULARNY rytm
+    9px od każdego końca (tieCount=len/9 round → nieregularne, nie
+    stykały się między kaflami). jgeo2 extent [2,26]: 1911/5733,
+    clippedStates=0. Smoke 108/108.
+50l. ZWROTNICE = KAFELKI 40x40 + PREVIEW POD MENU (feedback "GRA STARTUJE
+    POD MENU; preview ma zmieniać się z +/-; boczne paski puste; zwrotnice
+    POD stacjami; zwrotnica PRZYPISANA DO KAFELKA nie łata; kreski
+    nieregularne"): (1) MenuBoard przeniesiony do Menus.tsx: STATIC preview
+    (engine NIE stepowany — gra nie startuje bez START; pusta plansza),
+    levelIdx1 = levelSel → +/- zmienia planszę pod menu, fit jak w gra
+    (min, centered, 8px margines, pasy #200f0b puste); App nie wrappuje.
+    Menus: shell(levelSel, ...) opakowuje wszystkie 4 ekrany. (2)
+    Zwrotnica-tile: buildStatic rysuje BAZĘ kafla (ballast plate 38x38
+    r6 w komórce + speckles + podkłady 9/18 na stubach) PRZED stacjami
+    = POD stacjami; dynamic overlay CIĘTY do promienia 19 < 20 (połowa
+    komórki): cut 2→19, end tie 15.5, buffer 18.4-20.3 → WSZYSTKO w
+    kafelku; za kafelkiem zwykły tor (C64: switch tile sam blokuje,
+    engine i tak nie wpuszcza). (3) level.ts: stacje snapują PRZED
+    filtrem zwrotnic; stacja WYGRYWA komórkę — switchTiles filtr +
+    reindex (v.junctionIdx reset -1 → przypisany). (4) podkłady SYMETRYCZNE:
+    9,18,... od OBU końców (d i len-d; stop gdy d2<d) → przy KAŻDYM
+    wierzchołku podkłady w tych samych promieniach = rzędy SIĘ STYKAJĄ.
+    Probes: jgeo2 extent[2,19] 1911/5733/0 clip; overlap.ts: 1911 tiles /
+    0 station-overlaps. Smoke 108/108.
+50m. KOMÓRKA 24px + PLACKI USUNIĘTE + LOCK/UNLOCK + PASKI W MENU (feedback
+    "PLACKI POD ZWROTNICAMI, nic nie może wystawać poza kafelek, tory
+    wykrzywione/nie łączą się, zablokuj przewijanie, unlock all, paski
+    L/P w menu"): ROOT CAUSE placków/wystawania — CELL=24 (nie 40!):
+    moje promienie (iglice 13.5, cut→19, buffer 20.3, plate ±19) wychodziły
+    ~8px POZA połowę kafla (12) NA SĄSIADÓW → smużenie po ich szynach
+    = "wykrzywione, nie łączą się". Fix: (1) plate bazy kafla USUNIĘTY
+    (placki zniknęły); (2) cały overlay W KOMÓRCE: cut 2→10.2, end tie
+    8.2-10.2, buffer 10.4-12.0 (dokładnie do krawędzi kafla), iglice
+    2→10.5, pivot 5x5 — max promień 12 = CELL/2; (3) selektor: + disabled
+    na levelSel >= save.maxLevel (przewijanie tylko ukończone); (4)
+    ODBLOKUJ WSZYSTKIE w lewym pasku menu (persist maxLevel=108); (5)
+    shell w Menus: menuLayout [sidepanel.left: LOCO BOTS + postęp +
+    ODBLOKUJ] [menuCenter] [sidebar: MENU/WYNIKI/USTAWIENIA/JAK GRAĆ] —
+    paski jak w grze, media query <700px kolumna. Probes: jgeo2 [2,12]
+    1911/5733/0; overlap 0. Smoke 108/108.
+50n. ZERO KOLORU SZYN NA ZAMKNIĘTEJ + GROUND POZA KOMÓRKAMI + ZOOM MENU
+    (feedback ze screenshota "na zwrotnicach przebijają tory krzywe z pod
+    spodem, zamknięta droga nie może mieć ani śladu koloru torów; na menu
+    gra powiększona"): (1) ZAMKNIĘTA odnoga: overpaint szyn bedem CAŁĄ
+    krawędź 2→len-2 (zero szyn poza buforem!), podkłady 9/15 w kaflu,
+    end tie 8.6-10.6 + buffer 10.6-12.0 NA granicy kafla; za kaflom
+    wyrwany tor bez szyn — nigdy koloru szyn; (2) GROUND: drawMarsGround
+    ma protectedTiles (wszystkie komórki zwrotnic i stacji, |Δ|<CELL):
+    kratery/wydmy/skałki SKIP w komórkach torów; rim krateru rgba
+    255,168,120,0.30 (KREMOWY = kolor szyn!) → rust rgba(163,84,52,0.55)
+    — nigdy nie myli się z szynami; TO BYŁY te "krzywe tory z pod
+    spodem" (rimy kraterów przechodzące pod kafelkami zwrotnic po
+    usunięciu płyty); (3) MenuBoard zoom: scale z availW = innerWidth −
+    2×236 (rezerwa na paski L/P jak w grze), availH −24 → board między
+    paskami, nie na pełnym ekranie. jgeo2 [2,22]: 1911/5733/0 clip.
+    Smoke 108/108, overlap 0.
+50o. STOP NA GRANICY KAFELA ZWROTNICY (feedback "roboty jadą za daleko,
+    wjeżdżają na kafle na które nie mają trasy, jak w oryginale"): stan
+    zwrotnicy czytany NA WEJŚCIU W KAFELEK (commit-at-boundary, C64):
+    (1) look-ahead w movement: gdy robot dobiega do granicy switch-tile
+    (t → 1 - CELL/2/len = 0.5): zamknięta przeciw niemu → t=0.5, blocked
+    (NIGDY nie wjeżdża; wcześniej jechał do środka t=1 = 12px za granicą
+    + nurkował do 0.24px od środka na 1 klatkę); otwarta → committed=true
+    = przejeżdża nawet jeśli stan się zmieni w trakcie kafla (zero
+    snap-backów); (2) arrival: closed-test tylko dla !committed (safety
+    net); (3) committed=false reset przy każdej zmianie krawędzi (exit/
+    reverse×2); (4) toggle-unblock działa (probe: blockedAtV=true,
+    minDist=12.00, po toggle crossed=true). Probe artefacts wyjaśnione
+    (cross-object edge, aliasing r1===r2). Smoke 108/108.
+50p. FIX ZOOM MENU (feedback "plansza na menu powiększona do obszaru
+    torów, coś ją przeskalowało"): ROOT CAUSE — staticLayer cache w
+    renderFrame kluczowany TYLKO level.idx (bez skali!): menu preview i
+    gra renderują TEN SAM poziom w RÓŻNYCH skalach i kradły sobie warstwę
+    — po powrocie z gry menu dostawało warstwę w skali gry (zoom na tory).
+    Fix: klucz cache = level.idx + scale (staticScale), rebuild przy
+    zmianie skali (resize też). Smoke 108/108.
+50q. MENU PREVIEW: DECOUPLED od renderFrame (feedback "prawy pasek
+    wyjebany, gra dalej przeskalowana, nic nie zrobiłeś"): MenuBoard
+    przepisany — NIE używa renderFrame/engine W OGÓLE: buildLevel(idx-1)
+    → buildStatic(level, scale*dpr) BEZPOŚREDNIO (zero współdzielonego
+    cache skal — matematycznie niemożliwe żeby gra/przewiew wpływały);
+    canvas jest ELEMENTEM menuCenter (absolute inset 0 margin auto,
+    zIndex 0) NIE fixed na viewport → plansza FYTYCZNIE między paskami
+    (availW/H = parent.clientWidth/Height − 10), paski zawsze widoczne
+    na tle strony; overlay panelu position:relative zIndex:1 NAD
+    canvasem (static paintowałby POD positioned). Fix splice-artifact
+    (lewy } z style object). Build OK.
+50r. PRZYCISK PEŁNY EKRAN (feedback "górny prawy róg, wszystkie systemy
+    łącznie z iOS"): FsButton component — standard requestFullscreen +
+    webkit prefixy (Safari/iPadOS), exit analogicznie; sync przez
+    fullscreenchange + webkitfullscreenchange (label PEŁNY EKRAN ↔ OKNO);
+    iPhone Safari (brak API dla stron) → alert z instrukcją Dodaj do
+    ekranu początkowego. Umiejscowienie: PIERWSZY przycisk prawego paska
+    = górny prawy róg w grze i we wszystkich 4 ekranach menu (shell).
+50s. FINAL TILE-BOUND ZWROTNICE + ROBOT PRZED DROGĄ (feedback "dwa włosy
+    z torów na zamkniętym, zwrotnice wyjeżdżają za kafel, robot wjeżdża
+    do połowy — jak w oryginale, link YT"): (1) DWA WŁOSY: overpaint lw4
+    (półszer 2.0) < szyna outer 2.45 (1.7+0.75) → 0.45px szczelina każdej
+    szyny = włosy; lw 5.5 (2.75 > 2.45) = pełne pokrycie; (2) ZA KAFEEL:
+    cut 2→len-2 i podkład d=15 wychodziły poza CELL/2=12 do sąsiada;
+    teraz WSZYSTKO w kaflu: cut 2→12, podkłady 5/9, end tie 8.6-10.6,
+    buffer 10.6-12.0; za kafl = zwykły tor (ORYGINAL: przełącznik pokazuje
+    przerwę tylko w swoim kaflu); (3) ROBOT PRZED DROGĄ: blockDist =
+    CELL/2 + nos 9.5 + gap 2.5 = 24px od wierzchołka → NOS robota staje
+    na 14.5px PRZED granicą kafla (12) = cały sprite PRZED zamkniętym
+    kafla z widocznym odstępem (jak pociągi w oryginale czekające kafel
+    przed zwrotnicą); commitT=12 bez zmian (wejście w kafel=committed);
+    arrival safety net 24px. Probe: minDist nosa=14.50px>12 ✓, blocked ✓,
+    po toggle crossed ✓. Smoke 108/108.
+50t. TRÓJNIKI: NIE STAJE NA WIERZCHOŁKU + FROZEN EXIT (feedback "roboty
+    zawieszają się na trójnikach i na nie wjeżdżają nawet jak prostopadła
+    droga"): (1) poprzednio blockDist=24 = CAŁA krawędź → t=0 = robot
+    STAŁ NA poprzednim wierzchołku (jeśli to zwrotnica — NA trójniku,
+    screenshot); teraz blockDist=min(CELL/2+10, len-2)=22 → t≈0.083,
+    robot staje W KRAWĘDZI (22.08px od wierzchołka), nos 12.58px ≥ 12 =
+    nigdy w zamkniętym kaflu, NIE na wierzchołku; (2) FROZEN EXIT: przy
+    commit (wejście w kafel gdy otwarta) wybierana jest gałąź wyjściowa
+    i FROZENOWANA (r.forcedExit) — toggle w trakcie kafla nie rerouteuje
+    (arriveVertex używa forcedExit gdy committed; reset na wszystkich
+    3 przejściach); (3) safety net ta sama formuła 22. Probe: minCenter
+    22.08, nose 12.58≥12, blocked, crossed po toggle, reroute=false.
+    Smoke 108/108.
+50u. CZYTELNY ZNAK ZAMKNIĘCIA (feedback "prosta droga i stoi" + screenshota):
+    silnik blokuje POPRAWNIE (stan zwrotnicy ustawiony przeciw podejściu —
+    jak w oryginale; tory przed kaflam ciągłe = "prosta droga" wyglądała
+    przejezdna, bo przerwa w kaflu była za subtelna). Fix wizualny W
+    KOMÓRCE: BOLD closed-plate = połowa kafla ciemna płyta rgba(46,22,13,
+    .92) 1.5..12 × ±8.5 + obwódka; podkłady 5/9 NAD płytą (rytm toru);
+    end tie + WYSOKA belka buforowa (±6) na granicy kafla. Zamknięta
+    droga nieczytelna → nie do pomylenia. Engine bez zmian (probe
+    bstop7: ALL OK — nose 12.58, frozen exit). Smoke 108/108.
+50v. RENDER-override PRZEJAZDU (feedback "jak zamknięta droga jak robot
+    na kafel wjechał a przed nim dalej tory"): committed robot JEŹDZI
+    przez kafel na frozen-exit; toggle w trakcie = płyta "zamknięta"
+    pojawiała się NA jego trasie (przed nim) + tory za kaflm = sprzeczność.
+    Fix RENDER: gdy robot committed && to===junction vertex → kafel
+    renderuje jego ZAMROŻONĄ parę (entry edge + forcedExit) jako otwartą
+    (bez płyty); po wyjeździe (committed=false przy arrival) płyta
+    wraca. Inni podjeżdżający czytają STAN rzeczywisty (engine bez
+    zmian). Probe bstop7 ALL OK, smoke 108/108.
+50w. SINGLE RAILS NA ZWROTNICACH (feedback "cztery krzywe kreski, tory
+    nie połączone, podwójne 4 tory po 2 jeden na drugim"): (1) iglice
+    rysowane na ±2→±1.3 (nie ±1.7!) = 4 linie obok szyn statycznych
+    = podwójne + zwężające = "krzywe"; (2) płyta x od 1.5 notchowała
+    prostopadłe szyny otwartej odnogi (x=±1.7, outer 2.45). REWRITE
+    bloku: pass1 CLOSED (overpaint 2..12 lw5.5 + płyta 2.6..12 [2.6 >
+    2.45 = clear of prostopadłych] + podkłady 5/9 + tie/buffer ≤12);
+    pass2 OPEN: szyny PRZERYOWANE dokładnie po geometrii statycznej
+    (±1.7/lw1.5/THEME.rail, cała krawędź = seamless, zero extra linii);
+    iglice + pivot-block USUNIĘTE (szyny krzyżują się w centrum jak w
+    C64); pass2 naprawia też 0.45px nagryzienie overpaintu (2<2.45) na
+    prostopadłych. Kontrakt geometrii: jeden standard szyn. Probe
+    bstop7 ALL OK, smoke 108/108.
+50x. TILE RULE DOKOŃCZONA (feedback "przejechał tam gdzie nie mógł,
+    zwrotnice przestawiłem pod nim i jedną dalej; OGARNIJ PODSTAWOWĄ
+    SPRAWĘ — cała gra opiera się o KAFELE"): pełna sekwencja probe'a
+    (blocked at A → toggle open → wjazd → toggle A POD robotem → B
+    ustawione WPROST na stan blokujący): ENGINE OK — robot STOI na
+    granicy B, nigdy nie przejeżdża (poprzedni "reproduced" = błąd
+    probe'a: pojedynczy toggle dał B otwarte = legalny przejazd).
+    REAL BUG = render: override gaśnie przy logicznym wyjeździe gdy
+    OGON robota wciąż na kaflu → płyta pod robotem = "przejechał przez
+    zamkniętą". FIX: Robot.lastRoute {v, inE, outE} (ustawiane przy
+    wyjeździe ze zwrotnicy); render: kafel trzyma trasę otwartą aż
+    ŚRODEK robota przekroczy granicę kafla (robotPixel dist < CELL/2);
+    potem płyta wraca. Kontrakt C64: decyzja RAZ na wejściu w kafel,
+    stop na granicy, zamrożona trasa przez kafel, obraz = ruch.
+    Smoke 108/108, oba probes OK.
+50y. ROUTING NA SKRZYŻOWANIACH (feedback "nie domyka trasy, jedzie prosto
+    a ma 4 drogi otwarte"): deg-4 crossing wcześniej ZAWSZE prosto →
+    robot z celem za rogiem gnał na wprost i krążył (trasa niedomknięta).
+    Teraz: Robot.routeMap = BFS (od stacji celu, graph undirected, cached
+    per robot) → decision na crossing wybiera gałąź minimalizującą dystans
+    do celu; PROSTO tylko gdy jest najlepsze/ remis (oryginalny pass-
+    through dla przejazdów w drodze); fallback entry!=exit. Probe: 3
+    decyzje, 2 skręty gdy cel z boku, 0 błędnych prosto (remisowe prosto
+    zostają). Smoke 108/108.
+50z. CORNER JOINTS + CZYSTY C64 ZAMKNIĘTA (feedback "tory na blokadzie,
+    nie stykają się na zakrętach i nachodzą"): (1) szyny statyczne
+    OVERSHOOT 1.7px (pół szerokości szyny) za każdy wierzchołek:
+    moveTo(x1-ux*1.7-uy*side...) → lineTo(x2+ux*1.7-...): na zakrętach
+    szyny NAKŁADAJĄ się w kwadracie narożnym = połączone (zero nacięcia
+    1.7×1.7), na prostych overlap = ta sama linia (seamless); overshoot
+    w kafli zwrotnicy połknięty przez overpaint 0..12; (2) ZAMKNIĘTA =
+    CZYSTY C64: overpaint 0→12 (cover overshoot-sliver 0..1.7) + podkłady
+    5/9 — PŁYTA I BUFOR USUNIĘTE (dekoracje kolidowały z szynami innych
+    odnóg w części konfiguracji = "tory na blokadzie"); sygnał zamknięcia
+    = przerwa szyn w kaflu (dokładnie jak w oryginale) + stop robota.
+    Probe bstop7 ALL OK. Smoke 108/108.
+50aa. MITEROWANE CHAINY SZYN + PREVIEW Z ZWROTNICAMI (feedback "zjebane
+    tory a nie połączone; dlaczego nie widać zwrotnic na podglądzie"):
+    (1) overshoot-stuby na rogach USUNIĘTE → szyny jako MITEROWANE
+    polylines: buildStatic walkuje maksymalne łańcuchy deg-2 (endpoints:
+    stacje/zwrotnice/skrzyżowania/dead-ends), każda strona szyny = JEDNA
+    polyline, canvas lineJoin miter zawija w narożniku (punkt mitera =
+    v + s*(n1+n2)) = połączone łuki BEZ stubów/nacięć; skrzyżowania:
+    stuby 1.7px past center wszystkich odnóg = wzór '#' jak w C64;
+    junction pass-2: otwarte odnogi startują 1.7px PAST center (tkają
+    przez pivot, wypełniają narożniki tras ze skrętem); PROBE chains3:
+    3304 chains / 6519 edges / 0 errors (each edge exactly once, corners
+    internal); (2) MenuBoard: buildStatic-only = BRAK warstwy dynamicznej
+    = zero zwrotnic na preview! Teraz: renderFrame z NIEstepowanym
+    engine (faza ready, zero robotów) → kafle zwrotnic widoczne w stanach
+    początkowych; preview = prawdziwy renderer. Smoke 108/108, bstop7 OK.
+50ab. SCALONY Y NA ZWROTNICY + POPRAWNE MITERY (feedback "krzyżak na
+    zakrętach; zmieniam zwrotnicę = nic, tylko 2px więcej; ma być
+    wewnętrzny i zewnętrzny tor"): (1) CHAIN normale z KIERUNKU
+    PRZEMIERZENIA (segDir pointing AT vertex), nie z zapisu krawędzi
+    (flip znaku = krzyżaki na łukach); endpoint na zwrotnicy: szyna
+    kończy się NA GRANICY kafla (v - d*CELL/2 + n*side); (2) warstwa
+    dynamiczna zwrotnicy = SCALONY Y pary otwartej: 2 polylines
+    (boundary A → miter centrum [lub prosto] → boundary B): szyna
+    WEWNĘTRZNA łączy się z wewnętrzną, zewnętrzna z zewnętrzną — zero
+    X-weave (4 linie krzyżujące się w centrum = "przeplataanka");
+    zamknięta = PUSTA połowa kafla (goły ballast, szyny statyczne
+    kończą się na granicy = przerwa JAK W C64, zero dekoracji);
+    podkłady tylko na otwartych (5/9); statyczne podkłady skip w
+    kaflach zwrotnic; toggle = Y fizycznie przełącza parę = WIELKA
+    zmiana wizualna. Probes: mergeY 5733 states 0 out-of-tile; chains3
+    3304/6519/0; bstop7 ALL OK; smoke 108/108.
+50ac. KANONICZNE KAFLE (feedback "czemu osobno tory i kafle, kafel z
+    każdym rodzajem obiektu i tyle, bez wynalazków"): chainy WEAVE
+    USUNIĘTE. Render = zestaw kanonicznych kafli: PROSTY (segment:
+    2 szyny ±1.7 z per-end trimem: stacja 10 / zwrotnica CELL/2 /
+    crossing-dead 0 / róg 1.7), ŁUK (róg deg-2 ⊥: szyna WEWNĘTRZNA
+    obu segmentów kończy się DOKŁADNIE w punkcie I=v+(o1+o2)*1.7
+    [zbiegają się w JEDEN punkt], zewnętrzna = ĆWIERĆ-ŁUK center I
+    r3.4 [prawdziwa kolejowa geometria, jak C64]), ZWROTNICA (scalony
+    Y — warstwa dynamiczna, bez zmian), SKRZYŻOWANIE (#: stuby 1.7px
+    past center), STACJA (depot przykrywa joint). Static rails
+    kończą się na granicy kafla zwrotnicy = interior należy do Y.
+    Probes: tiles 6519 edges / 1192 arcs / 1911 junctions / 0 trim
+    violations; mergeY 5733/0 out-of-tile; bstop7 ALL OK; smoke 108/108.
+50ad. Y-TILE ATLAS wg generatora REVOLVE (feedback "oto mój generator
+    generate-stone-assets.mjs — carveChannel(dirs), popatrz jak to jest
+    zrobione"): przyjęta ARCHITEKTURA generatora: kafel = połączenia
+    od ŚRODKA do środków krawędzi, joint miterowany w centrum
+    (min(dV,dH) → u nas INTERIOR normals), kafle prebaked. BUG z X
+    z image-15: miter-Y używał normali zewnętrznych dla połowy obrotów
+    (n=(-dy,dx) bez flipu) → miter na ZŁYM narożniku = dwie polylines
+    się krzyżowały. FIX: nA flip gdy nA·dB<0, nB flip gdy nB·dA<0
+    (obie do WNĘTRZA) → miter1=wewnętrzny, miter2=zewnętrzny dla
+    KAŻDEJ pary. Y_ATLAS: 12 kafli 24×24 (4 klasy ramion ENW/ENS/NSW/
+    ESW × 3 zamknięte), buildYAtlas() lazy, drawYMerged (bed+Y+podkłady
+    5/9) współdzielony atlas/fallback; render = drawImage kafla
+    (v.px-12,v.py-12,24,24) + committed-override = inny kafel tej samej
+    atlasy; fallback inline dla niekanonicznych. Probes: atlas 1911
+    junctions / 0 fallbacks / 0 mismatches (arm-class + closed-arm dla
+    wszystkich 5733 stanów); bstop7 ALL OK; smoke 108/108.
+50ae. TILESET 13 KAFLI + FIX SORT-BUG ATLASU (feedback image-16 "podwójne
+    szyny, nie wiadomo gdzie koniec torów; wygenerować kafle?"): DWA BUGI:
+    (1) Y_CLASS[arms.join('')] bez SORT — arms w kolejności krawędzi ≠
+    alfabetyczna → cls=undefined → WSZYSTKIE zwrotnice fallbackiem (atlas
+    martwy, mizerne Y-i); FIX [...arms].sort().join('') → 1911/0/0.
+    (2) stale per-edge rails+arcs+weave współgrały z atlas blitami =
+    podwójne szyny. FINAL MODEL (C64 charset + REVOLVE generator):
+    TILESET 13 prebaked kafli 24×24 @K=4 [H,V,NE,SE,SW,NW,CROSS +
+    warianty stacyjne 7..12 (rails stop 10px, depot przykrywa)]; blit
+    PER-WIERZCHOŁEK (v.px-12..+12; wierzchołki ≥24px = kafle idealnie
+    obok siebie); połączenia na STAŁYCH offsetach ±1.7 od środka każdej
+    krawędzi kafla → sąsiednie kafle łączą się Z KONSTRUKCJI (zero
+    per-edge math/normais/trimów); ŁUK: wewnętrzne szyny obu ramion
+    spotykają się w JEDNYM punkcie IP, zewnętrzna = ćwierć-łuk r3.4
+    centrowany w IP (styczna do obu prostych) = prawdziwy zakręt
+    kolejowy; sleepers 4/12/20 = jednostajny rytm 8px w nieskończoność
+    (24%8=0); dead-end (deg1) = prosty kafel wzdłuż ramienia; per-edge
+    loop = tylko bed+speckles; Y atlas @K=4. Smoke 108/108.
+50af. CZYSTE PROSTE + PEŁNE TŁO KAFLA Y (feedback image-17 "kreski
+    poprzeczne wywal z prostych, niech będą jak zakręty; zwrotnice czarne;
+    nie wszystko się renderuje"): (1) drawStraightTile BEZ podkładów
+    (czyste podwójne szyny, spójne z kaflami łuków które nigdy nie miały)
+    — dotychczasowe ticks 4/12/20 wyglądały jak poprzeczki; (2) kafel Y:
+    PEŁNE TŁO BED 24×24 + 10 speckles (marsRng deterministyczny) —
+    zamknięte ramię to ciemny bed, nie czarna dziura do gołego mars
+    ground; + SYGNAŁ ZAMKNIĘCIA na zamkniętym ramieniu: podkłady 5/9 +
+    END TIE/belka na granicy (fillRect policzony z nn/closed) — wszystkie
+    elementy w kaflu; drawYMerged dostaje closed?: Pt (atlas: DIRS[closed],
+    fallback: trzeci dir). MOCK probe: atlas 24 rail strokes/0 degenerate
+    (mock-fix: strokeStyle nie style). atlas 1911/0/0. bstop7 ALL OK.
+    Smoke 108/108. UWAGA user może patrzeć na STALE bundle → hard refresh.
+50ag. ZWROTNICE BEZ SZYN — NAPRAWIONE (image-18 "na zwrotnicach nie ma
+    dalej torów"): przyczyna: blit atlasu `Y_INDEX[cls + closedArm]` — mapa
+    Y_INDEX kluczowana POZYCJĄ ('ENW0'), a tu Litera ('ENWN') → undefined →
+    drawImage(NaN) → CISZA (canvas ignoruje NaN) — kafle Y nigdy się nie
+    renderowały; łóżko w środku zwrotnicy = per-edge bed. Pierwsza próba
+    fixu też błędna: `Y_INDEX[cls + closedIdx]` = LICZBA+LICZBA = dodawanie
+    → klucz "1". FINAL: `Y_INDEX[Y_CLASSES[cls] + closedIdx]` (string klasy
+    + cyfra pozycji) + defensywny fallback gdy idx undefined. NOWY PROBE na
+    PRAWDZIWYM module (/tmp/rprobe.mjs: mock canvas z transform-tracking,
+    renderFrame + Engine real bundle): WSZYSTKIE 108 poziomów: 1911/1911
+    blitów, 0 NaN, 0 fallbacków, kafle z szynami 1911/1911 → RENDER PROBE
+    OK. UWAGA (2-gi raz!): PROBE musiał użyć DOKŁADNIE klucza z render
+    kodu — letter-vs-position i number-add-vs-concat. Smoke 108/108.
+50ah. REVOLVE REFERENCE + HASŁA W USTAWIENIACH + EDYTOR PLANÓW + WYWALONE
+    OKIENKO HASŁA (przerwane zadanie image-17 usera: "zobacz całą tę gre
+    revolve_dev... hasła do leveli i wejście do edytora daj w ustawieniach,
+    wejście bezpośrednio z listy, wywal okienko do wpisywania hasła").
+    REVOLVE (github.com/Loleus/revolve_dev, klon /tmp/rv): gra marble-like
+    oparta o kafle (tile.js/crosstile.js/horiztile/verttile...), editorMode
+    w Machine + editor.edit() — inspiracja potwierdzona (carve model już
+    adoptowany). ZMIANY: (1) OKIENKO HASŁA USUNIĘTE (tryPassword + input
+    HASŁO z menu); (2) USTAWIENIA → sekcja HASŁA: 11 wierszy GRA B..L —
+    AYTB..AYTL, KLIK = onStart(gameStartLevel(i+1)) BEZ WPISYWANIA;
+    (3) USTAWIENIA → EDYTOR PLANÓW: przycisk + lista zapisanych planów
+    GRAJ/EDYTUJ/KASUJ (wejście bezpośrednio z listy); (4) NOWY BoardEditor:
+    siatka 10×8, narzędzia TOR/WYMAZ/STACJA; carve model z generatora
+    REVOLVE — przeciągnięcie między sąsiednimi kafelkami otwiera połączenie
+    na OBU kaflach (maska 4-bit N1 E2 S4 W8); STACJA: klik cykluje (maks 4,
+    A-D); ZWROTNICE AUTO z grafu (deriveJunctions: każdy wierzchołek deg-3,
+    crossings deg-4 auto, deadends deg-1 auto); preview = PRAWDZIWY renderer
+    (renderFrame + fake engine {level,robots:[],time:0} — kafle Y-atlasu
+    widoczne jak w grze, wersjonowany cache idx 10000+); walidacja:
+    ≥2 stacje, stacja NA torze (hardened: buildGraph PRZYCIĄGA stacje do
+    najbliższego wierzchołka — wymagany wierzchołek DOKŁADNIE w centrum
+    kafla stacji), spójność BFS; GRAJ = registerCustomLevel + startLevel;
+    ZAPISZ = save.customBoards (localStorage v2, maks 20); (5) level.ts:
+    registerCustomLevel (namespaced 'U:' — brak kolizji z A1..L3; update
+    name = ten sam idx + graphCache.delete); (6) storage.ts: customBoards;
+    (7) App: Screen 'editor', scoring = idx≤LEVEL_COUNT && frontier (U:
+    plansze NIGDY nie ruszają kampanii), infoLevel '(WŁASNY PLAN)';
+    (8) CSS .passlist/.boardrow. EDPROBE 14/14 OK (roundtrip maski,
+    walidacje, derive, rejestracja idempotentna, Engine gra plan).
+    Smoke 108/108, render 1911/1911.
+50ai. "CO TO?" (image-19: ciemne place + kropki + olbrzymie łokcie na
+    zwrotnicach) — to były kafle Y z MOJEGO commitu 81c334d: placek tła
+    24×24 (ciemniejszy od terenu = "czarne placki"), 10 speckles na placku
+    (kropki), podkłady 5/9 + end tie + belka buforowa na zamkniętym ramieniu.
+    NARUSZYŁO wiążące ograniczenie arc 34: "Closed switch = PURE C64: rail
+    gap in tile ONLY — plate + buffer beam REMOVED (do not reintroduce)".
+    FIX: drawYMerged okrojony do CZYTRYCH szyn (interior-normal miter, lw1.5
+    jak wszędzie): placek/speckles/podkłady/belka USUNIĘTE; łóżko zapewnia
+    warstwa per-edge (paski 7px wzdłuż KAŻDEGO ramienia — również
+    zamkniętego → zamknięcie = czytelna PRZERWA w szynach na łóżku, czysty
+    C64); kafle Y i reszta tilesetu wyglądają spójnie (żadnych pełnych
+    wypełnień). Render probe 1911/1911 OK, bstop7 ALL OK, smoke 108/108.
+50aj. "ZWROTNICE TAM GDZIE NIC NIE MA — ODWROTNIE" (image-20: robot C
+    stoi, brakuje kafli z torami) — PRAWDZIWY root cause: drawYMerged miał
+    MIESZANE KONWENCJE PUNKTÓW: ramię A "into" (farA→centre, szyny na
+    −dA), ramię B "out" (centre→farB, szyny na +dB) → przy atlas callu
+    (far = centre − DIRS*12 = PRZECIWNA strona) szyny ramienia A wychodziły
+    na przeciwną stronę otwartego ramienia, B też (bed jeszcze inaczej niż
+    szyny!) — rozwidlenie rysowało się w stronę ZAMKNIĘTEGO/pustego ramienia
+    (mirrored B od arc 36!). FIX: drawYMerged(oA, oB) — JEDNA konwencja:
+    OUTWARD unit dirs otwartych ramion; interior normals (perp, flip gdy
+    kropka z drugim ramieniem <0); straight = oA·oB < −0.5 (bn = nA przez
+    centrum); miter mid = (nA+nB)*s — TE SAME IP-maty co kafle łuków (±1.7)
+    → łączenie z konstrukcji. Atlas: DIRS[open0], DIRS[open1]; fallback:
+    outU(far vertex). NOWY PROBE GEOMETRYCZNY (rprobe v2): endpointy szyn
+    kafla (device/4 → world) muszą trafiać w usta OBU otwartych ramion
+    (rel·o > 9.5, |rel·perp| < 3.5) i NIGDY w usta zamkniętego; + nic poza
+    kaflim. 2293 sprawdzeń (108 poziomów stan 0 + stany 1/2 na 11
+    poziomach): 0 błędów orientacji, 0 NaN. UWAGA (3-ci raz!): PROBE musiał
+    przebudować /tmp/rb/render.cjs — stary bundle zaniżyłby wynik
+    (pierwszy run "FAIL" był ze STALEGO bundle'a). bstop7 ALL OK (silnik
+    bez zmian — "C stoi" = wizualnie odwrócona zwrotnica wyglądała jak
+    otwarta droga), smoke 108/108.
+50ak. TRASA NIEWIDOCZNA (user: "miejsce gdzie mogą być tory i tło torów —
+    ten sam kolor, nie widać jak przebiega CAŁA trasa; zrób całkiem czarne
+    albo jaśniejsze ale nie jaśniejsze od torów") — bed '#3d2118' był
+    JASNIEJSZY od gruntu '#200f0b' i zlewony z kraterami (kompozyt
+    ~#170b08) → route ginęła. FIX (opcja 1 usera): bed → '#0d0705'
+    CZARNY KANAŁ — ciemniejszy od wszystkiego na planszy (bg/grid/kratery/
+    dunes); kremowe szyny '#e8d9c0' = maks kontrast; speckles na czarnym:
+    lit rgba(255,178,130,0.22), dark → rgba(255,140,90,0.09) (ciemne
+    kropki na czarnym bez sensu). Zgodne z REVOLVE (ciemne kanały w kamieniu)
+    i C64 (czarne kafle torowe). Geometry probe 2293/0 ✓, bstop7 ALL OK,
+    smoke 108/108.
+50al. "SKRZYŻOWANIE CZY ZWROTNICA? DLACZEGO SKRĘCA A NIE JEDZIE PROSTO?"
+    (image-21) — ODPOWIEDŹ (bez zmian kodu): kafel deg-4 = SKRZYŻOWANIE
+    (CROSS tile, szyny na 4 strony, klik NIC nie robi); deg-3 = ZWROTNICA
+    (klik cykluje 3 stany, zamknięta odnoga = przerwa w szynach). Zachowanie
+    skrzyżowania = decyzja usera z arc 33: robot ZAMYKA trasę — wybiera
+    odnogę do SWOJEGO CELU (BFS), prosto tylko gdy co najmniej tak dobre.
+    NOWY PROBE (crossprobe): wszystkie 108 plansz × 75 skrzyżowań × 27
+    kombinacji (wejście × cel): 1608 decyzji — 804 prosto / 804 skręt;
+    ground-truth Dijkstra w PIKSELACH: 0 skrętów "na oko" — KAŻDY skręt
+    ma trasę krótszą w px niż prosto (hop-BFS==px-Dijkstra zgodne na tych
+    grafach). Robot skręca więc TYLKO gdy jego cel (literka na robocie)
+    jest faktycznie bliżej w tę stronę. Opcja "czyste pass-through (zawsze
+    prosto)" = do zrobienia na komendę usera (ale to zaprzeczenie arc 33).
+50am. MENU UI PRZEBUDOWANE 1:1 NA WOZZLE (github.com/Loleus/wozzle-c64,
+    TitleOverlay wzorcem) + TUTORIALE WYWALONE (user: "NIE MA ZOSTAĆ NIC
+    Z TEGO CO JEST TERAZ JAKO MENU UI KLAWISZE I INSTRUKCJE TUTORIALE";
+    "jaki bitmapowy font — normalne, bez patologicznych cieniutkich
+    raczeek i tekstów; gra dla ludzi myślących, resztę doczyta w
+    instrukcji"). NOWE: (1) karta max-width 520px NA GÓRZE ekranu
+    (flex-start), border #706deb, bg #0b1021 — kolory wozzle (teal #a2d0ce/
+    #75cec8, green #89e581, muted #788398, selected #2e2c9b); ZWYKŁY font
+    (grube 800-900, size 13-26px — zero mikrotekstów, zero bitmapów);
+    (2) WYBÓR POZIOMU = SELECT-DROPDOWN jak wozzle (przycisk LVL 001/108 ·
+    A1 + listbox 108 wierszy: unlocked/LOCKED/sel=#2e2c9b, outside-click +
+    Esc close, scrollIntoView) — lista +/- WYWALONA; MenuBoard preview
+    nadal za kartą, podąża za selectem; (3) pasek audio MUZYKA/EFEKTY
+    (wozzle MUSIC/SOUND bar z separatorem); (4) grid3 USTAWIENIA/
+    INSTRUKCJA/WYNIKI; (5) banner TRAINER gdy aktywny; (6) START — A1
+    (duży, pełna szerokość; start na fronterze = onContinue z przeniesieniem
+    punktów); (7) USTAWIENIA: trainer ON/OFF, FPS, HASŁA klik=graj (11
+    wierszy), EDYTOR PLANÓW + lista planów GRAJ/EDYTUJ/KASUJ, ODBLOKUJ
+    WSZYSTKIE, RESET PROGRESU; (8) INSTRUKCJA: 5 KRÓTKICH punktów (ściana
+    tekstu WYWALONA — gra dla myślących); (9) WYNIKI: dwie kompaktowe
+    tabele; (10) TUTORIAL SYSTEM USUNIĘTY CAŁKOWICIE (Tutorial.tsx git rm;
+    computeBoardHint/BoardHintChip z App, tutorialOn z Settings/storage —
+    stary save z tutorialOn tolerowany przez spread DEFAULTS). FsButton w
+    nagłówku karty. Bundle 265.70 kB (mniejszy). Smoke 108/108, render
+    1911/1911.
+50an. "GDZIE MENU? PASEK, KLAWISZE? CZYMO TYLKO LEVEL SELECT?" (image-22)
+    — PAINT-ORDER BUG: .wcard position:static → malowana POD MenuBoard
+    canvas (position:absolute z-index:0); .wsel widoczny bo position:
+    relative (malowane po canvasie w DOM order) — reszta karty (head,
+    MUZYKA/EFEKTY, grid3, START, notka) pod planszą = "niewidoczne menu"
+    (klikalne! pointer-events:none na canvasie). FIX: .wcard position:
+    relative + z-index:1 → cała karta NAD preview. Build ✓, sync ✓.
+50ao. "SELECT NIE POKAZUJE PLANSZY A1, TYLKO OD A2; RAZ POKAZUJE A RAZ NIE
+    PLANSZĘ KTÓRĄ SIĘ ZAZNACZA" (image-22 kontekst) — PRZYCZYNA: autentyk
+    oryginału = tabela parametrów C64 depacked (STATUS sesja 3 pkt 20: w1
+    Brett idx, cykl A: 2,1,0) → kampania A gra mapy w cyklu A3,A2,A1
+    (J też 3,2,1; G/I nieregularnie), a NAZWY plansz A1..L3 były naszym
+    wymysłem w kolejności chunków → level A1 grał "board A3" = user widzi
+    "nie tę planszę". FIX: RELABEL plansz — nazwa boarda = PIERWSZY poziom
+    kampanii grający na nim (A3→A1, A1→A3, J3→J1, J1→J3; reszta bez zmian)
+    → pierwsze 3 poziomy KAŻDEJ gry = identyczność nazw; powtórki (A4 gra
+    planszę A1 itd.) = autentyk, adnotacja w select: "LVL 004/108 · A4 ·
+    PLANSZA A1" (fmt + boardNameOf; zero tekstów gdy nazwy zgodne). Dane
+    plansz/parametrów BEZ ZMIAN (diff 17 linii). Dangling refs: NONE. Smoke
+    108/108, build ✓, sync ✓. (Proces: commit 5e63d64 poszedł PRZED smoke/sync
+    — heredoc urwał łańcuch &&; smoke+sync doliczone teraz.)
+50ap. "W USTAWIENIACH MIAŁEŚ WYWALIĆ LISTĘ Z KODAMI I ZROBIĆ JAK W WOZZLE;
+    WYWALIŁEŚ MI JAKIEŚ USTAWIENIA, COŚ MAŁO TEGO, GDZIE DŹWIĘK" — trzy
+    rzeczy: (1) HASŁA: lista 11 wierszy → JEDNO pole KOD (wozzle CODE):
+    input 4 znaki uppercase + GRAJ (Enter też), poprawny AYTB..AYTL =
+    start gry natychmiast (gameStartLevel), błędny = toast BŁĘDNY KOD;
+    kody i tak dostawa gracz po ukończeniu gry (overlay). (2) USTAWIENIA:
+    wróciły MUZYKA/EFEKTY jako toggles (były tylko na pasku menu karty).
+    (3) DŹWIĘK NAPRAWDĘ DZIAŁA: App gate'ował muzykę do screen!=='menu' +
+    backToMenu robił music.stop() → menu ZAWSZE ciche i włączenie MUZYKA
+    na menu nic nie dawało; teraz muzyka gra GDZIEKOLWIEK gdy musicOn
+    (efekt na [musicOn], bez gate'u), backToMenu bez stop(), plus kick
+    pointerdown (autoplay policy — start() idempotentny) gdy musicOn
+    persistowany przy load. EFEKTY: wired music.crash() (onCrash był
+    PUSTY!) + music.toggleJunction() przy kliknięciu zwrotnicy; deliver
+    był. Engine audio.ts istniał od dawna — nic nie wołało crash/klik.
+    Smoke 108/108, build ✓, sync ✓.
+50aq. "CAŁY CZAS NIE MA LISTY JAK W WOZZLE Z HASŁAMI, TYLKO DŁUGA LISTA
+    PRZYCISKÓW; COŚ Z LEVELAMI NAPIERDOLIŁEŚ, DWA RAZY TO SAMO W SELECT"
+    (image-23) — dwa poprawki: (1) HASŁO w USTAWIENIACH = DROPDOWN jak
+    wozzle CODE (input z 50ap NIE był tym, czego user chce): wselBtn "KOD
+    — WYBIERZ GRĘ" → wlist 11 opcji "GRA B — AYTB".."GRA L — AYTL", klik
+    = natychmiast start gry (gameStartLevel), outside-click/Esc close
+    (własny codeRef/codeOpen, wzór jak level-select); lista przycisków
+    (50an) i input (50ap) oba WYWALONE. (2) Select poziomów: adnotacja
+    "· PLANSZA A1" z 50ao USUNIĘTA — user: "dwa razy to samo" (A4 ·
+    PLANSZA A1 duplikowało A1 z wierszy 1-3); czyste wiersze "LVL
+    004/108 · A4"; boardNameOf import out (relabel zostaje — mapowanie
+    poziom→plansza bez zmian, tylko bez tekstu). Smoke 108/108, build ✓,
+    sync ✓.

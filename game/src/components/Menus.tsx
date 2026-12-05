@@ -1,0 +1,537 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { renderFrame } from '../game/render'
+import { Engine, type EngineEvents } from '../game/engine'
+import { FsButton } from './FsButton'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import type { SaveData, Settings, CustomBoard } from '../game/storage'
+import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
+
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor'
+
+interface Props {
+  screen: Screen
+  setScreen: (s: Screen) => void
+  save: SaveData
+  setSettings: (s: Partial<Settings>) => void
+  onStart: (level: number) => void
+  onContinue: () => void
+  onResetProgress: () => void
+  onUnlockAll: () => void
+  onSaveBoard: (b: CustomBoard) => void
+  onDeleteBoard: (name: string) => void
+  showToast: (msg: string) => void
+}
+
+/**
+ * Board PREVIEW under the menu: the selected board is built and rendered
+ * (fit like the game screen, centered) but NOT stepped — the game has NOT
+ * started until START. Follows the level SELECT dropdown.
+ */
+function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const noop = () => {}
+    const events: EngineEvents = { onDeliver: noop, onCrash: noop, onLevelClear: noop, onGameOver: noop, onTick: noop }
+    // the engine is NEVER stepped: the preview goes through the REAL renderer
+    // (renderFrame), so switch tiles ARE visible (dynamic layer) at their
+    // initial states; no robots — the game starts only on START
+    const engine = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
+    const draw = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 3)
+      const parent = canvas.parentElement
+      if (!parent) return
+      const availW = Math.max(200, parent.clientWidth - 10)
+      const availH = Math.max(200, parent.clientHeight - 10)
+      const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx)
+      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+    }
+    draw()
+    window.addEventListener('resize', draw)
+    return () => window.removeEventListener('resize', draw)
+  }, [levelIdx1])
+  return <canvas ref={ref} className="menuBoard" style={{ position: 'absolute', inset: 0, margin: 'auto', zIndex: 0, pointerEvents: 'none' }} />
+}
+
+/** PLAN EDITOR: drag between adjacent tiles to carve track (the REVOLVE
+ *  generator model: a connection opens on BOTH tiles), place stations A-D,
+ *  then PLAY the board. The preview runs the REAL renderer with a
+ *  never-stepped fake engine, so the tiles look exactly like in the game. */
+function BoardEditor({ initial, onPlay, onSave, showToast }: {
+  initial: CustomBoard | null
+  onPlay: (idx: number) => void
+  onSave: (b: CustomBoard) => void
+  showToast: (m: string) => void
+}) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  const [conns, setConns] = useState<number[][]>(() =>
+    initial ? connsFromEdges(initial.edges) : Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0)),
+  )
+  const [stations, setStations] = useState<[number, number][]>(initial ? [...initial.stations] : [])
+  const [tool, setTool] = useState<'track' | 'erase' | 'station'>('track')
+  const [name, setName] = useState(initial ? initial.name.slice(2) : 'PLAN 1')
+  const [version, setVersion] = useState(0)
+  const drag = useRef<{ last: [number, number] } | null>(null)
+
+  const edges = edgesFromConns(conns)
+  const error = validateDraft(edges, stations)
+
+  // preview = the REAL renderer (static layer + junction tiles from the
+  // Y-atlas) over the DRAFT graph; every edit bumps version -> fresh cache
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const raw = customRaw({ name: 'U:draft' + version, edges, stations })
+    const graph: LevelGraph = buildGraph(10000 + version, raw)
+    const parent = canvas.parentElement
+    const availW = Math.max(160, (parent?.clientWidth ?? 320) - 10)
+    const availH = Math.max(120, (parent?.clientHeight ?? 220) - 10)
+    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx)
+    const fake = { level: graph, robots: [], time: 0, pendingEntries: [] } as unknown as Engine
+    renderFrame(canvas, fake, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+    // editor overlay: tile grid, station letters, broken-station rings
+    const ctx = canvas.getContext('2d')!
+    ctx.lineWidth = 1
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)'
+    for (let x = 0; x <= EDITOR_W; x++) {
+      ctx.beginPath()
+      ctx.moveTo(x * CELL, 0)
+      ctx.lineTo(x * CELL, EDITOR_H * CELL)
+      ctx.stroke()
+    }
+    for (let y = 0; y <= EDITOR_H; y++) {
+      ctx.beginPath()
+      ctx.moveTo(0, y * CELL)
+      ctx.lineTo(EDITOR_W * CELL, y * CELL)
+      ctx.stroke()
+    }
+    const letters = 'ABCD'
+    stations.forEach(([tx, ty], i) => {
+      const hasTrack = (conns[ty]?.[tx] ?? 0) !== 0
+      if (!hasTrack) {
+        ctx.strokeStyle = '#ff6363'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc((tx + 0.5) * CELL, (ty + 0.5) * CELL, 9, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.fillStyle = hasTrack ? '#ffe2c4' : '#ff6363'
+      ctx.font = 'bold 10px monospace'
+      ctx.textAlign = 'center'
+      ctx.fillText(letters[i] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
+    })
+  })
+
+  const tileFromEvent = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] | null => {
+    const canvas = ref.current
+    if (!canvas) return null
+    const r = canvas.getBoundingClientRect()
+    const x = Math.floor(((e.clientX - r.left) / r.width) * EDITOR_W)
+    const y = Math.floor(((e.clientY - r.top) / r.height) * EDITOR_H)
+    if (x < 0 || y < 0 || x >= EDITOR_W || y >= EDITOR_H) return null
+    return [x, y]
+  }
+
+  const connect = (a: [number, number], b: [number, number], on: boolean) => {
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    if (Math.abs(dx) + Math.abs(dy) !== 1) return
+    setConns((prev) => {
+      const next = prev.map((r) => [...r])
+      const bitA = dx === 1 ? 2 : dx === -1 ? 8 : dy === 1 ? 4 : 1
+      const bitB = dx === 1 ? 8 : dx === -1 ? 2 : dy === 1 ? 1 : 4
+      if (on) {
+        next[a[1]][a[0]] |= bitA
+        next[b[1]][b[0]] |= bitB
+      } else {
+        next[a[1]][a[0]] &= ~bitA
+        next[b[1]][b[0]] &= ~bitB
+      }
+      return next
+    })
+    setVersion((v) => v + 1)
+  }
+
+  const cycleStation = (t: [number, number]) => {
+    setStations((prev) => {
+      const i = prev.findIndex((s) => s[0] === t[0] && s[1] === t[1])
+      if (i >= 0) return prev.filter((_, k) => k !== i)
+      if (prev.length >= 4) {
+        showToast('Maksymalnie 4 stacje (A–D).')
+        return prev
+      }
+      return [...prev, t]
+    })
+    setVersion((v) => v + 1)
+  }
+
+  const boardName = () => {
+    const n = name.trim().toUpperCase().replace(/[^A-Z0-9 _-]/g, '') || 'PLAN'
+    return 'U:' + n.slice(0, 12)
+  }
+
+  const play = () => {
+    if (error) {
+      showToast(error)
+      return
+    }
+    onPlay(registerCustomLevel(customRaw({ name: boardName(), edges, stations })))
+  }
+
+  const save = () => {
+    if (error) {
+      showToast(error)
+      return
+    }
+    onSave({ name: boardName(), edges, stations })
+  }
+
+  const clear = () => {
+    setConns(Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0)))
+    setStations([])
+    setVersion((v) => v + 1)
+  }
+
+  const toolBtn = (t: 'track' | 'erase' | 'station', label: string) => (
+    <button className={`wbtn small ${tool === t ? 'on-cyan' : 'muted'}`} onClick={() => setTool(t)}>
+      {label}
+    </button>
+  )
+
+  return (
+    <div>
+      <div className="wrow" style={{ marginBottom: 6 }}>
+        {toolBtn('track', 'TOR')}
+        {toolBtn('erase', 'WYMAZ')}
+        {toolBtn('station', 'STACJA')}
+        <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
+      </div>
+      <canvas
+        ref={ref}
+        style={{ touchAction: 'none', width: '100%', maxWidth: 480, display: 'block', margin: '0 auto', border: '2px solid #426c72', borderRadius: 6 }}
+        onPointerDown={(e) => {
+          const t = tileFromEvent(e)
+          if (!t) return
+          if (tool === 'station') cycleStation(t)
+          else drag.current = { last: t }
+        }}
+        onPointerMove={(e) => {
+          if (!drag.current) return
+          const t = tileFromEvent(e)
+          if (!t) return
+          if (t[0] !== drag.current.last[0] || t[1] !== drag.current.last[1]) {
+            connect(drag.current.last, t, tool === 'track')
+            drag.current.last = t
+          }
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerLeave={() => (drag.current = null)}
+      />
+      <div className="wrow" style={{ marginTop: 8 }}>
+        <input className="winput" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
+        <button className="wbtn" onClick={save}>ZAPISZ</button>
+        <button className="wbtn on-green" onClick={play}>GRAJ</button>
+      </div>
+      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? 'Plan gotowy — GRAJ albo ZAPISZ.'}</p>
+    </div>
+  )
+}
+
+export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
+  // the SELECT opens on the CURRENT frontier board, not A1
+  const [levelSel, setLevelSel] = useState(save.progress.level)
+  const [codeOpen, setCodeOpen] = useState(false)
+  const codeRef = useRef<HTMLDivElement | null>(null)
+  const [dropOpen, setDropOpen] = useState(false)
+  const dropRef = useRef<HTMLDivElement | null>(null)
+  const selOptRef = useRef<HTMLButtonElement | null>(null)
+  const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
+  const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
+
+  // keep the selection inside the unlocked range (unlock-all / reset)
+  useEffect(() => {
+    setLevelSel((cur) => (cur <= save.maxLevel ? cur : save.maxLevel))
+  }, [save.maxLevel])
+
+  // dropdown: close on outside click / Escape; scroll the selected row into view
+  useEffect(() => {
+    if (!dropOpen) return
+    selOptRef.current?.scrollIntoView({ block: 'nearest' })
+    const onDown = (ev: MouseEvent) => {
+      if (dropRef.current && !dropRef.current.contains(ev.target as Node)) setDropOpen(false)
+    }
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setDropOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [dropOpen])
+
+  const fmt = (idx: number) => `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${levelName(idx)}`
+
+  // code dropdown: close on outside click / Escape (same pattern as levels)
+  useEffect(() => {
+    if (!codeOpen) return
+    const onDown = (ev: MouseEvent) => {
+      if (codeRef.current && !codeRef.current.contains(ev.target as Node)) setCodeOpen(false)
+    }
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setCodeOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [codeOpen])
+
+  const start = () => {
+    // starting exactly AT the frontier = campaign continue (carried score);
+    // anything else is a direct level start (App decides campaign scoring)
+    if (levelSel === save.progress.level) onContinue()
+    else onStart(levelSel)
+  }
+
+  // the wozzle-style card: menu at the TOP, board preview behind
+  const card = (title: string, sub: string, close: (() => void) | null, inner: ReactNode) => (
+    <div className="wwrap">
+      <MenuBoard levelIdx1={levelSel} />
+      <div className="wcard">
+        <div className="whead">
+          <div>
+            <div className="wtitle">{title}</div>
+            <div className="wsub">{sub}</div>
+          </div>
+          <div className="wheadBtns">
+            <FsButton />
+            {close && (
+              <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
+            )}
+          </div>
+        </div>
+        {inner}
+      </div>
+    </div>
+  )
+
+  if (screen === 'menu') {
+    const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
+    return card('LOCO BOTS', 'REMAKE · C64 1992', null, (
+      <>
+        <div className="wsel" ref={dropRef}>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={dropOpen}
+            className={`wselBtn ${dropOpen ? 'open' : ''}`}
+            onClick={() => setDropOpen((v) => !v)}
+          >
+            <span>{fmt(levelSel)}</span>
+            <span aria-hidden="true">{dropOpen ? '▲' : '▼'}</span>
+          </button>
+          {dropOpen && (
+            <div className="wlist" role="listbox" aria-label="Poziomy">
+              {Array.from({ length: LEVEL_COUNT }, (_, i) => i + 1).map((idx) => {
+                const unlocked = idx <= save.maxLevel
+                const sel = idx === levelSel
+                return (
+                  <button
+                    key={idx}
+                    ref={sel ? selOptRef : undefined}
+                    type="button"
+                    role="option"
+                    aria-selected={sel}
+                    disabled={!unlocked}
+                    className={`wopt ${sel ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
+                    onClick={() => {
+                      setLevelSel(idx)
+                      setDropOpen(false)
+                    }}
+                  >
+                    <span>{fmt(idx)}</span>
+                    {!unlocked && <span>LOCKED</span>}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="wbar">
+          <button
+            className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'}`}
+            style={{ flex: 1 }}
+            onClick={() => setSettings({ musicOn: !save.settings.musicOn })}
+          >
+            MUZYKA {save.settings.musicOn ? 'ON' : 'OFF'}
+          </button>
+          <div className="wsep" />
+          <button
+            className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'}`}
+            style={{ flex: 1.35 }}
+            onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}
+          >
+            EFEKTY {save.settings.sfxOn ? 'ON' : 'OFF'}
+          </button>
+        </div>
+
+        <div className="wgrid3">
+          <button className="wbtn" onClick={() => setScreen('settings')}>USTAWIENIA</button>
+          <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
+          <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
+        </div>
+
+        {trainer && (
+          <div className="wbanner">
+            TRAINER: {[save.settings.trainerTime ? 'INF CZAS' : '', save.settings.trainerShowTargets ? 'CEL' : ''].filter(Boolean).join(' + ')}
+          </div>
+        )}
+
+        <button className="wbtn big" onClick={start}>START — {levelName(levelSel)}</button>
+
+        <div className="wnote" style={{ textAlign: 'center' }}>
+          Postęp: poziom {save.progress.level}, wynik {save.progress.score}
+        </div>
+      </>
+    ))
+  }
+
+  if (screen === 'settings') {
+    const t = (key: keyof Settings, label: string) => (
+      <button className={`wbtn ${save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
+        {label} {save.settings[key] ? 'ON' : 'OFF'}
+      </button>
+    )
+    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', () => setScreen('menu'), (
+      <>
+        <div className="wgrid2">
+          {t('musicOn', 'MUZYKA')}
+          {t('sfxOn', 'EFEKTY')}
+        </div>
+        <div className="wgrid2">
+          {t('trainerTime', 'INF CZAS')}
+          {t('trainerShowTargets', 'CEL ROBOTA')}
+        </div>
+        {t('showFps', 'FPS')}
+        <div className="wh2">HASŁO</div>
+        <div className="wsel" ref={codeRef}>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={codeOpen}
+            className={`wselBtn ${codeOpen ? 'open' : ''}`}
+            onClick={() => setCodeOpen((v) => !v)}
+          >
+            <span>KOD — WYBIERZ GRĘ</span>
+            <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
+          </button>
+          {codeOpen && (
+            <div className="wlist" role="listbox" aria-label="Kody">
+              {PASSWORDS.map((pw, i) => (
+                <button
+                  key={pw}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  className="wopt"
+                  onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
+                >
+                  <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="wh2">EDYTOR PLANÓW</div>
+        <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>
+        {save.customBoards.map((b) => (
+          <div key={b.name} className="wrow">
+            <span className="wnote" style={{ flex: 1 }}>{b.name.slice(2)}</span>
+            <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
+            <button className="wbtn small" onClick={() => { setEditBoard(b); setScreen('editor') }}>EDYTUJ</button>
+            <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
+          </div>
+        ))}
+        <div className="wgrid2">
+          <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
+          <button className="wbtn" onClick={onResetProgress}>RESET PROGRESU</button>
+        </div>
+        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
+      </>
+    ))
+  }
+
+  if (screen === 'help') {
+    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen('menu'), (
+      <>
+        <ul className="whelp">
+          <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
+          <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
+          <li>Skrzyżowanie (4 odnogi): robot sam jedzie w stronę swojego celu.</li>
+          <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
+          <li>Dostarcz wymagane roboty, zanim ZEIT się skończy.</li>
+        </ul>
+        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
+      </>
+    ))
+  }
+
+  if (screen === 'scores') {
+    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen('menu'), (
+      <>
+        {save.scores.length === 0 ? (
+          <p className="wnote">Brak wyników.</p>
+        ) : (
+          <table className="wtable">
+            <thead><tr><th>#</th><th>WYNIK</th><th>POZIOM</th></tr></thead>
+            <tbody>
+              {save.scores.map((s, i) => (
+                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{s.level}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div className="wh2" style={{ marginTop: 12 }}>RANKING POZIOMÓW</div>
+        {Object.keys(save.levelBest).length === 0 ? (
+          <p className="wnote">Brak.</p>
+        ) : (
+          <table className="wtable">
+            <thead><tr><th>POZIOM</th><th>NAJLEPSZY</th></tr></thead>
+            <tbody>
+              {Object.entries(save.levelBest)
+                .map(([k, v]) => ({ lvl: Number(k), v }))
+                .sort((a, b) => a.lvl - b.lvl)
+                .map((row) => (
+                  <tr key={row.lvl}><td>{levelName(row.lvl)}</td><td>{row.v}</td></tr>
+                ))}
+            </tbody>
+          </table>
+        )}
+        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
+      </>
+    ))
+  }
+
+  if (screen === 'editor') {
+    return card('EDYTOR PLANÓW', 'RYSUJ · ZAPISZ · GRAJ', () => setScreen('settings'), (
+      <BoardEditor
+        key={editBoard?.name ?? 'new'}
+        initial={editBoard}
+        onPlay={(idx) => onStart(idx)}
+        onSave={(b) => {
+          onSaveBoard(b)
+          showToast('Plan zapisany — GRAJ / EDYTUJ w USTAWIENIACH.')
+        }}
+        showToast={showToast}
+      />
+    ))
+  }
+
+  return null
+}

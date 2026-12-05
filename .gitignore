@@ -1,0 +1,24 @@
+node_modules/
+dist/
+image-search/
+validate*.png
+dataa_*.png
+glyph_sheet.png
+render_*.png
+crop_*.png
+# local playable build (regenerate: bash tools/sync_root_build.sh)
+/index.html
+/assets/
+/icons/
+/sw.js
+/manifest.webmanifest
+__pycache__/
+# session-3 analysis artifacts (regenerable via tools/depack4.py)
+tools/deparsed/
+tools/mem_depack*.bin
+tools/charset_*.png
+
+# reference dumps + probe scratch (kept on disk, not in git)
+google_drive/
+tools/*.bin
+tools/*.png
