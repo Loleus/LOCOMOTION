@@ -16,7 +16,7 @@ interface Props {
   onContinue: () => void
   onResetProgress: () => void
   onResetLevels: () => void
-  exitTo: 'menu' | 'game'
+  onCloseSettings: () => void
   onUnlockAll: () => void
   onSaveBoard: (b: CustomBoard) => void
   onDeleteBoard: (name: string) => void
@@ -266,7 +266,7 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
   )
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast, exitTo }: Props) {
+export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -464,7 +464,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         {label} {save.settings[key] ? 'ON' : 'OFF'}
       </button>
     )
-    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', () => setScreen(exitTo), (
+    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', onCloseSettings, (
       <>
         <div className="wgrid2">
           {t('musicOn', 'MUZYKA')}
@@ -540,7 +540,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'help') {
-    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen(exitTo), (
+    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen('menu'), (
       <>
         <ul className="whelp">
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
@@ -554,7 +554,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'scores') {
-    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen(exitTo), (
+    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen('menu'), (
       <>
         {save.scores.length === 0 ? (
           <p className="wnote">Brak wyników.</p>

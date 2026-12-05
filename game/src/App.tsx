@@ -185,11 +185,23 @@ export default function App() {
     setScreen('menu')
   }, [])
 
-  // wozzle: leaving the game for ANYWHERE (the settings gear) pauses the engine
+  // leaving for USTAWIENIA pauses the engine under the card; coming back
+  // resumes automatically - the user never sees a pause screen
+  const settingsFromGame = useRef(false)
   const openSettings = () => {
     const en = engineRef.current
+    settingsFromGame.current = !!en && en.phase === 'running'
     if (en && en.phase === 'running') en.setPhase('paused')
     setScreen('settings')
+  }
+  const closeSettings = () => {
+    if (settingsFromGame.current) {
+      settingsFromGame.current = false
+      setScreen('game')
+      engineRef.current?.setPhase('running')
+    } else {
+      setScreen('menu')
+    }
   }
 
   // ===== main loop: fixed 60Hz logic + interpolated render (60–240Hz displays) =====
@@ -384,7 +396,7 @@ export default function App() {
           showToast('Wszystkie poziomy odblokowane.')
         }}
         showToast={showToast}
-        exitTo={run ? 'game' : 'menu'}
+        onCloseSettings={closeSettings}
       />
       </>
     )

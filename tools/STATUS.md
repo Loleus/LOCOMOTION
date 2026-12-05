@@ -1018,3 +1018,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     fit() mierzy stage bezpośrednio (panel automatycznie odjęty przez flex),
     RO stage+app bez zmian. Overlaye/dpadWrap bez zmian. Smoke 108/108,
     build ✓, sync ✓.
+50bc. "CZEMU PAUZUJE PO WYJŚCIU Z USTAWIEŃ? PO WYJŚCIU MA WRACAĆ GDZIE BYŁ,
+    CZYLI DO GRY, BEZ EKRANÓW PAUZY" — round-trip ustawień: openSettings
+    zapamiętuje settingsFromGame (run + running) i pauzuje silnik POD
+    kartą (pause state zachowany); closeSettings (✕ USTAWIEŃ) wraca do
+    'game' I odpauzowuje AUTOMATYCZNIE (setPhase('running')) — user NIGDY
+    nie widzi ekranu pauzy; z menu → ✕ → menu jak zwykle. exitTo prop
+    RETIRED (scores/help → menu; ustawienia → onCloseSettings); Props:
+    onCloseSettings. Pauza zostaje TYLKO dla ręcznego ⏸ (overlay PAUZA
+    świadomy) i ⚙→restart itd. Smoke 108/108, build ✓, sync ✓.
