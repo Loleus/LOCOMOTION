@@ -115,7 +115,7 @@ def bake_tile(P, rng, kind):
     # macro variation by assigning whole REGIONS a kind (revolve model)
     if kind == 1:
         # PEBBLY: evenly sparse small pebbles
-        for _ in range(rng.randint(5, 8)):
+        for _ in range(rng.randint(9, 14)):
             x = rng.uniform(5, TILE - 5)
             y = rng.uniform(5, TILE - 5)
             r = rng.uniform(1.4, 3.6)
@@ -125,11 +125,11 @@ def bake_tile(P, rng, kind):
                       fill=(*P['pebbleLite'][:3], rng.randint(45, 80)))
     elif kind == 2:
         # DARK CRUST: a subtle step darker, same grain
-        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 38))
+        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 72))
     elif kind == 3:
         # GRAVEL FIELD: slightly brighter fine specks — same size class as
         # the base grain, never a coarser second texture
-        speck_field(d, rng, 700, 0.4, 1.0, P['pebbleLite'], 34, 66)
+        speck_field(d, rng, 1150, 0.4, 1.0, P['pebbleLite'], 44, 88)
     elif kind == 4:
         # CRACKED: 3-4 micro-cracks with a thin sun-lit companion
         for _ in range(rng.randint(3, 4)):
@@ -144,15 +144,47 @@ def bake_tile(P, rng, kind):
             d.line(pts, fill=P['crack'], width=rng.randint(1, 2))
             d.line([(px_ + ox, py_ + oy) for px_, py_ in pts], fill=P['crackLite'], width=1)
     elif kind == 5:
-        # DARK SMOOTH: a touch darker again — grain stays identical
-        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 55))
-    # kind 0 stays SMOOTH PLAIN: mottling + grain only
+        # WRINKLED: several short curved ridge chains — dark dash + lit
+        # companion per dash, gently changing direction; never a long beam
+        for _ in range(rng.randint(6, 9)):
+            x, y = rng.uniform(8, TILE - 8), rng.uniform(8, TILE - 8)
+            ang = rng.uniform(0, math.pi * 2)
+            for _ in range(rng.randint(3, 6)):
+                ang += rng.uniform(-0.4, 0.4)
+                x += math.cos(ang) * rng.uniform(3, 7)
+                y += math.sin(ang) * rng.uniform(3, 7)
+                w = rng.uniform(0.8, 1.8)
+                d.rectangle([x, y, x + w, y + w], fill=(*P['dark'][:3], rng.randint(40, 75)))
+                d.rectangle([x + ox * 0.7, y + oy * 0.7,
+                             x + ox * 0.7 + w * 0.8, y + oy * 0.7 + w * 0.8],
+                            fill=(*P['light'][:3], rng.randint(28, 55)))
+    # kind 0 = RIPPLED: broken dash-bands along one random axis (wind-formed
+    # crust) — dashes are short, jittered and 30% missing, so they read as
+    # ripple texture, never as beams
+    ang0 = rng.uniform(0, math.pi)
+    dx0, dy0 = math.cos(ang0), math.sin(ang0)
+    for ui in range(-10, 11):
+        u = ui * 9
+        bright = ui % 2 == 0
+        for seg in range(10):
+            if rng.random() < 0.3:
+                continue
+            a = -48 + seg * 10 + rng.uniform(-3, 3)
+            ju = u + rng.uniform(-1.8, 1.8)
+            cx_ = 48 + dx0 * a - dy0 * ju
+            cy_ = 48 + dy0 * a + dx0 * ju
+            if not (0 <= cx_ < TILE and 0 <= cy_ < TILE):
+                continue
+            w = rng.uniform(0.5, 1.1)
+            c = P['light'] if bright else P['dark']
+            al = rng.randint(26, 52) if bright else rng.randint(26, 54)
+            d.rectangle([cx_, cy_, cx_ + w, cy_ + w], fill=(*c[:3], al))
 
     img.alpha_composite(layer)
     return img
 
 
-# structural variants: smooth / pebbly / dark-rough / gravel / cracked / mixed
+# structural variants: rippled / pebbly / dark-crust / gravel / cracked / wrinkled
 KINDS = [0, 1, 2, 3, 4, 5]
 
 
@@ -162,7 +194,7 @@ def main():
         P = palette(letter)
         sheet = Image.new('RGBA', (TILE * VARIANTS, TILE))
         for v in range(VARIANTS):
-            rng = random.Random(f'{letter}-ground-v4-{v}-mars')
+            rng = random.Random(f'{letter}-ground-v6-{v}-mars')
             tile = bake_tile(P, rng, KINDS[v])
             sheet.paste(tile, (v * TILE, 0))
         path = os.path.join(OUT, f'ground-{letter}.png')

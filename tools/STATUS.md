@@ -1271,3 +1271,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     widoczna szachownica 24px znika. Sim PIL v4 (arkusz B): spójna
     faktura + subtelne strefy + dytrowane granice ✓. Smoke 108/108,
     build ✓, sync ✓.
+50bx. "3 I 6 KAFEL W ATLASIE TO MYDŁO — 0 W OGÓLE DO WYWALENIA;
+    WSZYSTKIE ZA BARDZO PODOBNE DO SIEBIE" — GENERATOR v6: (1) kind 0
+    (gładki) WYPRAWIONY → RIPPLED: przerywane dash-pasma wzdłuż losowej
+    osi (30% braków, jitter ±1.8px, dash 10px, alpha 26-54) — faktura
+    ripple, nie beam (v5 robił długie smugi-șruby → poprawione od razu);
+    (2) kind 5 (dark-smooth, "6 kafel") → WRINKLED: 6-9 KRÓTKICH ŁAŃCUCHÓW
+    zmarszczek (3-6 dashy po 3-7px, lekko zmieniające kierunek, ciemny
+    dash + lit companion); (3) RÓŻNICE WZMOCNIONE: dark-crust 38→72 alpha,
+    gravel 700→1150 specków alpha 44-88, pebbly 5-8→9-14 kamyków — te
+    sama KLASA ziarna (0.4-1.2px) zachowana (żadnych grubszych). Seed v6.
+    Sheet-inspection PIL: 6 strukturalnie różnych, spójnych tekstur.
+    Smoke 108/108, build ✓, sync ✓.
