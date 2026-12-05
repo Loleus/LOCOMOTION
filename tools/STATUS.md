@@ -707,3 +707,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (8) CSS .passlist/.boardrow. EDPROBE 14/14 OK (roundtrip maski,
     walidacje, derive, rejestracja idempotentna, Engine gra plan).
     Smoke 108/108, render 1911/1911.
+50ai. "CO TO?" (image-19: ciemne place + kropki + olbrzymie łokcie na
+    zwrotnicach) — to były kafle Y z MOJEGO commitu 81c334d: placek tła
+    24×24 (ciemniejszy od terenu = "czarne placki"), 10 speckles na placku
+    (kropki), podkłady 5/9 + end tie + belka buforowa na zamkniętym ramieniu.
+    NARUSZYŁO wiążące ograniczenie arc 34: "Closed switch = PURE C64: rail
+    gap in tile ONLY — plate + buffer beam REMOVED (do not reintroduce)".
+    FIX: drawYMerged okrojony do CZYTRYCH szyn (interior-normal miter, lw1.5
+    jak wszędzie): placek/speckles/podkłady/belka USUNIĘTE; łóżko zapewnia
+    warstwa per-edge (paski 7px wzdłuż KAŻDEGO ramienia — również
+    zamkniętego → zamknięcie = czytelna PRZERWA w szynach na łóżku, czysty
+    C64); kafle Y i reszta tilesetu wyglądają spójnie (żadnych pełnych
+    wypełnień). Render probe 1911/1911 OK, bstop7 ALL OK, smoke 108/108.

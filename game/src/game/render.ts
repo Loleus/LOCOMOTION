@@ -520,6 +520,7 @@ function bakeTileset(): HTMLCanvasElement {
 // 12 canonical 24x24 tiles: 4 arm classes (which 3 of N/E/S/W are present)
 // x 3 closed arms. Connections run centre -> edge midpoints, the joint is
 // mitered at the centre with INTERIOR normals (inner rail meets inner rail).
+// PURE C64: rails only — the closed arm is a gap; bed comes from per-edge.
 type Pt = { x: number; y: number }
 const DIRS: Record<string, Pt> = { N: { x: 0, y: -1 }, E: { x: 1, y: 0 }, S: { x: 0, y: 1 }, W: { x: -1, y: 0 } }
 const nrmKey = (x: number, y: number): string => {
@@ -537,35 +538,11 @@ Y_CLASSES.forEach((c, i) => (Y_CLASS[c] = i))
 const Y_INDEX: Record<string, number> = {}
 for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci] + k] = ci * 3 + k
 
-/** merged-Y rails + sleepers between two arms, centred at (cx,cy) — interior normals.
- *  closed (optional): the blocked arm's direction — gets a bare bed + end tie. */
-function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, farA: Pt, farB: Pt, closed?: Pt) {
-  // full-tile bed plate: the switch tile reads as solid track bed (never a
-  // hole to the raw mars ground), with deterministic speckles
-  ctx.fillStyle = THEME.bed
-  ctx.fillRect(cx - 12, cy - 12, 24, 24)
-  const srnd = marsRng(Math.round(cx * 7 + cy * 13))
-  for (let i = 0; i < 10; i++) {
-    ctx.fillStyle = srnd() > 0.45 ? 'rgba(255,178,130,0.16)' : 'rgba(12,4,2,0.25)'
-    ctx.fillRect(cx - 11 + srnd() * 22, cy - 11 + srnd() * 22, 1.3, 1.3)
-  }
-  if (closed) {
-    // CLOSED arm: bare bed (the rail gap IS the signal) + an end tie with a
-    // buffer beam at the tile boundary — the blocked route is unmistakable
-    const nn = { x: -closed.y, y: closed.x }
-    ctx.strokeStyle = THEME.tie
-    ctx.lineWidth = 2.6
-    for (const d of [5, 9]) {
-      const px = cx + closed.x * d
-      const py = cy + closed.y * d
-      ctx.beginPath()
-      ctx.moveTo(px - nn.x * 4.2, py + nn.y * 4.2)
-      ctx.lineTo(px + nn.x * 4.2, py - nn.y * 4.2)
-      ctx.stroke()
-    }
-    ctx.fillStyle = '#3a2418'
-    ctx.fillRect(cx + closed.x * 10 - Math.abs(nn.x) * 2 - Math.abs(closed.x) * 1, cy + closed.y * 10 - Math.abs(nn.y) * 2 - Math.abs(closed.y) * 1, Math.abs(nn.x) * 4 + Math.abs(closed.x) * 2 + 1.2, Math.abs(nn.y) * 4 + Math.abs(closed.y) * 2 + 1.2)
-  }
+/** merged-Y rails between two arms, centred at (cx,cy) — interior normals.
+ *  PURE C64: nothing but the rails — the ballast bed comes from the per-edge
+ *  layer (7px strips along every arm) and the closed arm is simply a GAP in
+ *  the rails. No bed plate, no speckles, no sleepers, no buffer beam. */
+function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, farA: Pt, farB: Pt) {
   const nrm = (x: number, y: number): Pt => {
     const l = Math.hypot(x, y) || 1
     return { x: x / l, y: y / l }
@@ -604,23 +581,6 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, farA
     ctx.lineTo(bbx, bby)
     ctx.stroke()
   }
-  // sleepers on both open arms (5/9 px from the centre)
-  ctx.strokeStyle = THEME.tie
-  ctx.lineWidth = 2.6
-  for (const [far, dd] of [
-    [farA, dA],
-    [farB, dB],
-  ] as const) {
-    const nn = { x: -dd.y, y: dd.x }
-    for (const d of [5, 9]) {
-      const px = cx - dd.x * d
-      const py = cy - dd.y * d
-      ctx.beginPath()
-      ctx.moveTo(px - nn.x * 4.2, py + nn.y * 4.2)
-      ctx.lineTo(px + nn.x * 4.2, py - nn.y * 4.2)
-      ctx.stroke()
-    }
-  }
 }
 
 let Y_ATLAS: HTMLCanvasElement | null = null
@@ -643,7 +603,6 @@ function buildYAtlas(): HTMLCanvasElement {
         centre.y,
         { x: centre.x - DIRS[open[0]].x * 12, y: centre.y - DIRS[open[0]].y * 12 },
         { x: centre.x - DIRS[open[1]].x * 12, y: centre.y - DIRS[open[1]].y * 12 },
-        DIRS[closed],
       )
       ctx.restore()
     }
@@ -781,14 +740,7 @@ export function renderFrame(
     if (!ea || !eb) continue
     const fa = ea.a === v ? ea.b : ea.a
     const fb = eb.a === v ? eb.b : eb.a
-    const third = v.edges.find((x) => x !== ea && x !== eb)
-    let closedDir: Pt | undefined
-    if (third) {
-      const o = third.a === v ? third.b : third.a
-      const kk = nrmKey(o.px - v.px, o.py - v.py)
-      closedDir = DIRS[kk]
-    }
-    drawYMerged(ctx, v.px, v.py, { x: fa.px, y: fa.py }, { x: fb.px, y: fb.py }, closedDir)
+    drawYMerged(ctx, v.px, v.py, { x: fa.px, y: fa.py }, { x: fb.px, y: fb.py })
   }
 
   // robots (interpolated positions)
