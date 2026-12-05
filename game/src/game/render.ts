@@ -240,7 +240,7 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
     roundRect(ctx, st.px - 8, st.py - 6, 16, 14, 3)
     ctx.fill()
     ctx.fillStyle = THEME.stationText
-    ctx.font = 'bold 11px monospace'
+    ctx.font = 'bold 14px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(st.letter, st.px, st.py + 1.5)
@@ -364,7 +364,7 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.lineWidth = 1
   ctx.stroke()
   ctx.fillStyle = `hsl(${hue},95%,80%)`
-  ctx.font = 'bold 7.5px monospace'
+  ctx.font = 'bold 9px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
@@ -464,21 +464,14 @@ export function renderFrame(
     }
   }
 
-  // junction switch markers rendered as ROUTE TILES: marching chevrons light
-  // the two connected branches (direction!), the closed branch gets a buffer
-  // barrier block — direction is readable from the tiles, not just color
+  // junctions as ORIGINAL-STYLE TILES: the tile itself shows the open route.
+  // Open branches = plain track with small points blades; closed branch =
+  // the rails are BROKEN (regolith gap) and end with a buffer stop. Nothing
+  // glows, nothing marches, nothing blinks.
   for (const j of level.junctions) {
-    const flash = engine.junctionFlash.get(j.idx)
     const v = j.vertex
     const pairing = j.pairings[j.state]
     const active = new Set(pairing)
-    const march = engine.time * 1.8
-    // soft breathing halo behind the switch — slow, calm
-    const breath = 0.5 + 0.5 * Math.sin(engine.time * 1.4 + j.idx * 0.7)
-    ctx.fillStyle = `rgba(255,178,110,${(0.10 + 0.10 * breath).toFixed(3)})`
-    ctx.beginPath()
-    ctx.arc(v.px, v.py, 9.5 + breath * 1.5, 0, Math.PI * 2)
-    ctx.fill()
     for (let i = 0; i < v.edges.length; i++) {
       const e = v.edges[i]
       const o = e.a === v ? e.b : e.a
@@ -487,65 +480,37 @@ export function renderFrame(
       const len = Math.hypot(dx, dy) || 1
       const ux = dx / len
       const uy = dy / len
-      const on = active.has(i)
-      if (!on) {
-        // closed branch: dark bed + BARRIER tile (buffer stop with sun rim)
-        ctx.strokeStyle = 'rgba(12,5,3,0.7)'
-        ctx.lineWidth = 5
-        ctx.beginPath()
-        ctx.moveTo(v.px + ux * 2, v.py + uy * 2)
-        ctx.lineTo(v.px + ux * 11, v.py + uy * 11)
-        ctx.stroke()
-        ctx.save()
-        ctx.translate(v.px + ux * 12.5, v.py + uy * 12.5)
-        ctx.rotate(Math.atan2(uy, ux))
-        ctx.fillStyle = '#7e2f1f'
-        ctx.fillRect(-2.2, -4.4, 4.4, 8.8)
-        ctx.fillStyle = 'rgba(255,178,130,0.55)' // sun rim (NW face)
-        ctx.fillRect(-2.2, -4.4, 4.4, 1.6)
-        ctx.strokeStyle = 'rgba(255,110,90,0.85)'
-        ctx.lineWidth = 1.4
-        ctx.beginPath()
-        ctx.moveTo(-1.6, -3)
-        ctx.lineTo(1.6, 3)
-        ctx.moveTo(1.6, -3)
-        ctx.lineTo(-1.6, 3)
-        ctx.stroke()
+      ctx.save()
+      ctx.translate(v.px, v.py)
+      ctx.rotate(Math.atan2(uy, ux))
+      if (!active.has(i)) {
+        // CLOSED: break the track — raw regolith gap, then a buffer stop
+        ctx.fillStyle = THEME.bg
+        ctx.fillRect(1, -7, 17, 14)
+        ctx.fillStyle = THEME.tie
+        ctx.fillRect(15, -6.5, 3.6, 13) // end tie
+        ctx.fillStyle = '#2a1610'
+        ctx.fillRect(17.6, -5.5, 2.8, 11) // buffer beam
         ctx.restore()
         continue
       }
-      // connected branch: 3 marching chevrons pointing AWAY from the pivot
-      const col = flash ? '#ffd34d' : '#69e77e'
-      for (let k = 0; k < 3; k++) {
-        const t = (march + k / 3 + i * 0.21) % 1
-        const d = 3.5 + t * 10
-        const px = v.px + ux * d
-        const py = v.py + uy * d
-        ctx.strokeStyle = col
-        ctx.lineWidth = 2.2
-        ctx.lineCap = 'round'
-        ctx.beginPath()
-        ctx.moveTo(px - ux * 2.6 - uy * 2.2, py - uy * 2.6 + ux * 2.2)
-        ctx.lineTo(px + ux * 1.4, py + uy * 1.4)
-        ctx.lineTo(px - ux * 2.6 + uy * 2.2, py - uy * 2.6 - ux * 2.2)
-        ctx.stroke()
-        ctx.lineCap = 'butt'
-      }
-      // route pad at the branch end
-      ctx.fillStyle = col
+      // OPEN: static points blades converging at the pivot (rail metal)
+      ctx.strokeStyle = THEME.rail
+      ctx.lineWidth = 1.4
       ctx.beginPath()
-      ctx.arc(v.px + ux * 15.5, v.py + uy * 15.5, 2.4, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.moveTo(1.5, -1.8)
+      ctx.lineTo(12, -1.2)
+      ctx.moveTo(1.5, 1.8)
+      ctx.lineTo(12, 1.2)
+      ctx.stroke()
+      ctx.restore()
     }
-    // pivot: dark plate + sun-lit cap
-    ctx.fillStyle = 'rgba(12,5,3,0.8)'
-    ctx.beginPath()
-    ctx.arc(v.px, v.py, 4.6, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = flash ? '#ffd34d' : '#f2e6d8'
-    ctx.beginPath()
-    ctx.arc(v.px - 0.9, v.py - 1.1, 2.6, 0, Math.PI * 2)
-    ctx.fill()
+    // pivot: a plain tie block under the crossing — no white cap, no flash
+    ctx.fillStyle = THEME.tie
+    ctx.fillRect(v.px - 3.5, v.py - 3.5, 7, 7)
+    ctx.strokeStyle = 'rgba(12,5,3,0.8)'
+    ctx.lineWidth = 1
+    ctx.strokeRect(v.px - 3.5, v.py - 3.5, 7, 7)
   }
 
   // robots (interpolated positions)

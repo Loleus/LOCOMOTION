@@ -458,7 +458,7 @@ export default function App() {
         <div className={`sidebar ${isPortraitMobile ? 'mobile-bottom' : ''}`}>
           <div className="btnrow">
             <button className="primary" onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
-              {hud.phase === 'paused' ? '▶ START' : '❚❚ PAUZA'}
+              {hud.phase === 'paused' ? 'START' : 'PAUZA'}
             </button>
             <button onClick={() => setSettings({ musicOn: !save.settings.musicOn })}>
               MUZYKA: {save.settings.musicOn ? 'AN' : 'WY'}

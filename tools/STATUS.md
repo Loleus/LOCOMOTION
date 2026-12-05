@@ -328,3 +328,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     0 referencji; dpadToggle/onToggle/onCrash nie pchają kroków). Panel:
     bez litanii; hardening: button nowrap, stat nowrap, levelinfo wrap,
     sidepanel 210px.
+50g. ZWROTNICE = KAFLE JAK W ORYGINALE (feedback "biała larwa, glizda na
+    zielono, kafle pokazywały otwartą drogę, PROSTE"): chevrony ZIELONE
+    (#69e77e) + kremowy pivot cap + halo + flash WYERDELONE. Nowy blok:
+    CLOSED branch = przerwa toru (regolit THEME.bg 17px) + podkłada
+    końcowa + belka buforowa (ciemna, bez rimów); OPEN branch = statyczne
+    iglice (2 cienkie linie rail-color zbiegające do pivota); pivot =
+    płaski klocek podkładowy 7x7 THEME.tie + obwódka, NIC nie miga.
+    junctionFlash nieużywany w renderze (engine zostawia). CZcionki+
+    (powiększone): station letter 11→14, dest sticker 7.5→9, button 13→15
+    (padding 5x8, text-align left), sideTitle 15→18, levelinfo 12→14,
+    liTrain 10.5→12.5, statgrid 13→15, boardhint 11.5→13.5, toast 12→14.
+    CHROME DEMONTAŻ: buttons transparent/noborder/no-hover (primary =
+    tylko kolor tekstu), sidepanel/sidebar/panel-top transparent bez
+    borderów, boardhint bez ramki/cienia/animacji (czarny translucent),
+    panelbox bez ramki/proma, toast bez ramki, label '▶ START/❚❚ PAUZA'
+    → 'START/PAUZA'.
