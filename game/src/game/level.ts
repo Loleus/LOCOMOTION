@@ -146,6 +146,8 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     }
 
   // stations: snap exported node coords to nearest existing vertex
+  // (BEFORE junctions: a station tile wins its cell — a switch must never
+  // be assigned to (and cover) a station tile)
   const stations: Station[] = []
   const letters = 'ABCDEFGHIJKL' // C64 stations: up to 12 lettered slots per board
   for (const [sx, sy] of raw.stations) {
@@ -178,6 +180,17 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     stations.push({ idx: stations.length, letter: letters[stations.length % 12], px: best.px, py: best.py, vertex: best })
   }
 
+  // a station tile WINS its cell: drop switch tiles that landed on (and would
+  // cover) a station, then reindex the surviving junctions
+  const switchTiles: Junction[] = []
+  for (const v of vertices) if (v.junctionIdx >= 0) v.junctionIdx = -1
+  for (const j of junctions) {
+    if (j.vertex.stationIdx >= 0) continue
+    j.idx = switchTiles.length
+    j.vertex.junctionIdx = switchTiles.length
+    switchTiles.push(j)
+  }
+
   return {
     idx,
     name: raw.name,
@@ -189,7 +202,7 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     sheetN: 1 + ((raw.name.charCodeAt(0) - 65) >> 1),
     vertices,
     edges,
-    junctions,
+    junctions: switchTiles,
     stations,
   }
 }

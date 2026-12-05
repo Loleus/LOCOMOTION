@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { music } from '../game/audio'
+import { Engine, type EngineEvents } from '../game/engine'
+import { renderFrame } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, boardNameOf, gameStartLevel, levelName } from '../game/level'
 import type { SaveData, Settings } from '../game/storage'
 
@@ -14,6 +16,47 @@ interface Props {
   onContinue: () => void
   onResetProgress: () => void
   showToast: (msg: string) => void
+}
+
+/**
+ * Board PREVIEW under the menu: the selected board is built and rendered
+ * (fit like the game screen, centered, EMPTY side bands) but NOT stepped —
+ * the game has NOT started until START. Follows the level selector (+/-).
+ */
+function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const noop = () => {}
+    const events: EngineEvents = { onDeliver: noop, onCrash: noop, onLevelClear: noop, onGameOver: noop, onTick: noop }
+    const engine = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
+    const off = document.createElement('canvas')
+    const draw = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 3)
+      canvas.width = Math.max(320, Math.round(window.innerWidth * dpr))
+      canvas.height = Math.max(240, Math.round(window.innerHeight * dpr))
+      const scale = Math.min((canvas.width - 16) / engine.level.widthPx, (canvas.height - 16) / engine.level.heightPx)
+      renderFrame(off, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#200f0b'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(off, 0, 0, off.width, off.height, Math.round((canvas.width - off.width) / 2), Math.round((canvas.height - off.height) / 2), off.width, off.height)
+    }
+    draw()
+    window.addEventListener('resize', draw)
+    return () => window.removeEventListener('resize', draw)
+  }, [levelIdx1])
+  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 0, pointerEvents: 'none' }} />
+}
+
+function shell(levelIdx1: number, inner: ReactNode) {
+  return (
+    <>
+      <MenuBoard levelIdx1={levelIdx1} />
+      <div className="app" style={{ position: 'relative', zIndex: 1 }}>{inner}</div>
+    </>
+  )
 }
 
 export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, showToast }: Props) {
@@ -35,7 +78,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'scores') {
-    return (
+    return shell(levelSel, (
       <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>NAJLEPSZE WYNIKI</h1>
@@ -75,7 +118,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           </div>
         </div>
       </div>
-    )
+    ))
   }
 
   if (screen === 'settings') {
@@ -88,7 +131,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         </div>
       </div>
     )
-    return (
+    return shell(levelSel, (
       <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>USTAWIENIA</h1>
@@ -107,11 +150,11 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           </div>
         </div>
       </div>
-    )
+    ))
   }
 
   if (screen === 'help') {
-    return (
+    return shell(levelSel, (
       <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>JAK GRAĆ</h1>
@@ -137,10 +180,10 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           </div>
         </div>
       </div>
-    )
+    ))
   }
 
-  return (
+  return shell(levelSel, (
     <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
       <div className="panelbox">
         <h1>LOCO BOTS</h1>
@@ -198,5 +241,5 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         </div>
       </div>
     </div>
-  )
+  ))
 }

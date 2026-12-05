@@ -388,3 +388,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     9px od każdego końca (tieCount=len/9 round → nieregularne, nie
     stykały się między kaflami). jgeo2 extent [2,26]: 1911/5733,
     clippedStates=0. Smoke 108/108.
+50l. ZWROTNICE = KAFELKI 40x40 + PREVIEW POD MENU (feedback "GRA STARTUJE
+    POD MENU; preview ma zmieniać się z +/-; boczne paski puste; zwrotnice
+    POD stacjami; zwrotnica PRZYPISANA DO KAFELKA nie łata; kreski
+    nieregularne"): (1) MenuBoard przeniesiony do Menus.tsx: STATIC preview
+    (engine NIE stepowany — gra nie startuje bez START; pusta plansza),
+    levelIdx1 = levelSel → +/- zmienia planszę pod menu, fit jak w gra
+    (min, centered, 8px margines, pasy #200f0b puste); App nie wrappuje.
+    Menus: shell(levelSel, ...) opakowuje wszystkie 4 ekrany. (2)
+    Zwrotnica-tile: buildStatic rysuje BAZĘ kafla (ballast plate 38x38
+    r6 w komórce + speckles + podkłady 9/18 na stubach) PRZED stacjami
+    = POD stacjami; dynamic overlay CIĘTY do promienia 19 < 20 (połowa
+    komórki): cut 2→19, end tie 15.5, buffer 18.4-20.3 → WSZYSTKO w
+    kafelku; za kafelkiem zwykły tor (C64: switch tile sam blokuje,
+    engine i tak nie wpuszcza). (3) level.ts: stacje snapują PRZED
+    filtrem zwrotnic; stacja WYGRYWA komórkę — switchTiles filtr +
+    reindex (v.junctionIdx reset -1 → przypisany). (4) podkłady SYMETRYCZNE:
+    9,18,... od OBU końców (d i len-d; stop gdy d2<d) → przy KAŻDYM
+    wierzchołku podkłady w tych samych promieniach = rzędy SIĘ STYKAJĄ.
+    Probes: jgeo2 extent[2,19] 1911/5733/0 clip; overlap.ts: 1911 tiles /
+    0 station-overlaps. Smoke 108/108.
