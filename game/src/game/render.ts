@@ -568,6 +568,50 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   ctx.arc(cx, cy, 3.2, 0, Math.PI * 2)
   ctx.fill()
 
+  // ROTATOR HUB (the revolve turntable cue): a round metal plate under
+  // the switch's centre — a disc with a rim, four lug bolts on the
+  // diagonals and a centre axle. It reads as "this element rotates" the
+  // way revolve's rotator tiles show a round turntable. NW-lit like
+  // everything else; sits on the bed, under the ties and rails.
+  ctx.fillStyle = 'rgba(8,4,2,0.55)'
+  ctx.beginPath()
+  ctx.ellipse(cx + 1.2, cy + 1.4, 5.4, 5.4, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#503519'
+  ctx.beginPath()
+  ctx.arc(cx, cy, 5.2, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.strokeStyle = '#6d4b26'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.arc(cx, cy, 4.7, Math.PI * 0.75, Math.PI * 1.85) // lit NW rim
+  ctx.stroke()
+  ctx.strokeStyle = '#2c1a0c'
+  ctx.beginPath()
+  ctx.arc(cx, cy, 4.7, Math.PI * 1.85, Math.PI * 2.75) // shaded SE rim
+  ctx.stroke()
+  for (const k of [0, 1, 2, 3]) {
+    const a = Math.PI / 4 + (k * Math.PI) / 2
+    const lx = cx + Math.cos(a) * 3.1
+    const ly = cy + Math.sin(a) * 3.1
+    ctx.fillStyle = '#241407'
+    ctx.beginPath()
+    ctx.arc(lx, ly, 0.95, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(255,214,170,0.5)' // bolt glint, NW
+    ctx.beginPath()
+    ctx.arc(lx - 0.3, ly - 0.3, 0.35, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = '#1c1108'
+  ctx.beginPath()
+  ctx.arc(cx, cy, 1.15, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = 'rgba(255,222,180,0.65)'
+  ctx.beginPath()
+  ctx.arc(cx - 0.35, cy - 0.35, 0.4, 0, Math.PI * 2)
+  ctx.fill()
+
   // C64 SLEEPERS: sparse brown ties under the open track — the switch
   // tile's distinguishing feature (plain straight/corner tiles stay bare).
   // Two ties per open arm, rails drawn ON TOP of them; the closed arm keeps

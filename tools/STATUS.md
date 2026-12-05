@@ -1646,3 +1646,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     rosnie - odjazd startuje z punktu zaparkowania, zero skoku; robot
     wjezdzajacy do stacji rowniez plynnie zatrzymuje sie na 4px. Smoke
     108/108, build index-DneI21Q8.js, sync ✓.
+50de. User: "na kaflu pod zwrotnica musi byc okragly artefakt cos co
+    sugeruje ze to element obrotowy, pod KAZDA zwrotnica; zobacz jak
+    artefakty dodawane sa do kafli w revolve": ANALIZA
+    /tmp/revolve_dev/src/assets/gfx/1152x784/rotator0.png (144x144,
+    profile promieniowe + ring-scan): okragla tarcza-obrotowica w
+    centrum kafla - ciemny metaliczny dysk, pierscien obwodowy, 4
+    ciemne bloby (lugy/sruby) na krawedzi, jasny rdzen; to jezyk
+    ksztaltu 'element obrotowy'. ODTWORZONE w drawYMerged (pod kanalem,
+    nad tym belki+szyny - pieczone w Y_ATLAS, dziala tez w fallbacku):
+    cien SE rgba(8,4,2,.55) r5.4 @(+1.2,+1.4); dysk #503519 r5.2;
+    rim dwuotonowy NW-lit (arc 0.75..1.85pi #6d4b26 / 1.85..2.75pi
+    #2c1a0c) r4.7 lw1; 4 lug-bolty na diagonalach r3.1: kropka #241407
+    r0.95 + glint NW rgba(255,214,170,.5) r0.35; os srodkowa #1c1108
+    r1.15 + glint rgba(255,222,180,.65) r0.4. Cieple bronzowe kolory
+    (nie fiolet - to kolor kulek revolve). Smoke 108/108, build
+    index-DhJ32946.js, sync ✓.
