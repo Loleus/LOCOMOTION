@@ -1244,3 +1244,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     invalidateStatic + window.dispatchEvent(resize) → podglądy menu
     (rysowane raz + na resize) przerysowują się OD RAZU po dojściu
     arkusza, nie po ręcznym przeskalowaniu. Smoke 108/108, build ✓, sync ✓.
+50bv. "W REVOLVE CAŁA PLANSZA MA KILKA RÓŻNYCH PODKŁADÓW, A NA NICH
+    OBIEKTY; KAFLE SIĘ OD SIEBIE ODDZIELAJĄ ALE KAŻDY INACZEJ; TO
+    WYGLĄDA JAK GRZYBICA A NIE SKORUPA MARSA" (image-29: klastry żwiru
+    w pojedynczych kaflach = grzybica) — v3 REGIONALNE PODKŁADY: (1)
+    GENERATOR: kafle JEDNORODNE (kind = cała kostka: smooth/pebbly/dark-
+    crust/gravel-field/cracked/dark-smooth — klastry wewnątrz kafla
+    usunięte; gravel = równomierne drobne jasne ziarno, nie punktowe
+    plamy), seed v3. (2) RENDER: VORONOI REGIONÓW — 6-8 seedów per
+    plansza, każdy region = JEDEN rodzaj terenu; przy granicy regionów
+    (d2 < d1*1.45) kafle DYTROWANE między dwoma rodzajami (hash <0.5)
+    → organiczne strefy jak w revolve, nie per-kafl losowanie; hash
+    deterministyczny per (tx,ty,idx). Sim PIL (34×18, arkusz B, ten sam
+    algorytm): duże strefy widoczne, granice dytrowane ✓. Smoke 108/108,
+    build ✓, sync ✓.

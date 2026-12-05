@@ -110,21 +110,33 @@ def bake_tile(P, rng, kind):
     ox = int(SUN[0] * 3)
     oy = int(SUN[1] * 3)
 
-    if kind == 2:
-        # DARK ROUGHNESS — a dense cluster of dark coarse specks (photo 1's
-        # rough dark patches)
-        cx, cy = rng.uniform(24, 72), rng.uniform(24, 72)
-        speck_field(d, rng, 900, 0.8, 2.4, P['dark'], 60, 130, (cx, cy, 16))
-        speck_field(d, rng, 220, 0.5, 1.3, P['light'], 30, 60, (cx, cy, 20))
+    # kind flavour is HOMOGENEOUS across the whole tile — the renderer does
+    # the macro variation by assigning whole REGIONS a kind (revolve model)
+    if kind == 1:
+        # PEBBLY: evenly sparse small pebbles
+        for _ in range(rng.randint(5, 8)):
+            x = rng.uniform(5, TILE - 5)
+            y = rng.uniform(5, TILE - 5)
+            r = rng.uniform(1.4, 3.6)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(*P['dark'][:3], 100))
+            d.ellipse([x - r * 0.72 + ox * 0.4, y - r * 0.72 + oy * 0.4,
+                       x + r * 0.72 + ox * 0.4, y + r * 0.72 + oy * 0.4],
+                      fill=(*P['pebbleLite'][:3], rng.randint(55, 95)))
+    elif kind == 2:
+        # DARK CRUST: whole tile a step darker, coarser dark grain
+        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 55))
+        for _ in range(1400):
+            x = rng.uniform(0, TILE)
+            y = rng.uniform(0, TILE)
+            w = rng.uniform(0.8, 2.2)
+            d.rectangle([x, y, x + w, y + w * rng.uniform(0.6, 1.3)],
+                        fill=(*P['dark'][:3], rng.randint(45, 95)))
     elif kind == 3:
-        # BRIGHT GRAVEL — two concentrated clusters of bright pebble specks
-        # (photo 2's gravel patches)
-        for _ in range(2):
-            cx, cy = rng.uniform(20, 76), rng.uniform(20, 76)
-            speck_field(d, rng, 320, 0.7, 2.0, P['pebbleLite'], 70, 130, (cx, cy, 11))
-            speck_field(d, rng, 150, 0.5, 1.2, P['dark'], 40, 80, (cx, cy, 13))
+        # GRAVEL FIELD: fine bright specks evenly over the tile
+        speck_field(d, rng, 950, 0.6, 1.6, P['pebbleLite'], 55, 110)
+        speck_field(d, rng, 500, 0.4, 1.0, P['dark'], 40, 80)
     elif kind == 4:
-        # CRACKED — 3-4 micro-cracks with a thin sun-lit companion
+        # CRACKED: 3-4 micro-cracks with a thin sun-lit companion
         for _ in range(rng.randint(3, 4)):
             x, y = rng.uniform(10, TILE - 10), rng.uniform(10, TILE - 10)
             ang = rng.uniform(0, 6.28)
@@ -136,29 +148,10 @@ def bake_tile(P, rng, kind):
                 pts.append((x, y))
             d.line(pts, fill=P['crack'], width=rng.randint(1, 2))
             d.line([(px_ + ox, py_ + oy) for px_, py_ in pts], fill=P['crackLite'], width=1)
-    elif kind in (1, 5):
-        # PEBBLES — small, irregular, dark base + lit NW core (photo 2)
-        for _ in range(rng.randint(5, 9)):
-            x = rng.uniform(5, TILE - 5)
-            y = rng.uniform(5, TILE - 5)
-            r = rng.uniform(1.4, 3.8)
-            d.ellipse([x - r, y - r, x + r, y + r], fill=(*P['dark'][:3], 105))
-            d.ellipse([x - r * 0.72 + ox * 0.4, y - r * 0.72 + oy * 0.4,
-                       x + r * 0.72 + ox * 0.4, y + r * 0.72 + oy * 0.4],
-                      fill=(*P['pebbleLite'][:3], rng.randint(60, 100)))
-    # kind 0 stays smooth soil: mottling + grain only
-
-    if kind == 5:
-        # mixed: one crack on top of the pebbly tile
-        x, y = rng.uniform(12, TILE - 12), rng.uniform(12, TILE - 12)
-        ang = rng.uniform(0, 6.28)
-        pts = [(x, y)]
-        for _ in range(4):
-            ang += rng.uniform(-0.5, 0.5)
-            x += math.cos(ang) * rng.uniform(6, 12)
-            y += math.sin(ang) * rng.uniform(6, 12)
-            pts.append((x, y))
-        d.line(pts, fill=P['crack'], width=1)
+    elif kind == 5:
+        # DARK SMOOTH: darkest backdrop, grain only
+        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 80))
+    # kind 0 stays SMOOTH PLAIN: mottling + grain only
 
     img.alpha_composite(layer)
     return img
@@ -174,7 +167,7 @@ def main():
         P = palette(letter)
         sheet = Image.new('RGBA', (TILE * VARIANTS, TILE))
         for v in range(VARIANTS):
-            rng = random.Random(f'{letter}-ground-v2-{v}-mars')
+            rng = random.Random(f'{letter}-ground-v3-{v}-mars')
             tile = bake_tile(P, rng, KINDS[v])
             sheet.paste(tile, (v * TILE, 0))
         path = os.path.join(OUT, f'ground-{letter}.png')

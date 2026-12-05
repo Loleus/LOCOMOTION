@@ -194,10 +194,47 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.fillStyle = groundPalette(level).bg
     ctx.fillRect(0, 0, level.widthPx, level.heightPx)
   } else {
+    // REGIONAL BACKDROPS (revolve): a handful of large organic regions per
+    // board, each region ONE terrain kind; near region borders the two
+    // neighbouring kinds dither cell by cell, so the crust reads as natural
+    // ground zones instead of per-tile speckle soup
+    const hsh = (a: number, b: number) => {
+      let x = (a * 374761393 + b * 668265263) ^ (level.idx * 2654435761)
+      x = Math.imul(x ^ (x >>> 13), 1274126177)
+      return ((x ^ (x >>> 16)) >>> 0) / 4294967296
+    }
+    const nSeeds = 6 + (level.W * level.H > 280 ? 2 : 0)
+    const seeds: { x: number; y: number; k: number }[] = []
+    for (let i = 0; i < nSeeds; i++) {
+      seeds.push({
+        x: hsh(i, 1) * (level.W + 6) - 3,
+        y: hsh(i, 2) * (level.H + 6) - 3,
+        k: Math.floor(hsh(i, 3) * G_VARIANTS),
+      })
+    }
     for (let ty = 0; ty < level.H; ty++) {
       for (let tx = 0; tx < level.W; tx++) {
-        const v = Math.abs((tx * 73856093) ^ (ty * 19349663) ^ (level.idx * 2654435761)) % G_VARIANTS
-        ctx.drawImage(GS, v * G_TILE, 0, G_TILE, G_TILE, tx * CELL, ty * CELL, CELL, CELL)
+        let d1 = Infinity
+        let d2 = Infinity
+        let k1 = 0
+        let k2 = 0
+        for (const sd of seeds) {
+          const dx = tx - sd.x
+          const dy = ty - sd.y
+          const dd = dx * dx + dy * dy
+          if (dd < d1) {
+            d2 = d1
+            k2 = k1
+            d1 = dd
+            k1 = sd.k
+          } else if (dd < d2) {
+            d2 = dd
+            k2 = sd.k
+          }
+        }
+        let kind = k1
+        if (d2 < d1 * 1.45 && hsh(tx * 31 + 7, ty * 17 + 3) < 0.5) kind = k2
+        ctx.drawImage(GS, kind * G_TILE, 0, G_TILE, G_TILE, tx * CELL, ty * CELL, CELL, CELL)
       }
     }
   }
