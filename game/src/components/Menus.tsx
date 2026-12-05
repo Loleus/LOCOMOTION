@@ -545,7 +545,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
           <li>Skrzyżowanie (4 odnogi): robot sam jedzie w stronę swojego celu.</li>
           <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
-          <li>Dostarcz wymagane roboty, zanim ZEIT się skończy.</li>
+          <li>Dostarcz wymagane roboty, zanim CZAS się skończy.</li>
         </ul>
       </>
     ))
@@ -561,24 +561,8 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
             <thead><tr><th>#</th><th>WYNIK</th><th>POZIOM</th></tr></thead>
             <tbody>
               {save.scores.map((s, i) => (
-                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{s.level}</td></tr>
+                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{gameLetterOf(s.level)} {String(s.level).padStart(3, '0')}/{LEVEL_COUNT}</td></tr>
               ))}
-            </tbody>
-          </table>
-        )}
-        <div className="wh2" style={{ marginTop: 12 }}>RANKING POZIOMÓW</div>
-        {Object.keys(save.levelBest).length === 0 ? (
-          <p className="wnote">Brak.</p>
-        ) : (
-          <table className="wtable">
-            <thead><tr><th>POZIOM</th><th>NAJLEPSZY</th></tr></thead>
-            <tbody>
-              {Object.entries(save.levelBest)
-                .map(([k, v]) => ({ lvl: Number(k), v }))
-                .sort((a, b) => a.lvl - b.lvl)
-                .map((row) => (
-                  <tr key={row.lvl}><td>{gameLetterOf(row.lvl)} {String(row.lvl).padStart(3, '0')}/{LEVEL_COUNT}</td><td>{row.v}</td></tr>
-                ))}
             </tbody>
           </table>
         )}

@@ -1171,3 +1171,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (3) HISCORE tabela: {letter} {nnn}/108 zamiast levelName. levelName
     zostaje tylko w podsumowaniu (Hasło/Następny poziom). Smoke 108/108,
     build ✓, sync ✓.
+50bq. "JAKI ZEIT W INSTRUKCJI — CZAS MA BYĆ; RANKING POZIOMÓW BĘDZIE
+    RÓSŁ W NIESKOŃCZONOŚĆ? ZRÓB PO PROSTU LISTĘ NAJLEPSZYCH WYNIKÓW I
+    TYLE; ŻADNYCH TIME TRIAL — JUŻ OGRANY LEVEL = NO SCORING JAK W
+    REVOLVE" — (1) INSTRUKCJA: "zanim ZEIT się skończy" → "zanim CZAS
+    się skończy" (plingw leftover). (2) WYNIKI: sekcja RANKING POZIOMÓW
+    (levelBest, do 108 wierszy — rosła) USUNIĘTA; zostaje JEDNA lista
+    najlepszych wyników (top-10, storage już ogranicza: push+sort+slice
+    10); wiersz: # / WYNIK / POZIOM jako {letter} {nnn}/108 (spójne z
+    dropdownem); levelBest zostaje w zapisie (per-level BEST rule
+    binding — brak ekranu, brak growth). (3) REPLAY OGRANEGO POZIOMU =
+    NO SCORING (jak w revolve): summary "Trening: bez bonusu poziomu" →
+    "NO SCORING"; scoring już i tak = tylko poziomy na fronterze
+    (App:scoring rule). Smoke 108/108, build ✓, sync ✓.

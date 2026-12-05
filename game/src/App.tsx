@@ -458,7 +458,7 @@ export default function App() {
                   Punkty EXTRA: {summary.extraPoints}<br />
                   Bonus czasowy: {summary.timeBonus}<br />
                   Kara za zderzenia: −{summary.crashPenalty}<br />
-                  {run?.scoring ? 'Bonus za poziom: +500' : 'Trening: bez bonusu poziomu'}
+                  {run?.scoring ? 'Bonus za poziom: +500' : 'NO SCORING'}
                 </p>
                 <p>
                 {run && run.levelIdx1 < LEVEL_COUNT
