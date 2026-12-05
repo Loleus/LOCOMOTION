@@ -677,3 +677,33 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     blitów, 0 NaN, 0 fallbacków, kafle z szynami 1911/1911 → RENDER PROBE
     OK. UWAGA (2-gi raz!): PROBE musiał użyć DOKŁADNIE klucza z render
     kodu — letter-vs-position i number-add-vs-concat. Smoke 108/108.
+50ah. REVOLVE REFERENCE + HASŁA W USTAWIENIACH + EDYTOR PLANÓW + WYWALONE
+    OKIENKO HASŁA (przerwane zadanie image-17 usera: "zobacz całą tę gre
+    revolve_dev... hasła do leveli i wejście do edytora daj w ustawieniach,
+    wejście bezpośrednio z listy, wywal okienko do wpisywania hasła").
+    REVOLVE (github.com/Loleus/revolve_dev, klon /tmp/rv): gra marble-like
+    oparta o kafle (tile.js/crosstile.js/horiztile/verttile...), editorMode
+    w Machine + editor.edit() — inspiracja potwierdzona (carve model już
+    adoptowany). ZMIANY: (1) OKIENKO HASŁA USUNIĘTE (tryPassword + input
+    HASŁO z menu); (2) USTAWIENIA → sekcja HASŁA: 11 wierszy GRA B..L —
+    AYTB..AYTL, KLIK = onStart(gameStartLevel(i+1)) BEZ WPISYWANIA;
+    (3) USTAWIENIA → EDYTOR PLANÓW: przycisk + lista zapisanych planów
+    GRAJ/EDYTUJ/KASUJ (wejście bezpośrednio z listy); (4) NOWY BoardEditor:
+    siatka 10×8, narzędzia TOR/WYMAZ/STACJA; carve model z generatora
+    REVOLVE — przeciągnięcie między sąsiednimi kafelkami otwiera połączenie
+    na OBU kaflach (maska 4-bit N1 E2 S4 W8); STACJA: klik cykluje (maks 4,
+    A-D); ZWROTNICE AUTO z grafu (deriveJunctions: każdy wierzchołek deg-3,
+    crossings deg-4 auto, deadends deg-1 auto); preview = PRAWDZIWY renderer
+    (renderFrame + fake engine {level,robots:[],time:0} — kafle Y-atlasu
+    widoczne jak w grze, wersjonowany cache idx 10000+); walidacja:
+    ≥2 stacje, stacja NA torze (hardened: buildGraph PRZYCIĄGA stacje do
+    najbliższego wierzchołka — wymagany wierzchołek DOKŁADNIE w centrum
+    kafla stacji), spójność BFS; GRAJ = registerCustomLevel + startLevel;
+    ZAPISZ = save.customBoards (localStorage v2, maks 20); (5) level.ts:
+    registerCustomLevel (namespaced 'U:' — brak kolizji z A1..L3; update
+    name = ten sam idx + graphCache.delete); (6) storage.ts: customBoards;
+    (7) App: Screen 'editor', scoring = idx≤LEVEL_COUNT && frontier (U:
+    plansze NIGDY nie ruszają kampanii), infoLevel '(WŁASNY PLAN)';
+    (8) CSS .passlist/.boardrow. EDPROBE 14/14 OK (roundtrip maski,
+    walidacje, derive, rejestracja idempotentna, Engine gra plan).
+    Smoke 108/108, render 1911/1911.

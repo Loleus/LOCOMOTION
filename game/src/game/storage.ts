@@ -20,6 +20,13 @@ export interface Progress {
   score: number
 }
 
+/** a user-made board from the plan editor (minimal editor state) */
+export interface CustomBoard {
+  name: string
+  edges: number[][] // polylines in tile-center coords, same units as RawLevel.edges
+  stations: [number, number][]
+}
+
 export interface SaveData {
   settings: Settings
   maxLevel: number // highest unlocked level (1-based)
@@ -27,6 +34,7 @@ export interface SaveData {
   levelBest: Record<string, number> // per-level best score — ranking (key = 1-based level)
   scores: ScoreEntry[]
   lastScore: number
+  customBoards: CustomBoard[] // editor plans (played as U:... levels, no campaign scoring)
 }
 
 const KEY = 'locobots-save-v2'
@@ -38,6 +46,7 @@ const DEFAULTS: SaveData = {
   levelBest: {},
   scores: [],
   lastScore: 0,
+  customBoards: [],
 }
 
 /** total levels — keep in sync with LEVEL_COUNT (engine data) */
@@ -68,6 +77,7 @@ export function loadSave(): SaveData {
       levelBest: src.levelBest && typeof src.levelBest === 'object' ? src.levelBest : {},
       scores: Array.isArray(src.scores) ? src.scores.slice(0, 10) : [],
       lastScore: src.lastScore ?? 0,
+      customBoards: Array.isArray(src.customBoards) ? src.customBoards.slice(0, 20) : [],
     }
   } catch {
     return structuredClone(DEFAULTS)

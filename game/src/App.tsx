@@ -9,7 +9,7 @@ import { DPad } from './components/DPad'
 import { computeBoardHint, BoardHintChip, type BoardHint } from './components/Tutorial'
 import { FsButton } from './components/FsButton'
 
-type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help'
+type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
 
 interface RunState {
   levelIdx1: number
@@ -143,7 +143,7 @@ export default function App() {
   const startLevel = useCallback((levelIdx1: number, score: number) => {
     // campaign scoring only on the frontier level (progress.level); replays of
     // cleared levels are training runs — per-level best ranking only
-    const scoring = levelIdx1 >= saveRef.current.progress.level
+    const scoring = levelIdx1 <= LEVEL_COUNT && levelIdx1 >= saveRef.current.progress.level // custom (U:) boards never touch campaign scoring
     const runState: RunState = { levelIdx1, score, startScore: score, scoring }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       infiniteTime: saveRef.current.settings.trainerTime,
@@ -356,9 +356,9 @@ export default function App() {
 
   // level info lives in the SIDE panel, not on the board
   const infoGame = run ? `GRA ${gameLetterOf(run.levelIdx1)}` : ''
-  const infoLevel = run ? `${levelName(run.levelIdx1)} (${run.levelIdx1}/${LEVEL_COUNT})` : ''
+  const infoLevel = run ? `${levelName(run.levelIdx1)}${run.levelIdx1 > LEVEL_COUNT ? ' (WŁASNY PLAN)' : ` (${run.levelIdx1}/${LEVEL_COUNT})`}` : ''
 
-  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help') {
+  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor') {
     return (
       <Menus
         screen={screen}
@@ -372,6 +372,20 @@ export default function App() {
             setSave(resetProgress())
             showToast('Progres wyzerowany — bacground do zera, gra A1 od nowa.')
           }
+        }}
+        onSaveBoard={(b) => {
+          setSave((prev) => {
+            const next = { ...prev, customBoards: [...prev.customBoards.filter((x) => x.name !== b.name), b] }
+            persist(next)
+            return next
+          })
+        }}
+        onDeleteBoard={(nm) => {
+          setSave((prev) => {
+            const next = { ...prev, customBoards: prev.customBoards.filter((x) => x.name !== nm) }
+            persist(next)
+            return next
+          })
         }}
         onUnlockAll={() => {
           setSave((prev) => {

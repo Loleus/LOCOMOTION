@@ -198,3 +198,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .tutbar .tuttext b { color: var(--accent); }
 .tutbar .tutbtns { display: flex; gap: 6px; }
 .tutbar button { font-size: 11px; padding: 4px 10px; }
+
+/* settings: password list (click = play) + custom boards */
+.passlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.passlist button { text-align: left; letter-spacing: 1px; }
+.boardrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }

@@ -217,6 +217,27 @@ const boardIdxByName = new Map(BOARDS.map((b, i) => [b.name, i]))
 const graphCache = new Map<number, LevelGraph>()
 
 /** Build (and cache) the board graph a level plays on. idx is 0-based level index. */
+/** Register (or update) a USER-MADE board from the editor: appends to
+ *  BOARDS + RAW_LEVELS so buildLevel()/paramsForLevel() work by index.
+ *  Returns the 1-based level index to play. Names are namespaced 'U:' so
+ *  they can never collide with the campaign (A1..L3). Updating a name
+ *  invalidates its cached graph. */
+export function registerCustomLevel(raw: RawLevel): number {
+  const meta: RawLevelMeta = { name: raw.name, board: raw.name, orders: 1, time: 150, traffic: 0.5, maxRobots: 6, speed: 0.6, tick: 0.5 }
+  const existingBoard = boardIdxByName.get(raw.name)
+  if (existingBoard !== undefined) {
+    BOARDS[existingBoard] = raw
+    graphCache.delete(existingBoard)
+  } else {
+    boardIdxByName.set(raw.name, BOARDS.length)
+    BOARDS.push(raw)
+  }
+  const lvlIdx0 = RAW_LEVELS.findIndex((m) => m.name === raw.name)
+  if (lvlIdx0 >= 0) RAW_LEVELS[lvlIdx0] = meta
+  else RAW_LEVELS.push(meta)
+  return lvlIdx0 >= 0 ? lvlIdx0 + 1 : RAW_LEVELS.length
+}
+
 export function buildLevel(idx: number): LevelGraph {
   const meta = RAW_LEVELS[idx]
   const bIdx = boardIdxByName.get(meta.board) ?? 0
