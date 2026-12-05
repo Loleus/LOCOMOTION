@@ -538,47 +538,34 @@ Y_CLASSES.forEach((c, i) => (Y_CLASS[c] = i))
 const Y_INDEX: Record<string, number> = {}
 for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci] + k] = ci * 3 + k
 
-/** merged-Y rails between two arms, centred at (cx,cy) — interior normals.
- *  PURE C64: nothing but the rails — the ballast bed comes from the per-edge
- *  layer (7px strips along every arm) and the closed arm is simply a GAP in
- *  the rails. No bed plate, no speckles, no sleepers, no buffer beam. */
-function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, farA: Pt, farB: Pt) {
-  const nrm = (x: number, y: number): Pt => {
-    const l = Math.hypot(x, y) || 1
-    return { x: x / l, y: y / l }
-  }
-  const dA = nrm(cx - farA.x, cy - farA.y) // travel INTO the switch along A
-  const dB = nrm(farB.x - cx, farB.y - cy) // travel OUT along B
-  let nA = { x: -dA.y, y: dA.x }
-  let nB = { x: -dB.y, y: dB.x }
-  if (nA.x * dB.x + nA.y * dB.y < 0) nA = { x: -nA.x, y: -nA.y } // point toward B
-  if (nB.x * dA.x + nB.y * dA.y < 0) nB = { x: -nB.x, y: -nB.y } // point toward A
-  const straight = Math.abs(nA.x - nB.x) < 1e-6 && Math.abs(nA.y - nB.y) < 1e-6
-  // bed inside the tile (the static bed stops at the boundary)
-  ctx.strokeStyle = THEME.bed
-  ctx.lineWidth = 7
-  for (const [far, dd] of [
-    [farA, dA],
-    [farB, dB],
-  ] as const) {
-    ctx.beginPath()
-    ctx.moveTo(cx, cy)
-    ctx.lineTo(cx - dd.x * 12, cy - dd.y * 12)
-    ctx.stroke()
-  }
+/** merged-Y rails between the two OPEN arms, centred at (cx,cy).
+ *  oA/oB: OUTWARD unit directions of the open arms (toward the tile edges) —
+ *  ONE convention for both arms (the old mixed into/out convention mirrored
+ *  arm B, so the split pointed at the closed/empty side). PURE C64: rails
+ *  only — the closed arm is simply a gap; the ballast comes from the
+ *  per-edge layer. The joint is mitered at the centre with INTERIOR normals,
+ *  the same IP math as the corner tiles (offset ±1.7), so all tiles connect
+ *  by construction. */
+function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt) {
+  let nA = { x: -oA.y, y: oA.x } // perpendicular of A...
+  if (nA.x * oB.x + nA.y * oB.y < 0) nA = { x: -nA.x, y: -nA.y } // ...pointing TOWARD arm B
+  let nB = { x: -oB.y, y: oB.x }
+  if (nB.x * oA.x + nB.y * oA.y < 0) nB = { x: -nB.x, y: -nB.y } // ...pointing TOWARD arm A
+  const straight = oA.x * oB.x + oA.y * oB.y < -0.5 // opposite arms: straight through
+  const bn = straight ? nA : nB // across the centre the side flips for a straight pair
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.5
   for (const side of [-1.7, 1.7]) {
-    const bax = cx - dA.x * 12 + nA.x * side
-    const bay = cy - dA.y * 12 + nA.y * side
+    const ax = cx + oA.x * 12 + nA.x * side
+    const ay = cy + oA.y * 12 + nA.y * side
     const mx = straight ? cx + nA.x * side : cx + (nA.x + nB.x) * side
     const my = straight ? cy + nA.y * side : cy + (nA.y + nB.y) * side
-    const bbx = cx + dB.x * 12 + nB.x * side
-    const bby = cy + dB.y * 12 + nB.y * side
+    const bx = cx + oB.x * 12 + bn.x * side
+    const by = cy + oB.y * 12 + bn.y * side
     ctx.beginPath()
-    ctx.moveTo(bax, bay)
+    ctx.moveTo(ax, ay)
     ctx.lineTo(mx, my)
-    ctx.lineTo(bbx, bby)
+    ctx.lineTo(bx, by)
     ctx.stroke()
   }
 }
@@ -597,13 +584,7 @@ function buildYAtlas(): HTMLCanvasElement {
       const open = arms.filter((d) => d !== closed)
       ctx.save()
       ctx.setTransform(TILE_K, 0, 0, TILE_K, (ci * 3 + k) * 24 * TILE_K, 0)
-      drawYMerged(
-        ctx,
-        centre.x,
-        centre.y,
-        { x: centre.x - DIRS[open[0]].x * 12, y: centre.y - DIRS[open[0]].y * 12 },
-        { x: centre.x - DIRS[open[1]].x * 12, y: centre.y - DIRS[open[1]].y * 12 },
-      )
+      drawYMerged(ctx, centre.x, centre.y, DIRS[open[0]], DIRS[open[1]])
       ctx.restore()
     }
   }
@@ -740,7 +721,13 @@ export function renderFrame(
     if (!ea || !eb) continue
     const fa = ea.a === v ? ea.b : ea.a
     const fb = eb.a === v ? eb.b : eb.a
-    drawYMerged(ctx, v.px, v.py, { x: fa.px, y: fa.py }, { x: fb.px, y: fb.py })
+    const outU = (q: typeof fa): Pt => {
+      const dx = q.px - v.px
+      const dy = q.py - v.py
+      const l = Math.hypot(dx, dy) || 1
+      return { x: dx / l, y: dy / l }
+    }
+    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb))
   }
 
   // robots (interpolated positions)

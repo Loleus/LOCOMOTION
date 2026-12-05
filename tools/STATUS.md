@@ -719,3 +719,24 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zamkniętego → zamknięcie = czytelna PRZERWA w szynach na łóżku, czysty
     C64); kafle Y i reszta tilesetu wyglądają spójnie (żadnych pełnych
     wypełnień). Render probe 1911/1911 OK, bstop7 ALL OK, smoke 108/108.
+50aj. "ZWROTNICE TAM GDZIE NIC NIE MA — ODWROTNIE" (image-20: robot C
+    stoi, brakuje kafli z torami) — PRAWDZIWY root cause: drawYMerged miał
+    MIESZANE KONWENCJE PUNKTÓW: ramię A "into" (farA→centre, szyny na
+    −dA), ramię B "out" (centre→farB, szyny na +dB) → przy atlas callu
+    (far = centre − DIRS*12 = PRZECIWNA strona) szyny ramienia A wychodziły
+    na przeciwną stronę otwartego ramienia, B też (bed jeszcze inaczej niż
+    szyny!) — rozwidlenie rysowało się w stronę ZAMKNIĘTEGO/pustego ramienia
+    (mirrored B od arc 36!). FIX: drawYMerged(oA, oB) — JEDNA konwencja:
+    OUTWARD unit dirs otwartych ramion; interior normals (perp, flip gdy
+    kropka z drugim ramieniem <0); straight = oA·oB < −0.5 (bn = nA przez
+    centrum); miter mid = (nA+nB)*s — TE SAME IP-maty co kafle łuków (±1.7)
+    → łączenie z konstrukcji. Atlas: DIRS[open0], DIRS[open1]; fallback:
+    outU(far vertex). NOWY PROBE GEOMETRYCZNY (rprobe v2): endpointy szyn
+    kafla (device/4 → world) muszą trafiać w usta OBU otwartych ramion
+    (rel·o > 9.5, |rel·perp| < 3.5) i NIGDY w usta zamkniętego; + nic poza
+    kaflim. 2293 sprawdzeń (108 poziomów stan 0 + stany 1/2 na 11
+    poziomach): 0 błędów orientacji, 0 NaN. UWAGA (3-ci raz!): PROBE musiał
+    przebudować /tmp/rb/render.cjs — stary bundle zaniżyłby wynik
+    (pierwszy run "FAIL" był ze STALEGO bundle'a). bstop7 ALL OK (silnik
+    bez zmian — "C stoi" = wizualnie odwrócona zwrotnica wyglądała jak
+    otwarta droga), smoke 108/108.
