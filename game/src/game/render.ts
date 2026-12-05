@@ -761,7 +761,15 @@ export function renderFrame(
       yFallbacks.push({ j, pair: [...active] as [number, number] })
       continue
     }
-    const idx = Y_INDEX[cls + closedArm]
+    // Y_INDEX is keyed by the closed arm's POSITION within the class string
+    // (tiles were baked with closed = arms[k]); a letter key here used to
+    // yield undefined -> drawImage(NaN) -> the tile silently never drew.
+    const closedIdx = Y_CLASSES[cls].indexOf(closedArm)
+    const idx = closedIdx < 0 ? undefined : Y_INDEX[Y_CLASSES[cls] + closedIdx]
+    if (idx === undefined) {
+      yFallbacks.push({ j, pair: [...active] as [number, number] })
+      continue
+    }
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }

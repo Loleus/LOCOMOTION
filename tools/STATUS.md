@@ -664,3 +664,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     fallback: trzeci dir). MOCK probe: atlas 24 rail strokes/0 degenerate
     (mock-fix: strokeStyle nie style). atlas 1911/0/0. bstop7 ALL OK.
     Smoke 108/108. UWAGA user może patrzeć na STALE bundle → hard refresh.
+50ag. ZWROTNICE BEZ SZYN — NAPRAWIONE (image-18 "na zwrotnicach nie ma
+    dalej torów"): przyczyna: blit atlasu `Y_INDEX[cls + closedArm]` — mapa
+    Y_INDEX kluczowana POZYCJĄ ('ENW0'), a tu Litera ('ENWN') → undefined →
+    drawImage(NaN) → CISZA (canvas ignoruje NaN) — kafle Y nigdy się nie
+    renderowały; łóżko w środku zwrotnicy = per-edge bed. Pierwsza próba
+    fixu też błędna: `Y_INDEX[cls + closedIdx]` = LICZBA+LICZBA = dodawanie
+    → klucz "1". FINAL: `Y_INDEX[Y_CLASSES[cls] + closedIdx]` (string klasy
+    + cyfra pozycji) + defensywny fallback gdy idx undefined. NOWY PROBE na
+    PRAWDZIWYM module (/tmp/rprobe.mjs: mock canvas z transform-tracking,
+    renderFrame + Engine real bundle): WSZYSTKIE 108 poziomów: 1911/1911
+    blitów, 0 NaN, 0 fallbacków, kafle z szynami 1911/1911 → RENDER PROBE
+    OK. UWAGA (2-gi raz!): PROBE musiał użyć DOKŁADNIE klucza z render
+    kodu — letter-vs-position i number-add-vs-concat. Smoke 108/108.
