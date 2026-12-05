@@ -826,3 +826,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     PUSTY!) + music.toggleJunction() przy kliknięciu zwrotnicy; deliver
     był. Engine audio.ts istniał od dawna — nic nie wołało crash/klik.
     Smoke 108/108, build ✓, sync ✓.
+50aq. "CAŁY CZAS NIE MA LISTY JAK W WOZZLE Z HASŁAMI, TYLKO DŁUGA LISTA
+    PRZYCISKÓW; COŚ Z LEVELAMI NAPIERDOLIŁEŚ, DWA RAZY TO SAMO W SELECT"
+    (image-23) — dwa poprawki: (1) HASŁO w USTAWIENIACH = DROPDOWN jak
+    wozzle CODE (input z 50ap NIE był tym, czego user chce): wselBtn "KOD
+    — WYBIERZ GRĘ" → wlist 11 opcji "GRA B — AYTB".."GRA L — AYTL", klik
+    = natychmiast start gry (gameStartLevel), outside-click/Esc close
+    (własny codeRef/codeOpen, wzór jak level-select); lista przycisków
+    (50an) i input (50ap) oba WYWALONE. (2) Select poziomów: adnotacja
+    "· PLANSZA A1" z 50ao USUNIĘTA — user: "dwa razy to samo" (A4 ·
+    PLANSZA A1 duplikowało A1 z wierszy 1-3); czyste wiersze "LVL
+    004/108 · A4"; boardNameOf import out (relabel zostaje — mapowanie
+    poziom→plansza bez zmian, tylko bez tekstu). Smoke 108/108, build ✓,
+    sync ✓.

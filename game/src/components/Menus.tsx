@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { FsButton } from './FsButton'
-import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, boardNameOf, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
@@ -241,7 +241,8 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
 export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
-  const [code, setCode] = useState('')
+  const [codeOpen, setCodeOpen] = useState(false)
+  const codeRef = useRef<HTMLDivElement | null>(null)
   const [dropOpen, setDropOpen] = useState(false)
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
@@ -271,24 +272,24 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
     }
   }, [dropOpen])
 
-  const fmt = (idx: number) => {
-    const n = levelName(idx)
-    const b = boardNameOf(idx)
-    // boards are reused across levels of a game (authentic C64 table): when
-    // the played plan differs from the level name, show it in the row
-    return `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${n}${b !== n ? ` · PLANSZA ${b}` : ''}`
-  }
+  const fmt = (idx: number) => `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${levelName(idx)}`
 
-  // wozzle-style CODE entry: a password unlocks its game immediately
-  const submitCode = () => {
-    const i = PASSWORDS.indexOf(code.trim().toUpperCase())
-    if (i >= 0) {
-      setCode('')
-      onStart(gameStartLevel(i + 1))
-    } else {
-      showToast('BŁĘDNY KOD')
+  // code dropdown: close on outside click / Escape (same pattern as levels)
+  useEffect(() => {
+    if (!codeOpen) return
+    const onDown = (ev: MouseEvent) => {
+      if (codeRef.current && !codeRef.current.contains(ev.target as Node)) setCodeOpen(false)
     }
-  }
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setCodeOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [codeOpen])
 
   const start = () => {
     // starting exactly AT the frontier = campaign continue (carried score);
@@ -419,17 +420,33 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         </div>
         {t('showFps', 'FPS')}
         <div className="wh2">HASŁO</div>
-        <div className="wrow">
-          <input
-            className="winput"
-            value={code}
-            placeholder="KOD"
-            aria-label="Kod"
-            maxLength={4}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            onKeyDown={(e) => { if (e.key === 'Enter') submitCode() }}
-          />
-          <button className="wbtn on-green" onClick={submitCode}>GRAJ</button>
+        <div className="wsel" ref={codeRef}>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={codeOpen}
+            className={`wselBtn ${codeOpen ? 'open' : ''}`}
+            onClick={() => setCodeOpen((v) => !v)}
+          >
+            <span>KOD — WYBIERZ GRĘ</span>
+            <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
+          </button>
+          {codeOpen && (
+            <div className="wlist" role="listbox" aria-label="Kody">
+              {PASSWORDS.map((pw, i) => (
+                <button
+                  key={pw}
+                  type="button"
+                  role="option"
+                  aria-selected={false}
+                  className="wopt"
+                  onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
+                >
+                  <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="wh2">EDYTOR PLANÓW</div>
         <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>
