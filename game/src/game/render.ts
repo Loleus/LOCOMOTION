@@ -656,10 +656,11 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   tie(oB, 5.2)
   tie(oB, 9.8)
 
-  // switch rails: OXIDISED steel — a distinct darker, browner tone than
-  // the plain sun-dusted rails (this track moves: it is the switch's own
-  // blade pair), same thin 1.1 lines
-  ctx.strokeStyle = '#b89878'
+  // switch rails: the SAME dark warm steel as every other rail (#6b4a2c
+  // from THEME) — the old hardcoded light tone left the switch rails pale
+  // while the rest of the board went dark, and the dark ties then stuck
+  // out of the pale rails as isolated blocks
+  ctx.strokeStyle = '#6b4a2c'
   ctx.lineWidth = 1.1
   if (straight) {
     for (const side of [-1.7, 1.7]) {

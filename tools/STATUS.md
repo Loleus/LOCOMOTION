@@ -1693,3 +1693,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     szyna na jasnym podlozu); podklady (proste/luki/Y) #3f2812 ->
     #241407 (glebsze, znow ciemniejsze od szyn). Smoke 108/108, build
     index-CuymtAbW.js, sync ✓.
+50dj. User: "WSZYSTKIE TORY CIEMNIEJSZE - to te na zwrotnicach tez!
+    czytaj uwaznie" + screenshot "co to kurwa za poklady": PRZYCZYNA:
+    szyny zwrotnic mialy HARDCODE #b89878 (50df) obok THEME.rail - 50di
+    pociemnialo tylko THEME, wiec zwrotnice zostaly JASNE a ciemne
+    podklady (lw2.2 #241407) wystawaly z jasnych szyn jako izolowane
+    ciemne kostki = "poklady" na screenie. NAPRAWA: szyny zwrotnic
+    #b89878 -> #6b4a2c = TEN SAM ciemny stalowy kolor co wszystkie tory
+    (grep #b89878/#e8d9c0 = 0 wystapien); podklady zlewaja sie z szynami
+    jak na prostych. Smoke 108/108, build index-DB5rV7xx.js, sync ✓.
