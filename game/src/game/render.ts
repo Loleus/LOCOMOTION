@@ -28,7 +28,6 @@ const SUN = { x: -0.66, y: -0.75 }
 // inside that measured family and each game carries its own roof accent.
 interface GroundPalette {
   bg: string
-  stationBody: string
 }
 const GAME_SETS: Record<string, { h: number; s: number; acc: string }> = {
   A: { h: 12, s: 44, acc: '#e0703c' }, // shipped Mars rust (photo mid-rust)
@@ -56,7 +55,6 @@ export function groundPalette(level: LevelGraph): GroundPalette {
   const { h, s } = g
   return {
     bg: hsl(h, s, 8),
-    stationBody: hsl(h, s * 0.7, 20),
   }
 }
 
@@ -242,35 +240,9 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
 
-    // stations: compact depot, aligned to the tile — body 20x20 centered on the
-  // station vertex (= tile center), accent roof bar on top, letter inside
-  for (const st of level.stations) {
-    // entrance side = the station's single arm (all 192 station vertices on
-    // the 36 boards are dead ends). The depot backs onto the FAR side of
-    // the tile: the running rails and the robot entering stay visible at
-    // the entrance — building and letter never cover the approach (C64).
-    let ox = 0
-    let oy = 0
-    if (st.vertex.edges.length === 1) {
-      const e0 = st.vertex.edges[0]
-      const o = e0.a === st.vertex ? e0.b : e0.a
-      const dx = o.px - st.px
-      const dy = o.py - st.py
-      if (dy < -0.5) oy = 4 // entrance N -> building to the S
-      else if (dy > 0.5) oy = -4 // entrance S -> building to the N
-      else if (dx > 0.5) ox = -4 // entrance E -> building to the W
-      else ox = 4 // entrance W -> building to the E
-    }
-    const cx = st.px + ox
-    const cy = st.py + oy
-    // depot body 16x16 shifted to the far side — stays inside the 24px tile
-    ctx.fillStyle = P.stationBody
-    roundRect(ctx, cx - 8, cy - 8, 16, 16, 4)
-    ctx.fill()
-    // no letter plate: the letter lives on the station's NAMEPLATE CHIP at
-    // the far face of the depot (drawn per-frame, always visible — outside
-    // the robot's footprint)
-  }
+    // NO DEPOT BLOCK: the brown 16x16 building was the "brown blocks" the
+    // user ordered removed from stations — the station is the rails + ties
+    // + the NAMEPLATE CHIP only (the chip carries the letter and state)
 
   return cv
 }
@@ -418,17 +390,15 @@ let TILESET: HTMLCanvasElement | null = null
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
   // same colour) at 12±5.2 and 12±9.8 PLUS one on the tile centre (12):
-  // the bare centre read as a missing tie. STATION tiles get NO ties at
-  // all — the brown blocks sliced the platform into segments.
-  if (!station) {
-    ctx.strokeStyle = '#241407'
-    ctx.lineWidth = 2.2
-    ctx.lineCap = 'butt'
-    for (const c of [2.2, 6.8, 12, 17.2, 21.8]) {
-      ctx.beginPath()
-      if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
-      ctx.stroke()
-    }
+  // every track gets ties, INCLUDING the station rails (the user reminded
+  // three times; the depot blocks were what had to go, not the ties)
+  ctx.strokeStyle = '#241407'
+  ctx.lineWidth = 2.2
+  ctx.lineCap = 'butt'
+  for (const c of [2.2, 6.8, 12, 17.2, 21.8]) {
+    ctx.beginPath()
+    if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
+    ctx.stroke()
   }
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
@@ -449,23 +419,19 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const p2 = perpToward(d2, d1)
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
   // SLEEPERS under both arms — EXACTLY the switch layout: ties at 5.2 and
-  // 9.8 from the tile centre along each arm (the same two positions a
-  // switch arm uses), half 3.4, same colour; the corner joint area stays
-  // clean because both positions sit inside the arm. STATION corners get
-  // NO ties at all — same rule as station straights: the platform is clean.
-  if (!station) {
-    ctx.strokeStyle = '#241407'
-    ctx.lineWidth = 2.2
-    ctx.lineCap = 'butt'
-    for (const d of [d1, d2]) {
-      for (const dist of [5.2, 9.8]) {
-        const tx = c.x + d.x * dist
-        const ty = c.y + d.y * dist
-        ctx.beginPath()
-        ctx.moveTo(tx - d.y * 3.4, ty + d.x * 3.4)
-        ctx.lineTo(tx + d.y * 3.4, ty - d.x * 3.4)
-        ctx.stroke()
-      }
+  // 9.8 from the tile centre along each arm, half 3.4, same colour —
+  // station corners included (ties live under every track)
+  ctx.strokeStyle = '#241407'
+  ctx.lineWidth = 2.2
+  ctx.lineCap = 'butt'
+  for (const d of [d1, d2]) {
+    for (const dist of [5.2, 9.8]) {
+      const tx = c.x + d.x * dist
+      const ty = c.y + d.y * dist
+      ctx.beginPath()
+      ctx.moveTo(tx - d.y * 3.4, ty + d.x * 3.4)
+      ctx.lineTo(tx + d.y * 3.4, ty - d.x * 3.4)
+      ctx.stroke()
     }
   }
   ctx.strokeStyle = THEME.rail

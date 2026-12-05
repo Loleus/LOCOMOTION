@@ -1748,3 +1748,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zweryfikowany: guardy if(!station) na liniach 423/456 w
     drawStraightTile/drawCornerTile - stacje proste+luki bez podkladow).
     Sync ✓ (sw.js do roota).
+50dp. User: "na stacji dalej nie ma podkladow, przypominam 3 raz! gówno
+    prawda z sw bo ctrl+shift+r i F5 nie dziala, nic nie robisz": USER
+    MIAL RACJE 2X: (1) hard refresh omija SW -> widzial aktualny kod;
+    (2) w 50dm ZLE zrozumialem "brązowe kloce" = DEPOZYTY (brązowe
+    bloki budynków), a nie podklady -> skasowalem PODKLADY ze stacji
+    zamiast depozytów. Naprawa 1:1: (a) PODKLADY WRACAJA NA STACJE -
+    guardy if(!station) usuniete (proste: 2.2/6.8/12/17.2/21.8 ze
+    srodkiem; luki: 5.2/9.8 na ramię); (b) DEPOZYTY USUNIETE CAŁKIEWICZE
+    - blok for(st of level.stations) ze stationBody roundRect wyrzucony;
+    stacja = szyny + podklady + CHIP (listwa z litera i stanem); (c)
+    GroundPalette oczyszczona: pole stationBody usuniete (interfejs +
+    wartość) - tylko rysowane pola. Smoke 108/108, build
+    index-CNCubHh4.js, sync ✓.
