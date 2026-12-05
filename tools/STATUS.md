@@ -1678,3 +1678,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     #e8d9c0 -> #b89878 - JEDEN kolor szyn wszedzie (proste/luki/Y) =
     utleniona stal jak na zwrotnicach; nic białego w torach. Smoke
     108/108, build index-CdmIusvh.js, sync ✓.
+50dh. User: "pod wszystkimi torami maja byc podklady": drawStraightTile
+    + drawCornerTile dostaly podklady w rytmie swiata (centra 4/12/20,
+    pol 3.4, #3f2812 lw2.2 butt - identyczne jak belki zwrotnic; luki:
+    pozycja 12 pominieta = czysty wewnetrzny joint); kolejnosc: podklady
+    POD szynami; krzyz (id6) = dwa nakladane proste (podklady od obu
+    osi - nadal perpendykularne, spójne); zwrotnice juz mialy (50cb).
+    Rytm 8px wiec styk miedzy sasiednimi kaflami spójny (24%8=0).
+    Smoke 108/108, build index-BPH_abuU.js, sync ✓.

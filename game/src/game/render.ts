@@ -416,8 +416,17 @@ const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the scre
 let TILESET: HTMLCanvasElement | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
-  // NO bed here: rails lie directly on the ground texture (only switch
-  // tiles get a dark backdrop)
+  // SLEEPERS under the rails — every track gets ties (C64), drawn on the
+  // raw texture; the tie colour matches the switch ties (#3f2812), short
+  // segments reaching just past the rails (half 3.4)
+  ctx.strokeStyle = '#3f2812'
+  ctx.lineWidth = 2.2
+  ctx.lineCap = 'butt'
+  for (const c of [4, 12, 20]) {
+    ctx.beginPath()
+    if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
+    ctx.stroke()
+  }
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
   for (const s of [-1.7, 1.7]) {
@@ -425,7 +434,6 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
     if (vertical) { ctx.moveTo(12 + s, 0); ctx.lineTo(12 + s, 24) } else { ctx.moveTo(0, 12 + s); ctx.lineTo(24, 12 + s) }
     ctx.stroke()
   }
-  // no sleepers on straights — clean double rails, matching the corner tiles
 }
 
 function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: boolean) {
@@ -437,7 +445,22 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const p1 = perpToward(d1, d2)
   const p2 = perpToward(d2, d1)
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
-  // NO bed on plain corners — texture shows
+  // SLEEPERS under both arms (same rhythm as straights: 4 and 20 from the
+  // tile centre along each arm; 12 lands on the corner joint — skipped)
+  ctx.strokeStyle = '#3f2812'
+  ctx.lineWidth = 2.2
+  ctx.lineCap = 'butt'
+  for (const d of [d1, d2]) {
+    for (const dist of [4, 12, 20]) {
+      if (dist === 12) continue // the inner corner joint stays clean
+      const tx = c.x + d.x * dist
+      const ty = c.y + d.y * dist
+      ctx.beginPath()
+      ctx.moveTo(tx - d.y * 3.4, ty + d.x * 3.4)
+      ctx.lineTo(tx + d.y * 3.4, ty - d.x * 3.4)
+      ctx.stroke()
+    }
+  }
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
   // inner rail of each arm: edge midpoint -> inner corner point (or the
