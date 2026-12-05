@@ -416,13 +416,15 @@ const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the scre
 let TILESET: HTMLCanvasElement | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
-  // SLEEPERS under the rails — every track gets ties (C64), drawn on the
-  // raw texture; the tie colour matches the switch ties (#3f2812), short
-  // segments reaching just past the rails (half 3.4)
+  // SLEEPERS under the rails — EXACTLY the switch-tie layout mirrored
+  // around the tile centre: switch arms carry ties at 5.2 and 9.8 from the
+  // junction point, so a straight gets them at 12±5.2 and 12±9.8 (no tie
+  // ON the centre, same as no tie on a junction), same half 3.4, same
+  // width and colour as the switch ties
   ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
-  for (const c of [4, 12, 20]) {
+  for (const c of [2.2, 6.8, 17.2, 21.8]) {
     ctx.beginPath()
     if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
     ctx.stroke()
@@ -445,14 +447,15 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const p1 = perpToward(d1, d2)
   const p2 = perpToward(d2, d1)
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
-  // SLEEPERS under both arms (same rhythm as straights: 4 and 20 from the
-  // tile centre along each arm; 12 lands on the corner joint — skipped)
+  // SLEEPERS under both arms — EXACTLY the switch layout: ties at 5.2 and
+  // 9.8 from the tile centre along each arm (the same two positions a
+  // switch arm uses), half 3.4, same colour; the corner joint area stays
+  // clean because both positions sit inside the arm
   ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   for (const d of [d1, d2]) {
-    for (const dist of [4, 12, 20]) {
-      if (dist === 12) continue // the inner corner joint stays clean
+    for (const dist of [5.2, 9.8]) {
       const tx = c.x + d.x * dist
       const ty = c.y + d.y * dist
       ctx.beginPath()

@@ -1702,3 +1702,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     #b89878 -> #6b4a2c = TEN SAM ciemny stalowy kolor co wszystkie tory
     (grep #b89878/#e8d9c0 = 0 wystapien); podklady zlewaja sie z szynami
     jak na prostych. Smoke 108/108, build index-DB5rV7xx.js, sync ✓.
+50dk. User: "podklady chujowe nic sie nie zgadza - maja byc tak jak na
+    zwrotnicach; tory maja teraz kolor podkladow": przyczyna: na
+    prostych/lukach dal rytm 4/12/20 (INNY niz zwrotnice 5.2/9.8) + skip
+    12 -> klubki U przy wewnetrznym narozniku; na jasnej teksturze
+    #241407 lw2.2 przytłaczał szyny. NAPRAWA - podklady DOKLADNIE jak na
+    zwrotnicach: proste = 12±5.2/12±9.8 (2.2/6.8/17.2/21.8, nic na
+    centrum - jak nic na zwrotnicy), luki = 5.2 i 9.8 na ramię (te same
+    pozycje co ramię zwrotnicy), half 3.4, lw 2.2, #241407 wszędzie
+    identycznie; szyny #6b4a2c lw1.1 bez zmian. Smoke 108/108, build
+    index-D6D6x7PN.js, sync ✓.
