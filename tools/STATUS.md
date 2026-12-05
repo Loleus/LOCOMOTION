@@ -588,3 +588,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     = zero zwrotnic na preview! Teraz: renderFrame z NIEstepowanym
     engine (faza ready, zero robotów) → kafle zwrotnic widoczne w stanach
     początkowych; preview = prawdziwy renderer. Smoke 108/108, bstop7 OK.
+50ab. SCALONY Y NA ZWROTNICY + POPRAWNE MITERY (feedback "krzyżak na
+    zakrętach; zmieniam zwrotnicę = nic, tylko 2px więcej; ma być
+    wewnętrzny i zewnętrzny tor"): (1) CHAIN normale z KIERUNKU
+    PRZEMIERZENIA (segDir pointing AT vertex), nie z zapisu krawędzi
+    (flip znaku = krzyżaki na łukach); endpoint na zwrotnicy: szyna
+    kończy się NA GRANICY kafla (v - d*CELL/2 + n*side); (2) warstwa
+    dynamiczna zwrotnicy = SCALONY Y pary otwartej: 2 polylines
+    (boundary A → miter centrum [lub prosto] → boundary B): szyna
+    WEWNĘTRZNA łączy się z wewnętrzną, zewnętrzna z zewnętrzną — zero
+    X-weave (4 linie krzyżujące się w centrum = "przeplataanka");
+    zamknięta = PUSTA połowa kafla (goły ballast, szyny statyczne
+    kończą się na granicy = przerwa JAK W C64, zero dekoracji);
+    podkłady tylko na otwartych (5/9); statyczne podkłady skip w
+    kaflach zwrotnic; toggle = Y fizycznie przełącza parę = WIELKA
+    zmiana wizualna. Probes: mergeY 5733 states 0 out-of-tile; chains3
+    3304/6519/0; bstop7 ALL OK; smoke 108/108.

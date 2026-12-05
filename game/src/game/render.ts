@@ -207,7 +207,8 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
     // sleepers — REGULAR, SYMMETRIC rhythm: 9,18,... px from EACH end, so
     // every vertex has sleepers at the same radii on all its edges and the
-    // rows meet exactly across tile boundaries
+    // rows meet exactly across tile boundaries. Sleepers within a switch
+    // tile are SKIPPED here — the switch tile paints its own (open route).
     ctx.strokeStyle = THEME.tie
     ctx.lineWidth = 2.6
     for (let d = 9; ; d += 9) {
@@ -216,6 +217,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
       for (const dd of d2 === d ? [d] : [d, d2]) {
         const mx = x1 + dx * (dd / len)
         const my = y1 + dy * (dd / len)
+        if (level.junctions.some((jj) => Math.abs(jj.vertex.px - mx) < CELL / 2 + 1 && Math.abs(jj.vertex.py - my) < CELL / 2 + 1)) continue
         ctx.beginPath()
         ctx.moveTo(mx - uy * 4.2, my + ux * 4.2)
         ctx.lineTo(mx + uy * 4.2, my - ux * 4.2)
@@ -229,12 +231,6 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   // joint, so elbows are truly connected (no overshoot stubs, no notches);
   // chains end (butt) at stations, junctions, crossings and dead ends
   {
-    const edgeNormal = (e: Edge) => {
-      const ddx = e.b.px - e.a.px
-      const ddy = e.b.py - e.a.py
-      const l = Math.hypot(ddx, ddy) || 1
-      return { x: -ddy / l, y: ddx / l }
-    }
     const used = new Set<Edge>()
     const chains: { vs: Vertex[]; es: Edge[] }[] = []
     for (const e0 of level.edges) {
@@ -265,6 +261,13 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
       }
       chains.push({ vs: [...vsB, e0.a, e0.b, ...vsF], es })
     }
+    const segDir = (e: Edge, at: Vertex) => {
+      // direction of travel pointing AT `at` along e (traversal-consistent)
+      const sx = e.a === at ? e.a.px - e.b.px : e.b.px - e.a.px
+      const sy = e.a === at ? e.a.py - e.b.py : e.b.py - e.a.py
+      const l = Math.hypot(sx, sy) || 1
+      return { x: sx / l, y: sy / l }
+    }
     ctx.strokeStyle = THEME.rail
     ctx.lineWidth = 1.5
     for (const side of [-1.7, 1.7]) {
@@ -276,20 +279,34 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
           const eOut: Edge | undefined = es[i]
           let px: number
           let py: number
-          if (!eIn || !eOut) {
-            const n = edgeNormal((eIn ?? eOut)!)
-            px = v.px + n.x * side
-            py = v.py + n.y * side
-          } else {
-            const n1 = edgeNormal(eIn)
-            const n2 = edgeNormal(eOut)
-            if (n1.x === n2.x && n1.y === n2.y) {
+          if (eIn && eOut) {
+            // internal point: normals from the TRAVERSAL direction (never
+            // from the edge storage order — that flipped signs and wove
+            // the rails into crosses at elbows)
+            const d1 = segDir(eIn, v)
+            const d2 = segDir(eOut, v)
+            const n1 = { x: -d1.y, y: d1.x }
+            const n2 = { x: -d2.y, y: d2.x }
+            if (Math.abs(n1.x - n2.x) < 1e-6 && Math.abs(n1.y - n2.y) < 1e-6) {
               px = v.px + n1.x * side
               py = v.py + n1.y * side
             } else {
-              // corner: the miter point of the two offset rail lines
+              // corner: the miter point of the two offset rail lines —
+              // inner rail meets inner rail, outer meets outer
               px = v.px + (n1.x + n2.x) * side
               py = v.py + (n1.y + n2.y) * side
+            }
+          } else {
+            const d = segDir((eIn ?? eOut)!, v)
+            const n = { x: -d.y, y: d.x }
+            if (v.junctionIdx >= 0 && v.deg === 3) {
+              // rails stop at the switch-tile boundary — the tile interior
+              // belongs to the junction's merged-route render
+              px = v.px - d.x * (CELL / 2) + n.x * side
+              py = v.py - d.y * (CELL / 2) + n.y * side
+            } else {
+              px = v.px + n.x * side
+              py = v.py + n.y * side
             }
           }
           if (i === 0) ctx.moveTo(px, py)
@@ -571,92 +588,67 @@ export function renderFrame(
     }
   }
 
-  // junctions as ORIGINAL-STYLE TILES. Geometry contract with the plain
-  // track painter: rails sit at lateral ±1.7, width 1.5, colour THEME.rail.
-  // The switch NEVER paints extra lines (blades) — extra lines were the
-  // '4 rails, 2 stacked' mess. It only:
-  //   pass 1 (closed branch): swallow that branch's own rails inside the
-  //          tile (radius 2..12 = CELL/2) with bed, keep the sleeper
-  //          rhythm, plate + end tie + buffer beam at the boundary;
-  //          everything stays clear of x<2.6 so the PERPENDICULAR open
-  //          rails (x=±1.7) are never notched;
-  //   pass 2 (open branches): redraw their rails exactly over the static
-  //          geometry (±1.7 / 1.5 / same colour) across the whole edge —
-  //          seamless with the track tiles, single rails, no doubles.
+  // junctions as ORIGINAL-STYLE TILES. The static layer stops every rail at
+  // the switch-tile boundary, so this layer owns the tile interior:
+  //  - the OPEN pair is drawn as a MERGED ROUTE: two rails (inner + outer)
+  //    from boundary to boundary through a mitered centre — a proper Y with
+  //    an inner and an outer track, never a weave of crossing lines;
+  //  - the CLOSED branch stays EMPTY inside the tile (bare ballast, no
+  //    rails) — the rail gap IS the closed signal, exactly like the C64;
+  //  - a committed robot renders its frozen route as the open pair.
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
     let active = new Set(pairing)
-    // a COMMITTED robot riding through this tile renders its frozen
-    // entry+exit pair as open (no closed plate on a lawful traversal);
-    // the plate returns once the robot has left
-    // TILE RULE: while a robot is INSIDE this switch tile (committed, or its
-    // centre has not yet cleared the tile after exiting), the tile renders
-    // THAT robot's route as open — the plate must never appear under or
-    // ahead of a lawful traversal. It returns the moment the robot's centre
-    // passes the tile boundary.
-    let pair: [number, number] | null = null
     const trav = engine.robots.find((q) => !q.dead && q.committed && q.to === j.vertex)
     const fex = trav?.forcedExit
     if (trav && fex) {
-      pair = [v.edges.indexOf(trav.edge), v.edges.indexOf(fex)]
-    } else {
-      const out = engine.robots.find((q) => {
-        if (q.dead || !q.lastRoute || q.lastRoute.v !== j.vertex) return false
-        const p = engine.robotPixel(q)
-        return Math.hypot(p.x - v.px, p.y - v.py) < CELL / 2
-      })
-      if (out && out.lastRoute) pair = [v.edges.indexOf(out.lastRoute.inE), v.edges.indexOf(out.lastRoute.outE)]
+      const inIdx = v.edges.indexOf(trav.edge)
+      const outIdx = v.edges.indexOf(fex)
+      if (inIdx >= 0 && outIdx >= 0) active = new Set([inIdx, outIdx])
     }
-    if (pair && pair[0] >= 0 && pair[1] >= 0) active = new Set(pair)
-    const frames = v.edges.map((e) => {
-      const o = e.a === v ? e.b : e.a
-      const dx = o.px - v.px
-      const dy = o.py - v.py
-      const len = Math.hypot(dx, dy) || 1
-      return { ux: dx / len, uy: dy / len, len }
-    })
-    // pass 1 — closed branch(es)
-    for (let i = 0; i < v.edges.length; i++) {
-      if (active.has(i)) continue
-      const { ux, uy } = frames[i]
-      ctx.save()
-      ctx.translate(v.px, v.py)
-      ctx.rotate(Math.atan2(uy, ux))
-      ctx.strokeStyle = THEME.bed
-      ctx.lineWidth = 5.5 // fully covers both rails (outer edge 2.45)
+    const ia = [...active][0]
+    const ib = [...active][1]
+    const ea = v.edges[ia]
+    const eb = v.edges[ib]
+    if (!ea || !eb) continue
+    const fa = ea.a === v ? ea.b : ea.a
+    const fb = eb.a === v ? eb.b : eb.a
+    const norm2 = (x: number, y: number) => {
+      const l = Math.hypot(x, y) || 1
+      return { x: x / l, y: y / l }
+    }
+    const dA = norm2(v.px - fa.px, v.py - fa.py) // travel INTO the switch on branch A
+    const dB = norm2(fb.px - v.px, fb.py - v.py) // travel OUT of the switch on branch B
+    const nA = { x: -dA.y, y: dA.x }
+    const nB = { x: -dB.y, y: dB.x }
+    const straightPair = Math.abs(nA.x - nB.x) < 1e-6 && Math.abs(nA.y - nB.y) < 1e-6
+    ctx.strokeStyle = THEME.rail
+    ctx.lineWidth = 1.5
+    for (const side of [-1.7, 1.7]) {
+      const bax = v.px - dA.x * (CELL / 2) + nA.x * side
+      const bay = v.py - dA.y * (CELL / 2) + nA.y * side
+      const mx = straightPair ? v.px + nA.x * side : v.px + (nA.x + nB.x) * side
+      const my = straightPair ? v.py + nA.y * side : v.py + (nA.y + nB.y) * side
+      const bbx = v.px + dB.x * (CELL / 2) + nB.x * side
+      const bby = v.py + dB.y * (CELL / 2) + nB.y * side
       ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.lineTo(12, 0)
+      ctx.moveTo(bax, bay)
+      ctx.lineTo(mx, my)
+      ctx.lineTo(bbx, bby)
       ctx.stroke()
-      // sleepers keep the track rhythm — the closed branch reads as a rail
-      // GAP inside the switch tile (the C64 signal), nothing else: no plate,
-      // no buffer beam — extra decorations kept colliding with the other
-      // branches' rails in some tile configurations
-      ctx.strokeStyle = THEME.tie
-      ctx.lineWidth = 2.6
-      for (const d of [5, 9]) {
-        ctx.beginPath()
-        ctx.moveTo(d, -4.2)
-        ctx.lineTo(d, 4.2)
-        ctx.stroke()
-      }
-      ctx.restore()
     }
-    // pass 2 — open branches: rails redrawn exactly on the static geometry
-    for (let i = 0; i < v.edges.length; i++) {
-      if (!active.has(i)) continue
-      const { ux, uy, len } = frames[i]
-      const dx = ux * len
-      const dy = uy * len
-      ctx.strokeStyle = THEME.rail
-      ctx.lineWidth = 1.5
-      for (const side of [-1.7, 1.7]) {
+    // sleepers on both open branches inside the tile (same rhythm)
+    ctx.strokeStyle = THEME.tie
+    ctx.lineWidth = 2.6
+    for (const [far, dd] of [[fa, dA], [fb, dB]] as const) {
+      const nn = { x: -dd.y, y: dd.x }
+      for (const d of [5, 9]) {
+        const cx = v.px - dd.x * d
+        const cy = v.py - dd.y * d
         ctx.beginPath()
-        // start 1.7px PAST the centre: the open branches' rails weave through
-        // the switch pivot, filling the corner notches of turn routes
-        ctx.moveTo(v.px - ux * 1.7 - uy * side, v.py - uy * 1.7 + ux * side)
-        ctx.lineTo(v.px + dx - uy * side, v.py + dy + ux * side)
+        ctx.moveTo(cx - nn.x * 4.2, cy + nn.y * 4.2)
+        ctx.lineTo(cx + nn.x * 4.2, cy - nn.y * 4.2)
         ctx.stroke()
       }
     }
