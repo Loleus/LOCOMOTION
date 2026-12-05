@@ -316,3 +316,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     portrait availH = kontener - sidebar; deferred fit 60ms; max clamp
     usunięty (1080p → ~5.6x). Overlaye (PAUZA/podsumowania) zostają na
     planszy jako modale; toast na dole stage'u.
+50f. TUTORIAL KONTEKSTOWY (feedback "podpowiedzi na planszy w miejscu
+    którego dotyczą, czekają na elementy, tylko A1, bez litanii w panelu"):
+    Tutorial.tsx przepisany → computeBoardHint (6 hintów: 0 stacja miga
+    [pendingEntries], 1 robot stoi NA stacji [holdT], 2 blocked, 3 zbliża
+    się do zwrotnicy <70px, 4 zbliża się do stacji celu <80px, 5 po 1.
+    dostawie EXTRA/-50] + BoardHintChip (DOM chip na canvasie: left =
+    rect.w/2 + (x - w/2)*scale, clamp w canvasie, fade-in). Każdy raz
+    jednorazowo (hintShownRef), auto-hide 5.2s, bramka: level.idx===0 &&
+    settings.tutorialOn. Stary step-tutorial USUNIĘTY (setTut/TUT_STEPS
+    0 referencji; dpadToggle/onToggle/onCrash nie pchają kroków). Panel:
+    bez litanii; hardening: button nowrap, stat nowrap, levelinfo wrap,
+    sidepanel 210px.

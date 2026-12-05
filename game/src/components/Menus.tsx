@@ -94,7 +94,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           {t('musicOn', 'MUZYKA (krajowa, 64 takty)')}
           {t('sfxOn', 'EFEKTY')}
           {t('showFps', 'LICZNIK FPS')}
-          {t('tutorialOn', 'PODPOWIEDZI (tutorial w grze)')}
+          {t('tutorialOn', 'PODPOWIEDZI (kontekstowe, plansza A1)')}
           <h2>TRAINER</h2>
           {t('trainerTime', 'NIESKOŃCZONY CZAS (licznik stoi)')}
           {t('trainerShowTargets', 'PODŚWIETLAJ CEL ROBOTA (pierścień na stacji)')}

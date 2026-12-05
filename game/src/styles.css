@@ -64,8 +64,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 .sidepanel {
   display: flex; flex-direction: column; gap: 10px;
   padding: 12px; background: var(--panel);
-  width: 200px; flex: 0 0 auto; overflow-y: auto;
+  width: 210px; flex: 0 0 auto; overflow-y: auto;
 }
+.sidepanel button, .sidebar .btnrow button { white-space: nowrap; flex: 0 0 auto; }
+.statgrid .stat { white-space: nowrap; }
+.levelinfo span { overflow-wrap: anywhere; }
 .sidepanel.left { border-right: 1px solid #2e2750; }
 .sideTitle { font-weight: bold; letter-spacing: 2px; color: var(--accent); font-size: 15px; }
 .levelinfo { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
@@ -76,10 +79,27 @@ button:disabled { opacity: 0.4; cursor: default; }
 .statgrid .stat { color: var(--dim); display: flex; justify-content: space-between; }
 .statgrid .stat b { color: var(--ink); }
 .fpsline { font-size: 11px; color: #5eff9a; opacity: 0.8; }
-/* the tutorial hint lives inside the side panel */
-.sidepanel .tutbar, .panel-top .tutbar {
-  position: static; transform: none; max-width: 100%;
-  box-shadow: none; font-size: 11.5px; padding: 7px 9px;
+/* contextual tutorial chip — rendered ON the board at the spot it concerns */
+.boardhint {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(16, 12, 28, 0.94);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 11.5px;
+  line-height: 1.35;
+  max-width: 244px;
+  padding: 6px 10px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  animation: hintIn 0.35s ease-out;
+}
+@keyframes hintIn {
+  from { opacity: 0; transform: translate(-50%, -92%); }
+  to { opacity: 1; transform: translate(-50%, -100%); }
 }
 /* mobile portrait: stage hugs the canvas so no letterbox bars show */
 .stage-hug { flex: 0 0 auto !important; height: auto; width: 100%; background: var(--bg); }

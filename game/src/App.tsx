@@ -6,7 +6,7 @@ import { loadSave, persist, submitScore, recordLevelBest, resetProgress, type Sa
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
-import { Tutorial, TUT_STEPS } from './components/Tutorial'
+import { computeBoardHint, BoardHintChip, type BoardHint } from './components/Tutorial'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help'
 
@@ -28,8 +28,11 @@ export default function App() {
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean } | null>(null)
   const [isPortraitMobile, setIsPortraitMobile] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  // in-game tutorial: -1 = off, else current step index into TUT_STEPS
-  const [tut, setTut] = useState(-1)
+  // contextual board hints (A1 only): fire ON the board at the spot they
+  // concern, when the situation actually happens; each shows once
+  const [boardHint, setBoardHint] = useState<BoardHint | null>(null)
+  const hintShownRef = useRef(new Set<number>())
+  const hintTimerRef = useRef(0)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -106,10 +109,8 @@ export default function App() {
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
     onDeliver: () => {
       if (saveRef.current.settings.sfxOn) music.deliver()
-      setTut((s) => (s === 2 ? 3 : s))
     },
     onCrash: () => {
-      setTut((s) => (s === 3 ? 4 : s))
     },
     onLevelClear: (s) => {
       setSummary(s)
@@ -154,7 +155,8 @@ export default function App() {
     setRun(runState)
     setScreen('game')
     // tutorial runs during the first level (unless disabled in USTAWIENIA)
-    setTut(saveRef.current.settings.tutorialOn && levelIdx1 === 1 ? 0 : -1)
+    hintShownRef.current.clear()
+    setBoardHint(null)
     invalidateStatic()
     if (saveRef.current.settings.musicOn) music.start().catch(() => {})
   }, [makeEvents])
@@ -230,6 +232,18 @@ export default function App() {
         showTargets: saveRef.current.settings.trainerShowTargets,
       })
 
+      // contextual tutorial (A1, gdy włączone): podpowiedź fires once, anchored
+      // at the blinking station / holding robot / junction being approached
+      if (engine.phase === 'running' && saveRef.current.settings.tutorialOn && engine.level.idx === 0) {
+        const h = computeBoardHint(engine, hintShownRef.current)
+        if (h) {
+          hintShownRef.current.add(h.id)
+          setBoardHint(h)
+          window.clearTimeout(hintTimerRef.current)
+          hintTimerRef.current = window.setTimeout(() => setBoardHint(null), 5200)
+        }
+      }
+
       const hudNow = {
         score: engine.score,
         time: Math.ceil(engine.timeLeft),
@@ -301,10 +315,8 @@ export default function App() {
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
-    if (engine.toggleAt(p.x, p.y)) {
-      hoverRef.current = nearestJunction(engine, p.x, p.y)
-      setTut((s) => (s === 1 ? 2 : s))
-    }
+    const toggled = engine.toggleAt(p.x, p.y)
+    if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
   }, [pointerToBoard])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -330,9 +342,7 @@ export default function App() {
   const dpadToggle = useCallback(() => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
-    if (cursorRef.current && engine.toggleAt(cursorRef.current.x, cursorRef.current.y)) {
-      setTut((s) => (s === 1 ? 2 : s))
-    }
+    if (cursorRef.current) engine.toggleAt(cursorRef.current.x, cursorRef.current.y)
   }, [])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
@@ -384,16 +394,6 @@ export default function App() {
         <span className="stat">BOTY <b>{hud.robots}</b></span>
       </div>
       {save.settings.showFps && <div className="fpsline">{hud.fps} FPS</div>}
-      {tut >= 0 && tut < TUT_STEPS.length && (
-        <Tutorial
-          step={tut}
-          onNext={() => setTut((s) => s + 1)}
-          onDismiss={() => {
-            setTut(-1)
-            setSettings({ tutorialOn: false })
-          }}
-        />
-      )}
     </>
   )
 
@@ -409,6 +409,9 @@ export default function App() {
             onPointerMove={onPointerMove}
             style={{ touchAction: 'none' }}
           />
+          {boardHint && (
+            <BoardHintChip hint={boardHint} canvasRef={canvasRef} engineRef={engineRef} scaleRef={scaleRef} />
+          )}
           {hud.phase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
           )}
