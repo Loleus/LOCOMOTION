@@ -1092,3 +1092,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     otwartej pary; prosto-stan = klin płaski → brak (jak plain tile
     C64); deg-4 bez markera; kropka teal USUNIĘTA. Klin FOLLouje zamrożoną
     parę committed robota. Smoke 108/108, build ✓, sync ✓.
+50bj. "ŻADNEJ IGlicy NIE MA NA C64; ZWROTNICE MAJĄ PO PROSTU PODKŁADY
+    KOLEJOWE (RZADKO) KTÓRYCH U NAS OGÓLE NIE MA; IGlica = NAJGORSZE CO
+    Widziałem" — iglica (50bi) USUNIĘTA CAŁKOWICIE; marker zwrotnicy =
+    PODKŁADY jak w C64: drawYMerged rysuje 4 brązowe podkłady (#8a5528,
+    1.6px, długość ±3.4px w poprzek osi) POD szynami — 2 na każdym
+    OTWARTym ramieniu (dist 5.2 i 9.8 od środka, "rzadko"), zamknięte
+    ramię = dalej czysta przerwa (reguła Y bez zmian); proste/zakrzywione
+    kafle BEZ podkładów (binding 50an). Podkłady wypiekane w Y_ATLAS
+    (drawYMerged = bake + fallback). Smoke 108/108, build ✓, sync ✓.

@@ -548,6 +548,27 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   if (nB.x * oA.x + nB.y * oA.y < 0) nB = { x: -nB.x, y: -nB.y } // ...pointing TOWARD arm A
   const straight = oA.x * oB.x + oA.y * oB.y < -0.5 // opposite arms: straight through
   const bn = straight ? nA : nB // across the centre the side flips for a straight pair
+
+  // C64 SLEEPERS: sparse brown ties under the open track — the switch
+  // tile's distinguishing feature (plain straight/corner tiles stay bare).
+  // Two ties per open arm, rails drawn ON TOP of them; the closed arm keeps
+  // its pure rail gap. Drawn under the rails, so they never read as bars.
+  ctx.strokeStyle = '#8a5528'
+  ctx.lineWidth = 1.6
+  const tie = (d: Pt, dist: number) => {
+    const tx = cx + d.x * dist
+    const ty = cy + d.y * dist
+    const half = 3.4
+    ctx.beginPath()
+    ctx.moveTo(tx - d.y * half, ty + d.x * half)
+    ctx.lineTo(tx + d.y * half, ty - d.x * half)
+    ctx.stroke()
+  }
+  tie(oA, 5.2)
+  tie(oA, 9.8)
+  tie(oB, 5.2)
+  tie(oB, 9.8)
+
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.5
   for (const side of [-1.7, 1.7]) {
@@ -708,42 +729,6 @@ export function renderFrame(
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
-  // SWITCH TILES ARE MARKED LIKE THE C64: a solid POINT BLADE at the
-  // divergence — the thick wedge the original draws between the two open
-  // rails (black on its grey ballast; here solid rail-cream on the black
-  // bed). Straight-through states draw no blade (it lies flat, like the
-  // original's plain tile); crossings (deg-4) carry no marker at all.
-  for (const j of level.junctions) {
-    if (j.vertex.deg !== 3) continue
-    const v = j.vertex
-    const arms = j.pairings[j.state]
-      .map((i) => v.edges[i])
-      .filter(Boolean)
-      .map((e) => (e.a === v ? e.b : e.a))
-    if (arms.length !== 2) continue
-    const u1 = { x: arms[0].px - v.px, y: arms[0].py - v.py }
-    const u2 = { x: arms[1].px - v.px, y: arms[1].py - v.py }
-    const l1 = Math.hypot(u1.x, u1.y) || 1
-    const l2 = Math.hypot(u2.x, u2.y) || 1
-    u1.x /= l1; u1.y /= l1
-    u2.x /= l2; u2.y /= l2
-    const dot = u1.x * u2.x + u1.y * u2.y
-    if (dot < -0.9) continue // collinear (straight-through): blade lies flat
-    // bisector wedge: base at the centre, tip toward the open angle
-    const bx = u1.x + u2.x, by = u1.y + u2.y
-    const bl = Math.hypot(bx, by) || 1
-    const dir = { x: bx / bl, y: by / bl }
-    const px = -dir.y, py = dir.x // perpendicular
-    const base = 3.4, len = 10.5
-    ctx.fillStyle = THEME.rail
-    ctx.beginPath()
-    ctx.moveTo(v.px + px * base, v.py + py * base)
-    ctx.lineTo(v.px - px * base, v.py - py * base)
-    ctx.lineTo(v.px + dir.x * len, v.py + dir.y * len)
-    ctx.closePath()
-    ctx.fill()
-  }
-
   // non-canonical junctions (should be none on the 108 boards): inline Y
   for (const { j, pair } of yFallbacks) {
     const v = j.vertex
