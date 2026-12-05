@@ -440,3 +440,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     2×236 (rezerwa na paski L/P jak w grze), availH −24 → board między
     paskami, nie na pełnym ekranie. jgeo2 [2,22]: 1911/5733/0 clip.
     Smoke 108/108, overlap 0.
+50o. STOP NA GRANICY KAFELA ZWROTNICY (feedback "roboty jadą za daleko,
+    wjeżdżają na kafle na które nie mają trasy, jak w oryginale"): stan
+    zwrotnicy czytany NA WEJŚCIU W KAFELEK (commit-at-boundary, C64):
+    (1) look-ahead w movement: gdy robot dobiega do granicy switch-tile
+    (t → 1 - CELL/2/len = 0.5): zamknięta przeciw niemu → t=0.5, blocked
+    (NIGDY nie wjeżdża; wcześniej jechał do środka t=1 = 12px za granicą
+    + nurkował do 0.24px od środka na 1 klatkę); otwarta → committed=true
+    = przejeżdża nawet jeśli stan się zmieni w trakcie kafla (zero
+    snap-backów); (2) arrival: closed-test tylko dla !committed (safety
+    net); (3) committed=false reset przy każdej zmianie krawędzi (exit/
+    reverse×2); (4) toggle-unblock działa (probe: blockedAtV=true,
+    minDist=12.00, po toggle crossed=true). Probe artefacts wyjaśnione
+    (cross-object edge, aliasing r1===r2). Smoke 108/108.

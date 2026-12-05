@@ -24,6 +24,7 @@ export interface Robot {
   wobble: number // animation phase
   jitter: number // derelict glitch
   angle?: number // displayed heading (radians) — lerped for smooth turns
+  committed?: boolean // already inside the switch tile: its state was read at the boundary
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
@@ -369,6 +370,29 @@ export class Engine {
       if (wait) continue
 
       const stepLen = r.speed * dt // in vertex units
+
+      // ORIGINAL BEHAVIOR: the switch is read when the robot reaches the
+      // switch tile's boundary. Closed against us -> stop exactly AT the
+      // boundary (never enter the tile). Open -> committed: the robot rides
+      // through even if the switch changes mid-tile (no snap-backs).
+      if (r.to.junctionIdx >= 0 && r.to.deg === 3 && !r.committed) {
+        const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
+        const stopT = 1 - (CELL / 2) / blen
+        if (r.t < stopT) {
+          const jj = this.level.junctions[r.to.junctionIdx]
+          const entryIdx = r.to.edges.indexOf(r.edge)
+          if (!jj.pairings[jj.state].includes(entryIdx)) {
+            if (r.t + stepLen >= stopT) {
+              r.t = stopT
+              r.state = 'blocked'
+              continue
+            }
+          } else if (r.t + stepLen >= stopT) {
+            r.committed = true
+          }
+        }
+      }
+
       r.t += stepLen
       while (r.t >= 1) {
         r.t -= 1
@@ -500,6 +524,7 @@ export class Engine {
       r.from = v
       r.to = back
       r.t = 0
+      r.committed = false
       return
     }
 
@@ -510,10 +535,12 @@ export class Engine {
       const j = this.level.junctions[v.junctionIdx]
       const pairing = j.pairings[j.state]
       const entryIdx = v.edges.indexOf(entryEdge)
-      if (!pairing.includes(entryIdx)) {
-        // junction set against us — stop right before it and wait (original behavior)
+      if (!r.committed && !pairing.includes(entryIdx)) {
+        // safety net: closed against us and never committed — stop at the
+        // tile boundary (the boundary read normally handles this earlier)
+        const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
         r.state = 'blocked'
-        r.t = 1
+        r.t = Math.max(0, 1 - (CELL / 2) / blen)
         return
       }
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
@@ -537,6 +564,7 @@ export class Engine {
       r.from = v
       r.to = back
       r.t = 0
+      r.committed = false
       return
     }
 
@@ -545,6 +573,7 @@ export class Engine {
     r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
     r.edge = exitEdge
     r.t = 0
+    r.committed = false
     // occasional derelict glitch hop
     if (this.rnd() < 0.012) r.jitter = 1
   }
