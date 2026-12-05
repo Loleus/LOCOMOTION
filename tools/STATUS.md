@@ -1325,3 +1325,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     algorytm): 39/39 wariantów w użyciu, max częstotliwość 16/612 = 3%
     (żaden kafel nie dominuje), mozaika bez plam i bez szachownicy.
     Smoke 108/108, build ✓, sync ✓.
+50cb. "TŁO POD TORAMI TYLKO NA ZWROTNICACH; POD TORAMI I SKRZYŻOWANIAMI
+    TEKSTURA; TŁO ZWROTNIC CIEMNE ALE NIE CZARNE; PODKŁADY/BELKI
+    CIEMNIEJSZE; LITERY NA STACJACH MNIEJSZE; NA STACJI MAJĄ BYĆ TORY I
+    WIDAĆ JAK ROBOT WJEŻDŻA JAK W C64" — (1) BED: stroke #0d0705 lw7 z
+    drawStraightTile/drawCornerTile + per-edge ballast+spełki z
+    buildStatic USUNIĘTE → szyny leżą BEZPOŚREDNIO na teksturze foto
+    (tło = tylko zwrotnice); (2) BACKDROP ZWROTNICY: rgba(10,6,4,0.55)
+    rounded 24×24 pod Y-tile (ciemny, nie czarny — cień gruntu); (3)
+    BELKI: #8a5528 → #4a2c12 (ciemniejsze); (4) LITERY 14px → 10px; (5)
+    STACJE: trim szyn (a0=10 / corner d*10 + early return) USUNIĘTY →
+    szyny idą PRZEZ kafel stacji; depot 20×20→16×16, roof 16→12, plate
+    16×14→12×10 — szyny wchodzą i wychodzą WIDOCZNIE z budynku; robot
+    (frame layer) wjeżdża NAD stacją — jak C64. Smoke 108/108, ✓, sync ✓.

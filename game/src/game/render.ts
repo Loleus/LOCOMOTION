@@ -256,24 +256,6 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     const len = Math.hypot(dx, dy)
     const ux = dx / len
     const uy = dy / len
-    // ballast bed with deterministic speckles (generated track tile)
-    ctx.strokeStyle = THEME.bed
-    ctx.lineWidth = 7
-    ctx.beginPath()
-    ctx.moveTo(x1, y1)
-    ctx.lineTo(x2, y2)
-    ctx.stroke()
-    const srnd = marsRng((e.a.kx * 73856093) ^ (e.b.ky * 19349663) ^ level.idx)
-    const speckles = Math.max(3, Math.round(len / 6))
-    for (let i = 0; i < speckles; i++) {
-      const t = srnd()
-      const side = (srnd() - 0.5) * 5
-      const lit = srnd() > 0.4
-      const px = x1 + dx * t - uy * side
-      const py = y1 + dy * t + ux * side
-      ctx.fillStyle = lit ? P.speckLit : P.speckDim
-      ctx.fillRect(px, py, 1.3, 1.3)
-    }
   }
 
   // ---- KAFLE: one canonical tile per object, vertex-centred ----
@@ -307,30 +289,32 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     // stations: compact depot, aligned to the tile — body 20x20 centered on the
   // station vertex (= tile center), accent roof bar on top, letter inside
   for (const st of level.stations) {
-    // platform apron hugging the tile
+    // platform apron hugging the tile (rails drawn in the tile layer show
+    // through around the smaller depot — the C64 lets you SEE the robot
+    // drive into the station)
     ctx.fillStyle = P.apron
     roundRect(ctx, st.px - 12, st.py - 12, 24, 24, 5)
     ctx.fill()
-    // depot body
+    // depot body — SMALLER so the running rails enter and leave visibly
     ctx.fillStyle = P.stationBody
-    roundRect(ctx, st.px - 10, st.py - 10, 20, 20, 4)
+    roundRect(ctx, st.px - 8, st.py - 8, 16, 16, 4)
     ctx.fill()
     ctx.strokeStyle = P.stationEdge
-    ctx.lineWidth = 1.4
+    ctx.lineWidth = 1.2
     ctx.stroke()
-    // roof bar (accent) — sits flush on the body's top edge
+    // roof bar (accent)
     ctx.fillStyle = P.stationRoof
-    roundRect(ctx, st.px - 8, st.py - 13.5, 16, 4, 2)
+    roundRect(ctx, st.px - 6, st.py - 11, 12, 3.4, 1.6)
     ctx.fill()
     // letter plate
     ctx.fillStyle = '#0d0b14'
-    roundRect(ctx, st.px - 8, st.py - 6, 16, 14, 3)
+    roundRect(ctx, st.px - 6, st.py - 5, 12, 10, 2.5)
     ctx.fill()
     ctx.fillStyle = P.stationText
-    ctx.font = 'bold 14px monospace'
+    ctx.font = 'bold 10px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(st.letter, st.px, st.py + 1.5)
+    ctx.fillText(st.letter, st.px, st.py + 0.5)
   }
 
   return cv
@@ -483,17 +467,13 @@ const TILE_K = 4
 let TILESET: HTMLCanvasElement | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
-  ctx.strokeStyle = THEME.bed
-  ctx.lineWidth = 7
-  ctx.beginPath()
-  if (vertical) { ctx.moveTo(12, 0); ctx.lineTo(12, 24) } else { ctx.moveTo(0, 12); ctx.lineTo(24, 12) }
-  ctx.stroke()
+  // NO bed here: rails lie directly on the ground texture (only switch
+  // tiles get a dark backdrop)
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.5
-  const a0 = station ? 10 : 0
   for (const s of [-1.7, 1.7]) {
     ctx.beginPath()
-    if (vertical) { ctx.moveTo(12 + s, a0); ctx.lineTo(12 + s, 24 - a0) } else { ctx.moveTo(a0, 12 + s); ctx.lineTo(24 - a0, 12 + s) }
+    if (vertical) { ctx.moveTo(12 + s, 0); ctx.lineTo(12 + s, 24) } else { ctx.moveTo(0, 12 + s); ctx.lineTo(24, 12 + s) }
     ctx.stroke()
   }
   // no sleepers on straights — clean double rails, matching the corner tiles
@@ -508,14 +488,7 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const p1 = perpToward(d1, d2)
   const p2 = perpToward(d2, d1)
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
-  ctx.strokeStyle = THEME.bed
-  ctx.lineWidth = 7
-  for (const d of [d1, d2]) {
-    ctx.beginPath()
-    ctx.moveTo(c.x, c.y)
-    ctx.lineTo(c.x + d.x * 12, c.y + d.y * 12)
-    ctx.stroke()
-  }
+  // NO bed on plain corners — texture shows
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.5
   // inner rail of each arm: edge midpoint -> inner corner point (or the
@@ -526,11 +499,9 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   ] as const) {
     ctx.beginPath()
     ctx.moveTo(c.x + d.x * 12 + p.x * 1.7, c.y + d.y * 12 + p.y * 1.7)
-    if (station) ctx.lineTo(c.x + d.x * 10 + p.x * 1.7, c.y + d.y * 10 + p.y * 1.7)
-    else ctx.lineTo(IP.x, IP.y)
+    ctx.lineTo(IP.x, IP.y)
     ctx.stroke()
   }
-  if (station) return
   // outer rails: straight to the tangent points, quarter-arc between them
   for (const p of [p1, p2]) {
     ctx.beginPath()
@@ -622,7 +593,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // tile's distinguishing feature (plain straight/corner tiles stay bare).
   // Two ties per open arm, rails drawn ON TOP of them; the closed arm keeps
   // its pure rail gap. Drawn under the rails, so they never read as bars.
-  ctx.strokeStyle = '#8a5528'
+  ctx.strokeStyle = '#4a2c12'
   ctx.lineWidth = 1.6
   const tie = (d: Pt, dist: number) => {
     const tx = cx + d.x * dist
@@ -796,6 +767,11 @@ export function renderFrame(
       continue
     }
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
+    // switch backdrop: DARK but not black — a shadowed soil slab under the
+    // switch tile, so it stands out from the photo texture around it
+    ctx.fillStyle = 'rgba(10, 6, 4, 0.55)'
+    roundRect(ctx, v.px - 12, v.py - 12, 24, 24, 5)
+    ctx.fill()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
