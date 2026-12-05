@@ -270,12 +270,8 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.strokeStyle = P.stationEdge
     ctx.lineWidth = 1.2
     ctx.stroke()
-    // roof bar (accent) — INSIDE the depot's top edge so it never pokes
-    // over the tile boundary when the depot shifts
-    ctx.fillStyle = P.stationRoof
-    roundRect(ctx, cx - 6, cy - 7.4, 12, 3.4, 1.6)
-    ctx.fill()
-    // letter plate below the roof stripe
+    // letter plate (no accent chip over the letter — the chip lives on the
+    // rails at the entrance edge, drawn per-frame with the station's state)
     ctx.fillStyle = '#0d0b14'
     roundRect(ctx, cx - 6, cy - 3, 12, 10, 2.5)
     ctx.fill()
@@ -290,7 +286,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
 }
 
 /** Draw one derelict robot. */
-function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number, atStation: boolean = false) {
+function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
   const ang = r.angle ?? Math.atan2(uy, ux)
   // NO rocking tilt: the robot drives steady (the old sinusoid tilt made
   // the whole game feel like it ran on an oscillator). r.wobble survives
@@ -389,25 +385,13 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.fill()
 
   // destination letter — small corner sticker, upright, on the hull's NW
-  // corner. The square itself SIGNALS (no extra rings): pulsing RED while
-  // the robot is blocked (waiting to be let through), solid GREEN while it
-  // runs. The letter keeps its own hue for readability. Blocked AT a
-  // station the red square would sit right over the station letter (the
-  // robot parks between the letter plate and the entrance) — there the
-  // square moves OFF the hull onto the rails at the entrance (see the
-  // caller) and the sticker stays a plain dark plate with the letter.
+  // corner (static dark plate + destination hue; robots are NOT the
+  // signalling layer — the STATION carries the state)
   ctx.rotate(-ang)
-  const sig = r.state === 'blocked'
-    ? (0.5 + 0.5 * Math.sin(time * 9))
-    : 1 // blocked: blink red; running: steady green
-  ctx.fillStyle = r.state === 'blocked' && atStation
-    ? 'rgba(10,6,3,0.94)'
-    : r.state === 'blocked'
-      ? `rgba(${Math.round(158 + 97 * sig)}, ${Math.round(28 + 10 * (1 - sig))}, 20, 0.95)`
-      : '#1f8f3a'
+  ctx.fillStyle = 'rgba(10,6,3,0.94)'
   roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
   ctx.fill()
-  ctx.strokeStyle = r.state === 'blocked' ? `rgba(90,14,8,0.9)` : 'rgba(8,40,16,0.9)'
+  ctx.strokeStyle = `hsl(${hue},85%,62%)`
   ctx.lineWidth = 1
   ctx.stroke()
   ctx.fillStyle = `hsl(${hue},95%,80%)`
@@ -760,6 +744,46 @@ export function renderFrame(
     ctx.fillText(st.letter, st.px + ox, st.py + oy + 2)
   }
 
+  // STATION SIGNAL: the accent chip sits ON THE RAILS at the entrance
+  // edge, facing the incoming driver — never over the letter. Pulsing RED
+  // while a robot blocked on this station (exit closed), GREEN while a
+  // robot is here running, station accent otherwise. No rings anywhere.
+  {
+    const Ps = groundPalette(level)
+    for (const st of level.stations) {
+      if (st.vertex.edges.length !== 1) continue
+      const e0 = st.vertex.edges[0]
+      const o = e0.a === st.vertex ? e0.b : e0.a
+      const ex = o.px - st.px
+      const ey = o.py - st.py
+      const l = Math.hypot(ex, ey) || 1
+      const kx = st.px + (ex / l) * 9.6
+      const ky = st.py + (ey / l) * 9.6
+      let here: Robot | null = null
+      for (const r of engine.robots) {
+        if (r.dead) continue
+        const q = engine.robotPixel(r)
+        if (Math.abs(q.x - st.px) < 6 && Math.abs(q.y - st.py) < 6) {
+          here = r
+          break
+        }
+      }
+      if (here && here.state === 'blocked') {
+        const sig = 0.5 + 0.5 * Math.sin(engine.time * 9)
+        ctx.fillStyle = `rgba(${Math.round(158 + 97 * sig)}, ${Math.round(28 + 10 * (1 - sig))}, 20, 0.95)`
+      } else if (here) {
+        ctx.fillStyle = '#1f8f3a'
+      } else {
+        ctx.fillStyle = Ps.stationRoof
+      }
+      roundRect(ctx, kx - 3.2, ky - 3.2, 6.4, 6.4, 1.6)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(10,6,3,0.75)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+    }
+  }
+
   // TRAINER: highlight each robot's destination station
   if (opts.showTargets) {
     for (const r of engine.robots) {
@@ -857,33 +881,7 @@ export function renderFrame(
     const dx = cur.x - p.x
     const dy = cur.y - p.y
     const len = Math.hypot(dx, dy) || 1
-    let st: (typeof level.stations)[number] | null = null
-    for (const q of level.stations) {
-      if (Math.abs(q.px - x) < 5 && Math.abs(q.py - y) < 5) {
-        st = q
-        break
-      }
-    }
-    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time, st !== null)
-    // blocked ON a station: the BLOCK square sits on the rails at the
-    // entrance edge — opposite the station letter, facing the entrance —
-    // showing the way out is closed (the letter stays fully readable)
-    if (st && r.state === 'blocked') {
-      const e0 = st.vertex.edges[0]
-      const o = e0.a === st.vertex ? e0.b : e0.a
-      const ex = o.px - st.px
-      const ey = o.py - st.py
-      const l = Math.hypot(ex, ey) || 1
-      const sig2 = 0.5 + 0.5 * Math.sin(engine.time * 9)
-      const bx = st.px + (ex / l) * 9.6
-      const by = st.py + (ey / l) * 9.6
-      ctx.fillStyle = `rgba(${Math.round(158 + 97 * sig2)}, ${Math.round(28 + 10 * (1 - sig2))}, 20, 0.95)`
-      roundRect(ctx, bx - 3.2, by - 3.2, 6.4, 6.4, 1.6)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(90,14,8,0.9)'
-      ctx.lineWidth = 1
-      ctx.stroke()
-    }
+    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time)
   }
 
   // sparks

@@ -1536,3 +1536,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     litera w pelni czytelna; blocked w sieci (nie na stacji) -> kwadracik
     na kadubie jak dotad; running -> zielony na kadubie. Smoke 108/108,
     build index-CIKZ3CYs.js, sync ✓.
+50cu. User: "co to jest, COFNIJ WSZYSTKO! nie miales ruszac robotow
+    tylko stacje! zepsules gre i nie zrobiles nic z tego co chialem":
+    ZLE ODCZYTALEM 'niebieski kwadracik' - to chip akcentowy NA STACJI
+    (mint pasek dachu), nie naklejka robota. COFNIETE 1:1 wszystkie
+    zmiany robotow z 50cs/50ct: naklejka celu z powrotem statyczna
+    (ciemna plyta + obwodka i litera w hue celu), bez czerwieni/zieleni,
+    bez detekcji stacji w callerze, bez czerwonego kwadratu na szynach
+    z warstwy robotow. STACJA niesie sygnal: chip akcentowy (P.stationRoof)
+    USUNIETY znad litery (pasek dachu wywalony z depotu), rysowany
+    PER-FRAME NA SZYNACH przy krawedzi WJAZDU (st+dir*9.6, 6.4x6.4 r1.6,
+    przodem do wjezdzajacego): pulsuje CZERWENIA gdy robot blocked na tej
+    stacji, ZIELEN #1f8f3a gdy robot tu jedzie, kolor akcentu setu gdy
+    pusto - zero okregow. Zostaje (explicit requesty): puls litery przy
+    wjezdzie (50cr/50cs floor 0.55), roboty 0.75 (50cr). Smoke 108/108,
+    build index-CHiclhve.js, sync ✓.
