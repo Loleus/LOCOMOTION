@@ -1449,3 +1449,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     usuniety sinusoidalny przechyl robota w jezdzie (sin(r.wobble)*0.09
     w ang) - robot jedzie prosto; faza r.wobble zostaje TYLKO do animacji
     gasienic (tracki WANTED). Smoke 108/108, build index-BO7sT9WD.js.
+50co. User: "te atlasy dlugie, ale w srodku podzielone dziadowsko, kilka
+    takich samych fragmentow po sobie, ale nie kafelki, tracisz miejsce":
+    set_crops w generatorze przepisany - do tej pory tail-fill bral
+    kandydatow PO KOLEI z siatki 32px (okna 224px nachodza sie do 87% ->
+    sasiednie sloty arkusza = prawie ten sam fragment). TERAZ: (1) dedup
+    po zawartosci pikselowej (24px smalls, mean-abs-diff; prog 6.0 -> 3.0
+    -> 0 gdy brak materialu) - kandydat zbyt podobny do JUZ wybranego
+    jest pomijany; (2) finalne ukladan arkusza = zachlanny lancuch
+    MAX-ROZNICY (kazdy nastepny slot = najbardziej rozny od poprzedniego)
+    - zaden dwa podobne wycinki nie sieda obok siebie; (3) min-dist 128 ->
+    160; (4) WORK_W 1920 -> 3840 z guardem "nigdy nie upscale'uj zrodla"
+    (mars_wide.jpg faktycznie 1920x1080 - zweryfikowane; guard dziala).
+    PIL weryfikacja: sasiedzi A 10.0 -> 15.6 mean-diff, E 12.0 -> 17.8,
+    pary <5: 1/38 -> 0/38 (obie litery); caly zestaw A: 7/741 par diff<4
+    (nakladania wymuszone: 39x224^2 = 11x pole strefy 480x360 - calkiem
+    eliminowalne tylko przez zlamanie per-set zones). Smoke 108/108,
+    build index-BO7sT9WD.js, sync ✓.

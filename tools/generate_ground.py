@@ -91,16 +91,18 @@ def speck_field(d, rng, n, size_lo, size_hi, color, a_lo, a_hi, region=None):
 
 
 # ---- PHOTO CROPS (the revolve model): tiles are CUT from the reference
-# photo and displayed ~1:1 (cells render at <= ~84 device px from a 96px
-# source, so no upscaling ever happens). revolve ships 39 board textures
-# per level (empty 7 + horiz 6 + vert 6 + cross 5 + mod 15) -> x12 sets =
-# 468 unique cuts. Each game set cuts from ITS OWN zone of the photo (the
-# sets differ in actual texture content, not just shade), and the source
-# is downscaled 50% first so every tile packs twice the terrain detail.
+# photo — never synthesised, never upscaled. CROP=224 >= any on-screen tile
+# size (24 board px x scale x dpr<=2), so the render only ever downscales.
+# revolve ships 39 board textures per level (empty 7 + horiz 6 + vert 6 +
+# cross 5 + mod 15) -> x12 sets = 468 unique cuts. Each game set cuts from
+# ITS OWN zone of the photo (the sets differ in actual texture content,
+# not just shade) and the source keeps its FULL width — a 4K zone holds
+# ~15x the tile area, i.e. enough non-repeating material to fill a set
+# without overlapping windows repeating in the sheet.
 SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_wide.jpg')
 CROP = 224  # >= every on-screen tile size (device px) so render always DOWNSCALES
 TILES_PER_SET = 39
-WORK_W = 1920  # the 4K photo at 50% -> features pack 2x denser per tile
+WORK_W = 3840  # FULL 4K width (only downscaled if the source is wider)
 BASE_H = 20    # the source photo's rust family (hue anchor for tinting)
 
 
@@ -129,14 +131,31 @@ def stats(win_gray):
 
 
 def set_crops(img_gray, img_rgb, zone):
-    """TILES_PER_SET crops from one zone: candidates on a 32px grid,
-    picked for spread across brightness/variance with a minimum distance,
-    so a set's tiles are clearly distinct from each other"""
+    """TILES_PER_SET crops from one zone. Candidates walk a 32px grid of
+    overlapping windows, so the picker must guarantee the sheet never
+    shows the same fragment twice: picks are spread across the zone
+    (min distance), DEDUPLICATED by pixel content (near-identical windows
+    are skipped — the old tail fill packed grid-neighbours side by side,
+    i.e. several identical fragments in a row), and the final list is
+    ORDERED as a greedy max-difference chain so neighbouring sheet slots
+    differ as much as possible."""
     zx, zy, zw, zh = zone
+    small_cache = {}
+
+    def small(x, y):
+        key = (x, y)
+        if key not in small_cache:
+            small_cache[key] = img_gray.crop((x, y, x + CROP, y + CROP)).resize((24, 24), Image.BILINEAR)
+        return small_cache[key]
+
+    def diff(a, b):
+        pa, pb = a.load(), b.load()
+        return sum(abs(pa[i, j] - pb[i, j]) for i in range(24) for j in range(24)) / 576.0
+
     cands = []
     for y in range(zy, zy + zh - CROP, 32):
         for x in range(zx, zx + zw - CROP, 32):
-            mean, sd = stats(img_gray.crop((x, y, x + CROP, y + CROP)))
+            mean, sd = stats(img_gray.crop((x, y, x + CROP, y + CROP)).resize((64, 64), Image.BILINEAR))
             cands.append((mean, sd, x, y))
     picked = []
     keys = [max(cands, key=lambda c: c[1]), min(cands, key=lambda c: c[0]),
@@ -149,14 +168,31 @@ def set_crops(img_gray, img_rgb, zone):
     for c in rest:
         if len(picked) >= TILES_PER_SET:
             break
-        if all(abs(c[2] - q[2]) >= 128 or abs(c[3] - q[3]) >= 128 for q in picked):
+        if all(abs(c[2] - q[2]) >= 160 or abs(c[3] - q[3]) >= 160 for q in picked):
             picked.append(c)
-    for c in rest:
+    # content dedup: a candidate joins only if its pixels differ enough
+    # from EVERY already-picked window (threshold relaxed only if the
+    # strict pass cannot fill the set)
+    for thresh in (6.0, 3.0, 0.0):
+        for c in rest:
+            if len(picked) >= TILES_PER_SET:
+                break
+            if c in picked:
+                continue
+            sc = small(c[2], c[3])
+            if all(diff(sc, small(q[2], q[3])) >= thresh for q in picked):
+                picked.append(c)
         if len(picked) >= TILES_PER_SET:
             break
-        if c not in picked:
-            picked.append(c)
-    return [img_rgb.crop((x, y, x + CROP, y + CROP)) for _m, _sd, x, y in picked[:TILES_PER_SET]]
+    # sheet order = greedy max-diff chain: every next slot is the picked
+    # tile most different from the previous one
+    ordered = [picked.pop(0)]
+    while picked:
+        last = small(ordered[-1][2], ordered[-1][3])
+        best = max(picked, key=lambda c: diff(small(c[2], c[3]), last))
+        ordered.append(best)
+        picked.remove(best)
+    return [img_rgb.crop((x, y, x + CROP, y + CROP)) for _m, _sd, x, y in ordered[:TILES_PER_SET]]
 
 
 
@@ -168,7 +204,8 @@ KINDS = [0, 1, 2, 3, 4, 5]
 def main():
     os.makedirs(OUT, exist_ok=True)
     img = Image.open(SRC).convert('RGB')
-    img = img.resize((WORK_W, int(img.height * WORK_W / img.width)), Image.LANCZOS)
+    if img.width > WORK_W:  # never upscale the source, only cap it
+        img = img.resize((WORK_W, int(img.height * WORK_W / img.width)), Image.LANCZOS)
     gray = img.convert('L')
     W, H = img.size
     print(f'source: {img.size}, {TILES_PER_SET} tiles x 12 sets')
