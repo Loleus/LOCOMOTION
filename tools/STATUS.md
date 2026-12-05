@@ -942,3 +942,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     + startLevel ustawia flagę. Bonus: crash() gra teraz dźwięk ZAWSZE
     (też w treningu — wcześniej za guardem scoring → cisza na planach U:).
     Smoke 108/108, build ✓, sync ✓.
+50aw. "FULLSCREEN NIE JEST WIDOCZNY NA MENU A MA BYĆ; PODCZAS GRY ZASŁANIA
+    JAKIEŚ GÓWNO — PRZESTAW TO CO ZASŁANIA NIŻEJ" — ROOT CAUSES: (1) App
+    early-return menu/settings/scores/help/editor (linia 361) renderował
+    Menus BEZ FsButton → przycisk wcale nie był na menu (50au dodał go
+    tylko do game root). (2) W grze btnrow przy PAUZA MIAŁ slot FsButton
+    od reworku, ale komponent renderuje position:fixed → WYUCKAŁ z rzędu
+    na prawy-górny róg EKRANU = nad narożnik planszy (stacja A) — "zasłania
+    jakieś gówno"; do tego DWIE instancje (game root + btnrow) nakładały
+    się w tym samym punkcie. FIX: FsButton ma wariant inline (fsInline:
+    zwykły kwadratowy przycisk 34px w flow rzędu) — sidebar btnrow:
+    <FsButton inline /> obok PAUZA/MUZYKA/MENU (niżej, nad planszą nic);
+    game root FsButton USUNIĘTY; menu-family return owinięty w fragment
+    z <FsButton /> (narożnik ekranu — na menu karta jest wyśrodkowana,
+    róg wolny). Portrait: btnrow = mobile-bottom → przycisk w dolnym rzędzie.
+    Smoke 108/108, build ✓, sync ✓.

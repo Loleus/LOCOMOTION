@@ -360,6 +360,8 @@ export default function App() {
 
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor') {
     return (
+      <>
+      <FsButton />
       <Menus
         screen={screen}
         setScreen={setScreen}
@@ -401,6 +403,7 @@ export default function App() {
         }}
         showToast={showToast}
       />
+      </>
     )
   }
 
@@ -426,9 +429,8 @@ export default function App() {
 
   return (
     <div className="app">
-      {/* wozzle: fullscreen lives in the corner of the SCREEN and is always
-          available - menu, settings, mid-game - never inside a card */}
-      <FsButton />
+      {/* mid-game fullscreen lives IN THE SIDEBAR BUTTON ROW (inline) — the
+          fixed corner variant floated over the board corner */}
       {isPortraitMobile && <div className="panel-top">{hudBox}</div>}
       <div className={isPortraitMobile ? 'layout-col-mobile' : 'layout-row'} style={{ flex: 1, minHeight: 0 }}>
         {!isPortraitMobile && <div className="sidepanel left">{hudBox}</div>}
@@ -484,7 +486,7 @@ export default function App() {
 
         <div className={`sidebar ${isPortraitMobile ? 'mobile-bottom' : ''}`}>
           <div className="btnrow">
-            <FsButton />
+            <FsButton inline />
             <button className="primary" onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
               {hud.phase === 'paused' ? 'START' : 'PAUZA'}
             </button>

@@ -249,3 +249,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* wozzle corner fullscreen: small square glyph, screen corner, always on top */
 .fsCorner { position: fixed; top: 10px; right: 10px; z-index: 100; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #426c72; background: rgba(16, 30, 42, 0.95); color: #c5cedc; border-radius: 6px; font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
 .fsCorner:hover { background: #172c38; }
+
+/* fullscreen inside the sidebar button row: same square shape as fsCorner,
+   but a normal flow item - never floats over the board */
+.fsInline { width: 34px; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #426c72; background: #101e2a; color: #c5cedc; border-radius: 6px; font-size: 14px; line-height: 1; cursor: pointer; padding: 0 8px; }
+.fsInline:hover { background: #172c38; }

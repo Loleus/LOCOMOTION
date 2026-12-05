@@ -10,7 +10,7 @@ function fsElement(): Element | null {
   return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null
 }
 
-export function FsButton() {
+export function FsButton({ inline = false }: { inline?: boolean }) {
   const [active, setActive] = useState(false)
   useEffect(() => {
     const sync = () => setActive(!!fsElement())
@@ -33,8 +33,21 @@ export function FsButton() {
     else if (el.webkitRequestFullscreen) void el.webkitRequestFullscreen()
     else window.alert('Ta przeglądarka (iPhone) nie pozwala na pełny ekran — dodaj LOCO BOTS do ekranu początkowego: Udostępnij → Dodaj do ekranu początkowego.')
   }
-  // wozzle pattern: a small square glyph button pinned to the CORNER OF THE
-  // SCREEN (App level, rendered on every screen), never inside the menu card
+  // two shapes: inline sits IN a button row (game sidebar, next to PAUZA —
+  // never floating over the board); default is the wozzle corner glyph pinned
+  // to the corner of the SCREEN (menu screens, where no button row exists)
+  if (inline) {
+    return (
+      <button
+        className="fsInline"
+        onClick={toggle}
+        title={active ? 'Zwykły ekran' : 'Pełny ekran'}
+        aria-label={active ? 'Zwykły ekran' : 'Pełny ekran'}
+      >
+        {active ? '⤢' : '⛶'}
+      </button>
+    )
+  }
   return (
     <button
       className="fsCorner"
