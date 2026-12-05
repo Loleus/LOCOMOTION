@@ -490,6 +490,113 @@ export interface RenderOpts {
   showTargets?: boolean
 }
 
+// ---- Y-TILE ATLAS (REVOLVE generator model) ----
+// 12 canonical 24x24 tiles: 4 arm classes (which 3 of N/E/S/W are present)
+// x 3 closed arms. Connections run centre -> edge midpoints, the joint is
+// mitered at the centre with INTERIOR normals (inner rail meets inner rail).
+type Pt = { x: number; y: number }
+const DIRS: Record<string, Pt> = { N: { x: 0, y: -1 }, E: { x: 1, y: 0 }, S: { x: 0, y: 1 }, W: { x: -1, y: 0 } }
+const nrmKey = (x: number, y: number): string => {
+  const l = Math.hypot(x, y) || 1
+  const ux = x / l
+  const uy = y / l
+  if (uy < -0.5) return 'N'
+  if (ux > 0.5) return 'E'
+  if (uy > 0.5) return 'S'
+  return 'W'
+}
+const Y_CLASSES = ['ENW', 'ENS', 'NSW', 'ESW'] // 3-of-4 arm sets (sorted)
+const Y_CLASS: Record<string, number> = {}
+Y_CLASSES.forEach((c, i) => (Y_CLASS[c] = i))
+const Y_INDEX: Record<string, number> = {}
+for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci] + k] = ci * 3 + k
+
+/** merged-Y rails + sleepers between two arms, centred at (cx,cy) — interior normals */
+function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, farA: Pt, farB: Pt) {
+  const nrm = (x: number, y: number): Pt => {
+    const l = Math.hypot(x, y) || 1
+    return { x: x / l, y: y / l }
+  }
+  const dA = nrm(cx - farA.x, cy - farA.y) // travel INTO the switch along A
+  const dB = nrm(farB.x - cx, farB.y - cy) // travel OUT along B
+  let nA = { x: -dA.y, y: dA.x }
+  let nB = { x: -dB.y, y: dB.x }
+  if (nA.x * dB.x + nA.y * dB.y < 0) nA = { x: -nA.x, y: -nA.y } // point toward B
+  if (nB.x * dA.x + nB.y * dA.y < 0) nB = { x: -nB.x, y: -nB.y } // point toward A
+  const straight = Math.abs(nA.x - nB.x) < 1e-6 && Math.abs(nA.y - nB.y) < 1e-6
+  // bed inside the tile (the static bed stops at the boundary)
+  ctx.strokeStyle = THEME.bed
+  ctx.lineWidth = 7
+  for (const [far, dd] of [
+    [farA, dA],
+    [farB, dB],
+  ] as const) {
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(cx - dd.x * 12, cy - dd.y * 12)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = THEME.rail
+  ctx.lineWidth = 1.5
+  for (const side of [-1.7, 1.7]) {
+    const bax = cx - dA.x * 12 + nA.x * side
+    const bay = cy - dA.y * 12 + nA.y * side
+    const mx = straight ? cx + nA.x * side : cx + (nA.x + nB.x) * side
+    const my = straight ? cy + nA.y * side : cy + (nA.y + nB.y) * side
+    const bbx = cx + dB.x * 12 + nB.x * side
+    const bby = cy + dB.y * 12 + nB.y * side
+    ctx.beginPath()
+    ctx.moveTo(bax, bay)
+    ctx.lineTo(mx, my)
+    ctx.lineTo(bbx, bby)
+    ctx.stroke()
+  }
+  // sleepers on both open arms (5/9 px from the centre)
+  ctx.strokeStyle = THEME.tie
+  ctx.lineWidth = 2.6
+  for (const [far, dd] of [
+    [farA, dA],
+    [farB, dB],
+  ] as const) {
+    const nn = { x: -dd.y, y: dd.x }
+    for (const d of [5, 9]) {
+      const px = cx - dd.x * d
+      const py = cy - dd.y * d
+      ctx.beginPath()
+      ctx.moveTo(px - nn.x * 4.2, py + nn.y * 4.2)
+      ctx.lineTo(px + nn.x * 4.2, py - nn.y * 4.2)
+      ctx.stroke()
+    }
+  }
+}
+
+let Y_ATLAS: HTMLCanvasElement | null = null
+function buildYAtlas(): HTMLCanvasElement {
+  const cv = document.createElement('canvas')
+  cv.width = 12 * 24
+  cv.height = 24
+  const ctx = cv.getContext('2d')!
+  for (let ci = 0; ci < 4; ci++) {
+    const arms = Y_CLASSES[ci].split('') // the 3 present dirs
+    const centre = { x: 12, y: 12 }
+    for (let k = 0; k < 3; k++) {
+      const closed = arms[k]
+      const open = arms.filter((d) => d !== closed)
+      ctx.save()
+      ctx.translate(ci * 3 * 24 + k * 24, 0)
+      drawYMerged(
+        ctx,
+        centre.x,
+        centre.y,
+        { x: centre.x - DIRS[open[0]].x * 12, y: centre.y - DIRS[open[0]].y * 12 },
+        { x: centre.x - DIRS[open[1]].x * 12, y: centre.y - DIRS[open[1]].y * 12 },
+      )
+      ctx.restore()
+    }
+  }
+  return cv
+}
+
 export function renderFrame(
   canvas: HTMLCanvasElement,
   engine: Engine,
@@ -565,14 +672,12 @@ export function renderFrame(
     }
   }
 
-  // junctions as ORIGINAL-STYLE TILES. The static layer stops every rail at
-  // the switch-tile boundary, so this layer owns the tile interior:
-  //  - the OPEN pair is drawn as a MERGED ROUTE: two rails (inner + outer)
-  //    from boundary to boundary through a mitered centre — a proper Y with
-  //    an inner and an outer track, never a weave of crossing lines;
-  //  - the CLOSED branch stays EMPTY inside the tile (bare ballast, no
-  //    rails) — the rail gap IS the closed signal, exactly like the C64;
-  //  - a committed robot renders its frozen route as the open pair.
+  // junctions = CANONICAL TILES from the Y-ATLAS (the REVOLVE generator
+  // model: one tile per (orientation, open-pair), connections run from the
+  // tile CENTRE to the edge midpoints, joint mitered at the centre with
+  // INTERIOR normals). The tile interior owns the junction; static rails
+  // stop at the boundary. A committed robot renders its frozen pair.
+  const yFallbacks: { j: (typeof level.junctions)[number]; pair: [number, number] }[] = []
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
@@ -584,51 +689,37 @@ export function renderFrame(
       const outIdx = v.edges.indexOf(fex)
       if (inIdx >= 0 && outIdx >= 0) active = new Set([inIdx, outIdx])
     }
-    const ia = [...active][0]
-    const ib = [...active][1]
-    const ea = v.edges[ia]
-    const eb = v.edges[ib]
+    const arms = v.edges.map((e) => {
+      const o = e.a === v ? e.b : e.a
+      return nrmKey(o.px - v.px, o.py - v.py)
+    })
+    const cls = Y_CLASS[arms.join('')]
+    if (cls === undefined || new Set(arms).size !== 3) {
+      yFallbacks.push({ j, pair: [...active] as [number, number] })
+      continue
+    }
+    // closed arm = the present arm NOT in the active pair
+    const closedArm = arms.find((d) => ![...active].some((i) => v.edges[i] && nrmKey(
+      (v.edges[i].a === v ? v.edges[i].b : v.edges[i].a).px - v.px,
+      (v.edges[i].a === v ? v.edges[i].b : v.edges[i].a).py - v.py,
+    ) === d))
+    if (!closedArm) {
+      yFallbacks.push({ j, pair: [...active] as [number, number] })
+      continue
+    }
+    const idx = Y_INDEX[cls + closedArm]
+    if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
+    ctx.drawImage(Y_ATLAS, idx * 24, 0, 24, 24, v.px - 12, v.py - 12, 24, 24)
+  }
+  // non-canonical junctions (should be none on the 108 boards): inline Y
+  for (const { j, pair } of yFallbacks) {
+    const v = j.vertex
+    const ea = v.edges[pair[0]]
+    const eb = v.edges[pair[1]]
     if (!ea || !eb) continue
     const fa = ea.a === v ? ea.b : ea.a
     const fb = eb.a === v ? eb.b : eb.a
-    const norm2 = (x: number, y: number) => {
-      const l = Math.hypot(x, y) || 1
-      return { x: x / l, y: y / l }
-    }
-    const dA = norm2(v.px - fa.px, v.py - fa.py) // travel INTO the switch on branch A
-    const dB = norm2(fb.px - v.px, fb.py - v.py) // travel OUT of the switch on branch B
-    const nA = { x: -dA.y, y: dA.x }
-    const nB = { x: -dB.y, y: dB.x }
-    const straightPair = Math.abs(nA.x - nB.x) < 1e-6 && Math.abs(nA.y - nB.y) < 1e-6
-    ctx.strokeStyle = THEME.rail
-    ctx.lineWidth = 1.5
-    for (const side of [-1.7, 1.7]) {
-      const bax = v.px - dA.x * (CELL / 2) + nA.x * side
-      const bay = v.py - dA.y * (CELL / 2) + nA.y * side
-      const mx = straightPair ? v.px + nA.x * side : v.px + (nA.x + nB.x) * side
-      const my = straightPair ? v.py + nA.y * side : v.py + (nA.y + nB.y) * side
-      const bbx = v.px + dB.x * (CELL / 2) + nB.x * side
-      const bby = v.py + dB.y * (CELL / 2) + nB.y * side
-      ctx.beginPath()
-      ctx.moveTo(bax, bay)
-      ctx.lineTo(mx, my)
-      ctx.lineTo(bbx, bby)
-      ctx.stroke()
-    }
-    // sleepers on both open branches inside the tile (same rhythm)
-    ctx.strokeStyle = THEME.tie
-    ctx.lineWidth = 2.6
-    for (const [far, dd] of [[fa, dA], [fb, dB]] as const) {
-      const nn = { x: -dd.y, y: dd.x }
-      for (const d of [5, 9]) {
-        const cx = v.px - dd.x * d
-        const cy = v.py - dd.y * d
-        ctx.beginPath()
-        ctx.moveTo(cx - nn.x * 4.2, cy + nn.y * 4.2)
-        ctx.lineTo(cx + nn.x * 4.2, cy - nn.y * 4.2)
-        ctx.stroke()
-      }
-    }
+    drawYMerged(ctx, v.px, v.py, { x: fa.px, y: fa.py }, { x: fb.px, y: fb.py })
   }
 
   // robots (interpolated positions)

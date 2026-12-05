@@ -617,3 +617,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kończą się na granicy kafla zwrotnicy = interior należy do Y.
     Probes: tiles 6519 edges / 1192 arcs / 1911 junctions / 0 trim
     violations; mergeY 5733/0 out-of-tile; bstop7 ALL OK; smoke 108/108.
+50ad. Y-TILE ATLAS wg generatora REVOLVE (feedback "oto mój generator
+    generate-stone-assets.mjs — carveChannel(dirs), popatrz jak to jest
+    zrobione"): przyjęta ARCHITEKTURA generatora: kafel = połączenia
+    od ŚRODKA do środków krawędzi, joint miterowany w centrum
+    (min(dV,dH) → u nas INTERIOR normals), kafle prebaked. BUG z X
+    z image-15: miter-Y używał normali zewnętrznych dla połowy obrotów
+    (n=(-dy,dx) bez flipu) → miter na ZŁYM narożniku = dwie polylines
+    się krzyżowały. FIX: nA flip gdy nA·dB<0, nB flip gdy nB·dA<0
+    (obie do WNĘTRZA) → miter1=wewnętrzny, miter2=zewnętrzny dla
+    KAŻDEJ pary. Y_ATLAS: 12 kafli 24×24 (4 klasy ramion ENW/ENS/NSW/
+    ESW × 3 zamknięte), buildYAtlas() lazy, drawYMerged (bed+Y+podkłady
+    5/9) współdzielony atlas/fallback; render = drawImage kafla
+    (v.px-12,v.py-12,24,24) + committed-override = inny kafel tej samej
+    atlasy; fallback inline dla niekanonicznych. Probes: atlas 1911
+    junctions / 0 fallbacks / 0 mismatches (arm-class + closed-arm dla
+    wszystkich 5733 stanów); bstop7 ALL OK; smoke 108/108.
