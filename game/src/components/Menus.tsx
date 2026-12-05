@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { FsButton } from './FsButton'
-import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, boardNameOf, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
@@ -270,7 +270,13 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
     }
   }, [dropOpen])
 
-  const fmt = (idx: number) => `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${levelName(idx)}`
+  const fmt = (idx: number) => {
+    const n = levelName(idx)
+    const b = boardNameOf(idx)
+    // boards are reused across levels of a game (authentic C64 table): when
+    // the played plan differs from the level name, show it in the row
+    return `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${n}${b !== n ? ` · PLANSZA ${b}` : ''}`
+  }
 
   const start = () => {
     // starting exactly AT the frontier = campaign continue (carried score);
