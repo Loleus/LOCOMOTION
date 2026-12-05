@@ -1712,3 +1712,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pozycje co ramię zwrotnicy), half 3.4, lw 2.2, #241407 wszędzie
     identycznie; szyny #6b4a2c lw1.1 bez zmian. Smoke 108/108, build
     index-D6D6x7PN.js, sync ✓.
+50dl. User: "WSZYSTKIE TORY jasnoszare, metaliczne - teraz w kolorze
+    tuneli pod zwrotnicami; tunele wasze i ciemniejsze": (1) THEME.rail
+    #6b4a2c -> #b7bdc5 (jasny metaliczny stal; szyny czytaja sie jako
+    szary metal na rdzy); (2) szyny zwrotnic -> ctx.strokeStyle =
+    THEME.rail (JEDNO zrodlo - koniec pulapki dwoch kolorow z 50dj);
+    (3) tunel/koryto zwrotnic: WASZE lw 6.4 -> 4.8, CIEMNIEJSZE #7d5533
+    -> #4a331d, tarcza jointa 3.2 -> 2.4. Smoke 108/108, build
+    index-8JxtY4N_.js, sync ✓.

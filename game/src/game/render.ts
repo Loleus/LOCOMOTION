@@ -15,7 +15,7 @@ export interface ViewTheme {
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 const THEME: ViewTheme = {
-  rail: '#6b4a2c', // dark warm steel — rails must read against the mid-rust soil
+  rail: '#b7bdc5', // light metallic steel — rails read as grey metal on the soil
 }
 
 /** sun direction (NW) — all shading derives from this */
@@ -579,9 +579,9 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // blobs). A filled disc at the centre rounds the joint. Width 6.4px:
   // the soil rim shows LESS past the rails than the tie ends do (ties
   // reach ±3.4), per the user.
-  ctx.strokeStyle = '#7d5533'
-  ctx.fillStyle = '#7d5533'
-  ctx.lineWidth = 6.4
+  ctx.strokeStyle = '#4a331d'
+  ctx.fillStyle = '#4a331d'
+  ctx.lineWidth = 4.8
   ctx.lineCap = 'butt'
   for (const o of [oA, oB, oC] as const) {
     if (!o) continue
@@ -591,7 +591,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
     ctx.stroke()
   }
   ctx.beginPath()
-  ctx.arc(cx, cy, 3.2, 0, Math.PI * 2)
+  ctx.arc(cx, cy, 2.4, 0, Math.PI * 2)
   ctx.fill()
 
   // ROTATOR HUB (the revolve turntable cue): a round plate centred on the
@@ -659,11 +659,10 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   tie(oB, 5.2)
   tie(oB, 9.8)
 
-  // switch rails: the SAME dark warm steel as every other rail (#6b4a2c
-  // from THEME) — the old hardcoded light tone left the switch rails pale
-  // while the rest of the board went dark, and the dark ties then stuck
-  // out of the pale rails as isolated blocks
-  ctx.strokeStyle = '#6b4a2c'
+  // switch rails: THE SAME light metallic steel as every other rail —
+  // always referenced from THEME so plain and switch rails can never drift
+  // into two different colours again
+  ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
   if (straight) {
     for (const side of [-1.7, 1.7]) {
