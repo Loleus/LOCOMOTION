@@ -300,32 +300,58 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     ctx.stroke()
   }
 
-  // hull — one solid low rover body (the caterpillar tracks are GONE: their
-  // two dark runs read as unexplained parallel bars on the board)
-  const grad = ctx.createLinearGradient(-9, -7, 9, 7)
+  // TRACKS: two caterpillar runs along the flanks (rover silhouette) —
+  // the robot's legs, back after the false alarm: the offending "bars"
+  // were the bonus crate strap, not the tracks
+  for (const ty of [-6.2, 6.2]) {
+    ctx.fillStyle = '#1a0f09'
+    roundRect(ctx, -9.5, ty - 2.6, 19, 5.2, 2.2)
+    ctx.fill()
+    // road wheels
+    for (let k = 0; k < 5; k++) {
+      const wx = -7 + k * 3.5
+      ctx.fillStyle = '#332014'
+      ctx.beginPath()
+      ctx.arc(wx, ty, 1.7, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(255,178,130,0.30)' // NW-lit wheel rim
+      ctx.lineWidth = 0.7
+      ctx.stroke()
+    }
+    // rolling tread marks (move with wobble — the crawler turns, not jumps)
+    ctx.fillStyle = 'rgba(255,178,130,0.35)'
+    const off = (r.wobble * 1.6) % 3.5
+    for (let k = 0; k < 6; k++) {
+      const tx = -9.5 + ((k * 3.5 + off) % 18)
+      ctx.fillRect(tx, ty - 0.6, 1.4, 1.2)
+    }
+  }
+
+  // hull between the tracks — low profile, dust-caked, NW-lit
+  const grad = ctx.createLinearGradient(-9, -8, 9, 8)
   grad.addColorStop(0, `hsl(${bodyHue},30%,36%)`) // sunlit face
   grad.addColorStop(0.55, `hsl(${bodyHue},20%,22%)`)
   grad.addColorStop(1, `hsl(${bodyHue},26%,12%)`) // shadowed face
   ctx.fillStyle = grad
-  roundRect(ctx, -8.5, -6.5, 17, 13, 3.5)
+  roundRect(ctx, -8.5, -4.2, 17, 8.4, 2.5)
   ctx.fill()
   // sun rim along the NW edge
   ctx.strokeStyle = 'rgba(255,196,140,0.8)'
   ctx.lineWidth = 1.1
   ctx.beginPath()
-  ctx.moveTo(-8.5, -3)
-  ctx.lineTo(-8.5, -6.5)
-  ctx.moveTo(-7, -6.5)
-  ctx.lineTo(4, -6.5)
+  ctx.moveTo(-8.5, -2.2)
+  ctx.lineTo(-8.5, -4.2)
+  ctx.moveTo(-7, -4.2)
+  ctx.lineTo(4, -4.2)
   ctx.stroke()
   // SE shadowed edge
   ctx.strokeStyle = 'rgba(20,6,3,0.85)'
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(8.5, 1)
-  ctx.lineTo(8.5, 3)
-  ctx.moveTo(6.5, 6.5)
-  ctx.lineTo(-5, 6.5)
+  ctx.moveTo(8.5, 0.5)
+  ctx.lineTo(8.5, 2.4)
+  ctx.moveTo(6.5, 4.2)
+  ctx.lineTo(-5, 4.2)
   ctx.stroke()
 
   // sensor dome (no antenna mast) — small, on the front deck
@@ -352,13 +378,19 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.textBaseline = 'middle'
   ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
 
-  // bonus package — flat crate, outline only (no strap across the middle)
+  // bonus package — a small PARCEL: yellow crate, dark outline, symmetric
+  // cross ribbon (reads as deliberate packaging, never as a glitch bar)
   if (r.bonus) {
     ctx.fillStyle = '#ffd34d'
-    ctx.fillRect(-3, -3, 6, 6)
+    ctx.fillRect(-3.5, -3.5, 7, 7)
     ctx.strokeStyle = '#8a6a1c'
     ctx.lineWidth = 1
-    ctx.strokeRect(-3, -3, 6, 6)
+    ctx.strokeRect(-3.5, -3.5, 7, 7)
+    ctx.fillStyle = '#8a6a1c'
+    ctx.fillRect(-0.7, -3.5, 1.4, 7) // vertical ribbon
+    ctx.fillRect(-3.5, -0.7, 7, 1.4) // horizontal ribbon
+    ctx.fillStyle = 'rgba(255,255,255,0.75)' // NW glint
+    ctx.fillRect(-2.6, -2.6, 1.2, 1.2)
   }
 
   // exhaust smoke puffs
@@ -676,15 +708,39 @@ export function renderFrame(
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
-  // SWITCH TILES STAND OUT: a plain small pivot dot on every deg-3 junction
-  // - no halo, no dark backing; the rails still run through the tile centre
-  // (crossings carry no marker - the dot says "this is a switch")
+  // SWITCH TILES ARE MARKED LIKE THE C64: a solid POINT BLADE at the
+  // divergence — the thick wedge the original draws between the two open
+  // rails (black on its grey ballast; here solid rail-cream on the black
+  // bed). Straight-through states draw no blade (it lies flat, like the
+  // original's plain tile); crossings (deg-4) carry no marker at all.
   for (const j of level.junctions) {
     if (j.vertex.deg !== 3) continue
     const v = j.vertex
-    ctx.fillStyle = '#a2d0ce'
+    const arms = j.pairings[j.state]
+      .map((i) => v.edges[i])
+      .filter(Boolean)
+      .map((e) => (e.a === v ? e.b : e.a))
+    if (arms.length !== 2) continue
+    const u1 = { x: arms[0].px - v.px, y: arms[0].py - v.py }
+    const u2 = { x: arms[1].px - v.px, y: arms[1].py - v.py }
+    const l1 = Math.hypot(u1.x, u1.y) || 1
+    const l2 = Math.hypot(u2.x, u2.y) || 1
+    u1.x /= l1; u1.y /= l1
+    u2.x /= l2; u2.y /= l2
+    const dot = u1.x * u2.x + u1.y * u2.y
+    if (dot < -0.9) continue // collinear (straight-through): blade lies flat
+    // bisector wedge: base at the centre, tip toward the open angle
+    const bx = u1.x + u2.x, by = u1.y + u2.y
+    const bl = Math.hypot(bx, by) || 1
+    const dir = { x: bx / bl, y: by / bl }
+    const px = -dir.y, py = dir.x // perpendicular
+    const base = 3.4, len = 10.5
+    ctx.fillStyle = THEME.rail
     ctx.beginPath()
-    ctx.arc(v.px, v.py, 2.8, 0, Math.PI * 2)
+    ctx.moveTo(v.px + px * base, v.py + py * base)
+    ctx.lineTo(v.px - px * base, v.py - py * base)
+    ctx.lineTo(v.px + dir.x * len, v.py + dir.y * len)
+    ctx.closePath()
     ctx.fill()
   }
 

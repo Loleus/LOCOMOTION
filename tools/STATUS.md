@@ -1077,3 +1077,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (żółty kwadrat, gameplay EXTRA) zostaje ALE bez paska-przetaczki
     przez środek (strokeRect outline). Robot czyta: kadłub + kopułka +
     naklejka dest + [pakunek] + ring gdy blocked. Smoke 108/108, ✓, sync ✓.
+50bi. "NIE MIAŁEŚ WYWALAĆ GĄSIENIC — TYLKO ŻÓŁTE PASKI DOOKREŚLIĆ (BŁĄD?
+    PAKUNEK!); ZWROTNICE NADAL NIE CZYTELNE, NIE MOGĄ MIEĆ TAKICH SAMYCH
+    TORÓW JAK RESZTA; KROPKA CHUJOWA; ZOBACZ JAK NA AMIDZE/C64" —
+    (1) GĄSIENICE RESTORED 1:1 (biegi+kółka+tread-marks, kadłub 17×8.4
+    między biegami — screenshot image-24 pokazywał je, user je USZANOWAŁ;
+    winne były paski PAKUNKU). (2) PAKUNEK = PRAWIDZOWA PACZKA: żółta
+    skrzynka 7×7, obwódka #8a6a1c, SYMETRYCZNĄ KRZYŻOWA wstążka (pion+
+    poziom 1.4px) + glint NW — czyta się jako celowe opakowanie, nie
+    błąd. (3) MARKER ZWROTNICY = C64 POINT BLADE (analogia z cropów
+    c64-wiki level1: solidny klin w punkcie rozwidlenia między dwoma
+    OTWARTymi szynami; C64: czarny na szarym posypce → u nas KREMOWY
+    #e8d9c0 na czarnym korycie, base 6.8px, len 10.5px wzdłuż bisectora
+    otwartej pary; prosto-stan = klin płaski → brak (jak plain tile
+    C64); deg-4 bez markera; kropka teal USUNIĘTA. Klin FOLLouje zamrożoną
+    parę committed robota. Smoke 108/108, build ✓, sync ✓.
