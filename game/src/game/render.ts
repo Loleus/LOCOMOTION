@@ -29,6 +29,75 @@ const THEME: ViewTheme = {
 /** sun direction (NW) — all shading derives from this */
 const SUN = { x: -0.66, y: -0.75 }
 
+// ---- PER-GAME GROUND SETS (C64 shipped a different tile sheet per game) ----
+// Anchors sampled from the user's Mars reference photo: mid rust h10 s50 v52,
+// chocolate h23 s54, pale ochre h22 s40, dusty mauve h16 s32 v73, bright dune
+// h25 s33 v73. Game A keeps the shipped look; B..L shift hue/saturation
+// inside that measured family and each game carries its own roof accent.
+interface GroundPalette {
+  bg: string
+  gridLine: string
+  regHi: string
+  regLo: string
+  duneHi: string
+  duneLo: string
+  craterFloor: string
+  craterRim: string
+  rockDark: string
+  rockLite: string
+  speckLit: string
+  speckDim: string
+  apron: string
+  stationBody: string
+  stationEdge: string
+  stationRoof: string
+  stationText: string
+}
+const GAME_SETS: Record<string, { h: number; s: number; acc: string }> = {
+  A: { h: 12, s: 44, acc: '#e0703c' }, // shipped Mars rust (photo mid-rust)
+  B: { h: 22, s: 42, acc: '#8fd0b8' }, // chocolate umber, jade roof
+  C: { h: 28, s: 38, acc: '#e8b23c' }, // pale ochre sand, gold roof
+  D: { h: 352, s: 24, acc: '#d96f92' }, // dusty mauve-rose, rose roof
+  E: { h: 18, s: 50, acc: '#f0852e' }, // hot amber, flame roof
+  F: { h: 6, s: 16, acc: '#9fb4c8' }, // iron gray-rose, steel roof
+  G: { h: 2, s: 42, acc: '#e05a4a' }, // crimson brown, red roof
+  H: { h: 36, s: 30, acc: '#b8c96a' }, // khaki regolith, olive roof
+  I: { h: 14, s: 26, acc: '#e0a2c2' }, // dusty pink, pink roof
+  J: { h: 11, s: 44, acc: '#c9876a' }, // sienna, copper roof
+  K: { h: 334, s: 22, acc: '#a88ae0' }, // maroon mauve, violet roof
+  L: { h: 30, s: 44, acc: '#ffd34d' }, // golden dune sea, yellow roof
+}
+const hsl = (h: number, s: number, l: number, a = 1) =>
+  a >= 1 ? `hsl(${h} ${s}% ${l}%)` : `hsl(${h} ${s}% ${l}% / ${a})`
+
+/** Ground palette of the board's GAME (first letter of the board name);
+ *  custom U: boards fall back to game A. Rails and the black bed stay
+ *  identical everywhere — the SET differs in soil, rocks, craters and the
+ *  station accent, exactly how the C64 sheets differed. */
+export function groundPalette(level: LevelGraph): GroundPalette {
+  const g = GAME_SETS[level.name?.[0] ?? 'A'] ?? GAME_SETS.A
+  const { h, s } = g
+  return {
+    bg: hsl(h, s, 8),
+    gridLine: hsl(h, s, 13),
+    regHi: hsl(h + 6, s, 58, 0.055),
+    regLo: hsl(h, s, 10, 0.1),
+    duneHi: hsl(h + 8, s, 60, 0.045),
+    duneLo: hsl(h, s, 9, 0.1),
+    craterFloor: hsl(h, s, 9, 0.42),
+    craterRim: hsl(h + 10, s, 40, 0.55),
+    rockDark: hsl(h, s, 8, 0.6),
+    rockLite: hsl(h + 12, s, 60, 0.5),
+    speckLit: hsl(h + 10, s, 62, 0.22),
+    speckDim: hsl(h + 4, s, 55, 0.09),
+    apron: hsl(h, Math.max(18, s * 0.6), 12, 0.85),
+    stationBody: hsl(h, s * 0.7, 20),
+    stationEdge: hsl(h, s * 0.5, 34),
+    stationRoof: g.acc,
+    stationText: '#ffe2c4',
+  }
+}
+
 /** deterministic PRNG (mulberry32) for the procedural terrain tiles */
 function marsRng(seed: number) {
   let a = seed >>> 0
@@ -47,7 +116,8 @@ function marsRng(seed: number) {
  * NW sun. Deterministic per level.
  */
 function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
-  ctx.fillStyle = THEME.bg
+  const P = groundPalette(level)
+  ctx.fillStyle = P.bg
   ctx.fillRect(0, 0, level.widthPx, level.heightPx)
   const rnd = marsRng(level.idx * 7919 + 1013)
   const W = level.widthPx
@@ -65,7 +135,7 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     const x = Math.floor(rnd() * (level.W / 2)) * 2 * CELL
     const y = Math.floor(rnd() * (level.H / 2)) * 2 * CELL
     const tone = rnd()
-    ctx.fillStyle = tone > 0.5 ? 'rgba(255,140,90,0.055)' : 'rgba(40,10,6,0.10)'
+    ctx.fillStyle = tone > 0.5 ? P.regHi : P.regLo
     ctx.fillRect(x, y, 2 * CELL, 2 * CELL)
   }
 
@@ -79,11 +149,11 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(ang)
-    ctx.fillStyle = 'rgba(255,150,100,0.045)'
+    ctx.fillStyle = P.duneHi
     ctx.beginPath()
     ctx.ellipse(0, 0, r, r * 0.32, 0, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = 'rgba(30,8,5,0.10)'
+    ctx.fillStyle = P.duneLo
     ctx.beginPath()
     ctx.ellipse(0, r * 0.14, r * 0.9, r * 0.2, 0, 0, Math.PI * 2)
     ctx.fill()
@@ -97,11 +167,11 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     const y = 20 + rnd() * (H - 40)
     if (inTrackTile(x, y)) continue
     const r = 6 + rnd() * 16
-    ctx.fillStyle = 'rgba(24,7,4,0.42)'
+    ctx.fillStyle = P.craterFloor
     ctx.beginPath()
     ctx.ellipse(x, y, r, r * (0.72 + rnd() * 0.2), rnd() * 3, 0, Math.PI * 2)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(163,84,52,0.55)' // sun-facing rim (rust, not rail-cream)
+    ctx.strokeStyle = P.craterRim // sun-facing rim (rust, not rail-cream)
     ctx.lineWidth = 1.6
     ctx.beginPath()
     ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.75)
@@ -119,11 +189,11 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     const y = rnd() * H
     if (inTrackTile(x, y)) continue
     const r = 1.2 + rnd() * 2.8
-    ctx.fillStyle = 'rgba(18,6,3,0.6)'
+    ctx.fillStyle = P.rockDark
     ctx.beginPath()
     ctx.arc(x + r * 0.25, y + r * 0.3, r, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = 'rgba(255,170,120,0.5)'
+    ctx.fillStyle = P.rockLite
     ctx.beginPath()
     ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.45, 0, Math.PI * 2)
     ctx.fill()
@@ -156,12 +226,13 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   cv.height = Math.ceil(level.heightPx * scale)
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
+  const P = groundPalette(level)
 
   // martian terrain (procedural tiles, single NW sun)
   drawMarsGround(ctx, level)
 
   // subtle grid
-  ctx.strokeStyle = THEME.gridLine
+  ctx.strokeStyle = P.gridLine
   ctx.lineWidth = 1
   for (let x = 0; x <= level.W; x++) {
     ctx.beginPath()
@@ -202,7 +273,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
       const lit = srnd() > 0.4
       const px = x1 + dx * t - uy * side
       const py = y1 + dy * t + ux * side
-      ctx.fillStyle = lit ? 'rgba(255,178,130,0.22)' : 'rgba(255,140,90,0.09)'
+      ctx.fillStyle = lit ? P.speckLit : P.speckDim
       ctx.fillRect(px, py, 1.3, 1.3)
     }
   }
@@ -239,25 +310,25 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   // station vertex (= tile center), accent roof bar on top, letter inside
   for (const st of level.stations) {
     // platform apron hugging the tile
-    ctx.fillStyle = 'rgba(20,17,31,0.85)'
+    ctx.fillStyle = P.apron
     roundRect(ctx, st.px - 12, st.py - 12, 24, 24, 5)
     ctx.fill()
     // depot body
-    ctx.fillStyle = THEME.stationBody
+    ctx.fillStyle = P.stationBody
     roundRect(ctx, st.px - 10, st.py - 10, 20, 20, 4)
     ctx.fill()
-    ctx.strokeStyle = '#544b6b'
+    ctx.strokeStyle = P.stationEdge
     ctx.lineWidth = 1.4
     ctx.stroke()
     // roof bar (accent) — sits flush on the body's top edge
-    ctx.fillStyle = THEME.stationRoof
+    ctx.fillStyle = P.stationRoof
     roundRect(ctx, st.px - 8, st.py - 13.5, 16, 4, 2)
     ctx.fill()
     // letter plate
     ctx.fillStyle = '#0d0b14'
     roundRect(ctx, st.px - 8, st.py - 6, 16, 14, 3)
     ctx.fill()
-    ctx.fillStyle = THEME.stationText
+    ctx.fillStyle = P.stationText
     ctx.font = 'bold 14px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'

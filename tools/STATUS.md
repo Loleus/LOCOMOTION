@@ -1101,3 +1101,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ramię = dalej czysta przerwa (reguła Y bez zmian); proste/zakrzywione
     kafle BEZ podkładów (binding 50an). Podkłady wypiekane w Y_ATLAS
     (drawYMerged = bake + fallback). Smoke 108/108, build ✓, sync ✓.
+50bk. "ZESTAW B C D ITD KAFELKÓW MA SIĘ RÓŻNIĆ OD A; NA C64 BYŁY RÓŻNE
+    ZESTAWY; MAM JPG DO KOLORÓW MARSA" (image: Mars JPG) — PER-GAME
+    GROUND SETS: groundPalette(level) z pierwszej litery nazwy planszy
+    (A..L, 12 gier; U: → A). Kotwice PRÓBKOWANE z JPG usera (pillow):
+    mid-rust h10 s50 v52, czekolada h23 s54, ochra h22 s40, mauve h16
+    s32 v73, bright-dune h25 s33 v73. GAME_SETS: A=h12 s44 (shipped,
+    roof #e0703c exact); B=h22 (umber, roof jade); C=h28 (ochra, gold);
+    D=h352 s24 (mauve-rose, rose); E=h18 s50 (amber, flame); F=h6 s16
+    (iron-gray, steel); G=h2 (crimson, red); H=h36 (khaki, olive);
+    I=h14 s26 (pink, pink); J=h11 (sienna, copper); K=h334 (maroon,
+    violet); L=h30 (golden, yellow). Themeowane: bg, gridLine, regolith
+    hi/lo, wydmy hi/lo, krater floor/rim, skały dark/lite, iskry bed,
+    apron, korpus+obwódka stacji, DACH (akcent per gra), tek stacja.
+    STAŁE: bed #0d0705, szyny #e8d9c0, podkłady Y #8a5528, plate stacji —
+    set różni się GRUNTOM i akcentem (jak arkusze C64). Statyczna warstwa
+    bake'owana per level.idx → theme automatycznie w grze i w podglądach
+    menu. PROBE (node + esbuild bundle render): 12/12 distinct bg, 12/12
+    distinct roofs, U=A, A≈shipped. Smoke 108/108, build ✓, sync ✓.
