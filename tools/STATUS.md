@@ -506,3 +506,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     3 przejściach); (3) safety net ta sama formuła 22. Probe: minCenter
     22.08, nose 12.58≥12, blocked, crossed po toggle, reroute=false.
     Smoke 108/108.
+50u. CZYTELNY ZNAK ZAMKNIĘCIA (feedback "prosta droga i stoi" + screenshota):
+    silnik blokuje POPRAWNIE (stan zwrotnicy ustawiony przeciw podejściu —
+    jak w oryginale; tory przed kaflam ciągłe = "prosta droga" wyglądała
+    przejezdna, bo przerwa w kaflu była za subtelna). Fix wizualny W
+    KOMÓRCE: BOLD closed-plate = połowa kafla ciemna płyta rgba(46,22,13,
+    .92) 1.5..12 × ±8.5 + obwódka; podkłady 5/9 NAD płytą (rytm toru);
+    end tie + WYSOKA belka buforowa (±6) na granicy kafla. Zamknięta
+    droga nieczytelna → nie do pomylenia. Engine bez zmian (probe
+    bstop7: ALL OK — nose 12.58, frozen exit). Smoke 108/108.

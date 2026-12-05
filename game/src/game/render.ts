@@ -518,6 +518,14 @@ export function renderFrame(
         ctx.moveTo(2, 0)
         ctx.lineTo(12, 0)
         ctx.stroke()
+        // BOLD closed-plate: half of the switch tile goes dark — the blocked
+        // route is unmistakable at any zoom (all inside the cell)
+        ctx.fillStyle = 'rgba(46,22,13,0.92)'
+        ctx.fillRect(1.5, -8.5, 10.5, 17)
+        ctx.strokeStyle = 'rgba(12,5,3,0.85)'
+        ctx.lineWidth = 1.2
+        ctx.strokeRect(1.5, -8.5, 10.5, 17)
+        // sleepers continue over the plate (track rhythm preserved)
         ctx.strokeStyle = THEME.tie
         ctx.lineWidth = 2.6
         for (const d of [5, 9]) {
@@ -526,11 +534,11 @@ export function renderFrame(
           ctx.lineTo(d, 4.2)
           ctx.stroke()
         }
-        // end tie + buffer beam at the tile boundary (≤ CELL/2)
-        ctx.fillStyle = '#3a2418'
-        ctx.fillRect(8.6, -4.6, 2, 9.2)
+        // end tie + TALL buffer beam at the tile boundary (≤ CELL/2)
+        ctx.fillStyle = '#4a2c1a'
+        ctx.fillRect(8.6, -6, 2, 12)
         ctx.fillStyle = '#2a1610'
-        ctx.fillRect(10.6, -3.9, 1.4, 7.8)
+        ctx.fillRect(10.6, -5.2, 1.4, 10.4)
         ctx.restore()
         continue
       }
