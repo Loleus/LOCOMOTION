@@ -290,7 +290,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
 }
 
 /** Draw one derelict robot. */
-function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
+function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number, atStation: boolean = false) {
   const ang = r.angle ?? Math.atan2(uy, ux)
   // NO rocking tilt: the robot drives steady (the old sinusoid tilt made
   // the whole game feel like it ran on an oscillator). r.wobble survives
@@ -391,14 +391,20 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   // destination letter — small corner sticker, upright, on the hull's NW
   // corner. The square itself SIGNALS (no extra rings): pulsing RED while
   // the robot is blocked (waiting to be let through), solid GREEN while it
-  // runs. The letter keeps its own hue for readability.
+  // runs. The letter keeps its own hue for readability. Blocked AT a
+  // station the red square would sit right over the station letter (the
+  // robot parks between the letter plate and the entrance) — there the
+  // square moves OFF the hull onto the rails at the entrance (see the
+  // caller) and the sticker stays a plain dark plate with the letter.
   ctx.rotate(-ang)
   const sig = r.state === 'blocked'
     ? (0.5 + 0.5 * Math.sin(time * 9))
     : 1 // blocked: blink red; running: steady green
-  ctx.fillStyle = r.state === 'blocked'
-    ? `rgba(${Math.round(158 + 97 * sig)}, ${Math.round(28 + 10 * (1 - sig))}, 20, 0.95)`
-    : '#1f8f3a'
+  ctx.fillStyle = r.state === 'blocked' && atStation
+    ? 'rgba(10,6,3,0.94)'
+    : r.state === 'blocked'
+      ? `rgba(${Math.round(158 + 97 * sig)}, ${Math.round(28 + 10 * (1 - sig))}, 20, 0.95)`
+      : '#1f8f3a'
   roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
   ctx.fill()
   ctx.strokeStyle = r.state === 'blocked' ? `rgba(90,14,8,0.9)` : 'rgba(8,40,16,0.9)'
@@ -851,7 +857,33 @@ export function renderFrame(
     const dx = cur.x - p.x
     const dy = cur.y - p.y
     const len = Math.hypot(dx, dy) || 1
-    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time)
+    let st: (typeof level.stations)[number] | null = null
+    for (const q of level.stations) {
+      if (Math.abs(q.px - x) < 5 && Math.abs(q.py - y) < 5) {
+        st = q
+        break
+      }
+    }
+    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time, st !== null)
+    // blocked ON a station: the BLOCK square sits on the rails at the
+    // entrance edge — opposite the station letter, facing the entrance —
+    // showing the way out is closed (the letter stays fully readable)
+    if (st && r.state === 'blocked') {
+      const e0 = st.vertex.edges[0]
+      const o = e0.a === st.vertex ? e0.b : e0.a
+      const ex = o.px - st.px
+      const ey = o.py - st.py
+      const l = Math.hypot(ex, ey) || 1
+      const sig2 = 0.5 + 0.5 * Math.sin(engine.time * 9)
+      const bx = st.px + (ex / l) * 9.6
+      const by = st.py + (ey / l) * 9.6
+      ctx.fillStyle = `rgba(${Math.round(158 + 97 * sig2)}, ${Math.round(28 + 10 * (1 - sig2))}, 20, 0.95)`
+      roundRect(ctx, bx - 3.2, by - 3.2, 6.4, 6.4, 1.6)
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(90,14,8,0.9)'
+      ctx.lineWidth = 1
+      ctx.stroke()
+    }
   }
 
   // sparks

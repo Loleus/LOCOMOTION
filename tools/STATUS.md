@@ -1523,3 +1523,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     az przepuscicie; STEALA ZIELENA #1f8f3a gdy jedzie; litera celu
     zostaje w swoim hue; zero dodatkowych okregow. Smoke 108/108, build
     index-CuJcWefL.js, sync ✓.
+50ct. User: "jak robot jest na stacji i nie moze wyjechac to zasłania
+    litere stacji; ten niebieski kwadracik na stacji nie moze byc nad
+    litera - to blokada torow z drugiej strony kafla; kwadracik ma byc na
+    torach, na przeciw wjazdu": (1) drawRobot(+atStation): blocked NA
+    stacji -> plyta naklejki na kadubie ciemna (bez czerwieni) - czerwony
+    kwadracik NIE siedzi juź nad litera stacji; (2) caller robotow:
+    wykrywanie stacji pod robotem (|px-x|<5), blocked+stacja -> CZERWONY
+    pulsujacy kwadrat 6.4px rysowany NA SZYNACH przy krawedzi WJAZDU
+    (st + dir_wejscia*9.6, axis-aligned, ta sama faza sin time*9) -
+    naprzeciw litery, twarza do wjazdu: pokazuje ze wyjazd zamkniety,
+    litera w pelni czytelna; blocked w sieci (nie na stacji) -> kwadracik
+    na kadubie jak dotad; running -> zielony na kadubie. Smoke 108/108,
+    build index-CIKZ3CYs.js, sync ✓.
