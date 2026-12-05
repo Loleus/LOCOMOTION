@@ -1407,3 +1407,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Wywolania: buildYAtlas przekazuje DIRS[closed], fallback outU trzeciej
     krawedzi (i!==pair[0]&&i!==pair[1]). Smoke 108/108, build
     index-rkCXi00d.js, sync ✓.
+50cj. User: "a co to za babole?" (image-33, zoom na zwrotnice): polkola
+    ciemnej ziemi wystajace poza krawedzie kaflow + kostki-kapsulki belek
+    = MOJ lineCap='round' z 50ci: kapy kanalu bulgaly polkregami na
+    sasiednie kaflie, belki dziedziczly round cap -> loendze. FIX: koryto
+    malowane per-ramie (centrum->krawedz) z lineCap='butt' (rowno na
+    krawedzi kafla, zero bulgow), zaokraglony wzeel = wypelniony dysk
+    r5.2 na centrum; koryto NIEPRZEZROCZYSTE #4b2e18 (alpha 0.66
+    nakladalaby sie ciemniej na laczeniach ramion); belki z explicity
+    lineCap='butt' (krysp prostokat jak w C64). Smoke 108/108, build
+    index-D_0nuyfo.js, sync ✓.
