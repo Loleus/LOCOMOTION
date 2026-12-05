@@ -1,6 +1,12 @@
 import { CELL, type Edge, type LevelGraph, type Vertex } from './level'
 import type { Engine, Robot } from './engine'
 
+/** station identity hue: GOLDEN-ANGLE spacing (137.5 deg) — consecutive
+ *  stations (A, B, C...) always land in clearly different colour bands
+ *  (the old 47 deg step put C=94 and D=141, both greens). One source of
+ *  truth for the robot's destination letter AND the station chip. */
+const stationHue = (idx: number) => Math.round((idx * 137.508) % 360)
+
 export interface ViewTheme {
   rail: string
 }
@@ -280,7 +286,7 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.rotate(ang)
   ctx.scale(0.75, 0.75) // compact rover: no longer fills the tile like a fat donut
 
-  const hue = (r.dest * 47) % 360
+  const hue = stationHue(r.dest)
   const bodyHue = 210
 
   // shadow — cast to the SOUTH-EAST, consistent with the NW sun
@@ -722,7 +728,7 @@ export function renderFrame(
     // each other (no more one accent for all), and the pale letter (80% L,
     // the exact colour of the matching robot's destination letter) sits on
     // a dark 24% background of its own hue = strong contrast.
-    const hue = (st.idx * 47) % 360
+    const hue = stationHue(st.idx)
     let letterLight = false
     let fill: string
     if (pending) {

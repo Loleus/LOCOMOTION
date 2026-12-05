@@ -1607,3 +1607,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pending RED blink / arrived GREEN pulse bez zmian; stationRoof
     (nigdzie nie rysowany) wyrzucony z GroundPalette. Smoke 108/108,
     build index-DqGuzeKq.js, sync ✓.
+50db. User: "C i D sa takie same, a nie powinny": krok hue 47 deg /
+    stacja: C=94 (zoltzielona) i D=141 (zielona) - oba w zielonym
+    pasmie, na glebokim L24 czytane jak ten sam kolor. ZMIANA: hue =
+    stationHue(idx) = round((idx*137.508)%360) - ZLOTY KAT: kolejne
+    stacje zawsze w odleglych pasmach (A=0 czerw, B=137.5 zielen,
+    C=275 fiolet, D=52.5 zloty, E=190 cyjan, F=327.5 roz, G=105,
+    H=242.5 niebieski...); JEDNA funkcja dla litery celu robota
+    (drawRobot) i chipa stacji - pary nadal 1:1. Smoke 108/108, build
+    index-DVJC6OXy.js, sync ✓.
