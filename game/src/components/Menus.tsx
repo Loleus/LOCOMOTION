@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { music } from '../game/audio'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { FsButton } from './FsButton'
-import { LEVEL_COUNT, PASSWORDS, boardNameOf, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
@@ -25,8 +24,8 @@ interface Props {
 
 /**
  * Board PREVIEW under the menu: the selected board is built and rendered
- * (fit like the game screen, centered, EMPTY side bands) but NOT stepped —
- * the game has NOT started until START. Follows the level selector (+/-).
+ * (fit like the game screen, centered) but NOT stepped — the game has NOT
+ * started until START. Follows the level SELECT dropdown.
  */
 function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -195,22 +194,22 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
   }
 
   const toolBtn = (t: 'track' | 'erase' | 'station', label: string) => (
-    <button className={tool === t ? 'on' : ''} onClick={() => setTool(t)} style={tool === t ? {} : { opacity: 0.55 }}>
+    <button className={`wbtn small ${tool === t ? 'on-cyan' : 'muted'}`} onClick={() => setTool(t)}>
       {label}
     </button>
   )
 
   return (
     <div>
-      <div className="keyrow" style={{ marginBottom: 6 }}>
+      <div className="wrow" style={{ marginBottom: 6 }}>
         {toolBtn('track', 'TOR')}
         {toolBtn('erase', 'WYMAZ')}
         {toolBtn('station', 'STACJA')}
-        <button onClick={clear}>WYCZYŚĆ</button>
+        <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
       </div>
       <canvas
         ref={ref}
-        style={{ touchAction: 'none', width: '100%', maxWidth: 480, display: 'block', margin: '0 auto', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 6 }}
+        style={{ touchAction: 'none', width: '100%', maxWidth: 480, display: 'block', margin: '0 auto', border: '2px solid #426c72', borderRadius: 6 }}
         onPointerDown={(e) => {
           const t = tileFromEvent(e)
           if (!t) return
@@ -229,259 +228,266 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
         onPointerUp={() => (drag.current = null)}
         onPointerLeave={() => (drag.current = null)}
       />
-      <div className="row" style={{ marginTop: 8 }}>
-        <span>NAZWA</span>
-        <input value={name} maxLength={12} onChange={(e) => setName(e.target.value)} style={{ maxWidth: 140 }} />
-        <button onClick={save}>ZAPISZ</button>
-        <button className="primary" onClick={play}>GRAJ</button>
+      <div className="wrow" style={{ marginTop: 8 }}>
+        <input className="winput" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
+        <button className="wbtn" onClick={save}>ZAPISZ</button>
+        <button className="wbtn on-green" onClick={play}>GRAJ</button>
       </div>
-      <p style={{ fontSize: 13, color: error ? '#ff6363' : 'var(--dim)' }}>{error ?? 'Plan gotowy — GRAJ albo ZAPISZ w USTAWIENIACH.'}</p>
+      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? 'Plan gotowy — GRAJ albo ZAPISZ.'}</p>
     </div>
   )
 }
 
 export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onUnlockAll, onSaveBoard, onDeleteBoard, showToast }: Props) {
-  // the selector opens on the CURRENT frontier board, not A1
+  // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
+  const [dropOpen, setDropOpen] = useState(false)
+  const dropRef = useRef<HTMLDivElement | null>(null)
+  const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
 
-  // menu shell: the SAME left/right bars as the game screen, around the
-  // centered panel, with the static board preview underneath
-  const shell = (idx: number, inner: ReactNode) => (
-    <>
-      <MenuBoard levelIdx1={idx} />
-      <div className="app" style={{ position: 'relative', zIndex: 1 }}>
-        <div className="menuLayout">
-          <div className="sidepanel left">
-            <div className="sideTitle">LOCO BOTS</div>
-            <div className="levelinfo">
-              <span className="liLevel">Postęp: poziom {save.progress.level}</span>
-              <span className="liLevel">Wynik: {save.progress.score}</span>
-            </div>
-            <button onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
+  // keep the selection inside the unlocked range (unlock-all / reset)
+  useEffect(() => {
+    setLevelSel((cur) => (cur <= save.maxLevel ? cur : save.maxLevel))
+  }, [save.maxLevel])
+
+  // dropdown: close on outside click / Escape; scroll the selected row into view
+  useEffect(() => {
+    if (!dropOpen) return
+    selOptRef.current?.scrollIntoView({ block: 'nearest' })
+    const onDown = (ev: MouseEvent) => {
+      if (dropRef.current && !dropRef.current.contains(ev.target as Node)) setDropOpen(false)
+    }
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setDropOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [dropOpen])
+
+  const fmt = (idx: number) => `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${levelName(idx)}`
+
+  const start = () => {
+    // starting exactly AT the frontier = campaign continue (carried score);
+    // anything else is a direct level start (App decides campaign scoring)
+    if (levelSel === save.progress.level) onContinue()
+    else onStart(levelSel)
+  }
+
+  // the wozzle-style card: menu at the TOP, board preview behind
+  const card = (title: string, sub: string, close: (() => void) | null, inner: ReactNode) => (
+    <div className="wwrap">
+      <MenuBoard levelIdx1={levelSel} />
+      <div className="wcard">
+        <div className="whead">
+          <div>
+            <div className="wtitle">{title}</div>
+            <div className="wsub">{sub}</div>
           </div>
-          <div className="menuCenter">{inner}</div>
-          <div className="sidebar">
-            <div className="btnrow">
-              <FsButton />
-              <button onClick={() => setScreen('menu')}>MENU</button>
-              <button onClick={() => setScreen('scores')}>WYNIKI</button>
-              <button onClick={() => setScreen('settings')}>USTAWIENIA</button>
-              <button onClick={() => setScreen('help')}>JAK GRAĆ</button>
-            </div>
+          <div className="wheadBtns">
+            <FsButton />
+            {close && (
+              <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
+            )}
           </div>
         </div>
+        {inner}
       </div>
-    </>
+    </div>
   )
 
-  if (screen === 'scores') {
-    return shell(levelSel, (
-      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
-        <div className="panelbox">
-          <h1>NAJLEPSZE WYNIKI</h1>
-          {save.scores.length === 0 ? (
-            <p>Brak wyników — zostań pierwszym botmistrzem.</p>
-          ) : (
-            <table className="scores">
-              <thead><tr><th>#</th><th>WYNIK</th><th>POZIOM</th></tr></thead>
-              <tbody>
-                {save.scores.map((s, i) => (
-                  <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{s.level}</td></tr>
-                ))}
-              </tbody>
-            </table>
+  if (screen === 'menu') {
+    const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
+    return card('LOCO BOTS', 'REMAKE · C64 1992', null, (
+      <>
+        <div className="wsel" ref={dropRef}>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={dropOpen}
+            className={`wselBtn ${dropOpen ? 'open' : ''}`}
+            onClick={() => setDropOpen((v) => !v)}
+          >
+            <span>{fmt(levelSel)}</span>
+            <span aria-hidden="true">{dropOpen ? '▲' : '▼'}</span>
+          </button>
+          {dropOpen && (
+            <div className="wlist" role="listbox" aria-label="Poziomy">
+              {Array.from({ length: LEVEL_COUNT }, (_, i) => i + 1).map((idx) => {
+                const unlocked = idx <= save.maxLevel
+                const sel = idx === levelSel
+                return (
+                  <button
+                    key={idx}
+                    ref={sel ? selOptRef : undefined}
+                    type="button"
+                    role="option"
+                    aria-selected={sel}
+                    disabled={!unlocked}
+                    className={`wopt ${sel ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
+                    onClick={() => {
+                      setLevelSel(idx)
+                      setDropOpen(false)
+                    }}
+                  >
+                    <span>{fmt(idx)}</span>
+                    {!unlocked && <span>LOCKED</span>}
+                  </button>
+                )
+              })}
+            </div>
           )}
-          <h2 style={{ marginTop: 18 }}>RANKING POZIOMÓW (BEST)</h2>
-          {Object.keys(save.levelBest).length === 0 ? (
-            <p style={{ fontSize: 14 }}>Brak — zagraj poziomy, żeby zapisać najlepsze wyniki.</p>
-          ) : (
-            <table className="scores">
-              <thead><tr><th>POZIOM</th><th>NAJLEPSZY WYNIK</th></tr></thead>
-              <tbody>
-                {Object.entries(save.levelBest)
-                  .map(([k, v]) => ({ lvl: Number(k), v }))
-                  .sort((a, b) => a.lvl - b.lvl)
-                  .map((row) => (
-                    <tr key={row.lvl}><td>{levelName(row.lvl)}</td><td>{row.v}</td></tr>
-                  ))}
-              </tbody>
-            </table>
-          )}
-          <p style={{ fontSize: 13, color: 'var(--dim)' }}>
-            Powtórki zaliczonych poziomów nie dodają punktów do kampanii — zapisują tylko BEST poziomu.
-          </p>
-          <div style={{ marginTop: 14 }}>
-            <button className="primary" onClick={() => setScreen('menu')}>WSTECZ</button>
-          </div>
         </div>
-      </div>
+
+        <div className="wbar">
+          <button
+            className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'}`}
+            style={{ flex: 1 }}
+            onClick={() => setSettings({ musicOn: !save.settings.musicOn })}
+          >
+            MUZYKA {save.settings.musicOn ? 'ON' : 'OFF'}
+          </button>
+          <div className="wsep" />
+          <button
+            className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'}`}
+            style={{ flex: 1.35 }}
+            onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}
+          >
+            EFEKTY {save.settings.sfxOn ? 'ON' : 'OFF'}
+          </button>
+        </div>
+
+        <div className="wgrid3">
+          <button className="wbtn" onClick={() => setScreen('settings')}>USTAWIENIA</button>
+          <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
+          <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
+        </div>
+
+        {trainer && (
+          <div className="wbanner">
+            TRAINER: {[save.settings.trainerTime ? 'INF CZAS' : '', save.settings.trainerShowTargets ? 'CEL' : ''].filter(Boolean).join(' + ')}
+          </div>
+        )}
+
+        <button className="wbtn big" onClick={start}>START — {levelName(levelSel)}</button>
+
+        <div className="wnote" style={{ textAlign: 'center' }}>
+          Postęp: poziom {save.progress.level}, wynik {save.progress.score}
+        </div>
+      </>
     ))
   }
 
   if (screen === 'settings') {
     const t = (key: keyof Settings, label: string) => (
-      <div className="row">
-        <span>{label}</span>
-        <div className="toggle">
-          <button className={save.settings[key] ? 'on' : ''} onClick={() => setSettings({ [key]: true })} style={save.settings[key] ? {} : { opacity: 0.55 }}>AN</button>
-          <button className={!save.settings[key] ? 'on' : ''} onClick={() => setSettings({ [key]: false })} style={!save.settings[key] ? {} : { opacity: 0.55 }}>WY</button>
-        </div>
-      </div>
+      <button className={`wbtn ${save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
+        {label} {save.settings[key] ? 'ON' : 'OFF'}
+      </button>
     )
-    return shell(levelSel, (
-      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
-        <div className="panelbox">
-          <h1>USTAWIENIA</h1>
-          {t('musicOn', 'MUZYKA (krajowa, 64 takty)')}
-          {t('sfxOn', 'EFEKTY')}
-          {t('showFps', 'LICZNIK FPS')}
-          {t('tutorialOn', 'PODPOWIEDZI (kontekstowe, plansza A1)')}
-          <h2>TRAINER</h2>
-          {t('trainerTime', 'NIESKOŃCZONY CZAS (licznik stoi)')}
-          {t('trainerShowTargets', 'PODŚWIETLAJ CEL ROBOTA (pierścień na stacji)')}
-          <p style={{ fontSize: 14 }}>
-            Trainer to opcje ułatwień — działają od razu przy starcie poziomu.
-          </p>
-          <h2>HASŁA (klik = grasz od razu)</h2>
-          <div className="passlist">
-            {PASSWORDS.map((pw, i) => (
-              <button key={pw} onClick={() => onStart(gameStartLevel(i + 1))}>
-                GRA {String.fromCharCode(65 + i + 1)} — {pw}
-              </button>
-            ))}
-          </div>
-          <h2>EDYTOR PLANÓW</h2>
-          <div className="row">
-            <button className="primary" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>
-          </div>
-          {save.customBoards.length > 0 && (
-            <div className="passlist" style={{ marginTop: 6 }}>
-              {save.customBoards.map((b) => (
-                <div key={b.name} className="boardrow">
-                  <span>{b.name.slice(2)}</span>
-                  <div className="keyrow">
-                    <button onClick={() => onPlayCustom(b)}>GRAJ</button>
-                    <button onClick={() => { setEditBoard(b); setScreen('editor') }}>EDYTUJ</button>
-                    <button onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <p style={{ fontSize: 13, color: 'var(--dim)' }}>
-            Hasła działają jak w oryginale — klik i grasz od startu danej gry (B…L). Własne plansze nie ruszają kampanii (bez punktów progresu).
-          </p>
-          <div style={{ marginTop: 14 }}>
-            <button className="primary" onClick={() => setScreen('menu')}>WSTECZ</button>
-          </div>
+    return card('USTAWIENIA', 'TRAINER · HASŁA · PLANY', () => setScreen('menu'), (
+      <>
+        <div className="wgrid2">
+          {t('trainerTime', 'INF CZAS')}
+          {t('trainerShowTargets', 'CEL ROBOTA')}
         </div>
-      </div>
-    ))
-  }
-
-  if (screen === 'editor') {
-    return shell(levelSel, (
-      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
-        <div className="panelbox" style={{ maxWidth: 560 }}>
-          <h1>EDYTOR PLANÓW</h1>
-          <p style={{ fontSize: 13.5, color: 'var(--dim)' }}>
-            TOR: przeciągnij między sąsiednimi kafelkami (łączenie jak w generatorze kafli). STACJA: klik = dodaj/usuń (A–D, maks 4). Zwrotnice powstają same na każdym rozwidleniu. GRAJ = plan od razu jako poziom.
-          </p>
-          <BoardEditor
-            key={editBoard?.name ?? 'new'}
-            initial={editBoard}
-            onPlay={(idx) => onStart(idx)}
-            onSave={(b) => {
-              onSaveBoard(b)
-              showToast('Plan zapisany — GRAJ / EDYTUJ w USTAWIENIACH.')
-            }}
-            showToast={showToast}
-          />
-          <div style={{ marginTop: 12 }}>
-            <button className="primary" onClick={() => setScreen('settings')}>WSTECZ</button>
-          </div>
+        {t('showFps', 'FPS')}
+        <div className="wh2">HASŁA — KLIK = GRAJ</div>
+        <div className="wrows">
+          {PASSWORDS.map((pw, i) => (
+            <button key={pw} className="wbtn" onClick={() => onStart(gameStartLevel(i + 1))}>
+              GRA {String.fromCharCode(65 + i + 1)} — {pw}
+            </button>
+          ))}
         </div>
-      </div>
+        <div className="wh2">EDYTOR PLANÓW</div>
+        <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>
+        {save.customBoards.map((b) => (
+          <div key={b.name} className="wrow">
+            <span className="wnote" style={{ flex: 1 }}>{b.name.slice(2)}</span>
+            <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
+            <button className="wbtn small" onClick={() => { setEditBoard(b); setScreen('editor') }}>EDYTUJ</button>
+            <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
+          </div>
+        ))}
+        <div className="wgrid2">
+          <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
+          <button className="wbtn" onClick={onResetProgress}>RESET PROGRESU</button>
+        </div>
+        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
+      </>
     ))
   }
 
   if (screen === 'help') {
-    return shell(levelSel, (
-      <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
-        <div className="panelbox">
-          <h1>JAK GRAĆ</h1>
-          <ul>
-            <li>Na starcie plansza jest <b>pusta</b>. Stacja najpierw <b>miga ~3 s</b> (żółty puls „IN”) — zapowiedź przyjazdu; potem robot <b>pojawia się NA stacji</b>, stoi dobą sekundę (czas na przestawienie zwrotnic) i dopiero rusza. Roboty wjeżdżają <b>pojedynczo, w odstępach ~10-15 s</b> (losowe liczniki slotów, jak na C64) — plansza zapełnia się powoli.</li>
-            <li>Każdy robot ma tabliczkę z <b>literą</b> — to jego stacja docelowa. Doprowadź go tam, a zostanie <b>dostarczony</b> (+100, żółty pakunek = podwójne EXTRA).</li>
-            <li>Klikaj <b>zwrotnice</b> (mysz / dotyk / D-pad + ⟳ / spacja przy kursorze). Klik <b>cykluje 3 stany</b>: zawsze dokładnie jedna odnoga jest zamknięta.</li>
-            <li>Legenda zwrotnicy: <b style={{ color: '#7ee787' }}>zielone odnogi</b> = połączone, <b style={{ color: '#ff6363' }}>czerwona przerywana</b> = zamknięta, jasna kropka = mechanizm. Robot ustawiony pod zamkniętą odnogę <b>staje i czeka</b>.</li>
-            <li>Stacja z niezgodną literą = robot <b>zawraca</b>. Zderzenie = <b>−50 pkt</b> i iskry; roboty wjeżdżające z zajezdni mają chwilę ochrony.</li>
-            <li>
-              <b>Eliminacja na trasie</b> — zderzenie zdarza się tylko w dwóch sytuacjach i zawsze odpadają <b>oba</b> roboty (−50, iskry):
-              <br />• <b>czołowo na odcinku</b> — dwa roboty jadą po tym samym torze naprzeciw sobie;
-              <br />• <b>konflikt na zwrotnicy</b> — dwa roboty podjeżdżają do tego samego punktu w tej samej chwili z różnych odnóg.
-              <br />W innych przypadkach roboty <b>nie rozbijają się</b>: doganiający <b>czeka w kolejce</b> za poprzednikiem, a przed zwrotnicą zajęty
-              przez stojącego robota — zatrzymuje się przed nią. Roboty wjeżdżające z zajezdni mają chwilę ochrony.
-            </li>
-            <li>Trainer w <b>USTAWIENIACH</b>: nieskończony czas i podświetlanie celu każdego robota (pierścień w kolorze robota na stacji docelowej).</li>
-            <li>Dostarcz wymagane roboty zanim <b>czas minie</b> (ZEIT/AUFTRAG × AUFRÄGE — parametry 1:1 z oryginalnych danych C64).</li>
-            <li><b>Hasła</b> do gier (AYTB…AYTL, jak w oryginale z 1992) są w <b>USTAWIENIACH</b> — klik wiersz i grasz od razu, bez wpisywania. Własne plansze narysujesz w <b>EDYTORZE PLANÓW</b> (USTAWIENIA → EDYTOR).</li>
-          </ul>
-          <div style={{ marginTop: 14 }}>
-            <button className="primary" onClick={() => setScreen('menu')}>WSTECZ</button>
-          </div>
-        </div>
-      </div>
+    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen('menu'), (
+      <>
+        <ul className="whelp">
+          <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
+          <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
+          <li>Skrzyżowanie (4 odnogi): robot sam jedzie w stronę swojego celu.</li>
+          <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
+          <li>Dostarcz wymagane roboty, zanim ZEIT się skończy.</li>
+        </ul>
+        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
+      </>
     ))
   }
 
-  return shell(levelSel, (
-    <div className="overlay" style={{ position: 'relative', zIndex: 1, flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
-      <div className="panelbox">
-        <h1>LOCO BOTS</h1>
-        <p>Remake „Locomotion” (C64, 1992, Kingsoft). Zamiast pociągów — szalone, zdezelowane roboty. Plansze, zasady i timing zgodne z oryginałem.</p>
+  if (screen === 'scores') {
+    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen('menu'), (
+      <>
+        {save.scores.length === 0 ? (
+          <p className="wnote">Brak wyników.</p>
+        ) : (
+          <table className="wtable">
+            <thead><tr><th>#</th><th>WYNIK</th><th>POZIOM</th></tr></thead>
+            <tbody>
+              {save.scores.map((s, i) => (
+                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{s.level}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <div className="wh2" style={{ marginTop: 12 }}>RANKING POZIOMÓW</div>
+        {Object.keys(save.levelBest).length === 0 ? (
+          <p className="wnote">Brak.</p>
+        ) : (
+          <table className="wtable">
+            <thead><tr><th>POZIOM</th><th>NAJLEPSZY</th></tr></thead>
+            <tbody>
+              {Object.entries(save.levelBest)
+                .map(([k, v]) => ({ lvl: Number(k), v }))
+                .sort((a, b) => a.lvl - b.lvl)
+                .map((row) => (
+                  <tr key={row.lvl}><td>{levelName(row.lvl)}</td><td>{row.v}</td></tr>
+                ))}
+            </tbody>
+          </table>
+        )}
+        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
+      </>
+    ))
+  }
 
-        <h2>GRA</h2>
-        <div className="row">
-          <span>Poziom startowy</span>
-          <div className="keyrow">
-            <button onClick={() => onContinue()} disabled={save.maxLevel <= 1} className="primary">
-              KONTYNUUJ ({levelName(Math.min(save.maxLevel, LEVEL_COUNT))})
-            </button>
-            <button onClick={() => onStart(1)}>OD NOWA</button>
-          </div>
-        </div>
-        <div className="row">
-          <span>Wybór poziomu</span>
-          <div className="keyrow">
-            <button onClick={() => setLevelSel(Math.max(1, levelSel - 1))}>−</button>
-            <span style={{ minWidth: 34, textAlign: 'center', color: levelSel <= save.maxLevel ? 'var(--accent)' : 'var(--dim)' }}>{levelName(levelSel)}</span>
-            <span style={{ color: 'var(--dim)', fontSize: 14.5 }}>gra {levelName(levelSel)[0]}, plansza {boardNameOf(levelSel)}</span>
-            <button onClick={() => setLevelSel(Math.min(save.maxLevel, levelSel + 1))} disabled={levelSel >= save.maxLevel}>+</button>
-            <button
-              disabled={levelSel > save.maxLevel}
-              onClick={() => onStart(levelSel)}
-            >
-              START
-            </button>
-          </div>
-        </div>
+  if (screen === 'editor') {
+    return card('EDYTOR PLANÓW', 'RYSUJ · ZAPISZ · GRAJ', () => setScreen('settings'), (
+      <BoardEditor
+        key={editBoard?.name ?? 'new'}
+        initial={editBoard}
+        onPlay={(idx) => onStart(idx)}
+        onSave={(b) => {
+          onSaveBoard(b)
+          showToast('Plan zapisany — GRAJ / EDYTUJ w USTAWIENIACH.')
+        }}
+        showToast={showToast}
+      />
+    ))
+  }
 
-        <div className="row" style={{ marginTop: 18 }}>
-          <button onClick={() => setScreen('scores')}>WYNIKI</button>
-          <button onClick={() => setScreen('settings')}>USTAWIENIA</button>
-          <button onClick={() => setScreen('help')}>JAK GRAĆ</button>
-        </div>
-
-        <p style={{ fontSize: 13, marginTop: 14, color: 'var(--dim)' }}>
-          Postęp: poziom {save.progress.level}, wynik {save.progress.score}. KONTYNUUJ wraca tuż tuż.
-        </p>
-        <div className="row">
-          <button onClick={onResetProgress}>RESET PROGRESU</button>
-        </div>
-      </div>
-    </div>
-  ))
+  return null
 }

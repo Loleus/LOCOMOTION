@@ -203,3 +203,42 @@ button:disabled { opacity: 0.4; cursor: default; }
 .passlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .passlist button { text-align: left; letter-spacing: 1px; }
 .boardrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+
+/* ===== WOZZLE-STYLE MENU UI (normal fonts, generous weights, minimal text) ===== */
+.wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-start; padding: 12px; overflow-y: auto; }
+.wcard { width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.whead { display: flex; align-items: flex-start; gap: 10px; }
+.wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
+.wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
+.wheadBtns { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.wbtn { display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid #426c72; background: #101e2a; color: #c5cedc; border-radius: 10px; padding: 10px 10px; font-weight: 800; font-size: 15px; letter-spacing: 0.07em; cursor: pointer; transition: background 0.15s, border-color 0.15s; font-family: inherit; }
+.wbtn:hover { background: #172c38; }
+.wbtn:active { transform: scale(0.98); }
+.wbtn.big { padding: 14px; font-size: 19px; letter-spacing: 0.09em; }
+.wbtn.small { padding: 7px 9px; font-size: 13px; border-radius: 8px; }
+.wbtn.on-cyan { border-color: #75cec8; background: #163644; color: #a2d0ce; }
+.wbtn.on-cyan:hover { background: #1d4658; }
+.wbtn.on-green { border-color: #89e581; background: #143020; color: #89e581; }
+.wbtn.on-green:hover { background: #193d28; }
+.wbtn.muted { border-color: #343e50; background: #0a0f1c; color: #919caf; }
+.wgrid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.wgrid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wbar { display: flex; align-items: stretch; gap: 6px; border: 2px solid #222b3a; background: #060a14; border-radius: 10px; padding: 8px; }
+.wsep { width: 2px; background: #2a3548; border-radius: 1px; }
+.wsel { position: relative; }
+.wselBtn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid #426c72; background: #050811; color: #c5cedc; border-radius: 10px; padding: 12px; font-weight: 800; font-size: 16px; letter-spacing: 0.06em; cursor: pointer; font-family: inherit; }
+.wselBtn.open { border-color: #75cec8; }
+.wlist { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 50; max-height: 240px; overflow-y: auto; border: 2px solid #706deb; background: #070b18; border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88); scrollbar-color: #2e2c9b #0b1021; scrollbar-width: thin; }
+.wopt { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid transparent; background: transparent; color: #c5cedc; border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.05em; cursor: pointer; text-align: left; font-family: inherit; }
+.wopt:hover { background: #161c36; }
+.wopt.sel { background: #2e2c9b; border-color: rgba(117, 206, 200, 0.6); }
+.wopt.lock { color: #5a6478; cursor: not-allowed; opacity: 0.6; }
+.wbanner { display: flex; justify-content: center; border: 2px solid rgba(245, 158, 11, 0.4); background: rgba(69, 26, 3, 0.3); color: #fbbf24; border-radius: 10px; padding: 8px; font-weight: 800; font-size: 13px; letter-spacing: 0.08em; }
+.wrow { display: flex; gap: 6px; align-items: center; }
+.wrows { display: flex; flex-direction: column; gap: 6px; }
+.wnote { font-size: 13px; font-weight: 600; color: #788398; margin: 0; }
+.wh2 { font-size: 15px; font-weight: 900; letter-spacing: 0.12em; color: #83bfbd; margin-top: 6px; }
+.winput { flex: 1; min-width: 0; border: 2px solid #426c72; background: #050811; color: #c5cedc; border-radius: 10px; padding: 10px 12px; font-weight: 800; font-size: 15px; letter-spacing: 0.07em; font-family: inherit; }
+.whelp { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #c5cedc; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.wtable { width: 100%; border-collapse: collapse; }
+.wtable th, .wtable td { padding: 6px 8px; font-size: 14px; font-weight: 700; border-bottom: 1px solid #1c2438; text-align: left; color: #c5cedc; }

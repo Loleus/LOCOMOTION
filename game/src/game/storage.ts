@@ -2,7 +2,6 @@ export interface Settings {
   musicOn: boolean
   sfxOn: boolean
   showFps: boolean
-  tutorialOn: boolean
   trainerTime: boolean // TRAINER: timer frozen
   trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
 }
@@ -40,7 +39,7 @@ export interface SaveData {
 const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
-  settings: { musicOn: false, sfxOn: true, showFps: false, tutorialOn: true, trainerTime: false, trainerShowTargets: false },
+  settings: { musicOn: false, sfxOn: true, showFps: false, trainerTime: false, trainerShowTargets: false },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},

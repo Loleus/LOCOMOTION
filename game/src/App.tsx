@@ -6,7 +6,6 @@ import { loadSave, persist, submitScore, recordLevelBest, resetProgress, type Sa
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
-import { computeBoardHint, BoardHintChip, type BoardHint } from './components/Tutorial'
 import { FsButton } from './components/FsButton'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
@@ -31,9 +30,6 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
   // concern, when the situation actually happens; each shows once
-  const [boardHint, setBoardHint] = useState<BoardHint | null>(null)
-  const hintShownRef = useRef(new Set<number>())
-  const hintTimerRef = useRef(0)
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -155,9 +151,6 @@ export default function App() {
     setGameOver(null)
     setRun(runState)
     setScreen('game')
-    // tutorial runs during the first level (unless disabled in USTAWIENIA)
-    hintShownRef.current.clear()
-    setBoardHint(null)
     invalidateStatic()
     if (saveRef.current.settings.musicOn) music.start().catch(() => {})
   }, [makeEvents])
@@ -232,18 +225,6 @@ export default function App() {
         hoverJunction: hoverRef.current,
         showTargets: saveRef.current.settings.trainerShowTargets,
       })
-
-      // contextual tutorial (A1, gdy włączone): podpowiedź fires once, anchored
-      // at the blinking station / holding robot / junction being approached
-      if (engine.phase === 'running' && saveRef.current.settings.tutorialOn && engine.level.idx === 0) {
-        const h = computeBoardHint(engine, hintShownRef.current)
-        if (h) {
-          hintShownRef.current.add(h.id)
-          setBoardHint(h)
-          window.clearTimeout(hintTimerRef.current)
-          hintTimerRef.current = window.setTimeout(() => setBoardHint(null), 5200)
-        }
-      }
 
       const hudNow = {
         score: engine.score,
@@ -432,9 +413,6 @@ export default function App() {
             onPointerMove={onPointerMove}
             style={{ touchAction: 'none' }}
           />
-          {boardHint && (
-            <BoardHintChip hint={boardHint} canvasRef={canvasRef} engineRef={engineRef} scaleRef={scaleRef} />
-          )}
           {hud.phase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
           )}

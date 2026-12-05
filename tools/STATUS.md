@@ -764,3 +764,28 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     grafach). Robot skręca więc TYLKO gdy jego cel (literka na robocie)
     jest faktycznie bliżej w tę stronę. Opcja "czyste pass-through (zawsze
     prosto)" = do zrobienia na komendę usera (ale to zaprzeczenie arc 33).
+50am. MENU UI PRZEBUDOWANE 1:1 NA WOZZLE (github.com/Loleus/wozzle-c64,
+    TitleOverlay wzorcem) + TUTORIALE WYWALONE (user: "NIE MA ZOSTAĆ NIC
+    Z TEGO CO JEST TERAZ JAKO MENU UI KLAWISZE I INSTRUKCJE TUTORIALE";
+    "jaki bitmapowy font — normalne, bez patologicznych cieniutkich
+    raczeek i tekstów; gra dla ludzi myślących, resztę doczyta w
+    instrukcji"). NOWE: (1) karta max-width 520px NA GÓRZE ekranu
+    (flex-start), border #706deb, bg #0b1021 — kolory wozzle (teal #a2d0ce/
+    #75cec8, green #89e581, muted #788398, selected #2e2c9b); ZWYKŁY font
+    (grube 800-900, size 13-26px — zero mikrotekstów, zero bitmapów);
+    (2) WYBÓR POZIOMU = SELECT-DROPDOWN jak wozzle (przycisk LVL 001/108 ·
+    A1 + listbox 108 wierszy: unlocked/LOCKED/sel=#2e2c9b, outside-click +
+    Esc close, scrollIntoView) — lista +/- WYWALONA; MenuBoard preview
+    nadal za kartą, podąża za selectem; (3) pasek audio MUZYKA/EFEKTY
+    (wozzle MUSIC/SOUND bar z separatorem); (4) grid3 USTAWIENIA/
+    INSTRUKCJA/WYNIKI; (5) banner TRAINER gdy aktywny; (6) START — A1
+    (duży, pełna szerokość; start na fronterze = onContinue z przeniesieniem
+    punktów); (7) USTAWIENIA: trainer ON/OFF, FPS, HASŁA klik=graj (11
+    wierszy), EDYTOR PLANÓW + lista planów GRAJ/EDYTUJ/KASUJ, ODBLOKUJ
+    WSZYSTKIE, RESET PROGRESU; (8) INSTRUKCJA: 5 KRÓTKICH punktów (ściana
+    tekstu WYWALONA — gra dla myślących); (9) WYNIKI: dwie kompaktowe
+    tabele; (10) TUTORIAL SYSTEM USUNIĘTY CAŁKOWICIE (Tutorial.tsx git rm;
+    computeBoardHint/BoardHintChip z App, tutorialOn z Settings/storage —
+    stary save z tutorialOn tolerowany przez spread DEFAULTS). FsButton w
+    nagłówku karty. Bundle 265.70 kB (mniejszy). Smoke 108/108, render
+    1911/1911.
