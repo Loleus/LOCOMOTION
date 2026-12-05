@@ -1315,3 +1315,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     modulo 39). Arkusze 3744×96, 4.6MB total (asset, sync). Inspekcja
     PIL: A/G/L = różne tereny + różne tinta. Smoke 108/108, build ✓,
     sync ✓.
+50ca. "JAKOŚ STREFAMI UKŁADANE, 90% JEDNEGO KAFLA POODWRACANEGO I 3-4
+    INNE" — Voronoi regionów (50bz) USUNIĘTY (jeden wariant na region =
+    dominacja) → LOCAL SHUFFLE-BAG MOSAIC: cały plansza miesza WSZYSTKIE
+    39 wariantów; per wiersz deterministyczny tasowany koszyk 0..38
+    (mulberry-imul hash seeded level.idx), refill po wyczerpaniu; komórka
+    NIGDY nie pokazuje kafla lewego/górnego sąsiada (swap z koszyka);
+    1 z 4 rotacji per komórka. SIM PIL (34×18, arkusz B, ten sam
+    algorytm): 39/39 wariantów w użyciu, max częstotliwość 16/612 = 3%
+    (żaden kafel nie dominuje), mozaika bez plam i bez szachownicy.
+    Smoke 108/108, build ✓, sync ✓.

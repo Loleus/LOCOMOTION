@@ -194,50 +194,45 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.fillStyle = groundPalette(level).bg
     ctx.fillRect(0, 0, level.widthPx, level.heightPx)
   } else {
-    // REGIONAL BACKDROPS (revolve): a handful of large organic regions per
-    // board, each region ONE terrain kind; near region borders the two
-    // neighbouring kinds dither cell by cell, so the crust reads as natural
-    // ground zones instead of per-tile speckle soup
-    const hsh = (a: number, b: number) => {
-      let x = (a * 374761393 + b * 668265263) ^ (level.idx * 2654435761)
-      x = Math.imul(x ^ (x >>> 13), 1274126177)
-      return ((x ^ (x >>> 16)) >>> 0) / 4294967296
+    // LOCAL SHUFFLE-BAG MOSAIC (revolve): the whole board mixes ALL 39
+    // variants — no region, no dominant tile. Each row walks a
+    // deterministic shuffled bag of 0..38; a cell never shows the tile
+    // its left or top neighbour shows (so identical crops never sit
+    // side by side), and one of 4 rotations is applied per cell to break
+    // any remaining repetition.
+    const bag: number[] = []
+    let bagSeed = level.idx * 2654435761
+    const nxt = () => {
+      bagSeed = Math.imul(bagSeed ^ (bagSeed >>> 13), 1274126177)
+      return ((bagSeed ^ (bagSeed >>> 16)) >>> 0) / 4294967296
     }
-    const nSeeds = 6 + (level.W * level.H > 280 ? 2 : 0)
-    const seeds: { x: number; y: number; k: number }[] = []
-    for (let i = 0; i < nSeeds; i++) {
-      seeds.push({
-        x: hsh(i, 1) * (level.W + 6) - 3,
-        y: hsh(i, 2) * (level.H + 6) - 3,
-        k: Math.floor(hsh(i, 3) * G_VARIANTS),
-      })
+    const refill = () => {
+      bag.length = 0
+      for (let i = 0; i < G_VARIANTS; i++) bag.push(i)
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(nxt() * (i + 1))
+        const t = bag[i]
+        bag[i] = bag[j]
+        bag[j] = t
+      }
     }
+    let prevL = -1
+    let prevT = -1
     for (let ty = 0; ty < level.H; ty++) {
       for (let tx = 0; tx < level.W; tx++) {
-        let d1 = Infinity
-        let d2 = Infinity
-        let k1 = 0
-        let k2 = 0
-        for (const sd of seeds) {
-          const dx = tx - sd.x
-          const dy = ty - sd.y
-          const dd = dx * dx + dy * dy
-          if (dd < d1) {
-            d2 = d1
-            k2 = k1
-            d1 = dd
-            k1 = sd.k
-          } else if (dd < d2) {
-            d2 = dd
-            k2 = sd.k
-          }
+        if (bag.length === 0) refill()
+        const v = bag.pop()!
+        if (v === prevL || v === prevT) {
+          if (bag.length === 0) refill()
+          const alt = bag.pop()!
+          bag.push(v)
+          prevL = prevT = alt
+          var kind = alt
+        } else {
+          prevL = prevT = v
+          var kind = v
         }
-        let kind = k1
-        if (d2 < d1 * 1.45 && hsh(tx * 31 + 7, ty * 17 + 3) < 0.5) kind = k2
-        // one of 4 rotations per cell — identical region tiles never sit
-        // side by side in the same orientation, so the 24px repetition
-        // (visible checkerboard) disappears
-        const rot = Math.floor(hsh(tx * 13 + 5, ty * 29 + 11) * 4)
+        const rot = Math.floor(nxt() * 4)
         const cx = tx * CELL + CELL / 2
         const cy = ty * CELL + CELL / 2
         ctx.save()
