@@ -1119,3 +1119,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     bake'owana per level.idx → theme automatycznie w grze i w podglądach
     menu. PROBE (node + esbuild bundle render): 12/12 distinct bg, 12/12
     distinct roofs, U=A, A≈shipped. Smoke 108/108, build ✓, sync ✓.
+50bl. "NA TYCH KAFLACH NIE MA ANI GRAMA ZE WZORU KTÓRY PODAŁEM — JAKIEŚ
+    KOŁA I PLAMY" — generator terenu PRZEPISANY na strukturę z foto
+    (image-26 / Mars JPG): (1) MAKRO ALBEDO — 14 dużych MIĘKKICH
+    gradientów radialnych (createRadialGradient, stop 0→alpha 0) zamiast
+    prostokątnych łatek (to były "plamy"); (2) DROBNE ZIARNO — W*H/46
+    ziaren 1px (≈3000 na planszy 480×288) grainHi/grainLo alpha .10/.14
+    (foto = granularny regolit); (3) POLA KRATERÓW — 5-8 KLASTRÓW po
+    7-20 kraterów (rozkład gaussowski ±44px, r 1.2-8: dużo małych,
+    rzadkie duże), każdy: dno (craterFloor), NW rim ROZŚWIETLONY
+    (craterRim, lw r*0.24), SE wewnętrzny cień (NOWY craterShadow lw
+    r*0.18) — nie pojedyncze elipsy; (4) SMUGI WIATRU — 26 cienkich
+    quadratic-curve w JEDNYM kierunku (-0.35rad ±0.25) duneHi/Lo (foto:
+    flow lines); (5) skały rzadziej/mniejsze (36, r≤3.2). Palette +=
+    craterShadow/grainHi/grainLo (per gra, jak reszta). Stare: łatki-
+    prostokąty, izolowane elipsy-wydmy, pojedyncze kratery, 60 skał —
+    USUNIĘTE. Smoke 108/108, build ✓, sync ✓.

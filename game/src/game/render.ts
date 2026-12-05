@@ -43,6 +43,9 @@ interface GroundPalette {
   duneLo: string
   craterFloor: string
   craterRim: string
+  craterShadow: string
+  grainHi: string
+  grainLo: string
   rockDark: string
   rockLite: string
   speckLit: string
@@ -86,6 +89,9 @@ export function groundPalette(level: LevelGraph): GroundPalette {
     duneLo: hsl(h, s, 9, 0.1),
     craterFloor: hsl(h, s, 9, 0.42),
     craterRim: hsl(h + 10, s, 40, 0.55),
+    craterShadow: hsl(h, s, 5, 0.4),
+    grainHi: hsl(h + 8, s, 60, 0.1),
+    grainLo: hsl(h, s, 7, 0.14),
     rockDark: hsl(h, s, 8, 0.6),
     rockLite: hsl(h + 12, s, 60, 0.5),
     speckLit: hsl(h + 10, s, 62, 0.22),
@@ -130,65 +136,86 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   const inTrackTile = (x: number, y: number) =>
     protectedTiles.some((t) => Math.abs(t.x - x) < CELL && Math.abs(t.y - y) < CELL)
 
-  // regolith patches (2x2 tile blocks of slightly varying dust)
-  for (let i = 0; i < 90; i++) {
-    const x = Math.floor(rnd() * (level.W / 2)) * 2 * CELL
-    const y = Math.floor(rnd() * (level.H / 2)) * 2 * CELL
-    const tone = rnd()
-    ctx.fillStyle = tone > 0.5 ? P.regHi : P.regLo
-    ctx.fillRect(x, y, 2 * CELL, 2 * CELL)
+  // MACRO ALBEDO REGIONS — the photo's broad light/dark areas: big soft
+  // radial gradients, never hard-edged rects (those read as blotches)
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * W
+    const y = rnd() * H
+    const r = 70 + rnd() * 140
+    const light = rnd() > 0.45
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, light ? P.regHi : P.regLo)
+    g.addColorStop(1, light ? P.regHi.replace(/ \/ [0\.0-9]+\)$/, ' / 0)') : P.regLo.replace(/ \/ [0\.0-9]+\)$/, ' / 0)'))
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
   }
 
-  // dust dunes — elongated, lit on the NW side
-  for (let i = 0; i < 46; i++) {
+  // FINE GRAIN — the photo is dominated by regolith speckle: thousands of
+  // 1px bright/dark grains at low alpha (density scales with the board)
+  const grain = Math.round((W * H) / 46)
+  for (let i = 0; i < grain; i++) {
+    ctx.fillStyle = rnd() > 0.5 ? P.grainHi : P.grainLo
+    ctx.fillRect(rnd() * W, rnd() * H, 1, 1)
+  }
+
+  // CRATER FIELDS — craters come in CLUSTERS like on the photo: many small
+  // bowls, few medium, rare large; NW rim lit, SE inner shadow (no lone
+  // floating ellipses)
+  const fields = 5 + Math.floor(rnd() * 4)
+  for (let f = 0; f < fields; f++) {
+    const cx = rnd() * W
+    const cy = rnd() * H
+    if (inTrackTile(cx, cy)) continue
+    const n = 7 + Math.floor(rnd() * 14)
+    for (let i = 0; i < n; i++) {
+      const x = cx + (rnd() + rnd() - 1) * 44
+      const y = cy + (rnd() + rnd() - 1) * 44
+      if (x < 2 || y < 2 || x > W - 2 || y > H - 2 || inTrackTile(x, y)) continue
+      const r = 1.2 + rnd() * rnd() * 7
+      ctx.fillStyle = P.craterFloor
+      ctx.beginPath()
+      ctx.ellipse(x, y, r, r * (0.78 + rnd() * 0.2), rnd() * 3, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.strokeStyle = P.craterRim // NW sun-facing rim
+      ctx.lineWidth = Math.max(0.8, r * 0.24)
+      ctx.beginPath()
+      ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.75)
+      ctx.stroke()
+      ctx.strokeStyle = P.craterShadow // SE inner shadow
+      ctx.lineWidth = Math.max(0.6, r * 0.18)
+      ctx.beginPath()
+      ctx.arc(x, y, r * 0.82, -Math.PI * 0.25, Math.PI * 0.75)
+      ctx.stroke()
+    }
+  }
+
+  // WIND STREAKS — long thin curved strokes in one consistent direction
+  // (the photo's flow lines), not isolated blobs
+  for (let i = 0; i < 26; i++) {
     const x = rnd() * W
     const y = rnd() * H
     if (inTrackTile(x, y)) continue
-    const r = 10 + rnd() * 34
-    const ang = Math.atan2(SUN.y, SUN.x) + Math.PI + (rnd() - 0.5) * 0.9
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(ang)
-    ctx.fillStyle = P.duneHi
+    const len = 18 + rnd() * 50
+    const ang = -0.35 + (rnd() - 0.5) * 0.5
+    ctx.strokeStyle = rnd() > 0.5 ? P.duneHi : P.duneLo
+    ctx.lineWidth = 1 + rnd() * 1.6
     ctx.beginPath()
-    ctx.ellipse(0, 0, r, r * 0.32, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = P.duneLo
-    ctx.beginPath()
-    ctx.ellipse(0, r * 0.14, r * 0.9, r * 0.2, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-  }
-
-  // craters — rim lit NW, floor shadowed SE (rim in dark RUST — never in the
-  // rail colour, and never inside a track tile)
-  for (let i = 0; i < 11; i++) {
-    const x = 20 + rnd() * (W - 40)
-    const y = 20 + rnd() * (H - 40)
-    if (inTrackTile(x, y)) continue
-    const r = 6 + rnd() * 16
-    ctx.fillStyle = P.craterFloor
-    ctx.beginPath()
-    ctx.ellipse(x, y, r, r * (0.72 + rnd() * 0.2), rnd() * 3, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.strokeStyle = P.craterRim // sun-facing rim (rust, not rail-cream)
-    ctx.lineWidth = 1.6
-    ctx.beginPath()
-    ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.75)
-    ctx.stroke()
-    ctx.strokeStyle = 'rgba(0,0,0,0.34)' // shadow rim
-    ctx.lineWidth = 1.4
-    ctx.beginPath()
-    ctx.arc(x, y, r, -Math.PI * 0.25, Math.PI * 0.75)
+    ctx.moveTo(x, y)
+    ctx.quadraticCurveTo(
+      x + Math.cos(ang) * len * 0.5 + Math.sin(ang) * (rnd() - 0.5) * 10,
+      y + Math.sin(ang) * len * 0.5 + Math.cos(ang) * (rnd() - 0.5) * 10,
+      x + Math.cos(ang) * len,
+      y + Math.sin(ang) * len,
+    )
     ctx.stroke()
   }
 
-  // rocks — dark boulders with NW highlight speck
-  for (let i = 0; i < 60; i++) {
+  // rocks — sparse, small, dark with a NW glint speck
+  for (let i = 0; i < 36; i++) {
     const x = rnd() * W
     const y = rnd() * H
     if (inTrackTile(x, y)) continue
-    const r = 1.2 + rnd() * 2.8
+    const r = 1 + rnd() * 2.2
     ctx.fillStyle = P.rockDark
     ctx.beginPath()
     ctx.arc(x + r * 0.25, y + r * 0.3, r, 0, Math.PI * 2)
