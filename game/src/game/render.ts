@@ -491,7 +491,19 @@ export function renderFrame(
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
-    const active = new Set(pairing)
+    let active = new Set(pairing)
+    // a COMMITTED robot is riding through this switch tile on its frozen
+    // route: render THAT route as open while it is inside — the tile must
+    // never show a closed plate under/ahead of a robot that lawfully entered
+    // and whose exit was frozen at the boundary; the plate returns the
+    // moment the robot has left
+    const trav = engine.robots.find((q) => !q.dead && q.committed && q.to === j.vertex)
+    const fex = trav?.forcedExit
+    if (trav && fex) {
+      const inIdx = v.edges.indexOf(trav.edge)
+      const outIdx = v.edges.indexOf(fex)
+      if (inIdx >= 0 && outIdx >= 0) active = new Set([inIdx, outIdx])
+    }
     for (let i = 0; i < v.edges.length; i++) {
       const e = v.edges[i]
       const o = e.a === v ? e.b : e.a

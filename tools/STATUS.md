@@ -515,3 +515,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     end tie + WYSOKA belka buforowa (±6) na granicy kafla. Zamknięta
     droga nieczytelna → nie do pomylenia. Engine bez zmian (probe
     bstop7: ALL OK — nose 12.58, frozen exit). Smoke 108/108.
+50v. RENDER-override PRZEJAZDU (feedback "jak zamknięta droga jak robot
+    na kafel wjechał a przed nim dalej tory"): committed robot JEŹDZI
+    przez kafel na frozen-exit; toggle w trakcie = płyta "zamknięta"
+    pojawiała się NA jego trasie (przed nim) + tory za kaflm = sprzeczność.
+    Fix RENDER: gdy robot committed && to===junction vertex → kafel
+    renderuje jego ZAMROŻONĄ parę (entry edge + forcedExit) jako otwartą
+    (bez płyty); po wyjeździe (committed=false przy arrival) płyta
+    wraca. Inni podjeżdżający czytają STAN rzeczywisty (engine bez
+    zmian). Probe bstop7 ALL OK, smoke 108/108.
