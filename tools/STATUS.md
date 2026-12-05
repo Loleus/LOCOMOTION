@@ -1435,3 +1435,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (~4x skala) jako +~16px - REVERT half -> 3.4 (dlugosc sprzed zmiany).
     Ciemniejszy kolor #3f2812 ZOSTAJE (explicit 50cl). Smoke 108/108,
     build index-BNl_-HaL.js, sync ✓.
+50cn. User: "czemu to az 4 razy przesklowane? czemu to nie ma pelnego
+    wymiaru? to dlatego te textury takie chujowe? czemu mi burdel w kodzie
+    robisz? czemu robisz mi gre na oscylator?": (1) FULL DIMENSION - do tej
+    pory zrodla byly 96px (G_TILE/TILE_K=4) przy ekranie do ~200 device px
+    (scale*dpr) -> UPSCALING = miekkie tekstury; TERAZ: CROP generatora
+    96->224 (wieksze wycinki z TEGO SAMEGO foto, zero skalowania w gore),
+    G_TILE=224, TILE_K=10 (wektory 240px), dpr cap 3->2 - KAZDA operacja
+    rastrowa to DOWNSCALE (24*scale*dpr <= 200 <= 224/240); arkusze
+    zregenerowane 8736x224 (11MB total), sync gfx ✓; (2) BURDEL: THEME
+    8 pol -> 1 (rail), GroundPalette 24 -> 5 (bg + 4 station* - reszta
+    martwa od 50bt), martwe komentarze 96px zaktualizowane; (3) OSCYLATOR:
+    usuniety sinusoidalny przechyl robota w jezdzie (sin(r.wobble)*0.09
+    w ang) - robot jedzie prosto; faza r.wobble zostaje TYLKO do animacji
+    gasienic (tracki WANTED). Smoke 108/108, build index-BO7sT9WD.js.

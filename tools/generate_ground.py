@@ -98,7 +98,7 @@ def speck_field(d, rng, n, size_lo, size_hi, color, a_lo, a_hi, region=None):
 # sets differ in actual texture content, not just shade), and the source
 # is downscaled 50% first so every tile packs twice the terrain detail.
 SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_wide.jpg')
-CROP = 96
+CROP = 224  # >= every on-screen tile size (device px) so render always DOWNSCALES
 TILES_PER_SET = 39
 WORK_W = 1920  # the 4K photo at 50% -> features pack 2x denser per tile
 BASE_H = 20    # the source photo's rust family (hue anchor for tinting)
@@ -129,13 +129,13 @@ def stats(win_gray):
 
 
 def set_crops(img_gray, img_rgb, zone):
-    """TILES_PER_SET crops from one zone: candidates on a 48px grid,
+    """TILES_PER_SET crops from one zone: candidates on a 32px grid,
     picked for spread across brightness/variance with a minimum distance,
     so a set's tiles are clearly distinct from each other"""
     zx, zy, zw, zh = zone
     cands = []
-    for y in range(zy, zy + zh - CROP, 48):
-        for x in range(zx, zx + zw - CROP, 48):
+    for y in range(zy, zy + zh - CROP, 32):
+        for x in range(zx, zx + zw - CROP, 32):
             mean, sd = stats(img_gray.crop((x, y, x + CROP, y + CROP)))
             cands.append((mean, sd, x, y))
     picked = []
@@ -149,7 +149,7 @@ def set_crops(img_gray, img_rgb, zone):
     for c in rest:
         if len(picked) >= TILES_PER_SET:
             break
-        if all(abs(c[2] - q[2]) >= 96 or abs(c[3] - q[3]) >= 96 for q in picked):
+        if all(abs(c[2] - q[2]) >= 128 or abs(c[3] - q[3]) >= 128 for q in picked):
             picked.append(c)
     for c in rest:
         if len(picked) >= TILES_PER_SET:

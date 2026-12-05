@@ -2,28 +2,14 @@ import { CELL, type Edge, type LevelGraph, type Vertex } from './level'
 import type { Engine, Robot } from './engine'
 
 export interface ViewTheme {
-  bg: string
-  gridLine: string
-  bed: string
   rail: string
-  tie: string
-  stationBody: string
-  stationRoof: string
-  stationText: string
 }
 
 // MARS: transport routes of delivery rovers on the red planet.
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 const THEME: ViewTheme = {
-  bg: '#200f0b', // martian dusk soil
-  gridLine: '#2c1712',
-  bed: '#0d0705', // carved basalt channel: BLACK, darker than every ground tone - the whole route reads at a glance (C64-black track tiles)
   rail: '#e8d9c0', // sun-dusted rails
-  tie: '#52301f',
-  stationBody: '#41261c',
-  stationRoof: '#e0703c',
-  stationText: '#ffe2c4',
 }
 
 /** sun direction (NW) — all shading derives from this */
@@ -36,25 +22,6 @@ const SUN = { x: -0.66, y: -0.75 }
 // inside that measured family and each game carries its own roof accent.
 interface GroundPalette {
   bg: string
-  gridLine: string
-  regHi: string
-  regLo: string
-  duneHi: string
-  duneLo: string
-  craterFloor: string
-  craterRim: string
-  craterFloorSoft: string
-  grainHi: string
-  grainLo: string
-  crack: string
-  crackLite: string
-  pebbleLite: string
-  edge: string
-  rockDark: string
-  rockLite: string
-  speckLit: string
-  speckDim: string
-  apron: string
   stationBody: string
   stationEdge: string
   stationRoof: string
@@ -86,25 +53,6 @@ export function groundPalette(level: LevelGraph): GroundPalette {
   const { h, s } = g
   return {
     bg: hsl(h, s, 8),
-    gridLine: hsl(h, s, 13),
-    regHi: hsl(h + 6, s, 58, 0.055),
-    regLo: hsl(h, s, 10, 0.1),
-    duneHi: hsl(h + 8, s, 60, 0.045),
-    duneLo: hsl(h, s, 9, 0.1),
-    craterFloor: hsl(h, s, 9, 0.42),
-    craterRim: hsl(h + 10, s, 40, 0.55),
-    craterFloorSoft: hsl(h, s, 9, 0.18),
-    grainHi: hsl(h + 8, s, 60, 0.32),
-    grainLo: hsl(h, s, 7, 0.4),
-    crack: hsl(h, s, 5, 0.6),
-    crackLite: hsl(h + 10, s, 55, 0.4),
-    pebbleLite: hsl(h + 12, s, 55, 0.55),
-    edge: hsl(h, s, 4, 0.5),
-    rockDark: hsl(h, s, 8, 0.6),
-    rockLite: hsl(h + 12, s, 60, 0.5),
-    speckLit: hsl(h + 10, s, 62, 0.22),
-    speckDim: hsl(h + 4, s, 55, 0.09),
-    apron: hsl(h, Math.max(18, s * 0.6), 12, 0.85),
     stationBody: hsl(h, s * 0.7, 20),
     stationEdge: hsl(h, s * 0.5, 34),
     stationRoof: g.acc,
@@ -126,16 +74,19 @@ function marsRng(seed: number) {
 
 /**
  * GROUND TILE ATLAS — the revolve model: every 24x24 cell of the board is
- * a DETAILED regolith tile baked at 96px and minified to 24 (revolve bakes
- * 144px photo stones and shows them at 64; the minification is what turns
- * fine grain into photographic sharpness). 6 variants per game set, picked
+ * a DETAILED regolith tile CUT at 224px from the photo and drawn at the
+ * on-screen size (never above it - the render only downscales, and the
+ * minification is what turns fine grain into photographic sharpness).
+ * 39 variants per game set, picked
  * deterministically per cell, so the field never reads as one repeated
  * tile. Everything on a tile is texture the photos actually show: dense
  * sharp grain, micro-cracks with a lit companion edge, a few irregular
  * pebbles, a slightly darker rim so tiles read as tiles.
  */
 const G_VARIANTS = 39 // revolve's per-level texture count (7+6+6+5+15)
-const G_TILE = 96 // bake size in the generated sheets (tools/generate_ground.py)
+const G_TILE = 224 // bake size in the generated sheets (tools/generate_ground.py):
+// >= any on-screen tile size (24 board px x scale x dpr<=2), so the render
+// pipeline only ever DOWNSCALES - full photo dimension reaches the screen
 const groundSheets = new Map<string, HTMLImageElement>()
 
 /** The GENERATED ground sheet for the board's game (game/public/gfx/
@@ -187,8 +138,8 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
 
   // martian terrain: the GENERATED GROUND TILES (revolve asset model —
   // the sheets are built by tools/generate_ground.py and live in the repo),
-  // 6 variants per game set picked deterministically per cell, each
-  // minified 96 -> 24 px (the minification is what makes the grain sharp)
+  // 39 variants per game set picked deterministically per cell, each
+  // drawn below its 224px bake size (downscale = sharp grain)
   const GS = groundSheet(level)
   if (!GS) {
     ctx.fillStyle = groundPalette(level).bg
@@ -336,11 +287,12 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
 /** Draw one derelict robot. */
 function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
   const ang = r.angle ?? Math.atan2(uy, ux)
-  const wobble = Math.sin(r.wobble) * 0.09
-
+  // NO rocking tilt: the robot drives steady (the old sinusoid tilt made
+  // the whole game feel like it ran on an oscillator). r.wobble survives
+  // only as the rolling tread-marks phase.
   ctx.save()
   ctx.translate(x, y)
-  ctx.rotate(ang + wobble * 0.3)
+  ctx.rotate(ang)
 
   const hue = (r.dest * 47) % 360
   const bodyHue = 210
@@ -476,7 +428,7 @@ export interface RenderOpts {
 // All tiles are 24x24 board px, baked at TILE_K resolution. Connections at
 // FIXED offsets (centre ±1.7 on each tile edge) => adjacent tiles always
 // connect. Sleepers at 4/12/20 => uniform 8px rhythm forever (24 % 8 == 0).
-const TILE_K = 4
+const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the screen
 let TILESET: HTMLCanvasElement | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
@@ -733,7 +685,9 @@ export function renderFrame(
   const level = engine.level
   const scale = opts.scale
   const ctx = canvas.getContext('2d')!
-  const dpr = Math.min(window.devicePixelRatio || 1, 3)
+  // dpr<=2: with 224px photo tiles and 240px vector tiles every raster
+  // operation is a downscale on any realistic device (24 x scale x dpr)
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
   const w = Math.ceil(level.widthPx * scale)
   const h = Math.ceil(level.heightPx * scale)
