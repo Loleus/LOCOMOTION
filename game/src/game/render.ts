@@ -484,19 +484,25 @@ export function renderFrame(
     }
   }
 
-  // junctions as ORIGINAL-STYLE TILES: the tile itself shows the open route.
-  // Open branches = plain track with small points blades; closed branch =
-  // the rails are BROKEN (regolith gap) and end with a buffer stop. Nothing
-  // glows, nothing marches, nothing blinks.
+  // junctions as ORIGINAL-STYLE TILES. Geometry contract with the plain
+  // track painter: rails sit at lateral ±1.7, width 1.5, colour THEME.rail.
+  // The switch NEVER paints extra lines (blades) — extra lines were the
+  // '4 rails, 2 stacked' mess. It only:
+  //   pass 1 (closed branch): swallow that branch's own rails inside the
+  //          tile (radius 2..12 = CELL/2) with bed, keep the sleeper
+  //          rhythm, plate + end tie + buffer beam at the boundary;
+  //          everything stays clear of x<2.6 so the PERPENDICULAR open
+  //          rails (x=±1.7) are never notched;
+  //   pass 2 (open branches): redraw their rails exactly over the static
+  //          geometry (±1.7 / 1.5 / same colour) across the whole edge —
+  //          seamless with the track tiles, single rails, no doubles.
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
     let active = new Set(pairing)
-    // a COMMITTED robot is riding through this switch tile on its frozen
-    // route: render THAT route as open while it is inside — the tile must
-    // never show a closed plate under/ahead of a robot that lawfully entered
-    // and whose exit was frozen at the boundary; the plate returns the
-    // moment the robot has left
+    // a COMMITTED robot riding through this tile renders its frozen
+    // entry+exit pair as open (no closed plate on a lawful traversal);
+    // the plate returns once the robot has left
     const trav = engine.robots.find((q) => !q.dead && q.committed && q.to === j.vertex)
     const fex = trav?.forcedExit
     if (trav && fex) {
@@ -504,74 +510,64 @@ export function renderFrame(
       const outIdx = v.edges.indexOf(fex)
       if (inIdx >= 0 && outIdx >= 0) active = new Set([inIdx, outIdx])
     }
-    for (let i = 0; i < v.edges.length; i++) {
-      const e = v.edges[i]
+    const frames = v.edges.map((e) => {
       const o = e.a === v ? e.b : e.a
       const dx = o.px - v.px
       const dy = o.py - v.py
       const len = Math.hypot(dx, dy) || 1
-      const ux = dx / len
-      const uy = dy / len
+      return { ux: dx / len, uy: dy / len, len }
+    })
+    // pass 1 — closed branch(es)
+    for (let i = 0; i < v.edges.length; i++) {
+      if (active.has(i)) continue
+      const { ux, uy } = frames[i]
       ctx.save()
       ctx.translate(v.px, v.py)
       ctx.rotate(Math.atan2(uy, ux))
-      if (!active.has(i)) {
-        // CLOSED, exactly like the original: the switch TILE itself shows
-        // the broken route. EVERYTHING stays inside this tile (radius ≤
-        // CELL/2) — the rail cut ends at the tile boundary and nothing
-        // protrudes into the neighbours. The overpaint is WIDE enough to
-        // fully swallow both rails (rail outer edge sits at 2.45 px, so
-        // half-width must exceed that — no leftover 'hairs'), sleepers
-        // continue inside the tile, end tie + buffer beam at the boundary.
-        // Beyond the tile the branch is plain track, as in the original.
-        ctx.strokeStyle = THEME.bed
-        ctx.lineWidth = 5.5 // fully covers both rails (outer edge 2.45)
-        ctx.beginPath()
-        ctx.moveTo(2, 0)
-        ctx.lineTo(12, 0)
-        ctx.stroke()
-        // BOLD closed-plate: half of the switch tile goes dark — the blocked
-        // route is unmistakable at any zoom (all inside the cell)
-        ctx.fillStyle = 'rgba(46,22,13,0.92)'
-        ctx.fillRect(1.5, -8.5, 10.5, 17)
-        ctx.strokeStyle = 'rgba(12,5,3,0.85)'
-        ctx.lineWidth = 1.2
-        ctx.strokeRect(1.5, -8.5, 10.5, 17)
-        // sleepers continue over the plate (track rhythm preserved)
-        ctx.strokeStyle = THEME.tie
-        ctx.lineWidth = 2.6
-        for (const d of [5, 9]) {
-          ctx.beginPath()
-          ctx.moveTo(d, -4.2)
-          ctx.lineTo(d, 4.2)
-          ctx.stroke()
-        }
-        // end tie + TALL buffer beam at the tile boundary (≤ CELL/2)
-        ctx.fillStyle = '#4a2c1a'
-        ctx.fillRect(8.6, -6, 2, 12)
-        ctx.fillStyle = '#2a1610'
-        ctx.fillRect(10.6, -5.2, 1.4, 10.4)
-        ctx.restore()
-        continue
-      }
-      // OPEN: static points blades converging at the pivot (rail metal on
-      // top of the track — the open route reads as continuous rail)
-      ctx.strokeStyle = THEME.rail
-      ctx.lineWidth = 1.6
+      ctx.strokeStyle = THEME.bed
+      ctx.lineWidth = 5.5 // fully covers both rails (outer edge 2.45)
       ctx.beginPath()
-      ctx.moveTo(2, -2)
-      ctx.lineTo(10.5, -1.3)
-      ctx.moveTo(2, 2)
-      ctx.lineTo(10.5, 1.3)
+      ctx.moveTo(2, 0)
+      ctx.lineTo(12, 0)
       ctx.stroke()
+      // BOLD closed plate — starts at x=2.6, clear of the perpendicular
+      // open rails (x=±1.7, outer edge 2.45), ends inside the tile
+      ctx.fillStyle = 'rgba(46,22,13,0.92)'
+      ctx.fillRect(2.6, -8.5, 9.4, 17)
+      ctx.strokeStyle = 'rgba(12,5,3,0.85)'
+      ctx.lineWidth = 1.2
+      ctx.strokeRect(2.6, -8.5, 9.4, 17)
+      // sleepers keep the track rhythm over the plate
+      ctx.strokeStyle = THEME.tie
+      ctx.lineWidth = 2.6
+      for (const d of [5, 9]) {
+        ctx.beginPath()
+        ctx.moveTo(d, -4.2)
+        ctx.lineTo(d, 4.2)
+        ctx.stroke()
+      }
+      // end tie + TALL buffer beam at the tile boundary (≤ CELL/2)
+      ctx.fillStyle = '#4a2c1a'
+      ctx.fillRect(8.6, -6, 2, 12)
+      ctx.fillStyle = '#2a1610'
+      ctx.fillRect(10.6, -5.2, 1.4, 10.4)
       ctx.restore()
     }
-    // pivot: a small tie block under the crossing — no cap, no flash
-    ctx.fillStyle = THEME.tie
-    ctx.fillRect(v.px - 2.5, v.py - 2.5, 5, 5)
-    ctx.strokeStyle = 'rgba(12,5,3,0.8)'
-    ctx.lineWidth = 1
-    ctx.strokeRect(v.px - 2.5, v.py - 2.5, 5, 5)
+    // pass 2 — open branches: rails redrawn exactly on the static geometry
+    for (let i = 0; i < v.edges.length; i++) {
+      if (!active.has(i)) continue
+      const { ux, uy, len } = frames[i]
+      const dx = ux * len
+      const dy = uy * len
+      ctx.strokeStyle = THEME.rail
+      ctx.lineWidth = 1.5
+      for (const side of [-1.7, 1.7]) {
+        ctx.beginPath()
+        ctx.moveTo(v.px - uy * side, v.py + ux * side)
+        ctx.lineTo(v.px + dx - uy * side, v.py + dy + ux * side)
+        ctx.stroke()
+      }
+    }
   }
 
   // robots (interpolated positions)

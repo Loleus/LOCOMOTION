@@ -524,3 +524,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (bez płyty); po wyjeździe (committed=false przy arrival) płyta
     wraca. Inni podjeżdżający czytają STAN rzeczywisty (engine bez
     zmian). Probe bstop7 ALL OK, smoke 108/108.
+50w. SINGLE RAILS NA ZWROTNICACH (feedback "cztery krzywe kreski, tory
+    nie połączone, podwójne 4 tory po 2 jeden na drugim"): (1) iglice
+    rysowane na ±2→±1.3 (nie ±1.7!) = 4 linie obok szyn statycznych
+    = podwójne + zwężające = "krzywe"; (2) płyta x od 1.5 notchowała
+    prostopadłe szyny otwartej odnogi (x=±1.7, outer 2.45). REWRITE
+    bloku: pass1 CLOSED (overpaint 2..12 lw5.5 + płyta 2.6..12 [2.6 >
+    2.45 = clear of prostopadłych] + podkłady 5/9 + tie/buffer ≤12);
+    pass2 OPEN: szyny PRZERYOWANE dokładnie po geometrii statycznej
+    (±1.7/lw1.5/THEME.rail, cała krawędź = seamless, zero extra linii);
+    iglice + pivot-block USUNIĘTE (szyny krzyżują się w centrum jak w
+    C64); pass2 naprawia też 0.45px nagryzienie overpaintu (2<2.45) na
+    prostopadłych. Kontrakt geometrii: jeden standard szyn. Probe
+    bstop7 ALL OK, smoke 108/108.
