@@ -424,3 +424,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ODBLOKUJ] [menuCenter] [sidebar: MENU/WYNIKI/USTAWIENIA/JAK GRAĆ] —
     paski jak w grze, media query <700px kolumna. Probes: jgeo2 [2,12]
     1911/5733/0; overlap 0. Smoke 108/108.
+50n. ZERO KOLORU SZYN NA ZAMKNIĘTEJ + GROUND POZA KOMÓRKAMI + ZOOM MENU
+    (feedback ze screenshota "na zwrotnicach przebijają tory krzywe z pod
+    spodem, zamknięta droga nie może mieć ani śladu koloru torów; na menu
+    gra powiększona"): (1) ZAMKNIĘTA odnoga: overpaint szyn bedem CAŁĄ
+    krawędź 2→len-2 (zero szyn poza buforem!), podkłady 9/15 w kaflu,
+    end tie 8.6-10.6 + buffer 10.6-12.0 NA granicy kafla; za kaflom
+    wyrwany tor bez szyn — nigdy koloru szyn; (2) GROUND: drawMarsGround
+    ma protectedTiles (wszystkie komórki zwrotnic i stacji, |Δ|<CELL):
+    kratery/wydmy/skałki SKIP w komórkach torów; rim krateru rgba
+    255,168,120,0.30 (KREMOWY = kolor szyn!) → rust rgba(163,84,52,0.55)
+    — nigdy nie myli się z szynami; TO BYŁY te "krzywe tory z pod
+    spodem" (rimy kraterów przechodzące pod kafelkami zwrotnic po
+    usunięciu płyty); (3) MenuBoard zoom: scale z availW = innerWidth −
+    2×236 (rezerwa na paski L/P jak w grze), availH −24 → board między
+    paskami, nie na pełnym ekranie. jgeo2 [2,22]: 1911/5733/0 clip.
+    Smoke 108/108, overlap 0.

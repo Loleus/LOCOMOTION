@@ -37,7 +37,10 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
       const dpr = Math.min(window.devicePixelRatio || 1, 3)
       canvas.width = Math.max(320, Math.round(window.innerWidth * dpr))
       canvas.height = Math.max(240, Math.round(window.innerHeight * dpr))
-      const scale = Math.min((canvas.width - 16) / engine.level.widthPx, (canvas.height - 16) / engine.level.heightPx)
+      // fit like the GAME stage: reserve the same side bars (220px + padding)
+      const availW = Math.max(240, window.innerWidth - 2 * 236)
+      const availH = Math.max(240, window.innerHeight - 24)
+      const scale = Math.min((availW * dpr) / engine.level.widthPx, (availH * dpr) / engine.level.heightPx)
       renderFrame(off, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
       const ctx = canvas.getContext('2d')!
       ctx.fillStyle = '#200f0b'

@@ -52,6 +52,13 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   const rnd = marsRng(level.idx * 7919 + 1013)
   const W = level.widthPx
   const H = level.heightPx
+  // track tiles are sacred: no dunes/craters/rocks inside any switch or
+  // station cell (curved rim arcs under the tiles read as phantom rails)
+  const protectedTiles: { x: number; y: number }[] = []
+  for (const j of level.junctions) protectedTiles.push({ x: j.vertex.px, y: j.vertex.py })
+  for (const st of level.stations) protectedTiles.push({ x: st.px, y: st.py })
+  const inTrackTile = (x: number, y: number) =>
+    protectedTiles.some((t) => Math.abs(t.x - x) < CELL && Math.abs(t.y - y) < CELL)
 
   // regolith patches (2x2 tile blocks of slightly varying dust)
   for (let i = 0; i < 90; i++) {
@@ -66,6 +73,7 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   for (let i = 0; i < 46; i++) {
     const x = rnd() * W
     const y = rnd() * H
+    if (inTrackTile(x, y)) continue
     const r = 10 + rnd() * 34
     const ang = Math.atan2(SUN.y, SUN.x) + Math.PI + (rnd() - 0.5) * 0.9
     ctx.save()
@@ -82,16 +90,18 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     ctx.restore()
   }
 
-  // craters — rim lit NW, floor shadowed SE
+  // craters — rim lit NW, floor shadowed SE (rim in dark RUST — never in the
+  // rail colour, and never inside a track tile)
   for (let i = 0; i < 11; i++) {
     const x = 20 + rnd() * (W - 40)
     const y = 20 + rnd() * (H - 40)
+    if (inTrackTile(x, y)) continue
     const r = 6 + rnd() * 16
     ctx.fillStyle = 'rgba(24,7,4,0.42)'
     ctx.beginPath()
     ctx.ellipse(x, y, r, r * (0.72 + rnd() * 0.2), rnd() * 3, 0, Math.PI * 2)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(255,168,120,0.30)' // sun-facing rim
+    ctx.strokeStyle = 'rgba(163,84,52,0.55)' // sun-facing rim (rust, not rail-cream)
     ctx.lineWidth = 1.6
     ctx.beginPath()
     ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.75)
@@ -107,6 +117,7 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   for (let i = 0; i < 60; i++) {
     const x = rnd() * W
     const y = rnd() * H
+    if (inTrackTile(x, y)) continue
     const r = 1.2 + rnd() * 2.8
     ctx.fillStyle = 'rgba(18,6,3,0.6)'
     ctx.beginPath()
@@ -488,22 +499,31 @@ export function renderFrame(
       ctx.translate(v.px, v.py)
       ctx.rotate(Math.atan2(uy, ux))
       if (!active.has(i)) {
-        // CLOSED: cut THIS branch's rails — strictly INSIDE the switch tile
-        // (radius ≤ CELL/2), end tie + buffer beam within the cell. Beyond
-        // the tile boundary the branch is plain track, exactly like the C64:
-        // the switch tile itself shows the blocked route. Overpaint own
+        // CLOSED: ZERO rail colour anywhere on this branch — the rails are
+        // overpainted with bed colour along the WHOLE edge (2 .. len-2),
+        // sleepers continue on the same rhythm, and the end tie + buffer
+        // beam sit exactly at the switch tile's boundary (≤ CELL/2). Beyond
+        // the tile: a torn-out trackbed, never a rail trace. Overpaint own
         // rails only (never a rect — neighbours' rails pass the crossing).
         ctx.strokeStyle = THEME.bed
         ctx.lineWidth = 4 // covers both rails (±1.7)
         ctx.beginPath()
         ctx.moveTo(2, 0)
-        ctx.lineTo(10.2, 0)
+        ctx.lineTo(len - 2, 0)
         ctx.stroke()
-        // end tie + buffer beam, both within the cell (≤ CELL/2)
+        ctx.strokeStyle = THEME.tie
+        ctx.lineWidth = 2.6
+        for (const d of [9, 15]) {
+          ctx.beginPath()
+          ctx.moveTo(d, -4.2)
+          ctx.lineTo(d, 4.2)
+          ctx.stroke()
+        }
+        // end tie + buffer beam at the tile boundary (≤ CELL/2)
         ctx.fillStyle = '#3a2418'
-        ctx.fillRect(8.2, -4.6, 2, 9.2)
+        ctx.fillRect(8.6, -4.6, 2, 9.2)
         ctx.fillStyle = '#2a1610'
-        ctx.fillRect(10.4, -3.9, 1.6, 7.8)
+        ctx.fillRect(10.6, -3.9, 1.4, 7.8)
         ctx.restore()
         continue
       }
