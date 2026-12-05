@@ -15,7 +15,7 @@ export interface ViewTheme {
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 const THEME: ViewTheme = {
-  rail: '#b89878', // oxidised steel — the track colour everywhere (plain and switch)
+  rail: '#6b4a2c', // dark warm steel — rails must read against the mid-rust soil
 }
 
 /** sun direction (NW) — all shading derives from this */
@@ -419,7 +419,7 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
   // SLEEPERS under the rails — every track gets ties (C64), drawn on the
   // raw texture; the tie colour matches the switch ties (#3f2812), short
   // segments reaching just past the rails (half 3.4)
-  ctx.strokeStyle = '#3f2812'
+  ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   for (const c of [4, 12, 20]) {
@@ -447,7 +447,7 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
   // SLEEPERS under both arms (same rhythm as straights: 4 and 20 from the
   // tile centre along each arm; 12 lands on the corner joint — skipped)
-  ctx.strokeStyle = '#3f2812'
+  ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   for (const d of [d1, d2]) {
@@ -639,7 +639,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // Ties DARKER than the bed (#664422); length back to the long-standing
   // half 3.4 — the +2px-per-side experiment read as massively longer on
   // screen (~4x display scale) and was reverted.
-  ctx.strokeStyle = '#3f2812'
+  ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   const tie = (d: Pt, dist: number) => {

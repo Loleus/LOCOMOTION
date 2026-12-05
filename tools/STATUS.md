@@ -1686,3 +1686,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     osi - nadal perpendykularne, spójne); zwrotnice juz mialy (50cb).
     Rytm 8px wiec styk miedzy sasiednimi kaflami spójny (24%8=0).
     Smoke 108/108, build index-BPH_abuU.js, sync ✓.
+50di. User: "wszystkie tory ciemniejsze, nie widac ich na kaflach":
+    szyny #b89878 -> #6b4a2c (ciemna ciepla stal - czytelna na
+    srednio-rdzowym podlozu; bed/koryto #7d5533 pozostaje JASNIEJSZY
+    niz szyny, wiec kontrast szyna/koryto odwrocony sensownie: ciemna
+    szyna na jasnym podlozu); podklady (proste/luki/Y) #3f2812 ->
+    #241407 (glebsze, znow ciemniejsze od szyn). Smoke 108/108, build
+    index-CuymtAbW.js, sync ✓.
