@@ -561,3 +561,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     through dla przejazdów w drodze); fallback entry!=exit. Probe: 3
     decyzje, 2 skręty gdy cel z boku, 0 błędnych prosto (remisowe prosto
     zostają). Smoke 108/108.
+50z. CORNER JOINTS + CZYSTY C64 ZAMKNIĘTA (feedback "tory na blokadzie,
+    nie stykają się na zakrętach i nachodzą"): (1) szyny statyczne
+    OVERSHOOT 1.7px (pół szerokości szyny) za każdy wierzchołek:
+    moveTo(x1-ux*1.7-uy*side...) → lineTo(x2+ux*1.7-...): na zakrętach
+    szyny NAKŁADAJĄ się w kwadracie narożnym = połączone (zero nacięcia
+    1.7×1.7), na prostych overlap = ta sama linia (seamless); overshoot
+    w kafli zwrotnicy połknięty przez overpaint 0..12; (2) ZAMKNIĘTA =
+    CZYSTY C64: overpaint 0→12 (cover overshoot-sliver 0..1.7) + podkłady
+    5/9 — PŁYTA I BUFOR USUNIĘTE (dekoracje kolidowały z szynami innych
+    odnóg w części konfiguracji = "tory na blokadzie"); sygnał zamknięcia
+    = przerwa szyn w kaflu (dokładnie jak w oryginale) + stop robota.
+    Probe bstop7 ALL OK. Smoke 108/108.

@@ -222,13 +222,16 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
         ctx.stroke()
       }
     }
-    // two crisp rails
+    // two crisp rails — drawn 1.7px PAST each vertex (half a rail width):
+    // at corners the rails overlap in the corner square and CONNECT; on
+    // straights the overlap is the same line (seamless); the overshoot
+    // inside switch tiles is swallowed by the closed-branch overpaint
     ctx.strokeStyle = THEME.rail
     ctx.lineWidth = 1.5
     for (const side of [-1.7, 1.7]) {
       ctx.beginPath()
-      ctx.moveTo(x1 - uy * side, y1 + ux * side)
-      ctx.lineTo(x2 - uy * side, y2 + ux * side)
+      ctx.moveTo(x1 - ux * 1.7 - uy * side, y1 - uy * 1.7 + ux * side)
+      ctx.lineTo(x2 + ux * 1.7 - uy * side, y2 + uy * 1.7 + ux * side)
       ctx.stroke()
     }
   }
@@ -539,17 +542,13 @@ export function renderFrame(
       ctx.strokeStyle = THEME.bed
       ctx.lineWidth = 5.5 // fully covers both rails (outer edge 2.45)
       ctx.beginPath()
-      ctx.moveTo(2, 0)
+      ctx.moveTo(0, 0)
       ctx.lineTo(12, 0)
       ctx.stroke()
-      // BOLD closed plate — starts at x=2.6, clear of the perpendicular
-      // open rails (x=±1.7, outer edge 2.45), ends inside the tile
-      ctx.fillStyle = 'rgba(46,22,13,0.92)'
-      ctx.fillRect(2.6, -8.5, 9.4, 17)
-      ctx.strokeStyle = 'rgba(12,5,3,0.85)'
-      ctx.lineWidth = 1.2
-      ctx.strokeRect(2.6, -8.5, 9.4, 17)
-      // sleepers keep the track rhythm over the plate
+      // sleepers keep the track rhythm — the closed branch reads as a rail
+      // GAP inside the switch tile (the C64 signal), nothing else: no plate,
+      // no buffer beam — extra decorations kept colliding with the other
+      // branches' rails in some tile configurations
       ctx.strokeStyle = THEME.tie
       ctx.lineWidth = 2.6
       for (const d of [5, 9]) {
@@ -558,11 +557,6 @@ export function renderFrame(
         ctx.lineTo(d, 4.2)
         ctx.stroke()
       }
-      // end tie + TALL buffer beam at the tile boundary (≤ CELL/2)
-      ctx.fillStyle = '#4a2c1a'
-      ctx.fillRect(8.6, -6, 2, 12)
-      ctx.fillStyle = '#2a1610'
-      ctx.fillRect(10.6, -5.2, 1.4, 10.4)
       ctx.restore()
     }
     // pass 2 — open branches: rails redrawn exactly on the static geometry
