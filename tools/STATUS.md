@@ -1297,3 +1297,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (crop+tint). render.ts bez zmian (G_TILE=96, VARIANTS=6, regionalne
     Voronoi + dither + rotacje zostają). Source 1.5MB w repo (asset).
     Smoke 108/108, build ✓, sync ✓.
+50bz. "WYGENEROWAŁEŚ 12 TAKICH SAMYCH ZESTAWÓW PO 6 KAFLI TYLKO W
+    INNYCH ODCIENIACH — BEZ SENSU; ZŁE MIEJSCA I ZŁA TEKSTURA; TĘ
+    POPRZEDNIA MASZ DAĆ I TROCHĘ BARDZIEJ UPAKUJ; POPATRZ ILE TEKSTUR NA
+    1 POZIOM JEST W REVOLVE I POMNÓŻ PRZEZ 12" — liczone z revolve_dev:
+    39 tekstur planszy na poziom (empty 7 + horiz 6 + vert 6 + cross 5 +
+    mod 15) × 12 = 468 unikalnych kafli. GENERATOR v8: (1) SOURCE =
+    POPRZEDNIE FOTO (mars_wide.jpg = tEvcTuwxuskUovPQ9hSRrW-3571922557
+    3840×2160, w repo), downsampling do 1920 (LANCZOS) = UPAKOWANIE 2×
+    (detal 2× gęstszy na kafel 96px); (2) 12 ZON (siatka 4×3 foto) —
+    KAŻDY ZESTAW Tnie SWOJĄ STREFĘ (rzeczywiście różne tekstury, nie
+    odcienie tych samych); per strefa 39 wycinków 96px: grid kandydatów
+    48px, wybór = max kontrast + min/max jasność + sortuj po |mean-115|+
+    sd, min dystans 96px (distinctness), uzupełnienie do 39; (3) TINT
+    HSV per gra (hue→GAME_SETS, sat×s/48, luminancja nietknięta); (4)
+    render: G_VARIANTS 6→39 (Voronoi/dither/rotacje bez zmian — hash
+    modulo 39). Arkusze 3744×96, 4.6MB total (asset, sync). Inspekcja
+    PIL: A/G/L = różne tereny + różne tinta. Smoke 108/108, build ✓,
+    sync ✓.

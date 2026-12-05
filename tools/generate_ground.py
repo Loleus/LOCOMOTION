@@ -90,42 +90,18 @@ def speck_field(d, rng, n, size_lo, size_hi, color, a_lo, a_hi, region=None):
         d.rectangle([x, y, x + w, y + h], fill=(*color[:3], rng.randint(a_lo, a_hi)))
 
 
-# ---- PHOTO CROPS (the revolve model, properly): tiles are CUT from the
-# user's reference photo (tools/assets/mars_src.jpg, 4K) and shown at
-# ~1:1 — our cells display at 24 * fit-scale device px, typically
-# <= 84 px, so a 96px source crop is NEVER upscaled (downsample or 1:1
-# only, which is what keeps photo detail sharp).
-SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_src.jpg')
+# ---- PHOTO CROPS (the revolve model): tiles are CUT from the reference
+# photo and displayed ~1:1 (cells render at <= ~84 device px from a 96px
+# source, so no upscaling ever happens). revolve ships 39 board textures
+# per level (empty 7 + horiz 6 + vert 6 + cross 5 + mod 15) -> x12 sets =
+# 468 unique cuts. Each game set cuts from ITS OWN zone of the photo (the
+# sets differ in actual texture content, not just shade), and the source
+# is downscaled 50% first so every tile packs twice the terrain detail.
+SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_wide.jpg')
 CROP = 96
-
-
-def pick_photo_tiles(img):
-    """six 96px crops covering different characters of the photo:
-    brightest gravel, dark rough crust, most contrast, three mid-detail
-    crops spread apart"""
-    px = img.convert('L')
-    w, h = img.size
-    cands = []
-    for y in range(0, h - CROP, 128):
-        for x in range(0, w - CROP, 128):
-            win = px.crop((x, y, x + CROP, y + CROP))
-            hist = win.histogram()
-            total = sum(hist)
-            mean = sum(i * c for i, c in enumerate(hist)) / total
-            var = sum(((i - mean) ** 2) * c for i, c in enumerate(hist)) / total
-            cands.append((mean, var ** 0.5, x, y))
-    brightest = max(cands, key=lambda c: c[0])
-    darkest = min(cands, key=lambda c: c[0])
-    contrast = max(cands, key=lambda c: c[1])
-    picked = [brightest, darkest, contrast]
-    mid = [c for c in cands if c not in picked]
-    mid.sort(key=lambda c: abs(c[0] - 110))
-    for c in mid:
-        if len(picked) >= 6:
-            break
-        if all(abs(c[2] - q[2]) > 200 or abs(c[3] - q[3]) > 200 for q in picked):
-            picked.append(c)
-    return [img.crop((x, y, x + CROP, y + CROP)) for _m, _s, x, y in picked[:6]]
+TILES_PER_SET = 39
+WORK_W = 1920  # the 4K photo at 50% -> features pack 2x denser per tile
+BASE_H = 20    # the source photo's rust family (hue anchor for tinting)
 
 
 def tint(crop, letter):
@@ -135,14 +111,54 @@ def tint(crop, letter):
     h, sat = GAME_SETS[letter]
     hsv = crop.convert('HSV')
     px = hsv.load()
-    base_h = 20  # the source photo's rust family
-    dh = int(round(((h - base_h) % 360) / 360 * 255))
+    dh = int(round(((h - BASE_H) % 360) / 360 * 255))
     sf = sat / 48.0
     for y in range(crop.height):
         for x in range(crop.width):
             H_, S_, V_ = px[x, y]
             px[x, y] = ((H_ + dh) & 255, max(0, min(255, int(S_ * sf))), V_)
     return hsv.convert('RGB')
+
+
+def stats(win_gray):
+    hist = win_gray.histogram()
+    total = sum(hist)
+    mean = sum(i * c for i, c in enumerate(hist)) / total
+    var = sum(((i - mean) ** 2) * c for i, c in enumerate(hist)) / total
+    return mean, var ** 0.5
+
+
+def set_crops(img_gray, img_rgb, zone):
+    """TILES_PER_SET crops from one zone: candidates on a 48px grid,
+    picked for spread across brightness/variance with a minimum distance,
+    so a set's tiles are clearly distinct from each other"""
+    zx, zy, zw, zh = zone
+    cands = []
+    for y in range(zy, zy + zh - CROP, 48):
+        for x in range(zx, zx + zw - CROP, 48):
+            mean, sd = stats(img_gray.crop((x, y, x + CROP, y + CROP)))
+            cands.append((mean, sd, x, y))
+    picked = []
+    keys = [max(cands, key=lambda c: c[1]), min(cands, key=lambda c: c[0]),
+            max(cands, key=lambda c: c[0])]
+    for k in keys:
+        if k not in picked:
+            picked.append(k)
+    rest = [c for c in cands if c not in picked]
+    rest.sort(key=lambda c: abs(c[0] - 115) + c[1] * 0.5)
+    for c in rest:
+        if len(picked) >= TILES_PER_SET:
+            break
+        if all(abs(c[2] - q[2]) >= 96 or abs(c[3] - q[3]) >= 96 for q in picked):
+            picked.append(c)
+    for c in rest:
+        if len(picked) >= TILES_PER_SET:
+            break
+        if c not in picked:
+            picked.append(c)
+    return [img_rgb.crop((x, y, x + CROP, y + CROP)) for _m, _sd, x, y in picked[:TILES_PER_SET]]
+
+
 
 
 # structural variants: rippled / pebbly / dark-crust / gravel / cracked / wrinkled
@@ -152,9 +168,17 @@ KINDS = [0, 1, 2, 3, 4, 5]
 def main():
     os.makedirs(OUT, exist_ok=True)
     img = Image.open(SRC).convert('RGB')
-    crops = pick_photo_tiles(img)
-    print(f'photo crops: {len(crops)} x {CROP}px')
-    for letter in GAME_SETS:
+    img = img.resize((WORK_W, int(img.height * WORK_W / img.width)), Image.LANCZOS)
+    gray = img.convert('L')
+    W, H = img.size
+    print(f'source: {img.size}, {TILES_PER_SET} tiles x 12 sets')
+    letters = list(GAME_SETS)
+    for zi, letter in enumerate(letters):
+        # 4x3 grid of zones: each set cuts ITS OWN region of the photo
+        zx = (zi % 4) * (W // 4)
+        zy = ((zi // 4) % 3) * (H // 3)
+        zone = (zx, zy, min(W // 4, W - zx), min(H // 3, H - zy))
+        crops = set_crops(gray, img, zone)
         sheet = Image.new('RGB', (CROP * len(crops), CROP))
         for v, crop in enumerate(crops):
             sheet.paste(tint(crop, letter), (v * CROP, 0))

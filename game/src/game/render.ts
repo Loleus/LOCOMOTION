@@ -134,7 +134,7 @@ function marsRng(seed: number) {
  * sharp grain, micro-cracks with a lit companion edge, a few irregular
  * pebbles, a slightly darker rim so tiles read as tiles.
  */
-const G_VARIANTS = 6
+const G_VARIANTS = 39 // revolve's per-level texture count (7+6+6+5+15)
 const G_TILE = 96 // bake size in the generated sheets (tools/generate_ground.py)
 const groundSheets = new Map<string, HTMLImageElement>()
 
