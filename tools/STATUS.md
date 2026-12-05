@@ -1374,3 +1374,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kanale: #1a0d05 lw2.4 -> #7a4a24 lw2.2 (sredni braz, widoczne NA
     kanale). Stacje z 50cd bez zmian (depot cofniety od wjazdu, bez apronu).
     Smoke 108/108, build index-I8S5xXUr.js, sync ✓.
+50cf. User: "tory na zwrotnicach, zakrecajace, tez maja miec luki jak
+    normalne zakrecajace tory": drawYMerged rozdzielnony na straight
+    (przeciwne ramiona: dotychczasowa prosta przez centrum) i TURNING =
+    DOKLADNIE geometria arcu z drawCornerTile: wewnetrzne szyny zbiegaja
+    do punktu wewnetrznego IP = c+(nA+nB)*1.7, zewnetrzne do punktow
+    stycznosci IP-n*3.4, pomiedzy nimi cwiercarc r3.4 centrowany w IP
+    (ten sam promien/ritm co zwykle luki na planszy); kanal-bed i belki
+    bez zmian (bed stroke z round join czyta sie jak lagodny luk pod
+    arcowymi szynami). Pieczone w Y_ATLAS + dziala w fallbacku. Smoke
+    108/108, build index-C5VBDi-m.js, sync ✓.

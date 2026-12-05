@@ -639,17 +639,45 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
 
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.5
-  for (const side of [-1.7, 1.7]) {
-    const ax = cx + oA.x * 12 + nA.x * side
-    const ay = cy + oA.y * 12 + nA.y * side
-    const mx = straight ? cx + nA.x * side : cx + (nA.x + nB.x) * side
-    const my = straight ? cy + nA.y * side : cy + (nA.y + nB.y) * side
-    const bx = cx + oB.x * 12 + bn.x * side
-    const by = cy + oB.y * 12 + bn.y * side
+  if (straight) {
+    for (const side of [-1.7, 1.7]) {
+      const ax = cx + oA.x * 12 + nA.x * side
+      const ay = cy + oA.y * 12 + nA.y * side
+      const bx = cx + oB.x * 12 + bn.x * side
+      const by = cy + oB.y * 12 + bn.y * side
+      ctx.beginPath()
+      ctx.moveTo(ax, ay)
+      ctx.lineTo(cx + nA.x * side, cy + nA.y * side)
+      ctx.lineTo(bx, by)
+      ctx.stroke()
+    }
+  } else {
+    // TURNING SWITCH = REAL ARC, exactly the corner-tile geometry: the
+    // inner rails meet at the inner point IP, the outer rails run to the
+    // tangent points, and a quarter-arc (radius 3.4, centred at IP) closes
+    // the curve — the same bend as every plain corner tile on the board.
+    const IP = { x: cx + (nA.x + nB.x) * 1.7, y: cy + (nA.y + nB.y) * 1.7 }
+    for (const [o, n] of [[oA, nA], [oB, nB]] as const) {
+      // inner rail: edge midpoint -> inner point
+      ctx.beginPath()
+      ctx.moveTo(cx + o.x * 12 + n.x * 1.7, cy + o.y * 12 + n.y * 1.7)
+      ctx.lineTo(IP.x, IP.y)
+      ctx.stroke()
+      // outer rail: edge midpoint -> tangent point
+      ctx.beginPath()
+      ctx.moveTo(cx + o.x * 12 - n.x * 1.7, cy + o.y * 12 - n.y * 1.7)
+      ctx.lineTo(IP.x - n.x * 3.4, IP.y - n.y * 3.4)
+      ctx.stroke()
+    }
+    const T1 = { x: IP.x - nA.x * 3.4, y: IP.y - nA.y * 3.4 }
+    const T2 = { x: IP.x - nB.x * 3.4, y: IP.y - nB.y * 3.4 }
+    const a1 = Math.atan2(T1.y - IP.y, T1.x - IP.x)
+    const a2 = Math.atan2(T2.y - IP.y, T2.x - IP.x)
+    let diff = a2 - a1
+    while (diff > Math.PI) diff -= 2 * Math.PI
+    while (diff < -Math.PI) diff += 2 * Math.PI
     ctx.beginPath()
-    ctx.moveTo(ax, ay)
-    ctx.lineTo(mx, my)
-    ctx.lineTo(bx, by)
+    ctx.arc(IP.x, IP.y, 3.4, a1, a2, diff < 0)
     ctx.stroke()
   }
 }
