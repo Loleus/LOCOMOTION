@@ -1616,3 +1616,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     H=242.5 niebieski...); JEDNA funkcja dla litery celu robota
     (drawRobot) i chipa stacji - pary nadal 1:1. Smoke 108/108, build
     index-DVJC6OXy.js, sync ✓.
+50dc. User: "sprawd jak oryginalnie jest na zwrotnicach i skrzyzowaniach,
+    czy sie rozwalaja pociagi, teraz sie nie rozwalaja jada razem az do
+    stacji": WERYFIKACJA vs oryginal C64 LOCOMOTION: pociagi ROZWALAJA
+    sie przy KONTAKCIE (czołobicie, skrzyzowanie, zderzenie z tylu);
+    konwój z odstępem jedzie bezpiecznie (równe prędkości - nie dogoni).
+    MOJ silnik kolidowal tylko przy glebokim czołobiciu (a.t+b.t>=0.88 =
+    centra 2.9px = juz w srodku siebie) i przy prawie rownoczesnym wjezdz
+    na wezel (0.12s) - miedzy tym pociagi PRZENIKAŁY sie i jechaly
+    konwojem do stacji. NAPRAWA - model kontaktowy: (a) te same krawedz:
+    sameDir + oba MOVING + |da.t-db.t|<0.5 (centra <12px = dotyk) -> crash
+    (rear-end/konwój po zlaczeniu na zwrotnicy); head-on: a.t+b.t>0.5
+    (kontakt) -> crash (bylo 0.88); (b) wezel (cross/simultaneous) bez
+    zmian (0.12s); spawnGrace nadal chroni; (2) QUEUE KEEPING: czekanie
+    TYLKO za zatrzymanym (blocked/holdT) z odstepem nos-do-ogona 0.5
+    krawedzi (bylo 0.18 = wciecie sie w ogon); moving+moving -> kontakt =
+    crash, nie korek. revolve_dev nie ma kolizji (kulki w rurach) -
+    weryfikacja wg oryginlu C64. Smoke 108/108, build index-BO0dWvT_.js,
+    sync ✓.

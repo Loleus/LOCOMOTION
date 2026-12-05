@@ -358,11 +358,17 @@ export class Engine {
         }
       }
 
-      // QUEUE KEEPING — a robot never rear-ends the one ahead; it waits behind it
+      // QUEUE KEEPING — a robot stops BEHIND a STOPPED one (blocked at a
+      // closed switch, standing before departure), nose to tail: one body
+      // length (~0.5 of the edge) of spacing, like the trains queueing
+      // against a signal in the original. Two MOVING robots that touch
+      // crash instead — the contact pass below; the original has no
+      // graceful braking for moving trains.
       let wait = false
       for (const q of live) {
         if (q === r || q.dead || q.edge !== r.edge || q.from !== r.from || q.t <= r.t) continue
-        if (q.t - r.t < 0.18) {
+        if ((q.state === 'blocked' || (q.holdT ?? 0) > 0) && q.t - r.t < 0.5) {
+          r.t = Math.max(0, q.t - 0.5)
           wait = true
           break
         }
@@ -420,17 +426,24 @@ export class Engine {
       }
     }
 
-    // collisions:
-    //  (a) head-on on a shared edge — the only mid-edge crash
+    // collisions — CONTACT model, like the original: robots that touch
+    // crash (head-on, rear-end, merged convoys), trains with a visible gap
+    // ride safely. The rover body is ~14.25px long on a 24px edge, so
+    // contact = centres closer than ~0.5 of the edge.
     for (let i = 0; i < live.length; i++) {
       const a = live[i]
       if (a.dead) continue
       for (let j = i + 1; j < live.length; j++) {
         const b = live[j]
         if (b.dead || b.edge !== a.edge) continue
+        if (a.spawnGrace > 0 || b.spawnGrace > 0) continue
         const sameDir = a.from === b.from
-        const grace = a.spawnGrace > 0 || b.spawnGrace > 0
-        if (!sameDir && !grace && a.t + b.t >= 0.88) {
+        if (sameDir) {
+          // rear-end / merged convoy: both MOVING and overlapping
+          const bothMoving = a.state !== 'blocked' && (a.holdT ?? 0) <= 0 && b.state !== 'blocked' && (b.holdT ?? 0) <= 0
+          if (bothMoving && Math.abs(a.t - b.t) < 0.5) this.crash(a, b)
+        } else if (a.t + b.t > 0.5) {
+          // head-on: centres closer than a body length
           this.crash(a, b)
         }
       }
