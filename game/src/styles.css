@@ -269,3 +269,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gbRight { display: flex; gap: 6px; align-items: center; }
 /* D-pad overlay (only when DPAD is enabled in USTAWIENIA and the game runs) */
 .dpadWrap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 9; background: rgba(10, 8, 18, 0.55); border-radius: 12px; padding: 6px; }
+
+/* GAME: no top bars - the board fills the whole height; a slim side panel
+   carries the logo, the results and the icon controls */
+.appGame { flex-direction: row; }
+.gamePanel { width: 132px; flex: 0 0 132px; display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 8px; background: var(--panel); border-right: 1px solid #2e2750; }
+.gpLogo { font-weight: bold; letter-spacing: 2px; color: var(--accent); font-size: 15px; text-align: center; }
+.gpMenu { align-self: center; }
+.gpStats { display: flex; flex-direction: column; gap: 6px; }
+.gpStats .stat { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--dim); }
+.gpStats .stat b { color: var(--ink); }
+.gpBtns { margin-top: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.gpBtns .iconBtn { width: 100%; height: 38px; }
+.gpBtns .fsInline { width: 100%; height: 38px; }

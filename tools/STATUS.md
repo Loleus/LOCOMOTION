@@ -1008,3 +1008,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     bocznego paska USUNIĘTY (desktop: czysto). fit(): mierzy stage
     bezpośrednio (clientHeight = app − gamebar), RO na stage+app; bundle
     267.86 kB (mniejszy o sidebary). Smoke 108/108, build ✓, sync ✓.
+50bb. "CO TO K JEST? CO TO ZA PASEK NA GÓRZE? GRA MA BYĆ NA CAŁĄ PLANSZĘ,
+    BEŻ ŻADNYCH PASKÓW, WYNIKI MIAŁY BYĆ NA BOCZNYM PASKU POD LOGO" —
+    gamebar (50ba) WYWALONY: ŻADNYCH pasków na górze — .appGame (flex-row):
+    plansza = full height od góry do dołu; cały chrome na WĄSKIM PANELU
+    BOCZNYM (132px, lewo): LOGO LOCO BOTS na górze, ☰ menu pod logo,
+    WYNIKI (WYNIK/CZAS/DOSTAWY/BOTY/FPS) POD LOGO (kolumna, label:value),
+    na dole siatka 2×2 ikon ⏸/▶ ↻ ⛶ ⚙ (iconBtn 38px, FsButton inline).
+    fit() mierzy stage bezpośrednio (panel automatycznie odjęty przez flex),
+    RO stage+app bez zmian. Overlaye/dpadWrap bez zmian. Smoke 108/108,
+    build ✓, sync ✓.

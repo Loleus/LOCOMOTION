@@ -391,23 +391,22 @@ export default function App() {
   }
 
   return (
-    <div className="app">
-      {/* WOZZLE GAME BAR: logo + menu exit on the LEFT, control icons on the
-          RIGHT (pause / restart / fullscreen / settings). Audio lives ONLY in
-          USTAWIENIA. The D-pad is a SETTING (default off), never a fixture. */}
-      <div className="gamebar">
-        <div className="gbLeft">
-          <span className="gbLogo">LOCO BOTS</span>
-          <button className="iconBtn" onClick={backToMenu} title="MENU" aria-label="Menu">☰</button>
-        </div>
-        <div className="gbStats">
+    <div className="app appGame">
+      {/* NO BARS: the board fills the whole screen height. All game chrome
+          lives on the SLIM SIDE PANEL: logo + menu exit, RESULTS under the
+          logo, then the icon stack (pause / restart / fullscreen / settings).
+          Audio lives ONLY in USTAWIENIA; the D-pad is a SETTING (default off). */}
+      <div className="sidepanel gamePanel">
+        <div className="gpLogo">LOCO BOTS</div>
+        <button className="iconBtn gpMenu" onClick={backToMenu} title="MENU" aria-label="Menu">☰</button>
+        <div className="gpStats">
           <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
           <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
           <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
           <span className="stat">BOTY <b>{hud.robots}</b></span>
           {save.settings.showFps && <span className="stat">{hud.fps} FPS</span>}
         </div>
-        <div className="gbRight">
+        <div className="gpBtns">
           <button
             className="iconBtn"
             onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
