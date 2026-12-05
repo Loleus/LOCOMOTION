@@ -23,7 +23,6 @@ const SUN = { x: -0.66, y: -0.75 }
 interface GroundPalette {
   bg: string
   stationBody: string
-  stationEdge: string
   stationRoof: string
 }
 const GAME_SETS: Record<string, { h: number; s: number; acc: string }> = {
@@ -53,7 +52,6 @@ export function groundPalette(level: LevelGraph): GroundPalette {
   return {
     bg: hsl(h, s, 8),
     stationBody: hsl(h, s * 0.7, 20),
-    stationEdge: hsl(h, s * 0.5, 34),
     stationRoof: g.acc,
   }
 }
@@ -265,9 +263,6 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.fillStyle = P.stationBody
     roundRect(ctx, cx - 8, cy - 8, 16, 16, 4)
     ctx.fill()
-    ctx.strokeStyle = P.stationEdge
-    ctx.lineWidth = 1.2
-    ctx.stroke()
     // no letter plate: the letter lives on the station's NAMEPLATE CHIP at
     // the far face of the depot (drawn per-frame, always visible — outside
     // the robot's footprint)
@@ -745,7 +740,9 @@ export function renderFrame(
     ctx.stroke()
     // the letter ON the chip — always upright, always visible; it keeps
     // its gold announcement pulse while a robot is inbound
-    ctx.fillStyle = letterLight ? '#fff3e2' : 'rgba(16,10,6,0.92)'
+    // the letter's colour matches the destination letter of every robot
+    // heading here (hue = station idx * 47 — the same formula both sides)
+    ctx.fillStyle = `hsl(${(st.idx * 47) % 360}, 95%, 80%)`
     ctx.font = 'bold 6.5px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'

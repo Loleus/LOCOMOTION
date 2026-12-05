@@ -1587,3 +1587,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     WIEKSZY: 5.2x5.2 -> 7.6x7.6 r2, litera bold 5px -> 6.5px. const
     x/y -> let (przypisanie w petli stacji). Smoke 108/108, build
     index-CoLd2I8s.js, sync ✓.
+50cz. User: "litera na dworcu ma miec takie same barwy jak litera robota
+    z ta sama litera; wywal kawowy stroke naokolo kwadratowego dworca":
+    (1) litera na chipie: hsl((st.idx*47)%360, 95%, 80%) - DOKLADNIE
+    ta sama formula co litera celu na robocie (hue = dest*47) - litera
+    na stacji i litera celu robota jadacego do niej maja identyczny
+    kolor; (2) stroke P.stationEdge wokol depotu 16x16 USUNIETY (same
+    body fill), pole stationEdge z GroundPalette wyrzucone (martwe).
+    Smoke 108/108, build index-zfB6p-Wt.js, sync ✓.
