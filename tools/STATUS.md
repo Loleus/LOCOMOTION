@@ -1558,3 +1558,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pierscien 'gentle slow breathing' wokol blocked robotow USUNIETY -
     roboty NIGDY nie pulsuja (jedyna animacja w grze: puls litery przy
     wjezdzie + rolujace gasienice). Smoke 108/108, sync ✓.
+50cx. User: "kwadracik mintowy: PRZED pojawieniem sie miga na czerwono,
+    PO DOJECHANIU do celu pulsuje na zielono (nie przy wyjezdzie);
+    litereki na podkladkach najgorsza rzecz - krzywo, za duze, niewidoczne
+    gdy robot na stacji - DAJ JE NA KWADRACIKU, ktory ma byc ZAWSZE
+    widoczny": depot stracił plyte z litera (tylko body+edge); litera
+    zyje na NAMEPLATE CHIP 5.2x5.2 r1.6 na DALEKIEJ scianie depotu
+    (st - dir_wejscia*9.8 pionowo / *10.9 poziomo - robot siega ~7.1
+    w pionie ale ~8.25 w poziomie, wiec poziome stacje odsuwaja chip -
+    chip NIGDY nie przykryty robotem), litera bold 5px monospace zawsze
+    pionowo, czytelna (jasna na sygnalach, ciemna na akcencie). STANY:
+    pendingEntries@st -> twardy blink RED (255,72,48)/(150,26,18) sin
+    time*9 + litera z gold-pulsem alpha 0.55..1 (przeniesiony z 50cr/cs);
+    dostawa (engine.recentArrivals: push {station, t} przy delivered,
+    prune 2.4s w tick) -> puls GREEN rgb(38,160,66)+(50,60,44)*g sin
+    time*7; idle -> akcent setu. Gold-letter block z 50cr/usuniety
+    (zastapiony chipem - signal zebrany w jednym miejscu). Smoke 108/108,
+    build index-C7o33AlB.js, sync ✓.

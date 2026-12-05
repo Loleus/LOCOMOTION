@@ -25,7 +25,6 @@ interface GroundPalette {
   stationBody: string
   stationEdge: string
   stationRoof: string
-  stationText: string
 }
 const GAME_SETS: Record<string, { h: number; s: number; acc: string }> = {
   A: { h: 12, s: 44, acc: '#e0703c' }, // shipped Mars rust (photo mid-rust)
@@ -56,7 +55,6 @@ export function groundPalette(level: LevelGraph): GroundPalette {
     stationBody: hsl(h, s * 0.7, 20),
     stationEdge: hsl(h, s * 0.5, 34),
     stationRoof: g.acc,
-    stationText: '#ffe2c4',
   }
 }
 
@@ -270,16 +268,9 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.strokeStyle = P.stationEdge
     ctx.lineWidth = 1.2
     ctx.stroke()
-    // letter plate (no accent chip over the letter — the chip lives on the
-    // rails at the entrance edge, drawn per-frame with the station's state)
-    ctx.fillStyle = '#0d0b14'
-    roundRect(ctx, cx - 6, cy - 3, 12, 10, 2.5)
-    ctx.fill()
-    ctx.fillStyle = P.stationText
-    ctx.font = 'bold 10px monospace'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(st.letter, cx, cy + 2)
+    // no letter plate: the letter lives on the station's NAMEPLATE CHIP at
+    // the far face of the depot (drawn per-frame, always visible — outside
+    // the robot's footprint)
   }
 
   return cv
@@ -708,30 +699,60 @@ export function renderFrame(
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
 
-  // incoming-train announcement (C64): the station's LETTER pulses gold —
-  // no ring, no "IN" label. Same far-side plate position as the static
-  // depot drawing, so the pulse overdraws the baked letter in place.
-  for (const p of engine.pendingEntries) {
-    const st = level.stations[p.station]
-    if (!st) continue
-    let ox = 0
-    let oy = 0
-    if (st.vertex.edges.length === 1) {
-      const e0 = st.vertex.edges[0]
-      const o = e0.a === st.vertex ? e0.b : e0.a
-      const dx = o.px - st.px
-      const dy = o.py - st.py
-      if (dy < -0.5) oy = 4
-      else if (dy > 0.5) oy = -4
-      else if (dx > 0.5) ox = -4
-      else ox = 4
+  // STATION NAMEPLATE CHIP: small plate on the FAR face of the depot —
+  // beyond the robot's footprint, so it is ALWAYS visible (a parked robot
+  // can no longer hide the station's letter). Carries the letter (small,
+  // upright) and the station's state:
+  const Ps = groundPalette(level)
+  //   blink RED    — a robot is about to materialise here (pending entry)
+  //   pulse GREEN  — a robot COMPLETED a delivery here moments ago
+  //   set accent   — idle
+  for (const st of level.stations) {
+    if (st.vertex.edges.length !== 1) continue
+    const e0 = st.vertex.edges[0]
+    const o = e0.a === st.vertex ? e0.b : e0.a
+    const ex = o.px - st.px
+    const ey = o.py - st.py
+    const l = Math.hypot(ex, ey) || 1
+    // chip centre: from the tile centre AWAY from the entrance (same
+    // direction the depot shifted), on the depot's far face. The parked
+    // robot reaches ~7.1px vertically but ~8.25px horizontally (wide
+    // plate), so horizontal stations push the chip a bit further out —
+    // either way the chip is NEVER covered by the robot.
+    const horiz = Math.abs(ex) > Math.abs(ey)
+    const off = horiz ? 10.9 : 9.8
+    const kx = st.px + (ex / l) * off * -1
+    const ky = st.py + (ey / l) * off * -1
+    const pending = engine.pendingEntries.some((p) => p.station === st.idx)
+    const arrived = engine.recentArrivals.some((a) => a.station === st.idx)
+    let letterLight = false
+    let fill: string
+    if (pending) {
+      const ph = Math.sin(engine.time * 9)
+      fill = ph > 0 ? 'rgb(255, 72, 48)' : 'rgb(150, 26, 18)' // hard blink
+      letterLight = true
+    } else if (arrived) {
+      const g = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(engine.time * 7))
+      fill = `rgb(${Math.round(38 + 50 * g)}, ${Math.round(160 + 60 * g)}, ${Math.round(66 + 44 * g)})`
+      letterLight = true
+    } else {
+      fill = Ps.stationRoof
     }
-    const glow = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(engine.time * 9))
-    ctx.fillStyle = `rgba(255, 211, 77, ${glow.toFixed(3)})`
-    ctx.font = 'bold 10px monospace'
+    ctx.fillStyle = fill
+    roundRect(ctx, kx - 2.6, ky - 2.6, 5.2, 5.2, 1.6)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(10,6,3,0.75)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+    // the letter ON the chip — always upright, always visible; it keeps
+    // its gold announcement pulse while a robot is inbound
+    ctx.fillStyle = letterLight ? '#fff3e2' : 'rgba(16,10,6,0.92)'
+    ctx.font = 'bold 5px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(st.letter, st.px + ox, st.py + oy + 2)
+    if (pending) ctx.globalAlpha = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(engine.time * 9))
+    ctx.fillText(st.letter, kx, ky + 0.2)
+    if (pending) ctx.globalAlpha = 1
   }
 
   // junctions = CANONICAL TILES from the Y-ATLAS (the REVOLVE generator

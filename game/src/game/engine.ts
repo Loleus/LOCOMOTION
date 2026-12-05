@@ -110,6 +110,9 @@ export class Engine {
   spawnStation = 0
   /** stations announcing an incoming train (blinking) */
   pendingEntries: PendingEntry[] = []
+  /** stations where a robot COMPLETED a delivery moments ago — the station
+   *  chip pulses green while a trail entry is fresh (2.4 s) */
+  recentArrivals: { station: number; t: number }[] = []
   nextId = 1
   acc = 0
   time = 0 // total simulated seconds
@@ -297,6 +300,9 @@ export class Engine {
     // the train appears ON the station, stands ~1 s and departs. Max one train
     // in the entry pipeline at a time — the board fills up gradually.
     for (const p of this.pendingEntries) p.remaining -= dt
+    if (this.recentArrivals.length > 0) {
+      this.recentArrivals = this.recentArrivals.filter((a) => this.time - a.t < 2.4)
+    }
     const ready = this.pendingEntries.filter((p) => p.remaining <= 0)
     this.pendingEntries = this.pendingEntries.filter((p) => p.remaining > 0)
     for (const p of ready) {
@@ -511,6 +517,7 @@ export class Engine {
           this.score += pts
         }
         this.delivered++
+        this.recentArrivals.push({ station: v.stationIdx, t: this.time })
         r.dead = true
         this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: r.bonus ? '#ffd34d' : '#7dff9a' })
         this.sfx(() => music.deliver())
