@@ -1152,3 +1152,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     sprzeczny z selectem; ZASADA: minimum tekstów, żadnych notek których
     user nie prosi). Select (LVL 007/108 · A7) = jedyne źródło info.
     Smoke 108/108, build ✓, sync ✓.
+50bo. "DROPDOWN BEZ SENSU — PO CO NA KOŃCU TE A1-9 B1-9? PRZED LVL
+    TYLKO LITERA BANKU A B C ITD; W TYM SAMYM WIERSZU ZA xxx/108 —
+    DOSTĘPNY CZAS (mm:ss) I ILE TRZEBA PRZEWIEŹĆ" — fmt() przepisane:
+    `A 007/108 · 05:15 · 15 dostaw` (gameLetterOf(idx-1) = litera banku;
+    koniec z "LVL" i z duplikującym A7 na końcu; levelMeta(idx).time →
+    mm:ss (2-cyfrowe minuty), meta.orders → "N dostaw"). Format w
+    PRZYCISKU selecta i w KAŻDYM wierszu listy (locked nadal LOCKED +
+    przygaszone, info widoczne). levelName zostaje (START — A7, tabela
+    wyników). Smoke 108/108, build ✓, sync ✓.

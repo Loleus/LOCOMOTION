@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
-import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
@@ -313,7 +313,13 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
     }
   }, [dropOpen])
 
-  const fmt = (idx: number) => `LVL ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${levelName(idx)}`
+  // BANK LETTER + n/108, then the level's real contract in the same row:
+  // available time (mm:ss) and how many deliveries it takes
+  const fmt = (idx: number) => {
+    const m = levelMeta(idx)
+    const t = `${String(Math.floor(m.time / 60)).padStart(2, '0')}:${String(m.time % 60).padStart(2, '0')}`
+    return `${gameLetterOf(idx - 1)} ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${t} · ${m.orders} dostaw`
+  }
 
   // code dropdown: close on outside click / Escape (same pattern as levels)
   useEffect(() => {
