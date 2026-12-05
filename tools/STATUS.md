@@ -1761,3 +1761,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     GroundPalette oczyszczona: pole stationBody usuniete (interfejs +
     wartość) - tylko rysowane pola. Smoke 108/108, build
     index-CNCubHh4.js, sync ✓.
+50dq. User: "wszystkie tory jaśniejsze; brakuje jednego podkladu pod
+    katem na zakrecie torow": (1) THEME.rail #b7bdc5 -> #d2d7dc
+    (jasniejszy metaliczny stal, L75->L85); (2) LUKI: dodany ELBOW TIE -
+    jeden promienisty podklad pod cwiartka luku laczaca ramiona: IP +
+    1.7*u (u = kierunek polowy luku od IP = -normalize(p1+p2)),
+    perpendicular do dwusiecznej, half 2.6 (krotki - wypelnia zakret bez
+    siegania do podkladow ramion 5.2/9.8, bez krzyzowania); ten sam
+    kolor/szerokosc #241407/2.2. Zwrotnice bez zmian. Smoke 108/108,
+    build index-osCMc_Kr.js, sync ✓.

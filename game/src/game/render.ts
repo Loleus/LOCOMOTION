@@ -15,7 +15,7 @@ export interface ViewTheme {
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 const THEME: ViewTheme = {
-  rail: '#b7bdc5', // light metallic steel — rails read as grey metal on the soil
+  rail: '#d2d7dc', // light metallic steel — bright rails over the rust soil
 }
 
 /** sun direction (NW) — all shading derives from this */
@@ -433,6 +433,22 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
       ctx.lineTo(tx + d.y * 3.4, ty - d.x * 3.4)
       ctx.stroke()
     }
+  }
+  // the ELBOW tie: one radial sleeper under the quarter-arc joining the
+  // arms — centred midway between the inner point and the outer arc
+  // (IP + 1.7·u), perpendicular to the bisector, short (±2.6) so it fills
+  // the bend without reaching the arm ties
+  {
+    const sx = p1.x + p2.x
+    const sy = p1.y + p2.y
+    const l = Math.hypot(sx, sy) || 1
+    const u = { x: -sx / l, y: -sy / l } // arc-midpoint direction from IP
+    const ex = IP.x + u.x * 1.7
+    const ey = IP.y + u.y * 1.7
+    ctx.beginPath()
+    ctx.moveTo(ex - -u.y * 2.6, ey + u.x * 2.6)
+    ctx.lineTo(ex + -u.y * 2.6, ey - u.x * 2.6)
+    ctx.stroke()
   }
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
