@@ -1229,3 +1229,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ty*CELL, 24,24) — MINIFIKACJA 96→24 = ostrość foto (revolve: 144→64).
     sync_root_build.sh: kopiuje gfx/ do roota (vite public/* → dist/*).
     Smoke 108/108, build ✓, sync ✓.
+50bu. "WSZYSTKIE KAFLE TAKIE SAME; ZIARNO OGROMNE; NIC ZE ZDJĘĆ NIE
+    WIDAĆ; KRESKI MIĘDZY KAFLAMI BARDZIEJ WIDOCZNE JAK KAFLE; TEKSTURY
+    NIE POKAZUJĄ SIĘ OD RAZU, DOPIERO PO PRZESKALOWANIU EKRANU" —
+    (1) GENERATOR v2: 6 STRUKTURALNYCH wariantów (smooth/pebbly/
+    dark-rough/gravel/cracked/mixed — jak pola na foto), ZIARNO 0.4-1.2px
+    (było 0.8-3.4 → po minifikacji twarde kwadraty), 3600+2600 ziaren,
+    dark-rough = gęsty klaster ciemnych grubszych + jasne domieszki,
+    gravel = 2 klastry jasnych pebble-specków, RANT KAFELA USUNIĘTY
+    (szwy dominowały); rim z generate_ground.py wypadł. (2) SIATKA
+    GRID (gridLine 1px pełne linie) USUNIĘTA z buildStatic — to ona
+    czytała się mocniej niż kafle; gridLine zostaje w palecie (unused
+    teraz? zostawione dla edytora). (3) ŁADOWANIE: img.onload →
+    invalidateStatic + window.dispatchEvent(resize) → podglądy menu
+    (rysowane raz + na resize) przerysowują się OD RAZU po dojściu
+    arkusza, nie po ręcznym przeskalowaniu. Smoke 108/108, build ✓, sync ✓.

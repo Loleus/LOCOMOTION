@@ -147,7 +147,11 @@ function groundSheet(level: LevelGraph): HTMLImageElement | null {
   let img = groundSheets.get(key)
   if (!img) {
     img = new Image()
-    img.onload = () => invalidateStatic()
+    img.onload = () => {
+      invalidateStatic()
+      // previews (menu boards) draw once + on resize: rekick them all
+      window.dispatchEvent(new Event('resize'))
+    }
     img.src = `gfx/ground-${key}.png`
     groundSheets.set(key, img)
   }
@@ -198,22 +202,6 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
   }
   const P = groundPalette(level)
-
-  // subtle grid
-  ctx.strokeStyle = P.gridLine
-  ctx.lineWidth = 1
-  for (let x = 0; x <= level.W; x++) {
-    ctx.beginPath()
-    ctx.moveTo(x * CELL, 0)
-    ctx.lineTo(x * CELL, level.heightPx)
-    ctx.stroke()
-  }
-  for (let y = 0; y <= level.H; y++) {
-    ctx.beginPath()
-    ctx.moveTo(0, y * CELL)
-    ctx.lineTo(level.widthPx, y * CELL)
-    ctx.stroke()
-  }
 
   // rails: generated track tiles — speckled basalt bed + sleepers + rails — dark ballast bed, sleepers, two crisp rails
   for (const e of level.edges) {
