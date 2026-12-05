@@ -289,32 +289,45 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     // stations: compact depot, aligned to the tile — body 20x20 centered on the
   // station vertex (= tile center), accent roof bar on top, letter inside
   for (const st of level.stations) {
-    // platform apron hugging the tile (rails drawn in the tile layer show
-    // through around the smaller depot — the C64 lets you SEE the robot
-    // drive into the station)
-    ctx.fillStyle = P.apron
-    roundRect(ctx, st.px - 12, st.py - 12, 24, 24, 5)
-    ctx.fill()
-    // depot body — SMALLER so the running rails enter and leave visibly
+    // entrance side = the station's single arm (all 192 station vertices on
+    // the 36 boards are dead ends). The depot backs onto the FAR side of
+    // the tile: the running rails and the robot entering stay visible at
+    // the entrance — building and letter never cover the approach (C64).
+    let ox = 0
+    let oy = 0
+    if (st.vertex.edges.length === 1) {
+      const e0 = st.vertex.edges[0]
+      const o = e0.a === st.vertex ? e0.b : e0.a
+      const dx = o.px - st.px
+      const dy = o.py - st.py
+      if (dy < -0.5) oy = 4 // entrance N -> building to the S
+      else if (dy > 0.5) oy = -4 // entrance S -> building to the N
+      else if (dx > 0.5) ox = -4 // entrance E -> building to the W
+      else ox = 4 // entrance W -> building to the E
+    }
+    const cx = st.px + ox
+    const cy = st.py + oy
+    // depot body 16x16 shifted to the far side — stays inside the 24px tile
     ctx.fillStyle = P.stationBody
-    roundRect(ctx, st.px - 8, st.py - 8, 16, 16, 4)
+    roundRect(ctx, cx - 8, cy - 8, 16, 16, 4)
     ctx.fill()
     ctx.strokeStyle = P.stationEdge
     ctx.lineWidth = 1.2
     ctx.stroke()
-    // roof bar (accent)
+    // roof bar (accent) — INSIDE the depot's top edge so it never pokes
+    // over the tile boundary when the depot shifts
     ctx.fillStyle = P.stationRoof
-    roundRect(ctx, st.px - 6, st.py - 11, 12, 3.4, 1.6)
+    roundRect(ctx, cx - 6, cy - 7.4, 12, 3.4, 1.6)
     ctx.fill()
-    // letter plate
+    // letter plate below the roof stripe
     ctx.fillStyle = '#0d0b14'
-    roundRect(ctx, st.px - 6, st.py - 5, 12, 10, 2.5)
+    roundRect(ctx, cx - 6, cy - 3, 12, 10, 2.5)
     ctx.fill()
     ctx.fillStyle = P.stationText
     ctx.font = 'bold 10px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(st.letter, st.px, st.py + 0.5)
+    ctx.fillText(st.letter, cx, cy + 2)
   }
 
   return cv
@@ -593,8 +606,8 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // tile's distinguishing feature (plain straight/corner tiles stay bare).
   // Two ties per open arm, rails drawn ON TOP of them; the closed arm keeps
   // its pure rail gap. Drawn under the rails, so they never read as bars.
-  ctx.strokeStyle = '#4a2c12'
-  ctx.lineWidth = 1.6
+  ctx.strokeStyle = '#1a0d05'
+  ctx.lineWidth = 2.4
   const tie = (d: Pt, dist: number) => {
     const tx = cx + d.x * dist
     const ty = cy + d.y * dist
@@ -767,6 +780,13 @@ export function renderFrame(
       continue
     }
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
+    // switch backdrop: a patch of DARK SOIL under the switch — clearly
+    // darker than the plain texture, clearly BROWN (warm earth tone, the
+    // photo grain shows through), never black (the near-black slab read
+    // as burnt stains on the boards)
+    ctx.fillStyle = 'rgba(56, 32, 16, 0.5)'
+    roundRect(ctx, v.px - 12, v.py - 12, 24, 24, 5)
+    ctx.fill()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y

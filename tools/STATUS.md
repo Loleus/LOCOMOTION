@@ -1348,3 +1348,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Zostaje z 50cb (wcześniejsze żądania usera): szyny na teksturze (bez
     koryta) wszędzie, belki ciemniejsze, litery 10px, tory przez stacje
     (depot 16×16). Smoke 108/108, build ✓, sync ✓.
+50cd. User: "nie cofnales dokladnie - nie ma tla pod torami na zwrotnicach,
+    miales je dac ciemne ale NIE CZARNE jak bylo i belki WRAZNE" + "na stacji
+    ten placek na wjezdzie i litera zasłaniają tory, daj to na druga strone
+    dworca, nie na wjezdzie" (image-32): (1) switch backdrop RESTORED (50cc
+    usunal go calkiem) ale jako CIEPLE CIEMNE BRUNATNE podloze
+    rgba(56,32,16,0.5) - ziarno foto prze swieci, nigdy czarne (near-black
+    rgba(10,6,4,.55) czytal sie jak poparzone plamy); (2) belki-podklady
+    #4a2c12 lw1.6 -> #1a0d05 lw2.4 - wyrazne na brunatnym tle; (3) STACJA:
+    apron 24x24 USUNIETY (zaslaniyal szyny na wjezdzie - "placek") + depot
+    16x16, roof, plyta i litera PRZESUNIETE 4px na DRUGA STRONE kafla,
+    przeciwnie do ramienia wjazdu (wszystkie 192 wierzcholki stacji na 36
+    planszach = deg-1 slepe zatoki - zweryfikowane skryptem); roof stripe
+    PRZENIESIONY do srodka depot top (nigdy nie wystaje poza kafel po
+    przesunieciu). Smoke 108/108, build index-B56OvmK0.js, sync ✓.
