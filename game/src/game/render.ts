@@ -503,13 +503,25 @@ export function renderFrame(
     // a COMMITTED robot riding through this tile renders its frozen
     // entry+exit pair as open (no closed plate on a lawful traversal);
     // the plate returns once the robot has left
+    // TILE RULE: while a robot is INSIDE this switch tile (committed, or its
+    // centre has not yet cleared the tile after exiting), the tile renders
+    // THAT robot's route as open — the plate must never appear under or
+    // ahead of a lawful traversal. It returns the moment the robot's centre
+    // passes the tile boundary.
+    let pair: [number, number] | null = null
     const trav = engine.robots.find((q) => !q.dead && q.committed && q.to === j.vertex)
     const fex = trav?.forcedExit
     if (trav && fex) {
-      const inIdx = v.edges.indexOf(trav.edge)
-      const outIdx = v.edges.indexOf(fex)
-      if (inIdx >= 0 && outIdx >= 0) active = new Set([inIdx, outIdx])
+      pair = [v.edges.indexOf(trav.edge), v.edges.indexOf(fex)]
+    } else {
+      const out = engine.robots.find((q) => {
+        if (q.dead || !q.lastRoute || q.lastRoute.v !== j.vertex) return false
+        const p = engine.robotPixel(q)
+        return Math.hypot(p.x - v.px, p.y - v.py) < CELL / 2
+      })
+      if (out && out.lastRoute) pair = [v.edges.indexOf(out.lastRoute.inE), v.edges.indexOf(out.lastRoute.outE)]
     }
+    if (pair && pair[0] >= 0 && pair[1] >= 0) active = new Set(pair)
     const frames = v.edges.map((e) => {
       const o = e.a === v ? e.b : e.a
       const dx = o.px - v.px

@@ -26,6 +26,7 @@ export interface Robot {
   angle?: number // displayed heading (radians) — lerped for smooth turns
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
+  lastRoute?: { v: Vertex; inE: Edge; outE: Edge } // the junction route this robot just traversed (for the tile render until it clears)
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
@@ -583,6 +584,7 @@ export class Engine {
     }
 
     this.vertexPass.set(v, { id: r.id, time: this.time })
+    if (v.junctionIdx >= 0) r.lastRoute = { v, inE: entryEdge, outE: exitEdge }
     r.from = v
     r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
     r.edge = exitEdge

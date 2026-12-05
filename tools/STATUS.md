@@ -537,3 +537,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     C64); pass2 naprawia też 0.45px nagryzienie overpaintu (2<2.45) na
     prostopadłych. Kontrakt geometrii: jeden standard szyn. Probe
     bstop7 ALL OK, smoke 108/108.
+50x. TILE RULE DOKOŃCZONA (feedback "przejechał tam gdzie nie mógł,
+    zwrotnice przestawiłem pod nim i jedną dalej; OGARNIJ PODSTAWOWĄ
+    SPRAWĘ — cała gra opiera się o KAFELE"): pełna sekwencja probe'a
+    (blocked at A → toggle open → wjazd → toggle A POD robotem → B
+    ustawione WPROST na stan blokujący): ENGINE OK — robot STOI na
+    granicy B, nigdy nie przejeżdża (poprzedni "reproduced" = błąd
+    probe'a: pojedynczy toggle dał B otwarte = legalny przejazd).
+    REAL BUG = render: override gaśnie przy logicznym wyjeździe gdy
+    OGON robota wciąż na kaflu → płyta pod robotem = "przejechał przez
+    zamkniętą". FIX: Robot.lastRoute {v, inE, outE} (ustawiane przy
+    wyjeździe ze zwrotnicy); render: kafel trzyma trasę otwartą aż
+    ŚRODEK robota przekroczy granicę kafla (robotPixel dist < CELL/2);
+    potem płyta wraca. Kontrakt C64: decyzja RAZ na wejściu w kafel,
+    stop na granicy, zamrożona trasa przez kafel, obraz = ruch.
+    Smoke 108/108, oba probes OK.
