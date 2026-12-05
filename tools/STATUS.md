@@ -1720,3 +1720,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (3) tunel/koryto zwrotnic: WASZE lw 6.4 -> 4.8, CIEMNIEJSZE #7d5533
     -> #4a331d, tarcza jointa 3.2 -> 2.4. Smoke 108/108, build
     index-8JxtY4N_.js, sync ✓.
+50dm. User: "wywal calkiem ze stacji te brazowe kloce; na srodku kafla
+    brakuje podkladu" (screenshot stacji pionowych): (1) KAFL STACJI =
+    ZERO podkladow (drawStraightTile station=true pomija tie-block) -
+    brazowe bloki ciely platforme na segmenty; (2) zwykle proste: DODANY
+    podklad na centrum 12 (bylo 12±5.2/9.8 -> 2.2/6.8/17.2/21.8 bez
+    srodka i czysty srodek czytal sie jak brakujacy podklad) -> teraz
+    2.2/6.8/12/17.2/21.8; luki i zwrotnice bez zmian (5.2/9.8 na ramię).
+    Smoke 108/108, build index-Cw_eB3zb.js, sync ✓.

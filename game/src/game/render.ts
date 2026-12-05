@@ -416,18 +416,19 @@ const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the scre
 let TILESET: HTMLCanvasElement | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
-  // SLEEPERS under the rails — EXACTLY the switch-tie layout mirrored
-  // around the tile centre: switch arms carry ties at 5.2 and 9.8 from the
-  // junction point, so a straight gets them at 12±5.2 and 12±9.8 (no tie
-  // ON the centre, same as no tie on a junction), same half 3.4, same
-  // width and colour as the switch ties
-  ctx.strokeStyle = '#241407'
-  ctx.lineWidth = 2.2
-  ctx.lineCap = 'butt'
-  for (const c of [2.2, 6.8, 17.2, 21.8]) {
-    ctx.beginPath()
-    if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
-    ctx.stroke()
+  // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
+  // same colour) at 12±5.2 and 12±9.8 PLUS one on the tile centre (12):
+  // the bare centre read as a missing tie. STATION tiles get NO ties at
+  // all — the brown blocks sliced the platform into segments.
+  if (!station) {
+    ctx.strokeStyle = '#241407'
+    ctx.lineWidth = 2.2
+    ctx.lineCap = 'butt'
+    for (const c of [2.2, 6.8, 12, 17.2, 21.8]) {
+      ctx.beginPath()
+      if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
+      ctx.stroke()
+    }
   }
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
