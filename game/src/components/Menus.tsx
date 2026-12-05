@@ -318,7 +318,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   const fmt = (idx: number) => {
     const m = levelMeta(idx)
     const t = `${String(Math.floor(m.time / 60)).padStart(2, '0')}:${String(m.time % 60).padStart(2, '0')}`
-    return `${gameLetterOf(idx - 1)} ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${t} · ${m.orders} dostaw`
+    return `${gameLetterOf(idx)} ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${t} · ${m.orders} dostaw`
   }
 
   // code dropdown: close on outside click / Escape (same pattern as levels)
@@ -446,7 +446,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         )}
 
         <button className="wbtn big" onClick={start}>
-          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'} — {levelName(levelSel)}
+          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'} — {gameLetterOf(levelSel)} {String(levelSel).padStart(3, '0')}/{LEVEL_COUNT}
         </button>
 
         <div className="wnote" style={{ textAlign: 'center' }}>
@@ -577,7 +577,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
                 .map(([k, v]) => ({ lvl: Number(k), v }))
                 .sort((a, b) => a.lvl - b.lvl)
                 .map((row) => (
-                  <tr key={row.lvl}><td>{levelName(row.lvl)}</td><td>{row.v}</td></tr>
+                  <tr key={row.lvl}><td>{gameLetterOf(row.lvl)} {String(row.lvl).padStart(3, '0')}/{LEVEL_COUNT}</td><td>{row.v}</td></tr>
                 ))}
             </tbody>
           </table>

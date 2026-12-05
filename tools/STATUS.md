@@ -1161,3 +1161,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     PRZYCISKU selecta i w KAŻDYM wierszu listy (locked nadal LOCKED +
     przygaszone, info widoczne). levelName zostaje (START — A7, tabela
     wyników). Smoke 108/108, build ✓, sync ✓.
+50bp. "SPIERDOLONE: MAM A10 A PIERWSZA PLANSZA MA 0 W DROPDOWNCIE, A NA
+    PRZYCISKU KONTYNUUJ B1? MA BYĆ NORMALNY NUMER PLANSZY A NIE NAZWY,
+    W HISCORE TEŻ" — (1) OFF-BY-ONE: gameLetterOf jest 1-based, a fmt
+    podał idx-1 → poziom 1 = "0", poziom 10 = "A" (a to bank B!);
+    POPRAWIONE na gameLetterOf(idx) — wiersze: A 001, …, B 010, … L 108
+    (node-probe: 0 błędów na 108). (2) START/KONTYNUUJ — {letter} {nnn}/108
+    zamiast levelName ("KONTYNUUJ — B1" → "KONTYNUUJ — B 010/108").
+    (3) HISCORE tabela: {letter} {nnn}/108 zamiast levelName. levelName
+    zostaje tylko w podsumowaniu (Hasło/Następny poziom). Smoke 108/108,
+    build ✓, sync ✓.
