@@ -1728,3 +1728,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     srodka i czysty srodek czytal sie jak brakujacy podklad) -> teraz
     2.2/6.8/12/17.2/21.8; luki i zwrotnice bez zmian (5.2/9.8 na ramię).
     Smoke 108/108, build index-Cw_eB3zb.js, sync ✓.
+50dn. User: "miales to wywalic! na stacji nie ma podkladow!" (screenshot
+    = build 50dl: jasne szyny + podklady na kaflu stacji -> 50dm juz
+    usunelo; user nie odswiezyl). DODATKOWO znaleziona dziura: stacje na
+    lukach (warianty 9..12) rysowaly podklady - drawCornerTile mial blok
+    tie BEZ guardu station -> if (!station) dodany (linia 456). Teraz
+    WSZYSTKIE warianty stacji (7,8 proste + 9..12 luki) bez podkladow;
+    zwrotnice/proste/luki zwykle z podkladami. Smoke 108/108, sync ✓.

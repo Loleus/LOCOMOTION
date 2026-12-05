@@ -451,18 +451,21 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   // SLEEPERS under both arms — EXACTLY the switch layout: ties at 5.2 and
   // 9.8 from the tile centre along each arm (the same two positions a
   // switch arm uses), half 3.4, same colour; the corner joint area stays
-  // clean because both positions sit inside the arm
-  ctx.strokeStyle = '#241407'
-  ctx.lineWidth = 2.2
-  ctx.lineCap = 'butt'
-  for (const d of [d1, d2]) {
-    for (const dist of [5.2, 9.8]) {
-      const tx = c.x + d.x * dist
-      const ty = c.y + d.y * dist
-      ctx.beginPath()
-      ctx.moveTo(tx - d.y * 3.4, ty + d.x * 3.4)
-      ctx.lineTo(tx + d.y * 3.4, ty - d.x * 3.4)
-      ctx.stroke()
+  // clean because both positions sit inside the arm. STATION corners get
+  // NO ties at all — same rule as station straights: the platform is clean.
+  if (!station) {
+    ctx.strokeStyle = '#241407'
+    ctx.lineWidth = 2.2
+    ctx.lineCap = 'butt'
+    for (const d of [d1, d2]) {
+      for (const dist of [5.2, 9.8]) {
+        const tx = c.x + d.x * dist
+        const ty = c.y + d.y * dist
+        ctx.beginPath()
+        ctx.moveTo(tx - d.y * 3.4, ty + d.x * 3.4)
+        ctx.lineTo(tx + d.y * 3.4, ty - d.x * 3.4)
+        ctx.stroke()
+      }
     }
   }
   ctx.strokeStyle = THEME.rail
