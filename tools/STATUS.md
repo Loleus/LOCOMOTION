@@ -866,3 +866,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     "NA PEWNO? KLIKNIJ ZNOWU" jak wozzle CONFIRM RESET ALL?, timeout 3.5s);
     storage: resetProgress() soft + resetLevels() full; App: onResetLevels.
     Smoke 108/108, build ✓, sync ✓.
+50as. "SELECT A1 OD RAZU NA A4 NIE ZMIENIA PLANSZY, TYLKO PO KOLEI, CO 2
+    DZIAŁA CO 3 NIE" + "RESUME/CONTINUE ZNIKNĘŁO NA MENU PODCZAS GRY, JAK
+    SIĘ WYJDZIE" — (1) PLANSZY NIE MA CO ZMIENIAĆ: dane oryginału (tabela
+    parametrów depacked, w1=Brett idx cykl 2,1,0) = KAŻDA gra cykluje TE
+    SAME 3 plany z rosnącą trudnością: A1→A1, A2→A2, A3→A3, A4→A1 (ZLECEŃ
+    5→10), A5→A2, A6→A3, A7→A1 (ZLECEŃ 15)... — dlatego z A1 skok na A4
+    "nie zmienia" (A4 = FIZYCZNIE TA SAMA mapa co A1, preview działa
+    poprawnie i pokazuje właściwy plan); wzorzec usera "2 działają, 3 nie"
+    = dokładnie cykl 3 BRETTÓW. FIX UI: badge na podglądzie (lewy-dół,
+    .mbadge): "PLAN A1 · ZLECEŃ 10 · CZAS 230 s" gdy plan się powtarza,
+    "ZLECEŃ 10 · CZAS 230 s" gdy nazwa=plan — wiersze selecta czyste
+    (bez przywróconego PLANSZA z 50ao, którego user odrzucił jako "dwa
+    razy to samo"). (2) RESUME: levelSel nie syncował się z fronterem przy
+    wyjściu z gry (stary KONTYNUUJ button zginął w reworku 50am; START
+    porównywał ZASTYGŁY levelSel z progress.level → mismatch → start od
+    zera). FIX: prevScreen ref — wejście menu Z GRY (game→menu) robi
+    setLevelSel(save.progress.level); menu→ustawienia→menu NIE resetuje
+    wyboru (prevScreen='settings'); START button = "KONTYNUUJ — A5" gdy
+    levelSel===progress.level && score>0, inaczej "START — A5". Smoke
+    108/108, build ✓, sync ✓.

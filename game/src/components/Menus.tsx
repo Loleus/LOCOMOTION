@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { FsButton } from './FsButton'
-import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, levelMeta, boardNameOf, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
 
@@ -58,7 +58,19 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     window.addEventListener('resize', draw)
     return () => window.removeEventListener('resize', draw)
   }, [levelIdx1])
-  return <canvas ref={ref} className="menuBoard" style={{ position: 'absolute', inset: 0, margin: 'auto', zIndex: 0, pointerEvents: 'none' }} />
+  // the C64 table cycles the same 3 BRETTs within a game (A4 IS plan A1 with
+  // harder parameters) — the badge tells the player why the map "repeats"
+  const meta = levelMeta(levelIdx1)
+  const bn = boardNameOf(levelIdx1)
+  const repeat = bn !== levelName(levelIdx1)
+  return (
+    <>
+      <canvas ref={ref} className="menuBoard" style={{ position: 'absolute', inset: 0, margin: 'auto', zIndex: 0, pointerEvents: 'none' }} />
+      <div className="mbadge">
+        {repeat ? `PLAN ${bn} · ` : ''}ZLECEŃ {meta.orders} · CZAS {meta.time} s
+      </div>
+    </>
+  )
 }
 
 /** PLAN EDITOR: drag between adjacent tiles to carve track (the REVOLVE
@@ -266,6 +278,15 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
 
+  // exiting a run back to the menu re-selects the campaign frontier: START
+  // becomes KONTYNUUJ and carries the score (the old KONTYNUUJ button lives
+  // here now); browsing levels inside the menu keeps the selection
+  const prevScreen = useRef<string>(screen)
+  useEffect(() => {
+    if (screen === 'menu' && prevScreen.current === 'game') setLevelSel(save.progress.level)
+    prevScreen.current = screen
+  }, [screen, save.progress.level])
+
   // a screen change starts from the top of the page container (the board
   // preview is absolutely positioned against it)
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -421,7 +442,9 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           </div>
         )}
 
-        <button className="wbtn big" onClick={start}>START — {levelName(levelSel)}</button>
+        <button className="wbtn big" onClick={start}>
+          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'} — {levelName(levelSel)}
+        </button>
 
         <div className="wnote" style={{ textAlign: 'center' }}>
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
