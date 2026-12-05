@@ -419,7 +419,7 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
   // NO bed here: rails lie directly on the ground texture (only switch
   // tiles get a dark backdrop)
   ctx.strokeStyle = THEME.rail
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = 1.1
   for (const s of [-1.7, 1.7]) {
     ctx.beginPath()
     if (vertical) { ctx.moveTo(12 + s, 0); ctx.lineTo(12 + s, 24) } else { ctx.moveTo(0, 12 + s); ctx.lineTo(24, 12 + s) }
@@ -439,7 +439,7 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
   // NO bed on plain corners — texture shows
   ctx.strokeStyle = THEME.rail
-  ctx.lineWidth = 1.5
+  ctx.lineWidth = 1.1
   // inner rail of each arm: edge midpoint -> inner corner point (or the
   // depot trim for stations)
   for (const [d, p] of [
@@ -568,48 +568,43 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   ctx.arc(cx, cy, 3.2, 0, Math.PI * 2)
   ctx.fill()
 
-  // ROTATOR HUB (the revolve turntable cue): a round metal plate under
-  // the switch's centre — a disc with a rim, four lug bolts on the
-  // diagonals and a centre axle. It reads as "this element rotates" the
-  // way revolve's rotator tiles show a round turntable. NW-lit like
-  // everything else; sits on the bed, under the ties and rails.
-  ctx.fillStyle = 'rgba(8,4,2,0.55)'
+  // ROTATOR HUB (the revolve turntable cue): a round plate centred on the
+  // switch's centre point — flat disc, two-tone NW-lit rim, four lug bolts
+  // on the diagonals, centre axle. Perfectly symmetric (no offset shadow
+  // blob); reads as "this element rotates" like revolve's rotator tiles.
+  ctx.fillStyle = '#4e3318'
   ctx.beginPath()
-  ctx.ellipse(cx + 1.2, cy + 1.4, 5.4, 5.4, 0, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#503519'
-  ctx.beginPath()
-  ctx.arc(cx, cy, 5.2, 0, Math.PI * 2)
+  ctx.arc(cx, cy, 4.6, 0, Math.PI * 2)
   ctx.fill()
   ctx.strokeStyle = '#6d4b26'
-  ctx.lineWidth = 1
+  ctx.lineWidth = 0.9
   ctx.beginPath()
-  ctx.arc(cx, cy, 4.7, Math.PI * 0.75, Math.PI * 1.85) // lit NW rim
+  ctx.arc(cx, cy, 4.1, Math.PI * 0.75, Math.PI * 1.85) // lit NW rim
   ctx.stroke()
-  ctx.strokeStyle = '#2c1a0c'
+  ctx.strokeStyle = '#2a180b'
   ctx.beginPath()
-  ctx.arc(cx, cy, 4.7, Math.PI * 1.85, Math.PI * 2.75) // shaded SE rim
+  ctx.arc(cx, cy, 4.1, Math.PI * 1.85, Math.PI * 2.75) // shaded SE rim
   ctx.stroke()
   for (const k of [0, 1, 2, 3]) {
     const a = Math.PI / 4 + (k * Math.PI) / 2
-    const lx = cx + Math.cos(a) * 3.1
-    const ly = cy + Math.sin(a) * 3.1
+    const lx = cx + Math.cos(a) * 2.7
+    const ly = cy + Math.sin(a) * 2.7
     ctx.fillStyle = '#241407'
     ctx.beginPath()
-    ctx.arc(lx, ly, 0.95, 0, Math.PI * 2)
+    ctx.arc(lx, ly, 0.8, 0, Math.PI * 2)
     ctx.fill()
-    ctx.fillStyle = 'rgba(255,214,170,0.5)' // bolt glint, NW
+    ctx.fillStyle = 'rgba(255,214,170,0.45)' // bolt glint, NW
     ctx.beginPath()
-    ctx.arc(lx - 0.3, ly - 0.3, 0.35, 0, Math.PI * 2)
+    ctx.arc(lx - 0.25, ly - 0.25, 0.3, 0, Math.PI * 2)
     ctx.fill()
   }
   ctx.fillStyle = '#1c1108'
   ctx.beginPath()
-  ctx.arc(cx, cy, 1.15, 0, Math.PI * 2)
+  ctx.arc(cx, cy, 0.95, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = 'rgba(255,222,180,0.65)'
+  ctx.fillStyle = 'rgba(255,222,180,0.6)'
   ctx.beginPath()
-  ctx.arc(cx - 0.35, cy - 0.35, 0.4, 0, Math.PI * 2)
+  ctx.arc(cx - 0.3, cy - 0.3, 0.32, 0, Math.PI * 2)
   ctx.fill()
 
   // C64 SLEEPERS: sparse brown ties under the open track — the switch
@@ -638,8 +633,11 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   tie(oB, 5.2)
   tie(oB, 9.8)
 
-  ctx.strokeStyle = THEME.rail
-  ctx.lineWidth = 1.5
+  // switch rails: OXIDISED steel — a distinct darker, browner tone than
+  // the plain sun-dusted rails (this track moves: it is the switch's own
+  // blade pair), same thin 1.1 lines
+  ctx.strokeStyle = '#b89878'
+  ctx.lineWidth = 1.1
   if (straight) {
     for (const side of [-1.7, 1.7]) {
       const ax = cx + oA.x * 12 + nA.x * side

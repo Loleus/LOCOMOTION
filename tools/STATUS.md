@@ -1662,3 +1662,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     r1.15 + glint rgba(255,222,180,.65) r0.4. Cieple bronzowe kolory
     (nie fiolet - to kolor kulek revolve). Smoke 108/108, build
     index-DhJ32946.js, sync ✓.
+50df. User: "hub na srodku - teraz koslawo; tory na zwrotnicach inny
+    kolor niz zwykle; wszystkie tory z cieńszych linii, jak tory a nie
+    jak placki po kolach": (1) hub: offset ellipse-shadow blob USUNIETY
+    (to robilo koslawo); idealnie centrowany, symetryczny: dysk #4e3318
+    r4.6, rim dwuotonowy NW r4.1 lw0.9, 4 bolty r2.7 (0.8 + glint 0.3),
+    os 0.95 + glint 0.32; (2) szyny zwrotnic WLASNY kolor: OXIDISED
+    stel #b89878 (ciemniejszy, brazowiejszy niz sun-dusted #e8d9c0 -
+    para mechanizmow obrotowych); (3) szyny WSZEDZIE cieńsze: lw 1.5 ->
+    1.1 (proste, luki, Y) - linie jak tory, nie placki; krzyzyk kursora
+    1.5 bez zmian. Smoke 108/108, build index-BXhnz6yM.js, sync ✓.
