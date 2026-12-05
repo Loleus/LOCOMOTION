@@ -638,15 +638,16 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // its pure rail gap. Drawn under the rails, so they never read as bars.
   // Mid warm brown: clearly visible ON the dark bed (a near-black tie would
   // vanish into it).
-  // Ties DARKER than the bed (#664422) and LONGER: half 5.4 = they poke
-  // ~2px further out of the soil rim on each side (bed reaches ±3.2).
+  // Ties DARKER than the bed (#664422); length back to the long-standing
+  // half 3.4 — the +2px-per-side experiment read as massively longer on
+  // screen (~4x display scale) and was reverted.
   ctx.strokeStyle = '#3f2812'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   const tie = (d: Pt, dist: number) => {
     const tx = cx + d.x * dist
     const ty = cy + d.y * dist
-    const half = 5.4
+    const half = 3.4
     ctx.beginPath()
     ctx.moveTo(tx - d.y * half, ty + d.x * half)
     ctx.lineTo(tx + d.y * half, ty - d.x * half)

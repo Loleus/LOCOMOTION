@@ -1430,3 +1430,8 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     stosunek z 50ck), half 3.4 -> 5.4 (dluzsze o 2px na strone: wystaja
     ~2.2px poza obwodke koryta +/-3.2). Koryto bez zmian. Smoke 108/108,
     build index-Br9XOkSv.js, sync ✓.
+50cm. User: "co to robisz? to nie sa 3 pix tylko z 30! za duzo": eksperyment
+    dlugosci belek z 50cl (half 5.4, +2px/strone) czytal sie na ekranie
+    (~4x skala) jako +~16px - REVERT half -> 3.4 (dlugosc sprzed zmiany).
+    Ciemniejszy kolor #3f2812 ZOSTAJE (explicit 50cl). Smoke 108/108,
+    build index-BNl_-HaL.js, sync ✓.
