@@ -1362,3 +1362,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     planszach = deg-1 slepe zatoki - zweryfikowane skryptem); roof stripe
     PRZENIESIONY do srodka depot top (nigdy nie wystaje poza kafel po
     przesunieciu). Smoke 108/108, build index-B56OvmK0.js, sync ✓.
+50ce. User: "miales wrocic do tla pod torami na zwrotnicach, a nie na calej
+    zwrotnicy - takiego tla NIGDY NIE CHCIALEM, sam je sobie ubzdurales;
+    ostatnie dobre tlo, ale za ciemne, bylo w d34d97f": plyta na calym
+    kaflu (moj 50cd rgba(56,32,16,.5) roundRect + wczesniejsza 50cb)
+    USUNIETA. Przywrcony KSZTALT z d34d97f: kanałBed = stroke 6.4px wzdluz
+    osi toru (ramie A srodek krawedzi -> centrum -> ramie B), wewnatrz
+    drawYMerged (wiec pieczony w Y_ATLAS + fallback), TYLKO na zwrotnicach;
+    kolor rozjasniony vs d34d97f (#0d0705 czern): rgba(46,26,12,0.66) -
+    cieple brunatne, ziarno prze swieca, nigdy czarne. Belki na ciemnym
+    kanale: #1a0d05 lw2.4 -> #7a4a24 lw2.2 (sredni braz, widoczne NA
+    kanale). Stacje z 50cd bez zmian (depot cofniety od wjazdu, bez apronu).
+    Smoke 108/108, build index-I8S5xXUr.js, sync ✓.

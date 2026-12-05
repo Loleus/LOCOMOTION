@@ -602,12 +602,27 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   const straight = oA.x * oB.x + oA.y * oB.y < -0.5 // opposite arms: straight through
   const bn = straight ? nA : nB // across the centre the side flips for a straight pair
 
+  // BED UNDER THE RAILS (switch tiles only): a dark soil channel that
+  // FOLLOWS the open track's centreline — the d34d97f shape (centre stroke
+  // under the rails), NOT a full-tile slab (never wanted). Warm dark brown,
+  // clearly darker than the texture but never black; the grain reads through.
+  ctx.strokeStyle = 'rgba(46, 26, 12, 0.66)'
+  ctx.lineWidth = 6.4
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(cx + oA.x * 12, cy + oA.y * 12)
+  ctx.lineTo(cx, cy)
+  ctx.lineTo(cx + oB.x * 12, cy + oB.y * 12)
+  ctx.stroke()
+
   // C64 SLEEPERS: sparse brown ties under the open track — the switch
   // tile's distinguishing feature (plain straight/corner tiles stay bare).
   // Two ties per open arm, rails drawn ON TOP of them; the closed arm keeps
   // its pure rail gap. Drawn under the rails, so they never read as bars.
-  ctx.strokeStyle = '#1a0d05'
-  ctx.lineWidth = 2.4
+  // Mid warm brown: clearly visible ON the dark bed (a near-black tie would
+  // vanish into it).
+  ctx.strokeStyle = '#7a4a24'
+  ctx.lineWidth = 2.2
   const tie = (d: Pt, dist: number) => {
     const tx = cx + d.x * dist
     const ty = cy + d.y * dist
@@ -780,13 +795,6 @@ export function renderFrame(
       continue
     }
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
-    // switch backdrop: a patch of DARK SOIL under the switch — clearly
-    // darker than the plain texture, clearly BROWN (warm earth tone, the
-    // photo grain shows through), never black (the near-black slab read
-    // as burnt stains on the boards)
-    ctx.fillStyle = 'rgba(56, 32, 16, 0.5)'
-    roundRect(ctx, v.px - 12, v.py - 12, 24, 24, 5)
-    ctx.fill()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
