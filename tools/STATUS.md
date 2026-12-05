@@ -1480,3 +1480,24 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     calym atlasie 741 par: A/E/H/L = 0 (wczesniej A mialo 7), min para
     5.1-7.0, sasiednie sloty mean 34-38 (50co: 15.6-17.8). Smoke 108/108,
     build index-BO7sT9WD.js, sync ✓.
+50cq. User: "te textury na kaflach sa pomniejszone, daj normalny rozmiar;
+      jednak jeden zestaw 8 kafli na kazdy set z 12; seamless w obrebie
+      planszy; mocno rozne miedzy setami; NIE w atlasie - to pewnosc ze
+      dobrze pociete i wczytane; atlasow nie umiesz robic, wszystko w
+      nich takie same": GENERATOR przepisany: TILES_PER_SET 39 -> 8 (4x2),
+      CROP 224 -> 160 (~= ekranowy rozmiar kafla: 24*scale*dpr<=2 =>
+      tekstura w NATURALNEJ skali, nie pomniejszona), kafle cięte jako
+      4x2 grid z JEDNEGO CIĄGŁEGO bloku 640x320 per set (sektor + jitter;
+      fizyczna ciągłość terenu między sąsiadami z gridu), FEATHER 16px
+      kosinusowy ramp każdego brzegu ku wlasnej toni brzegowej (dowelne
+      dwa kafla spotykają się bez twardego szwu), ZAPIS: 96 osobnych
+      plików ground-<L>0..7.jpg q90 (atlas PNG usunięty) - 872KB total
+      (było 11MB). RENDER: G_VARIANTS=8, G_TILE=160, groundTiles
+      Map<string, Image[]> (8 async loadów, invalidateStatic per arrivals),
+      mozaika shuffle-bag 0..7 bez left/top repeat, ROTACJA USUNIĘTA
+      (feather jest kierunkowy - rotacja łamałaby szwy), drawImage
+      (tx*CELL, ty*CELL, CELL, CELL). PIL weryfikacja: szew grid-sąsiadów
+      A0|A1 diff 2.3 (ciągłe foto), wnętrza setu różne 15-19.6, sety
+      mocno różne (A-E 26, A-L 49 vs wewnątrz 25.7), brzeg gładki
+      row0-row1 jump 1.7 (surowe foto 8-15). Smoke 108/108, build
+      index-C4JvbOW8.js, sync ✓ (96 plików w root gfx).

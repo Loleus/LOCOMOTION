@@ -74,39 +74,46 @@ function marsRng(seed: number) {
 
 /**
  * GROUND TILE ATLAS — the revolve model: every 24x24 cell of the board is
- * a DETAILED regolith tile CUT at 224px from the photo and drawn at the
- * on-screen size (never above it - the render only downscales, and the
- * minification is what turns fine grain into photographic sharpness).
- * 39 variants per game set, picked
+ * a DETAILED regolith tile CUT at 160px from the photo (per-tile JPEG
+ * file, no atlas) and drawn at ~its natural on-screen size - the texture
+ * reads exactly as large as in the photo. 8 tiles per game set, feathered
+ * edges so they tile seamlessly within a board
  * deterministically per cell, so the field never reads as one repeated
  * tile. Everything on a tile is texture the photos actually show: dense
  * sharp grain, micro-cracks with a lit companion edge, a few irregular
  * pebbles, a slightly darker rim so tiles read as tiles.
  */
-const G_VARIANTS = 39 // revolve's per-level texture count (7+6+6+5+15)
-const G_TILE = 224 // bake size in the generated sheets (tools/generate_ground.py):
-// >= any on-screen tile size (24 board px x scale x dpr<=2), so the render
-// pipeline only ever DOWNSCALES - full photo dimension reaches the screen
-const groundSheets = new Map<string, HTMLImageElement>()
+const G_VARIANTS = 8 // 8 tiles per game set (tools/generate_ground.py: one
+// 4x2 contiguous photo block per set, feathered edges, per-tile files)
+const G_TILE = 160 // tile source size ~= its on-screen device size: the
+// texture shows at NATURAL scale (neither shrunk nor magnified)
+const groundTiles = new Map<string, HTMLImageElement[]>()
 
-/** The GENERATED ground sheet for the board's game (game/public/gfx/
- *  ground-<L>.png, committed to the repo). Loads async; the static layer
- *  rebuilds the moment it arrives. Non A..L letters fall back to A. */
-function groundSheet(level: LevelGraph): HTMLImageElement | null {
+/** The GENERATED ground tiles for the board's game: 8 per-tile JPEGs
+ *  (game/public/gfx/ground-<L>0..7.jpg, committed to the repo) cut from
+ *  one contiguous photo block with feathered edges, so they tile seamlessly
+ *  and read at natural texture scale. Loads async; the static layer rebuilds
+ *  as tiles arrive. Non A..L letters fall back to A. */
+function groundSheet(level: LevelGraph): HTMLImageElement[] | null {
   const letter = level.name?.[0] ?? 'A'
   const key = GAME_SETS[letter] ? letter : 'A'
-  let img = groundSheets.get(key)
-  if (!img) {
-    img = new Image()
-    img.onload = () => {
-      invalidateStatic()
-      // previews (menu boards) draw once + on resize: rekick them all
-      window.dispatchEvent(new Event('resize'))
+  let imgs = groundTiles.get(key)
+  if (!imgs) {
+    imgs = []
+    groundTiles.set(key, imgs)
+    for (let k = 0; k < G_VARIANTS; k++) {
+      const img = new Image()
+      img.onload = () => {
+        invalidateStatic()
+        // previews (menu boards) draw once + on resize: rekick them all
+        window.dispatchEvent(new Event('resize'))
+      }
+      img.src = `gfx/ground-${key}${k}.jpg`
+      imgs.push(img)
     }
-    img.src = `gfx/ground-${key}.png`
-    groundSheets.set(key, img)
   }
-  return img.complete && img.naturalWidth > 0 ? img : null
+  const ready = imgs.filter((i) => i.complete && i.naturalWidth > 0)
+  return ready.length > 0 ? ready : null
 }
 
 let staticLayer: HTMLCanvasElement | null = null
@@ -138,8 +145,8 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
 
   // martian terrain: the GENERATED GROUND TILES (revolve asset model —
   // the sheets are built by tools/generate_ground.py and live in the repo),
-  // 39 variants per game set picked deterministically per cell, each
-  // drawn below its 224px bake size (downscale = sharp grain)
+  // 8 per-set tiles picked deterministically per cell (shuffle bag, no
+  // left/top repeat), drawn at natural texture scale
   const GS = groundSheet(level)
   if (!GS) {
     ctx.fillStyle = groundPalette(level).bg
@@ -183,14 +190,12 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
           prevL = prevT = v
           var kind = v
         }
-        const rot = Math.floor(nxt() * 4)
-        const cx = tx * CELL + CELL / 2
-        const cy = ty * CELL + CELL / 2
-        ctx.save()
-        ctx.translate(cx, cy)
-        ctx.rotate((rot * Math.PI) / 2)
-        ctx.drawImage(GS, kind * G_TILE, 0, G_TILE, G_TILE, -CELL / 2, -CELL / 2, CELL, CELL)
-        ctx.restore()
+        // NO rotation: the feathered seamless edges are directional (each
+        // tile's border ramps to its own edge tone), so a rotated tile
+        // would break the seam continuity. 8 unrotated tiles from one
+        // contiguous block tile seamlessly.
+        const img = GS[kind % GS.length]
+        ctx.drawImage(img, tx * CELL, ty * CELL, CELL, CELL)
       }
     }
   }

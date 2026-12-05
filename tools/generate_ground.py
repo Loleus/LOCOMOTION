@@ -90,19 +90,21 @@ def speck_field(d, rng, n, size_lo, size_hi, color, a_lo, a_hi, region=None):
         d.rectangle([x, y, x + w, y + h], fill=(*color[:3], rng.randint(a_lo, a_hi)))
 
 
-# ---- PHOTO CROPS (the revolve model): tiles are CUT from the reference
-# photo — never synthesised, never upscaled. CROP=224 >= any on-screen tile
-# size (24 board px x scale x dpr<=2), so the render only ever downscales.
-# revolve ships 39 board textures per level (empty 7 + horiz 6 + vert 6 +
-# cross 5 + mod 15) -> x12 sets = 468 unique cuts. Each game set cuts from
-# ITS OWN zone of the photo (the sets differ in actual texture content,
-# not just shade) and the source keeps its FULL width — a 4K zone holds
-# ~15x the tile area, i.e. enough non-repeating material to fill a set
-# without overlapping windows repeating in the sheet.
+# ---- PHOTO TILES (one file per tile — no atlas): 8 tiles per game set,
+# cut as a 4x2 grid from ONE CONTIGUOUS 640x320 block of the photo, so the
+# terrain physically continues across grid-adjacent tiles. CROP=160 ~= a
+# tile's on-screen device size (24 board px x scale x dpr<=2), i.e. the
+# texture appears at its NATURAL size — features neither shrunk nor
+# magnified. Each tile's edges are feathered toward their own edge tone
+# (cosine ramp, FEATHER px) so ANY two tiles of a set meet without a hard
+# seam; each set cuts a DIFFERENT block (sector core + jitter) and carries
+# its own tint, so sets differ strongly from one another.
 SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_wide.jpg')
-CROP = 224  # >= every on-screen tile size (device px) so render always DOWNSCALES
-TILES_PER_SET = 39
-WORK_W = 3840  # FULL 4K width (only downscaled if the source is wider)
+CROP = 160   # ~= on-screen tile size: natural texture scale, mild downscale max
+COLS, ROWS = 4, 2
+TILES_PER_SET = COLS * ROWS  # 8
+FEATHER = 16
+WORK_W = 3840  # cap only; the photo is 1920 wide and is never upscaled
 BASE_H = 20    # the source photo's rust family (hue anchor for tinting)
 
 
@@ -130,63 +132,48 @@ def stats(win_gray):
     return mean, var ** 0.5
 
 
-def set_crops(img_gray, img_rgb, zone, center, rng):
-    """TILES_PER_SET crops for one game set. A 480x360 zone holds 11x less
-    area than 39 windows of 224px need, so zone-only picking FORCES near
-    duplicates (the "same tile every 2-3 slots"). Each set therefore keeps
-    a TERRITORY CORE (its 4x3 sector centre — the set still reads as its
-    own ground) but fills by scattering over the WHOLE photo: candidates
-    are ordered by distance to the core + seeded jitter, then accepted
-    only if they are far enough from every pick (min distance relaxes
-    192->96 only when needed) AND differ in PIXEL CONTENT (mean-abs diff
-    on 24px thumbnails; threshold relaxes 6->1.5, never 0 — identical
-    windows can never slip in). The final sheet is laid out as a greedy
-    max-difference chain so adjacent slots differ as much as possible."""
-    W, H = img_gray.size
-    small_cache = {}
+def cut_block(img_rgb, bx, by):
+    """8 tiles = a 4x2 grid of CROPpx windows from one contiguous block —
+    grid-adjacent tiles share continuous terrain (physical seamlessness)."""
+    return [img_rgb.crop((bx + gx * CROP, by + gy * CROP,
+                          bx + (gx + 1) * CROP, by + (gy + 1) * CROP))
+            for gy in range(ROWS) for gx in range(COLS)]
 
-    def small(x, y):
-        key = (x, y)
-        if key not in small_cache:
-            small_cache[key] = img_gray.crop((x, y, x + CROP, y + CROP)).resize((24, 24), Image.BILINEAR)
-        return small_cache[key]
 
-    def diff(a, b):
-        pa, pb = a.load(), b.load()
-        return sum(abs(pa[i, j] - pb[i, j]) for i in range(24) for j in range(24)) / 576.0
-
-    # candidates on a 32px grid over the whole photo, biased toward the
-    # set's territory core (deterministic per-letter jitter)
-    cands = []
-    for y in range(0, H - CROP + 1, 32):
-        for x in range(0, W - CROP + 1, 32):
-            cands.append((x, y))
-    cx, cy = center
-    cands.sort(key=lambda c: (abs(c[0] + CROP / 2 - cx) + abs(c[1] + CROP / 2 - cy)) + rng.uniform(0, 420))
-
-    picked = []  # (x, y)
-    for mind, ct in ((192, 6.0), (160, 5.0), (128, 4.0), (96, 3.0), (96, 1.5)):
-        for (x, y) in cands:
-            if len(picked) >= TILES_PER_SET:
-                break
-            if any(abs(x - qx) < mind and abs(y - qy) < mind for qx, qy in picked):
+def feather_tile(tile):
+    """cosine-feather each edge toward the edge's own mean tone: any two
+    tiles of the set meet without a hard seam (a smooth tone ramp, no
+    texture discontinuity), while the interior keeps full photo detail."""
+    W = H = CROP
+    px = tile.load()
+    # per-edge mean colour from the outer 4 rows/cols
+    def mean_row(y0, y1, x0=0, x1=W):
+        n = rs = gs = bs = 0
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                r, g, b = px[x, y]
+                rs += r; gs += g; bs += b; n += 1
+        return (rs / n, gs / n, bs / n)
+    top = mean_row(0, 4)
+    bot = mean_row(H - 4, H)
+    lef = mean_row(0, H, 0, 4)
+    rig = mean_row(0, H, W - 4, W)
+    for y in range(H):
+        for x in range(W):
+            d = min(x, y, W - 1 - x, H - 1 - y)
+            if d >= FEATHER:
                 continue
-            sc = small(x, y)
-            if all(diff(sc, small(qx, qy)) >= ct for qx, qy in picked):
-                picked.append((x, y))
-        if len(picked) >= TILES_PER_SET:
-            break
-
-    # sheet order = greedy max-diff chain: every next slot is the picked
-    # tile most different from the previous one
-    ordered = [picked.pop(0)]
-    while picked:
-        last = small(ordered[-1][0], ordered[-1][1])
-        bi = max(range(len(picked)), key=lambda i: diff(small(picked[i][0], picked[i][1]), last))
-        ordered.append(picked.pop(bi))
-    return [img_rgb.crop((x, y, x + CROP, y + CROP)) for x, y in ordered[:TILES_PER_SET]]
-
-
+            t = d / FEATHER
+            w = (1 - math.cos(t * math.pi)) / 2  # 0 at edge -> 1 inside
+            r, g, b = px[x, y]
+            if y <= x and y <= H - 1 - x:      m = top
+            elif H - 1 - y <= x and H - 1 - y <= W - 1 - x: m = bot
+            elif x <= W - 1 - x:               m = lef
+            else:                              m = rig
+            px[x, y] = (int(m[0] + (r - m[0]) * w),
+                        int(m[1] + (g - m[1]) * w),
+                        int(m[2] + (b - m[2]) * w))
+    return tile
 
 
 # structural variants: rippled / pebbly / dark-crust / gravel / cracked / wrinkled
@@ -198,23 +185,26 @@ def main():
     img = Image.open(SRC).convert('RGB')
     if img.width > WORK_W:  # never upscale the source, only cap it
         img = img.resize((WORK_W, int(img.height * WORK_W / img.width)), Image.LANCZOS)
-    gray = img.convert('L')
     W, H = img.size
-    print(f'source: {img.size}, {TILES_PER_SET} tiles x 12 sets')
+    print(f'source: {img.size}, {TILES_PER_SET} tiles x 12 sets, per-tile files')
     letters = list(GAME_SETS)
     import random
+    import math
+    bw, bh = COLS * CROP, ROWS * CROP  # 640x320 contiguous block
     for zi, letter in enumerate(letters):
-        # territory core = the set's 4x3 sector centre; the scatter fills
-        # the rest of the photo so 39 DISTINCT 224px cuts are possible
-        center = (W / 4 * (zi % 4) + W / 8, H / 3 * (zi // 4) + H / 6)
-        rng = random.Random(f'scatter-{letter}')
-        crops = set_crops(gray, img, None, center, rng)
-        sheet = Image.new('RGB', (CROP * len(crops), CROP))
+        # each set cuts a DIFFERENT contiguous block: its 4x3 sector core
+        # (+ deterministic jitter), clamped inside the photo
+        cx = W / 4 * (zi % 4) + W / 8
+        cy = H / 3 * (zi // 4) + H / 6
+        rng = random.Random(f'block-{letter}')
+        bx = int(min(max(cx - bw / 2 + rng.uniform(-70, 70), 0), W - bw))
+        by = int(min(max(cy - bh / 2 + rng.uniform(-40, 40), 0), H - bh))
+        crops = cut_block(img, bx, by)
         for v, crop in enumerate(crops):
-            sheet.paste(tint(crop, letter), (v * CROP, 0))
-        path = os.path.join(OUT, f'ground-{letter}.png')
-        sheet.save(path, optimize=True)
-        print(f'{path}  {sheet.size[0]}x{sheet.size[1]}')
+            tile = feather_tile(tint(crop, letter))
+            path = os.path.join(OUT, f'ground-{letter}{v}.jpg')
+            tile.save(path, quality=90)
+        print(f'{letter}: block ({bx},{by}) 8 tiles ground-{letter}0..7.jpg')
 
 
 if __name__ == '__main__':
