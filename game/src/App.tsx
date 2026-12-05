@@ -359,21 +359,27 @@ export default function App() {
 
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help') {
     return (
-      <Menus
-        screen={screen}
-        setScreen={setScreen}
-        save={save}
-        setSettings={setSettings}
-        onStart={(lvl) => startLevel(lvl, 0)}
-        onContinue={() => startLevel(save.progress.level, save.progress.score)}
-        onResetProgress={() => {
-          if (window.confirm('Wyzerować CAŁY progres? Punkty, odblokowane poziomy i ranking zostaną usunięte.')) {
-            setSave(resetProgress())
-            showToast('Progres wyzerowany — bacground do zera, gra A1 od nowa.')
-          }
-        }}
-        showToast={showToast}
-      />
+      <>
+        {/* menu lives ON TOP of the live frontier board (attract mode) */}
+        <MenuBoard levelIdx1={save.progress.level} />
+        <div className="app" style={{ position: 'relative', zIndex: 1 }}>
+          <Menus
+            screen={screen}
+            setScreen={setScreen}
+            save={save}
+            setSettings={setSettings}
+            onStart={(lvl) => startLevel(lvl, 0)}
+            onContinue={() => startLevel(save.progress.level, save.progress.score)}
+            onResetProgress={() => {
+              if (window.confirm('Wyzerować CAŁY progres? Punkty, odblokowane poziomy i ranking zostaną usunięte.')) {
+                setSave(resetProgress())
+                showToast('Progres wyzerowany — bacground do zera, gra A1 od nowa.')
+              }
+            }}
+            showToast={showToast}
+          />
+        </div>
+      </>
     )
   }
 
@@ -470,6 +476,47 @@ export default function App() {
       </div>
     </div>
   )
+}
+
+/** Menu background: the LIVE frontier board (attract mode), scaled to cover. */
+function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const noop = () => {}
+    const events: EngineEvents = { onDeliver: noop, onCrash: noop, onLevelClear: noop, onGameOver: noop, onTick: noop }
+    const engine = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
+    engine.setPhase('running')
+    const dpr = window.devicePixelRatio || 1
+    const resize = () => {
+      canvas.width = Math.max(320, Math.round(window.innerWidth * dpr))
+      canvas.height = Math.max(240, Math.round(window.innerHeight * dpr))
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    let raf = 0
+    let last = performance.now()
+    let acc = 0
+    const loop = (now: number) => {
+      acc += Math.min(0.25, (now - last) / 1000)
+      last = now
+      while (acc >= TICK_MS / 1000) {
+        acc -= TICK_MS / 1000
+        engine.step(TICK_MS / 1000)
+      }
+      // cover: fill the whole viewport, crop the overflow
+      const scale = Math.max(canvas.width / engine.level.widthPx, canvas.height / engine.level.heightPx)
+      renderFrame(canvas, engine, acc / (TICK_MS / 1000), { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize)
+    }
+  }, [levelIdx1])
+  return <canvas ref={ref} style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 0, pointerEvents: 'none' }} />
 }
 
 function nearestJunction(engine: Engine, x: number, y: number): number {

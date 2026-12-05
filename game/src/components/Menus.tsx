@@ -35,7 +35,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
 
   if (screen === 'scores') {
     return (
-      <div className="overlay" style={{ position: 'static', flex: 1 }}>
+      <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>NAJLEPSZE WYNIKI</h1>
           {save.scores.length === 0 ? (
@@ -52,7 +52,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           )}
           <h2 style={{ marginTop: 18 }}>RANKING POZIOMÓW (BEST)</h2>
           {Object.keys(save.levelBest).length === 0 ? (
-            <p style={{ fontSize: 11 }}>Brak — zagraj poziomy, żeby zapisać najlepsze wyniki.</p>
+            <p style={{ fontSize: 14 }}>Brak — zagraj poziomy, żeby zapisać najlepsze wyniki.</p>
           ) : (
             <table className="scores">
               <thead><tr><th>POZIOM</th><th>NAJLEPSZY WYNIK</th></tr></thead>
@@ -66,7 +66,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
               </tbody>
             </table>
           )}
-          <p style={{ fontSize: 10, color: 'var(--dim)' }}>
+          <p style={{ fontSize: 13, color: 'var(--dim)' }}>
             Powtórki zaliczonych poziomów nie dodają punktów do kampanii — zapisują tylko BEST poziomu.
           </p>
           <div style={{ marginTop: 14 }}>
@@ -88,7 +88,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
       </div>
     )
     return (
-      <div className="overlay" style={{ position: 'static', flex: 1 }}>
+      <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>USTAWIENIA</h1>
           {t('musicOn', 'MUZYKA (krajowa, 64 takty)')}
@@ -98,7 +98,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <h2>TRAINER</h2>
           {t('trainerTime', 'NIESKOŃCZONY CZAS (licznik stoi)')}
           {t('trainerShowTargets', 'PODŚWIETLAJ CEL ROBOTA (pierścień na stacji)')}
-          <p style={{ fontSize: 11 }}>
+          <p style={{ fontSize: 14 }}>
             Trainer to opcje ułatwień — działają od razu przy starcie poziomu.
           </p>
           <div style={{ marginTop: 14 }}>
@@ -111,7 +111,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
 
   if (screen === 'help') {
     return (
-      <div className="overlay" style={{ position: 'static', flex: 1 }}>
+      <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
         <div className="panelbox">
           <h1>JAK GRAĆ</h1>
           <ul>
@@ -140,7 +140,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   return (
-    <div className="overlay" style={{ position: 'static', flex: 1 }}>
+    <div className="overlay" style={{ position: 'static', flex: 1, background: 'rgba(10, 8, 18, 0.60)' }}>
       <div className="panelbox">
         <h1>LOCO BOTS</h1>
         <p>Remake „Locomotion” (C64, 1992, Kingsoft). Zamiast pociągów — szalone, zdezelowane roboty. Plansze, zasady i timing zgodne z oryginałem.</p>
@@ -160,7 +160,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <div className="keyrow">
             <button onClick={() => setLevelSel(Math.max(1, levelSel - 1))}>−</button>
             <span style={{ minWidth: 34, textAlign: 'center', color: levelSel <= save.maxLevel ? 'var(--accent)' : 'var(--dim)' }}>{levelName(levelSel)}</span>
-            <span style={{ color: 'var(--dim)', fontSize: 12 }}>gra {levelName(levelSel)[0]}, plansza {boardNameOf(levelSel)}</span>
+            <span style={{ color: 'var(--dim)', fontSize: 14.5 }}>gra {levelName(levelSel)[0]}, plansza {boardNameOf(levelSel)}</span>
             <button onClick={() => setLevelSel(Math.min(LEVEL_COUNT, levelSel + 1))}>+</button>
             <button
               disabled={levelSel > save.maxLevel}
@@ -189,7 +189,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <button onClick={() => setScreen('help')}>JAK GRAĆ</button>
         </div>
 
-        <p style={{ fontSize: 10, marginTop: 14, color: 'var(--dim)' }}>
+        <p style={{ fontSize: 13, marginTop: 14, color: 'var(--dim)' }}>
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}. KONTYNUUJ wraca tuż tuż.
         </p>
         <div className="row">

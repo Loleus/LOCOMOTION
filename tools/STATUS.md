@@ -344,3 +344,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     borderów, boardhint bez ramki/cienia/animacji (czarny translucent),
     panelbox bez ramki/proma, toast bez ramki, label '▶ START/❚❚ PAUZA'
     → 'START/PAUZA'.
+50h. MENU NA TLE ŻYWEJ PLANSZY (feedback "menu na tle gry, najnowszej
+    nie zdobytej, na środku nie u góry; małe napisy powiększyć nie wywalać"):
+    MenuBoard component = attract mode: Engine(save.progress.level)
+    phase running, infiniteTime, scoring=false, rAF loop, COVER scale
+    (max w/h), canvas fixed inset 0 z0 pod menu. Menu render w .app
+    (position relative z1) → overlay flex:1 WYPEŁNIA wysokość → panelbox
+    WYŚRODKOWANY (przyczyna "przy górnej krawędzi": Menus był rootem bez
+    kontenera .app → static overlay bez flex-parenta = auto wysokość u
+    góry). Overlay bg 0.82→0.60 (board widoczny). CZcionki małe
+    POWIĘKSZONE: Menus inline 11→14, 10→13 (×2), 12→14.5; .scores 12→14
+    (+padding), panelbox p/li 13→14.5, h2 15→17.

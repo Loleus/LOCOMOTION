@@ -140,13 +140,13 @@ button:disabled { opacity: 0.4; cursor: default; }
   overflow: auto;
 }
 .panelbox h1 { color: var(--accent); letter-spacing: 3px; margin: 0 0 6px; font-size: 22px; }
-.panelbox h2 { color: var(--accent); margin: 14px 0 6px; font-size: 15px; }
-.panelbox p, .panelbox li { color: var(--dim); font-size: 13px; line-height: 1.5; }
+.panelbox h2 { color: var(--accent); margin: 14px 0 6px; font-size: 17px; }
+.panelbox p, .panelbox li { color: var(--dim); font-size: 14.5px; line-height: 1.5; }
 .panelbox .row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; gap: 10px; }
 .toggle { display: flex; gap: 6px; }
 .toggle button.on { background: #2f4a2b; border-color: #4f7a44; color: var(--good); }
-.scores { width: 100%; font-size: 12px; border-collapse: collapse; }
-.scores td, .scores th { padding: 3px 6px; text-align: left; color: var(--dim); border-bottom: 1px solid #2a2447; }
+.scores { width: 100%; font-size: 14px; border-collapse: collapse; }
+.scores td, .scores th { padding: 4px 6px; text-align: left; color: var(--dim); border-bottom: 1px solid #2a2447; }
 .scores td:first-child { color: var(--accent); }
 .scores td:nth-child(2) { color: var(--ink); }
 
