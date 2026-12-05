@@ -1424,3 +1424,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ciemniejszy od tekstury, tieki #7a4a24 o krok jasniejsze). Dysk wezla
     r5.2 -> r3.2 (pol szerokosci). Smoke 108/108, build index-CkaNDNdu.js,
     sync ✓.
+50cl. User: "belki pod torami na zwrotnicach daj ciemniejsze niz koryto
+    i niech bardziej wystaja, o 2px": belki #7a4a24 -> #3f2812 (ciemny
+    cieply braz, wyraznie CIEMNIEJSZE od koryta #664422 - odwrocony
+    stosunek z 50ck), half 3.4 -> 5.4 (dluzsze o 2px na strone: wystaja
+    ~2.2px poza obwodke koryta +/-3.2). Koryto bez zmian. Smoke 108/108,
+    build index-Br9XOkSv.js, sync ✓.
