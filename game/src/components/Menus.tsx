@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { music } from '../game/audio'
-import { buildLevel } from '../game/level'
-import { buildStatic } from '../game/render'
+import { renderFrame } from '../game/render'
+import { Engine, type EngineEvents } from '../game/engine'
 import { FsButton } from './FsButton'
 import { LEVEL_COUNT, PASSWORDS, boardNameOf, gameStartLevel, levelName } from '../game/level'
 import type { SaveData, Settings } from '../game/storage'
@@ -30,23 +30,20 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
-    // STATIC preview: the board itself, built directly with buildStatic —
-    // completely decoupled from renderFrame and its shared scale cache,
-    // so nothing can ever hand it a game-scale layer
-    const level = buildLevel(levelIdx1 - 1)
+    const noop = () => {}
+    const events: EngineEvents = { onDeliver: noop, onCrash: noop, onLevelClear: noop, onGameOver: noop, onTick: noop }
+    // the engine is NEVER stepped: the preview goes through the REAL renderer
+    // (renderFrame), so switch tiles ARE visible (dynamic layer) at their
+    // initial states; no robots — the game starts only on START
+    const engine = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
     const draw = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 3)
       const parent = canvas.parentElement
       if (!parent) return
       const availW = Math.max(200, parent.clientWidth - 10)
       const availH = Math.max(200, parent.clientHeight - 10)
-      const scale = Math.min(availW / level.widthPx, availH / level.heightPx)
-      const cv = buildStatic(level, scale * dpr)
-      canvas.width = cv.width
-      canvas.height = cv.height
-      canvas.style.width = Math.round(level.widthPx * scale) + 'px'
-      canvas.style.height = Math.round(level.heightPx * scale) + 'px'
-      canvas.getContext('2d')!.drawImage(cv, 0, 0)
+      const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx)
+      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
     }
     draw()
     window.addEventListener('resize', draw)

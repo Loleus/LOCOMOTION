@@ -1,4 +1,4 @@
-import { CELL, type LevelGraph } from './level'
+import { CELL, type Edge, type LevelGraph, type Vertex } from './level'
 import type { Engine, Robot } from './engine'
 
 export interface ViewTheme {
@@ -222,17 +222,101 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
         ctx.stroke()
       }
     }
-    // two crisp rails — drawn 1.7px PAST each vertex (half a rail width):
-    // at corners the rails overlap in the corner square and CONNECT; on
-    // straights the overlap is the same line (seamless); the overshoot
-    // inside switch tiles is swallowed by the closed-branch overpaint
+  }
+
+  // rails as MITERED CHAINS: walk the maximal deg-2 chains of the graph and
+  // stroke each rail side as ONE polyline — at corners canvas MITERS the
+  // joint, so elbows are truly connected (no overshoot stubs, no notches);
+  // chains end (butt) at stations, junctions, crossings and dead ends
+  {
+    const edgeNormal = (e: Edge) => {
+      const ddx = e.b.px - e.a.px
+      const ddy = e.b.py - e.a.py
+      const l = Math.hypot(ddx, ddy) || 1
+      return { x: -ddy / l, y: ddx / l }
+    }
+    const used = new Set<Edge>()
+    const chains: { vs: Vertex[]; es: Edge[] }[] = []
+    for (const e0 of level.edges) {
+      if (used.has(e0)) continue
+      used.add(e0)
+      const es: Edge[] = [e0]
+      const vsF: Vertex[] = []
+      let last: Edge = e0
+      let cur = e0.b
+      while (cur.deg === 2 && cur.stationIdx < 0 && cur.junctionIdx < 0 && !cur.crossing) {
+        const nxt = cur.edges.find((x) => x !== last)!
+        used.add(nxt)
+        es.push(nxt)
+        vsF.push(nxt.a === cur ? nxt.b : nxt.a)
+        last = nxt
+        cur = nxt.a === cur ? nxt.b : nxt.a
+      }
+      const vsB: Vertex[] = []
+      last = e0
+      cur = e0.a
+      while (cur.deg === 2 && cur.stationIdx < 0 && cur.junctionIdx < 0 && !cur.crossing) {
+        const nxt = cur.edges.find((x) => x !== last)!
+        used.add(nxt)
+        es.unshift(nxt)
+        vsB.unshift(nxt.a === cur ? nxt.b : nxt.a)
+        last = nxt
+        cur = nxt.a === cur ? nxt.b : nxt.a
+      }
+      chains.push({ vs: [...vsB, e0.a, e0.b, ...vsF], es })
+    }
     ctx.strokeStyle = THEME.rail
     ctx.lineWidth = 1.5
     for (const side of [-1.7, 1.7]) {
       ctx.beginPath()
-      ctx.moveTo(x1 - ux * 1.7 - uy * side, y1 - uy * 1.7 + ux * side)
-      ctx.lineTo(x2 + ux * 1.7 - uy * side, y2 + uy * 1.7 + ux * side)
+      for (const { vs, es } of chains) {
+        for (let i = 0; i < vs.length; i++) {
+          const v = vs[i]
+          const eIn: Edge | undefined = es[i - 1]
+          const eOut: Edge | undefined = es[i]
+          let px: number
+          let py: number
+          if (!eIn || !eOut) {
+            const n = edgeNormal((eIn ?? eOut)!)
+            px = v.px + n.x * side
+            py = v.py + n.y * side
+          } else {
+            const n1 = edgeNormal(eIn)
+            const n2 = edgeNormal(eOut)
+            if (n1.x === n2.x && n1.y === n2.y) {
+              px = v.px + n1.x * side
+              py = v.py + n1.y * side
+            } else {
+              // corner: the miter point of the two offset rail lines
+              px = v.px + (n1.x + n2.x) * side
+              py = v.py + (n1.y + n2.y) * side
+            }
+          }
+          if (i === 0) ctx.moveTo(px, py)
+          else ctx.lineTo(px, py)
+        }
+      }
       ctx.stroke()
+    }
+    // crossings: every incident branch's rails weave through the centre —
+    // 1.7px stubs past the centre fill all four corner notches (the '#'
+    // look of the original)
+    for (const v of level.vertices) {
+      if (!v.crossing) continue
+      for (const e of v.edges) {
+        const o = e.a === v ? e.b : e.a
+        const ddx = v.px - o.px
+        const ddy = v.py - o.py
+        const l = Math.hypot(ddx, ddy) || 1
+        const ux = ddx / l
+        const uy = ddy / l
+        for (const side of [-1.7, 1.7]) {
+          ctx.beginPath()
+          ctx.moveTo(v.px - uy * side, v.py + ux * side)
+          ctx.lineTo(v.px + ux * 1.7 - uy * side, v.py + uy * 1.7 + ux * side)
+          ctx.stroke()
+        }
+      }
     }
   }
 
@@ -569,7 +653,9 @@ export function renderFrame(
       ctx.lineWidth = 1.5
       for (const side of [-1.7, 1.7]) {
         ctx.beginPath()
-        ctx.moveTo(v.px - uy * side, v.py + ux * side)
+        // start 1.7px PAST the centre: the open branches' rails weave through
+        // the switch pivot, filling the corner notches of turn routes
+        ctx.moveTo(v.px - ux * 1.7 - uy * side, v.py - uy * 1.7 + ux * side)
         ctx.lineTo(v.px + dx - uy * side, v.py + dy + ux * side)
         ctx.stroke()
       }

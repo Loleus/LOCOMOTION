@@ -573,3 +573,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     odnóg w części konfiguracji = "tory na blokadzie"); sygnał zamknięcia
     = przerwa szyn w kaflu (dokładnie jak w oryginale) + stop robota.
     Probe bstop7 ALL OK. Smoke 108/108.
+50aa. MITEROWANE CHAINY SZYN + PREVIEW Z ZWROTNICAMI (feedback "zjebane
+    tory a nie połączone; dlaczego nie widać zwrotnic na podglądzie"):
+    (1) overshoot-stuby na rogach USUNIĘTE → szyny jako MITEROWANE
+    polylines: buildStatic walkuje maksymalne łańcuchy deg-2 (endpoints:
+    stacje/zwrotnice/skrzyżowania/dead-ends), każda strona szyny = JEDNA
+    polyline, canvas lineJoin miter zawija w narożniku (punkt mitera =
+    v + s*(n1+n2)) = połączone łuki BEZ stubów/nacięć; skrzyżowania:
+    stuby 1.7px past center wszystkich odnóg = wzór '#' jak w C64;
+    junction pass-2: otwarte odnogi startują 1.7px PAST center (tkają
+    przez pivot, wypełniają narożniki tras ze skrętem); PROBE chains3:
+    3304 chains / 6519 edges / 0 errors (each edge exactly once, corners
+    internal); (2) MenuBoard: buildStatic-only = BRAK warstwy dynamicznej
+    = zero zwrotnic na preview! Teraz: renderFrame z NIEstepowanym
+    engine (faza ready, zero robotów) → kafle zwrotnic widoczne w stanach
+    początkowych; preview = prawdziwy renderer. Smoke 108/108, bstop7 OK.
