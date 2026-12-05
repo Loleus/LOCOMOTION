@@ -1384,3 +1384,8 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     bez zmian (bed stroke z round join czyta sie jak lagodny luk pod
     arcowymi szynami). Pieczone w Y_ATLAS + dziala w fallbacku. Smoke
     108/108, build index-C5VBDi-m.js, sync ✓.
+50cg. User: "koryta na zwrotnicach daj o 10 piksele szersze, koryto ma
+    bardziej wystepowac spod torow": szerokosc kanalu-bed w drawYMerged
+    6.4 -> 16.4 px (mija ~5.75 px kazdej strony poza szynami zamiast
+    ~0.75). Kolor/k silhouette bez zmian (os ramie->centrum->ramie,
+    rgba(46,26,12,0.66)). Smoke 108/108, build index-Cl0EsGm1.js, sync ✓.
