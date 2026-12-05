@@ -1394,3 +1394,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (wystawanie poza krawedz szyn 5.75 -> 3.45 px/strone, czyli dokladnie
     -40%; kafel 16.4/24 -> 11.8/24). Smoke 108/108, build index-I6PTmvSY.js,
     sync ✓.
+50ci. User: "i NAJWAZNIEJSZE BRAKUJE KORYTA na zwrotnicach w strone
+    zamknieta, bez torow - teraz jest tam pusto i wyglada jakby nie bylo
+    mozna tam jechac; mozliwosci drogi musza byc oznaczone korytem" +
+    "jeszcze wezsze te koryta, minimalnie": drawYMerged sygnatura
+    (+oC?: Pt = kierunek ramienia zamkniatego); kanal-bed malowany do
+    WSZYSTKICH TRZECH ramion - otwarte A->centrum->B (pod szynami) ORAZ
+    odcinek centrum->zamkniete (12px, do krawedzi kafla) BEZ szyn i belek
+    - ciemny kanal oznacza droge, ktora otwiera sie po przelozeniu
+    zwrotnicy (goła tekstura czytala sie jak "nie da sie tam jechac").
+    Szerokosc 11.8 -> 10.4px (wystawanie 3.45 -> 2.75px/strone).
+    Wywolania: buildYAtlas przekazuje DIRS[closed], fallback outU trzeciej
+    krawedzi (i!==pair[0]&&i!==pair[1]). Smoke 108/108, build
+    index-rkCXi00d.js, sync ✓.

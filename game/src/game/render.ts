@@ -594,7 +594,7 @@ for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci]
  *  per-edge layer. The joint is mitered at the centre with INTERIOR normals,
  *  the same IP math as the corner tiles (offset ±1.7), so all tiles connect
  *  by construction. */
-function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt) {
+function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt) {
   let nA = { x: -oA.y, y: oA.x } // perpendicular of A...
   if (nA.x * oB.x + nA.y * oB.y < 0) nA = { x: -nA.x, y: -nA.y } // ...pointing TOWARD arm B
   let nB = { x: -oB.y, y: oB.x }
@@ -603,17 +603,28 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   const bn = straight ? nA : nB // across the centre the side flips for a straight pair
 
   // BED UNDER THE RAILS (switch tiles only): a dark soil channel that
-  // FOLLOWS the open track's centreline — the d34d97f shape (centre stroke
-  // under the rails), NOT a full-tile slab (never wanted). Warm dark brown,
+  // FOLLOWS the track centreline — the d34d97f shape (centre stroke under
+  // the rails), NOT a full-tile slab (never wanted). Warm dark brown,
   // clearly darker than the texture but never black; the grain reads through.
+  // ALL THREE arms get the channel: the two open ones under the rails AND
+  // the CLOSED branch (rails only gap there) — the dark channel is what
+  // tells the player the route continues that way once the switch is
+  // thrown; bare texture read as "no way through".
   ctx.strokeStyle = 'rgba(46, 26, 12, 0.66)'
-  ctx.lineWidth = 11.8
+  ctx.lineWidth = 10.4
   ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
   ctx.beginPath()
   ctx.moveTo(cx + oA.x * 12, cy + oA.y * 12)
   ctx.lineTo(cx, cy)
   ctx.lineTo(cx + oB.x * 12, cy + oB.y * 12)
   ctx.stroke()
+  if (oC) {
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(cx + oC.x * 12, cy + oC.y * 12)
+    ctx.stroke()
+  }
 
   // C64 SLEEPERS: sparse brown ties under the open track — the switch
   // tile's distinguishing feature (plain straight/corner tiles stay bare).
@@ -696,7 +707,7 @@ function buildYAtlas(): HTMLCanvasElement {
       const open = arms.filter((d) => d !== closed)
       ctx.save()
       ctx.setTransform(TILE_K, 0, 0, TILE_K, (ci * 3 + k) * 24 * TILE_K, 0)
-      drawYMerged(ctx, centre.x, centre.y, DIRS[open[0]], DIRS[open[1]])
+      drawYMerged(ctx, centre.x, centre.y, DIRS[open[0]], DIRS[open[1]], DIRS[closed])
       ctx.restore()
     }
   }
@@ -839,7 +850,8 @@ export function renderFrame(
       const l = Math.hypot(dx, dy) || 1
       return { x: dx / l, y: dy / l }
     }
-    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb))
+    const fc = v.edges.find((_, i) => i !== pair[0] && i !== pair[1])
+    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), fc ? outU(fc.a === v ? fc.b : fc.a) : undefined)
   }
 
   // robots (interpolated positions)
