@@ -903,3 +903,22 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (>1e-9) — staticLayer cache (idx, scale) nie przebudowuje się
     bez potrzeby. (3) MenuBoard/BoardEditor miały -10px marginesy = te
     same paski w podglądach — WYWALONE. Smoke 108/108, build ✓, sync ✓.
+50au. "WYBÓR LEVELI CAŁY CZAS NIE DZIAŁA JAK W WOZZLE, NIE MA BLOKADY NA
+    NOWE PLANSZE, MOŻNA JĄ WYBRAĆ I DALEJ START NIE DZIAŁA. MA BYĆ NIE
+    WOLNO NAWET TEGO WYBRAĆ, ZNAK ZAKAZ WJAZDU JAK NA DROPDOWN W WOZZLE"
+    + "WYJŚCIE Z USTAWIEŃ TO TERAZ FULLSCREEN, O DZIWNE; TAM MA BYĆ CLOSE
+    I BEZ TEGO OGROMNEGO PRZYCISKU WSTECZ; FULLSCREEN MA BYĆ W ROGU
+    EKRANU, NIE ROGU MENU, A NA BOCZNYM PASKU I CAŁY CZAS DOSTĘPNY, JAK
+    W WOZZLE" — wozzle TitleOverlay weryfikacja źródłowa: linia 126
+    `if (!isStageUnlocked(nextIdx, progress)) return` + linia 301
+    `disabled={!unlocked}` + LOCKED muted → przywrócone 1:1 (50ar "free
+    preview" COFNIĘTY: locked wiersze disabled = nie da się nawet wybrać,
+    podgląd zostaje na ostatnim odblokowanym; START-gate zostaje jako
+    guard). FsButton: text "PEŁNY EKRAN" w nagłówku karty (obok ✕ — user
+    klikał go jako wyjście!) → WOZZLE App.tsx wzorzec: mały kwadratowy
+    glyph ⛶/⤢ (28×28, border #426c72, bg rgba(16,30,42,.95)) FIXED w
+    rogu EKRANU (top:10 right:10, z-index:100), renderowany RAZ w App
+    root = na każdym ekranie (menu/ustawienia/gra), nigdy w karcie; nagłówek
+    karty = sam ✕ (wheadBtns tylko gdy close). Trzy ogromne WSTECZ (big
+    wbtn) z settings/help/scores USUNIĘTE — zamyka ✕ (wozzle też nie ma
+    wstecz). Smoke 108/108, build ✓, sync ✓.

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
-import { FsButton } from './FsButton'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, levelName, levelMeta, boardNameOf, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
@@ -358,12 +357,11 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
             <div className="wtitle">{title}</div>
             <div className="wsub">{sub}</div>
           </div>
-          <div className="wheadBtns">
-            <FsButton />
-            {close && (
+          {close && (
+            <div className="wheadBtns">
               <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         {inner}
       </div>
@@ -397,6 +395,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
                     type="button"
                     role="option"
                     aria-selected={sel}
+                    disabled={!unlocked}
                     className={`wopt ${sel ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
                     onClick={() => {
                       setLevelSel(idx)
@@ -527,7 +526,6 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         >
           {confirmLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'RESET LEVELI — DO PIERWSZEGO'}
         </button>
-        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
       </>
     ))
   }
@@ -542,7 +540,6 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
           <li>Dostarcz wymagane roboty, zanim ZEIT się skończy.</li>
         </ul>
-        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
       </>
     ))
   }
@@ -578,7 +575,6 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
             </tbody>
           </table>
         )}
-        <button className="wbtn big" onClick={() => setScreen('menu')}>WSTECZ</button>
       </>
     ))
   }

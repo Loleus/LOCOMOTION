@@ -427,6 +427,9 @@ export default function App() {
 
   return (
     <div className="app">
+      {/* wozzle: fullscreen lives in the corner of the SCREEN and is always
+          available - menu, settings, mid-game - never inside a card */}
+      <FsButton />
       {isPortraitMobile && <div className="panel-top">{hudBox}</div>}
       <div className={isPortraitMobile ? 'layout-col-mobile' : 'layout-row'} style={{ flex: 1, minHeight: 0 }}>
         {!isPortraitMobile && <div className="sidepanel left">{hudBox}</div>}

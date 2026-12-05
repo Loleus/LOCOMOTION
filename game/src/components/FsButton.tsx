@@ -33,5 +33,16 @@ export function FsButton() {
     else if (el.webkitRequestFullscreen) void el.webkitRequestFullscreen()
     else window.alert('Ta przeglądarka (iPhone) nie pozwala na pełny ekran — dodaj LOCO BOTS do ekranu początkowego: Udostępnij → Dodaj do ekranu początkowego.')
   }
-  return <button onClick={toggle}>{active ? 'OKNO' : 'PEŁNY EKRAN'}</button>
+  // wozzle pattern: a small square glyph button pinned to the CORNER OF THE
+  // SCREEN (App level, rendered on every screen), never inside the menu card
+  return (
+    <button
+      className="fsCorner"
+      onClick={toggle}
+      title={active ? 'Zwykły ekran' : 'Pełny ekran'}
+      aria-label={active ? 'Zwykły ekran' : 'Pełny ekran'}
+    >
+      {active ? '⤢' : '⛶'}
+    </button>
+  )
 }
