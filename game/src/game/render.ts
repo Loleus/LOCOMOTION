@@ -388,12 +388,20 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.arc(4.3, -1.1, 0.8, 0, Math.PI * 2)
   ctx.fill()
 
-  // destination letter — small corner sticker, upright, on the hull's NW corner
+  // destination letter — small corner sticker, upright, on the hull's NW
+  // corner. The square itself SIGNALS (no extra rings): pulsing RED while
+  // the robot is blocked (waiting to be let through), solid GREEN while it
+  // runs. The letter keeps its own hue for readability.
   ctx.rotate(-ang)
-  ctx.fillStyle = 'rgba(10,6,3,0.94)'
+  const sig = r.state === 'blocked'
+    ? (0.5 + 0.5 * Math.sin(time * 9))
+    : 1 // blocked: blink red; running: steady green
+  ctx.fillStyle = r.state === 'blocked'
+    ? `rgba(${Math.round(158 + 97 * sig)}, ${Math.round(28 + 10 * (1 - sig))}, 20, 0.95)`
+    : '#1f8f3a'
   roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
   ctx.fill()
-  ctx.strokeStyle = `hsl(${hue},85%,62%)`
+  ctx.strokeStyle = r.state === 'blocked' ? `rgba(90,14,8,0.9)` : 'rgba(8,40,16,0.9)'
   ctx.lineWidth = 1
   ctx.stroke()
   ctx.fillStyle = `hsl(${hue},95%,80%)`
@@ -738,7 +746,7 @@ export function renderFrame(
       else if (dx > 0.5) ox = -4
       else ox = 4
     }
-    const glow = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(engine.time * 9))
+    const glow = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(engine.time * 9))
     ctx.fillStyle = `rgba(255, 211, 77, ${glow.toFixed(3)})`
     ctx.font = 'bold 10px monospace'
     ctx.textAlign = 'center'

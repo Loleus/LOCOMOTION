@@ -1512,3 +1512,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     gasienice, kadub, kopulka, naklejka, paczka) 25% mniejsze: plyta
     22x19 -> 16.5x14.25, zostaje w kaflu z marginesem. Smoke 108/108,
     build index-BR8sEXz1.js, sync ✓.
+50cs. User: "nic nie pulsuje, robot pojawia sie nagle bez zadnej
+    sygnalizacji ze strony stacji; niech ten niebieski kwadracik tez
+    pulsuje na czerwono, a jak wjedzie pociag to na zielono, bez
+    kolejnych okregow": (1) puls litery: floor alpha 0.3 -> 0.55
+    (sinusz 9 rad/s z plytka dolka - kiedys dlugie ciemne okna = "nic nie
+    pulsuje"; teraz plywa 0.55..1.0, ciagle widoczna); (2) naklejka-ce
+    celu na kadubie (kiedys niebieska stala) SYGNALIZUJE: pulsujaca
+    CZERWEN (sin time*9, jasna/ciemna faza) gdy robot blocked - czeka
+    az przepuscicie; STEALA ZIELENA #1f8f3a gdy jedzie; litera celu
+    zostaje w swoim hue; zero dodatkowych okregow. Smoke 108/108, build
+    index-CuJcWefL.js, sync ✓.
