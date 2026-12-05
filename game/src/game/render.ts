@@ -23,7 +23,6 @@ const SUN = { x: -0.66, y: -0.75 }
 interface GroundPalette {
   bg: string
   stationBody: string
-  stationRoof: string
 }
 const GAME_SETS: Record<string, { h: number; s: number; acc: string }> = {
   A: { h: 12, s: 44, acc: '#e0703c' }, // shipped Mars rust (photo mid-rust)
@@ -52,7 +51,6 @@ export function groundPalette(level: LevelGraph): GroundPalette {
   return {
     bg: hsl(h, s, 8),
     stationBody: hsl(h, s * 0.7, 20),
-    stationRoof: g.acc,
   }
 }
 
@@ -719,6 +717,12 @@ export function renderFrame(
     const ky = st.py + (ey / l) * off * -1
     const pending = engine.pendingEntries.some((p) => p.station === st.idx)
     const arrived = engine.recentArrivals.some((a) => a.station === st.idx)
+    // EVERY station gets its OWN chip colour — a DEEP tone of the same hue
+    // family as its letters (hue = idx*47): stations visibly differ from
+    // each other (no more one accent for all), and the pale letter (80% L,
+    // the exact colour of the matching robot's destination letter) sits on
+    // a dark 24% background of its own hue = strong contrast.
+    const hue = (st.idx * 47) % 360
     let letterLight = false
     let fill: string
     if (pending) {
@@ -730,7 +734,7 @@ export function renderFrame(
       fill = `rgb(${Math.round(38 + 50 * g)}, ${Math.round(160 + 60 * g)}, ${Math.round(66 + 44 * g)})`
       letterLight = true
     } else {
-      fill = Ps.stationRoof
+      fill = `hsl(${hue}, 65%, 24%)`
     }
     ctx.fillStyle = fill
     roundRect(ctx, kx - 3.8, ky - 3.8, 7.6, 7.6, 2)
@@ -738,11 +742,10 @@ export function renderFrame(
     ctx.strokeStyle = 'rgba(10,6,3,0.75)'
     ctx.lineWidth = 1
     ctx.stroke()
-    // the letter ON the chip — always upright, always visible; it keeps
-    // its gold announcement pulse while a robot is inbound
-    // the letter's colour matches the destination letter of every robot
-    // heading here (hue = station idx * 47 — the same formula both sides)
-    ctx.fillStyle = `hsl(${(st.idx * 47) % 360}, 95%, 80%)`
+    // the letter ON the chip — always upright, always visible; its colour
+    // matches the destination letter of every robot heading here (same
+    // hue family as the chip, pale on deep = strong contrast)
+    ctx.fillStyle = `hsl(${hue}, 95%, 80%)`
     ctx.font = 'bold 6.5px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'

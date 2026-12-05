@@ -1595,3 +1595,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kolor; (2) stroke P.stationEdge wokol depotu 16x16 USUNIETY (same
     body fill), pole stationEdge z GroundPalette wyrzucone (martwe).
     Smoke 108/108, build index-zfB6p-Wt.js, sync ✓.
+50da. User: "wszystkie litery stacji sa takie same, takie same brzydkie
+    niebieskie tlo maja, a litery w ogole sie nie roznia, za maly
+    kontrast": idle chip = akcent setu (JEDEN kolor dla wszystkich
+    stacji na planszy - na B/F czytany jako brzydki niebieski/mint) +
+    pale litery hsl(...,95%,80%) na jasnym tle =零 kontrast. TERAZ:
+    kazda stacja ma WLASNE chip tlo = GLEBOKI ton wlasnego hue
+    hsl(idx*47, 65%, 24%) (stacje wyraznie rozne miedzy soba), litera
+    pale hsl(hue, 95%, 80%) (dokladnie kolor litery celu robota) na
+    ciemnym tle wlasnego hue = mocny kontrast i czytelne rozroznienie;
+    pending RED blink / arrived GREEN pulse bez zmian; stationRoof
+    (nigdzie nie rysowany) wyrzucony z GroundPalette. Smoke 108/108,
+    build index-DqGuzeKq.js, sync ✓.
