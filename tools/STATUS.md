@@ -478,3 +478,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     iPhone Safari (brak API dla stron) → alert z instrukcją Dodaj do
     ekranu początkowego. Umiejscowienie: PIERWSZY przycisk prawego paska
     = górny prawy róg w grze i we wszystkich 4 ekranach menu (shell).
+50s. FINAL TILE-BOUND ZWROTNICE + ROBOT PRZED DROGĄ (feedback "dwa włosy
+    z torów na zamkniętym, zwrotnice wyjeżdżają za kafel, robot wjeżdża
+    do połowy — jak w oryginale, link YT"): (1) DWA WŁOSY: overpaint lw4
+    (półszer 2.0) < szyna outer 2.45 (1.7+0.75) → 0.45px szczelina każdej
+    szyny = włosy; lw 5.5 (2.75 > 2.45) = pełne pokrycie; (2) ZA KAFEEL:
+    cut 2→len-2 i podkład d=15 wychodziły poza CELL/2=12 do sąsiada;
+    teraz WSZYSTKO w kaflu: cut 2→12, podkłady 5/9, end tie 8.6-10.6,
+    buffer 10.6-12.0; za kafl = zwykły tor (ORYGINAL: przełącznik pokazuje
+    przerwę tylko w swoim kaflu); (3) ROBOT PRZED DROGĄ: blockDist =
+    CELL/2 + nos 9.5 + gap 2.5 = 24px od wierzchołka → NOS robota staje
+    na 14.5px PRZED granicą kafla (12) = cały sprite PRZED zamkniętym
+    kafla z widocznym odstępem (jak pociągi w oryginale czekające kafel
+    przed zwrotnicą); commitT=12 bez zmian (wejście w kafel=committed);
+    arrival safety net 24px. Probe: minDist nosa=14.50px>12 ✓, blocked ✓,
+    po toggle crossed ✓. Smoke 108/108.

@@ -504,21 +504,23 @@ export function renderFrame(
       ctx.translate(v.px, v.py)
       ctx.rotate(Math.atan2(uy, ux))
       if (!active.has(i)) {
-        // CLOSED: ZERO rail colour anywhere on this branch — the rails are
-        // overpainted with bed colour along the WHOLE edge (2 .. len-2),
-        // sleepers continue on the same rhythm, and the end tie + buffer
-        // beam sit exactly at the switch tile's boundary (≤ CELL/2). Beyond
-        // the tile: a torn-out trackbed, never a rail trace. Overpaint own
-        // rails only (never a rect — neighbours' rails pass the crossing).
+        // CLOSED, exactly like the original: the switch TILE itself shows
+        // the broken route. EVERYTHING stays inside this tile (radius ≤
+        // CELL/2) — the rail cut ends at the tile boundary and nothing
+        // protrudes into the neighbours. The overpaint is WIDE enough to
+        // fully swallow both rails (rail outer edge sits at 2.45 px, so
+        // half-width must exceed that — no leftover 'hairs'), sleepers
+        // continue inside the tile, end tie + buffer beam at the boundary.
+        // Beyond the tile the branch is plain track, as in the original.
         ctx.strokeStyle = THEME.bed
-        ctx.lineWidth = 4 // covers both rails (±1.7)
+        ctx.lineWidth = 5.5 // fully covers both rails (outer edge 2.45)
         ctx.beginPath()
         ctx.moveTo(2, 0)
-        ctx.lineTo(len - 2, 0)
+        ctx.lineTo(12, 0)
         ctx.stroke()
         ctx.strokeStyle = THEME.tie
         ctx.lineWidth = 2.6
-        for (const d of [9, 15]) {
+        for (const d of [5, 9]) {
           ctx.beginPath()
           ctx.moveTo(d, -4.2)
           ctx.lineTo(d, 4.2)

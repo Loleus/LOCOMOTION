@@ -372,22 +372,29 @@ export class Engine {
       const stepLen = r.speed * dt // in vertex units
 
       // ORIGINAL BEHAVIOR: the switch is read when the robot reaches the
-      // switch tile's boundary. Closed against us -> stop exactly AT the
-      // boundary (never enter the tile). Open -> committed: the robot rides
-      // through even if the switch changes mid-tile (no snap-backs).
+      // switch tile. Closed against us -> the robot halts BEFORE the closed
+      // road — with its whole sprite (nose ~9.5 px) plus a visible gap in
+      // front of the switch tile's boundary, exactly like the trains in the
+      // original that queue up one tile before the switch. Open at the tile
+      // boundary -> committed: the robot rides through even if the switch
+      // changes mid-tile (no snap-backs).
       if (r.to.junctionIdx >= 0 && r.to.deg === 3 && !r.committed) {
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
-        const stopT = 1 - (CELL / 2) / blen
-        if (r.t < stopT) {
+        const nose = 9.5
+        const gap = 2.5
+        const blockDist = CELL / 2 + nose + gap // nose stops short of the tile
+        const blockT = Math.max(0, 1 - blockDist / blen)
+        const commitT = 1 - (CELL / 2) / blen // the tile boundary itself
+        if (r.t < commitT) {
           const jj = this.level.junctions[r.to.junctionIdx]
           const entryIdx = r.to.edges.indexOf(r.edge)
           if (!jj.pairings[jj.state].includes(entryIdx)) {
-            if (r.t + stepLen >= stopT) {
-              r.t = stopT
+            if (r.t + stepLen >= blockT) {
+              r.t = Math.min(r.t, blockT)
               r.state = 'blocked'
               continue
             }
-          } else if (r.t + stepLen >= stopT) {
+          } else if (r.t + stepLen >= commitT) {
             r.committed = true
           }
         }
@@ -536,11 +543,11 @@ export class Engine {
       const pairing = j.pairings[j.state]
       const entryIdx = v.edges.indexOf(entryEdge)
       if (!r.committed && !pairing.includes(entryIdx)) {
-        // safety net: closed against us and never committed — stop at the
-        // tile boundary (the boundary read normally handles this earlier)
+        // safety net: closed against us and never committed — halt before
+        // the closed road (the boundary read normally handles this earlier)
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
         r.state = 'blocked'
-        r.t = Math.max(0, 1 - (CELL / 2) / blen)
+        r.t = Math.max(0, 1 - (CELL / 2 + 12) / blen)
         return
       }
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
