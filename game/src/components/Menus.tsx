@@ -17,7 +17,8 @@ interface Props {
 }
 
 export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, showToast }: Props) {
-  const [levelSel, setLevelSel] = useState(1)
+  // the selector opens on the CURRENT frontier board, not A1
+  const [levelSel, setLevelSel] = useState(save.progress.level)
   const [pass, setPass] = useState('')
 
   const tryPassword = () => {

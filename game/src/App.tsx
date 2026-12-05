@@ -511,14 +511,17 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
         acc -= TICK_MS / 1000
         engine.step(TICK_MS / 1000)
       }
-      // cover scale in CSS px: the board fills the viewport, overflow crops
-      const scale = Math.max(window.innerWidth / engine.level.widthPx, window.innerHeight / engine.level.heightPx)
+      // fit EXACTLY like the game screen: whole board visible, height-limited,
+      // centered — no cover-crop stretching; side bands get the mars ground tone
+      const scale = Math.min(window.innerWidth / engine.level.widthPx, window.innerHeight / engine.level.heightPx)
       renderFrame(off, engine, acc / (TICK_MS / 1000), { scale, cursor: null, hoverJunction: -1, showTargets: false })
-      const sw = Math.min(off.width, Math.round(window.innerWidth * scale * dpr))
-      const sh = Math.min(off.height, Math.round(window.innerHeight * scale * dpr))
-      const sx = Math.max(0, Math.round((off.width - sw) / 2))
-      const sy = Math.max(0, Math.round((off.height - sh) / 2))
-      ctx.drawImage(off, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
+      const sw = off.width
+      const sh = off.height
+      const dx0 = Math.round((canvas.width - sw) / 2)
+      const dy0 = Math.round((canvas.height - sh) / 2)
+      ctx.fillStyle = '#200f0b'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(off, 0, 0, sw, sh, dx0, dy0, sw, sh)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

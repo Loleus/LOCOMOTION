@@ -376,3 +376,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     + buffer 18; iglice otwarte 2→13.5 lw1.6; pivot 6x6. PROBE jgeo2:
     1911 zwrotnic / 5733 stany / badDeg=0 / diagonalBranches=0 /
     clippedStates=0 (sampling szyn s∈[0,40] vs stroke rect).
+50k. FIX 4x (feedback "tło menu rozciągnięte, start od pierwszej planszy,
+    zwrotnice gówno na sąsiednich kafelkach, kreski nie stykają się"):
+    (1) MenuBoard: COVER→FIT jak w grze (min(w/h), cała plansza, centered,
+    pasy #200f0b) — zero rozciągania/cropu; (2) selektor poziomu w menu
+    startuje na save.progress.level (frontier) nie A1; (3) zamknięta
+    odnoga: overpaint szyn 2→len-2 CAŁĄ krawędź do następnego wierzchołka
+    (bufor len-6.5..len-3.2 — wcześniej bufór w połowie kafla = żywe szyny
+    za nim = "gówno na sąsiednich kafelkach"), podkłady 9,18,...len-9
+    (faza zgodna z sąsiadem); (4) podkłady buildStatic: REGULARNY rytm
+    9px od każdego końca (tieCount=len/9 round → nieregularne, nie
+    stykały się między kaflami). jgeo2 extent [2,26]: 1911/5733,
+    clippedStates=0. Smoke 108/108.

@@ -193,12 +193,12 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
       ctx.fillStyle = lit ? 'rgba(255,178,130,0.20)' : 'rgba(12,4,2,0.30)'
       ctx.fillRect(px, py, 1.3, 1.3)
     }
-    // sleepers
+    // sleepers — REGULAR rhythm: every 9 px from each end, so sleeper rows
+    // line up across tile boundaries at every vertex (never ragged)
     ctx.strokeStyle = THEME.tie
     ctx.lineWidth = 2.6
-    const tieCount = Math.max(2, Math.round(len / 9))
-    for (let i = 0; i < tieCount; i++) {
-      const t = (i + 0.5) / tieCount
+    for (let d = 9; d <= len - 9; d += 9) {
+      const t = d / len
       const mx = x1 + dx * t
       const my = y1 + dy * t
       ctx.beginPath()
@@ -484,31 +484,31 @@ export function renderFrame(
       ctx.translate(v.px, v.py)
       ctx.rotate(Math.atan2(uy, ux))
       if (!active.has(i)) {
-        // CLOSED: the switch cuts THIS branch only. Never erase with a rect
-        // (a rect starting near the pivot would wipe the neighbouring
-        // branches' rails that pass through the crossing) — instead overpaint
-        // this branch's own rails with its bed colour: sleepers stay, rails
-        // vanish, then the end tie + buffer beam close the route.
+        // CLOSED: cut THIS branch's rails along the WHOLE edge to the next
+        // vertex — a buffer in mid-tile left live rails beyond it (the
+        // 'garbage on neighbouring tiles'). Overpaint own rails only (never
+        // a rect — neighbours' rails pass through the crossing), sleepers
+        // stay on the same 9-px rhythm as plain track, end tie + buffer
+        // beam right before the far vertex.
         ctx.strokeStyle = THEME.bed
         ctx.lineWidth = 4 // covers both rails (±1.7)
         ctx.beginPath()
         ctx.moveTo(2, 0)
-        ctx.lineTo(15, 0)
+        ctx.lineTo(len - 2, 0)
         ctx.stroke()
-        // ballast speckle over the painted strip (texture continuity)
         ctx.strokeStyle = THEME.tie
         ctx.lineWidth = 2.6
-        for (const tx of [5, 9.5, 14]) {
+        for (let d = 9; d <= len - 9; d += 9) {
           ctx.beginPath()
-          ctx.moveTo(tx, -4.2)
-          ctx.lineTo(tx, 4.2)
+          ctx.moveTo(d, -4.2)
+          ctx.lineTo(d, 4.2)
           ctx.stroke()
         }
-        // end tie + buffer beam
+        // end tie + buffer beam at the far end
         ctx.fillStyle = '#3a2418'
-        ctx.fillRect(15.5, -5, 3.4, 10)
+        ctx.fillRect(len - 6.5, -5, 3.4, 10)
         ctx.fillStyle = '#2a1610'
-        ctx.fillRect(18, -4.2, 2.6, 8.4)
+        ctx.fillRect(len - 3.2, -4.2, 2.6, 8.4)
         ctx.restore()
         continue
       }
