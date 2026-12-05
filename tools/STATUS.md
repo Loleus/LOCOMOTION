@@ -1184,3 +1184,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     NO SCORING (jak w revolve): summary "Trening: bez bonusu poziomu" →
     "NO SCORING"; scoring już i tak = tylko poziomy na fronterze
     (App:scoring rule). Smoke 108/108, build ✓, sync ✓.
+50br. "WYWAL Z TEKSTUR WSZYSTKIE SZTUCZNIE NAKŁADANE KAMIENIE KÓŁKA
+    PÓŁKOLA I INNE KSZTAŁTY; TYLKO TO CO FIZYCZNIE NA JPEGU (tamten + ten:
+    7-2480820885.jpg żwir)" — (1) SKAŁY (60 kółek z NW-glintem — fake
+    kamienie) USUNIĘTE CAŁKOWICIE. (2) KRATERY: strokowane rim-łuki (te
+    "półkola") + elipsy → CZYSTE GRADIENTY radialne: ciemna misa (floor
+    alpha .42→soft .18→transparent) + delikatny NW light kiss (craterRim
+    →transparent, offset w stronę słońca) — ZERO stroke'ów; craterShadow
+    → craterFloorSoft. (3) ŻWIR Z FOTO-2: 6-10 pól po 18-48 NIERÓWNYCH
+    okruchów (fillRect 1-3.4px, proporcje losowe — nie koła), grainHi/
+    grainLo. Zostaje: makro-albedo (gradienty), ziarno 1px, smugi wiatru
+    (subtelne kreski — flow z foto-1). Smoke 108/108, build ✓, sync ✓.

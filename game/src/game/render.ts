@@ -43,7 +43,7 @@ interface GroundPalette {
   duneLo: string
   craterFloor: string
   craterRim: string
-  craterShadow: string
+  craterFloorSoft: string
   grainHi: string
   grainLo: string
   rockDark: string
@@ -89,7 +89,7 @@ export function groundPalette(level: LevelGraph): GroundPalette {
     duneLo: hsl(h, s, 9, 0.1),
     craterFloor: hsl(h, s, 9, 0.42),
     craterRim: hsl(h + 10, s, 40, 0.55),
-    craterShadow: hsl(h, s, 5, 0.4),
+    craterFloorSoft: hsl(h, s, 9, 0.18),
     grainHi: hsl(h + 8, s, 60, 0.1),
     grainLo: hsl(h, s, 7, 0.14),
     rockDark: hsl(h, s, 8, 0.6),
@@ -158,9 +158,9 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     ctx.fillRect(rnd() * W, rnd() * H, 1, 1)
   }
 
-  // CRATER FIELDS — craters come in CLUSTERS like on the photo: many small
-  // bowls, few medium, rare large; NW rim lit, SE inner shadow (no lone
-  // floating ellipses)
+  // CRATER FIELDS — the depressions on the first photo, rendered as SOFT
+  // GRADIENTS ONLY: a dark bowl fading out plus a faint NW light kiss.
+  // No stroked rims, no drawn circles or half-circles anywhere.
   const fields = 5 + Math.floor(rnd() * 4)
   for (let f = 0; f < fields; f++) {
     const cx = rnd() * W
@@ -170,26 +170,26 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     for (let i = 0; i < n; i++) {
       const x = cx + (rnd() + rnd() - 1) * 44
       const y = cy + (rnd() + rnd() - 1) * 44
-      if (x < 2 || y < 2 || x > W - 2 || y > H - 2 || inTrackTile(x, y)) continue
-      const r = 1.2 + rnd() * rnd() * 7
-      ctx.fillStyle = P.craterFloor
-      ctx.beginPath()
-      ctx.ellipse(x, y, r, r * (0.78 + rnd() * 0.2), rnd() * 3, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.strokeStyle = P.craterRim // NW sun-facing rim
-      ctx.lineWidth = Math.max(0.8, r * 0.24)
-      ctx.beginPath()
-      ctx.arc(x, y, r, Math.PI * 0.75, Math.PI * 1.75)
-      ctx.stroke()
-      ctx.strokeStyle = P.craterShadow // SE inner shadow
-      ctx.lineWidth = Math.max(0.6, r * 0.18)
-      ctx.beginPath()
-      ctx.arc(x, y, r * 0.82, -Math.PI * 0.25, Math.PI * 0.75)
-      ctx.stroke()
+      if (x < 4 || y < 4 || x > W - 4 || y > H - 4 || inTrackTile(x, y)) continue
+      const r = 2 + rnd() * rnd() * 8
+      const bowl = ctx.createRadialGradient(x, y, 0, x, y, r)
+      bowl.addColorStop(0, P.craterFloor)
+      bowl.addColorStop(0.65, P.craterFloorSoft)
+      bowl.addColorStop(1, 'transparent')
+      ctx.fillStyle = bowl
+      ctx.fillRect(x - r, y - r, r * 2, r * 2)
+      // NW light kiss — a soft blob offset toward the sun, never an arc
+      const lx = x + SUN.x * r * 0.4
+      const ly = y + SUN.y * r * 0.4
+      const kiss = ctx.createRadialGradient(lx, ly, 0, lx, ly, r * 0.7)
+      kiss.addColorStop(0, P.craterRim)
+      kiss.addColorStop(1, 'transparent')
+      ctx.fillStyle = kiss
+      ctx.fillRect(lx - r, ly - r, r * 2, r * 2)
     }
   }
 
-  // WIND STREAKS — long thin curved strokes in one consistent direction
+  // WIND STREAKS  // WIND STREAKS — long thin curved strokes in one consistent direction
   // (the photo's flow lines), not isolated blobs
   for (let i = 0; i < 26; i++) {
     const x = rnd() * W
@@ -210,20 +210,21 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
     ctx.stroke()
   }
 
-  // rocks — sparse, small, dark with a NW glint speck
-  for (let i = 0; i < 36; i++) {
-    const x = rnd() * W
-    const y = rnd() * H
-    if (inTrackTile(x, y)) continue
-    const r = 1 + rnd() * 2.2
-    ctx.fillStyle = P.rockDark
-    ctx.beginPath()
-    ctx.arc(x + r * 0.25, y + r * 0.3, r, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = P.rockLite
-    ctx.beginPath()
-    ctx.arc(x - r * 0.25, y - r * 0.3, r * 0.45, 0, Math.PI * 2)
-    ctx.fill()
+  // GRAVEL — the second photo: patchy fields of small irregular pebbles
+  // (irregular specks only — never circles, never glinted stones)
+  const patches = 6 + Math.floor(rnd() * 5)
+  for (let f = 0; f < patches; f++) {
+    const cx = rnd() * W
+    const cy = rnd() * H
+    const n = 18 + Math.floor(rnd() * 30)
+    for (let i = 0; i < n; i++) {
+      const x = cx + (rnd() + rnd() - 1) * 60
+      const y = cy + (rnd() + rnd() - 1) * 60
+      if (x < 1 || y < 1 || x > W - 3 || y > H - 3 || inTrackTile(x, y)) continue
+      const w = 1 + rnd() * 2.4
+      ctx.fillStyle = rnd() > 0.5 ? P.grainHi : P.grainLo
+      ctx.fillRect(x, y, w, w * (0.5 + rnd() * 0.8))
+    }
   }
 }
 
