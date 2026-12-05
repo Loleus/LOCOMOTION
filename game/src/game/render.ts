@@ -132,6 +132,7 @@ function drawMarsGround(ctx: CanvasRenderingContext2D, level: LevelGraph) {
 
 let staticLayer: HTMLCanvasElement | null = null
 let staticLevelIdx = -1
+let staticScale = -1
 let staticDirty = true
 
 export function invalidateStatic() {
@@ -428,9 +429,13 @@ export function renderFrame(
     canvas.style.height = h + 'px'
     staticDirty = true
   }
-  if (staticLevelIdx !== level.idx || staticDirty || !staticLayer) {
+  // the cache key MUST include the scale: the menu preview and the game
+  // render the same level at DIFFERENT scales and used to steal each
+  // other's static layer (the menu came back zoomed to the game's scale)
+  if (staticLevelIdx !== level.idx || staticScale !== scale || staticDirty || !staticLayer) {
     staticLayer = buildStatic(level, scale * dpr)
     staticLevelIdx = level.idx
+    staticScale = scale
     staticDirty = false
   }
 

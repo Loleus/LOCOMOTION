@@ -453,3 +453,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     reverse×2); (4) toggle-unblock działa (probe: blockedAtV=true,
     minDist=12.00, po toggle crossed=true). Probe artefacts wyjaśnione
     (cross-object edge, aliasing r1===r2). Smoke 108/108.
+50p. FIX ZOOM MENU (feedback "plansza na menu powiększona do obszaru
+    torów, coś ją przeskalowało"): ROOT CAUSE — staticLayer cache w
+    renderFrame kluczowany TYLKO level.idx (bez skali!): menu preview i
+    gra renderują TEN SAM poziom w RÓŻNYCH skalach i kradły sobie warstwę
+    — po powrocie z gry menu dostawało warstwę w skali gry (zoom na tory).
+    Fix: klucz cache = level.idx + scale (staticScale), rebuild przy
+    zmianie skali (resize też). Smoke 108/108.
