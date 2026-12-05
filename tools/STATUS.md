@@ -796,3 +796,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     MUZYKA/EFEKTY, grid3, START, notka) pod planszą = "niewidoczne menu"
     (klikalne! pointer-events:none na canvasie). FIX: .wcard position:
     relative + z-index:1 → cała karta NAD preview. Build ✓, sync ✓.
+50ao. "SELECT NIE POKAZUJE PLANSZY A1, TYLKO OD A2; RAZ POKAZUJE A RAZ NIE
+    PLANSZĘ KTÓRĄ SIĘ ZAZNACZA" (image-22 kontekst) — PRZYCZYNA: autentyk
+    oryginału = tabela parametrów C64 depacked (STATUS sesja 3 pkt 20: w1
+    Brett idx, cykl A: 2,1,0) → kampania A gra mapy w cyklu A3,A2,A1
+    (J też 3,2,1; G/I nieregularnie), a NAZWY plansz A1..L3 były naszym
+    wymysłem w kolejności chunków → level A1 grał "board A3" = user widzi
+    "nie tę planszę". FIX: RELABEL plansz — nazwa boarda = PIERWSZY poziom
+    kampanii grający na nim (A3→A1, A1→A3, J3→J1, J1→J3; reszta bez zmian)
+    → pierwsze 3 poziomy KAŻDEJ gry = identyczność nazw; powtórki (A4 gra
+    planszę A1 itd.) = autentyk, adnotacja w select: "LVL 004/108 · A4 ·
+    PLANSZA A1" (fmt + boardNameOf; zero tekstów gdy nazwy zgodne). Dane
+    plansz/parametrów BEZ ZMIAN (diff 17 linii). Dangling refs: NONE. Smoke
+    108/108, build ✓, sync ✓. (Proces: commit 5e63d64 poszedł PRZED smoke/sync
+    — heredoc urwał łańcuch &&; smoke+sync doliczone teraz.)
