@@ -702,24 +702,16 @@ export function renderFrame(
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
-  // SWITCH TILES STAND OUT: a pivot dot with a thin halo on every deg-3
-  // junction (crossings carry no marker - the dot says "this is a switch")
+  // SWITCH TILES STAND OUT: a plain small pivot dot on every deg-3 junction
+  // - no halo, no dark backing; the rails still run through the tile centre
+  // (crossings carry no marker - the dot says "this is a switch")
   for (const j of level.junctions) {
     if (j.vertex.deg !== 3) continue
     const v = j.vertex
-    ctx.fillStyle = 'rgba(6,3,2,0.9)'
-    ctx.beginPath()
-    ctx.arc(v.px, v.py, 4.6, 0, Math.PI * 2)
-    ctx.fill()
     ctx.fillStyle = '#a2d0ce'
     ctx.beginPath()
     ctx.arc(v.px, v.py, 2.8, 0, Math.PI * 2)
     ctx.fill()
-    ctx.strokeStyle = 'rgba(162,208,206,0.55)'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.arc(v.px, v.py, 6.4, 0, Math.PI * 2)
-    ctx.stroke()
   }
 
   // non-canonical junctions (should be none on the 108 boards): inline Y

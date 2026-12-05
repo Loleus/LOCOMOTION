@@ -1063,3 +1063,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=0.85, rezerwacja wierzchołka (vertexPass) — strukturalnie jak C64
     (ochrona wjazdu + kolejkowanie), dokładne stałe C64 nie do
     zweryfikowania (Restore-64 fragmentaryczne). Smoke 108/108, ✓, sync ✓.
+50bg. "WYWAL DODATKOWY RING NAOKOŁO ZWROTNICY; PRZEZ KROPKĘ W ŚRODKU MA
+    JECHAĆ SZYNY; KROPKA MA CZARNY STROKE — TEŻ WYWAL" — marker zwrotnicy
+    = TYLKO goła kropka teal r2.8 (bez poświaty r6.4, bez ciemnego
+    podkładu r4.6, który wyglądał jak czarny stroke i zasłaniał miter
+    szyn); szyny Y-tile przebiegają przez środek widocznie. Smoke 108/108,
+    build ✓, sync ✓.
