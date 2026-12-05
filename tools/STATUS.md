@@ -1258,3 +1258,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     deterministyczny per (tx,ty,idx). Sim PIL (34×18, arkusz B, ten sam
     algorytm): duże strefy widoczne, granice dytrowane ✓. Smoke 108/108,
     build ✓, sync ✓.
+50bw. "BABOL: STARE KAFLE I NOWE, STARE Z GRUBYM ZIARNEM A NOWE MYDŁO,
+    BEZ SENSU" (image-30: pole żwiru vs gładki crust = dwa różne światy) —
+    (1) GENERATOR v4: JEDEN charaktery ziarna we WSZYSTKICH wariantach
+    (0.4-1.2px, 6200 specków bazowych NIEZMIENNE); kind = SUBTELNE
+    różnice: pebbly (5-8 kamyków alpha↓), dark-crust (+38 alpha ciemna
+    płyta), gravel (700 jasnych specków TEJ SAMEJ klasy rozmiaru 0.4-1.0,
+    nie grubszych), cracked (3-4 rysy), dark-smooth (+55); koniec mixu
+    "grube grudy vs mydło"; seed v4. (2) RENDER: 4 OBROTY per komórkę
+    (rot 0/90/180/270 z hash(tx,ty), drawImage w save/translate/rotate) —
+    identyczne kafle regionu nigdy obok siebie w tej samej orientacji →
+    widoczna szachownica 24px znika. Sim PIL v4 (arkusz B): spójna
+    faktura + subtelne strefy + dytrowane granice ✓. Smoke 108/108,
+    build ✓, sync ✓.

@@ -110,31 +110,26 @@ def bake_tile(P, rng, kind):
     ox = int(SUN[0] * 3)
     oy = int(SUN[1] * 3)
 
-    # kind flavour is HOMOGENEOUS across the whole tile — the renderer does
-    # the macro variation by assigning whole REGIONS a kind (revolve model)
+    # kind flavour is HOMOGENEOUS and SUBTLE — every variant keeps the SAME
+    # fine grain character (no coarse-vs-soap mixes); the renderer does the
+    # macro variation by assigning whole REGIONS a kind (revolve model)
     if kind == 1:
         # PEBBLY: evenly sparse small pebbles
         for _ in range(rng.randint(5, 8)):
             x = rng.uniform(5, TILE - 5)
             y = rng.uniform(5, TILE - 5)
             r = rng.uniform(1.4, 3.6)
-            d.ellipse([x - r, y - r, x + r, y + r], fill=(*P['dark'][:3], 100))
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(*P['dark'][:3], 90))
             d.ellipse([x - r * 0.72 + ox * 0.4, y - r * 0.72 + oy * 0.4,
                        x + r * 0.72 + ox * 0.4, y + r * 0.72 + oy * 0.4],
-                      fill=(*P['pebbleLite'][:3], rng.randint(55, 95)))
+                      fill=(*P['pebbleLite'][:3], rng.randint(45, 80)))
     elif kind == 2:
-        # DARK CRUST: whole tile a step darker, coarser dark grain
-        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 55))
-        for _ in range(1400):
-            x = rng.uniform(0, TILE)
-            y = rng.uniform(0, TILE)
-            w = rng.uniform(0.8, 2.2)
-            d.rectangle([x, y, x + w, y + w * rng.uniform(0.6, 1.3)],
-                        fill=(*P['dark'][:3], rng.randint(45, 95)))
+        # DARK CRUST: a subtle step darker, same grain
+        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 38))
     elif kind == 3:
-        # GRAVEL FIELD: fine bright specks evenly over the tile
-        speck_field(d, rng, 950, 0.6, 1.6, P['pebbleLite'], 55, 110)
-        speck_field(d, rng, 500, 0.4, 1.0, P['dark'], 40, 80)
+        # GRAVEL FIELD: slightly brighter fine specks — same size class as
+        # the base grain, never a coarser second texture
+        speck_field(d, rng, 700, 0.4, 1.0, P['pebbleLite'], 34, 66)
     elif kind == 4:
         # CRACKED: 3-4 micro-cracks with a thin sun-lit companion
         for _ in range(rng.randint(3, 4)):
@@ -149,8 +144,8 @@ def bake_tile(P, rng, kind):
             d.line(pts, fill=P['crack'], width=rng.randint(1, 2))
             d.line([(px_ + ox, py_ + oy) for px_, py_ in pts], fill=P['crackLite'], width=1)
     elif kind == 5:
-        # DARK SMOOTH: darkest backdrop, grain only
-        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 80))
+        # DARK SMOOTH: a touch darker again — grain stays identical
+        d.rectangle([0, 0, TILE, TILE], fill=(*P['dark'][:3], 55))
     # kind 0 stays SMOOTH PLAIN: mottling + grain only
 
     img.alpha_composite(layer)
@@ -167,7 +162,7 @@ def main():
         P = palette(letter)
         sheet = Image.new('RGBA', (TILE * VARIANTS, TILE))
         for v in range(VARIANTS):
-            rng = random.Random(f'{letter}-ground-v3-{v}-mars')
+            rng = random.Random(f'{letter}-ground-v4-{v}-mars')
             tile = bake_tile(P, rng, KINDS[v])
             sheet.paste(tile, (v * TILE, 0))
         path = os.path.join(OUT, f'ground-{letter}.png')

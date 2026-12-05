@@ -234,7 +234,17 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
         }
         let kind = k1
         if (d2 < d1 * 1.45 && hsh(tx * 31 + 7, ty * 17 + 3) < 0.5) kind = k2
-        ctx.drawImage(GS, kind * G_TILE, 0, G_TILE, G_TILE, tx * CELL, ty * CELL, CELL, CELL)
+        // one of 4 rotations per cell — identical region tiles never sit
+        // side by side in the same orientation, so the 24px repetition
+        // (visible checkerboard) disappears
+        const rot = Math.floor(hsh(tx * 13 + 5, ty * 29 + 11) * 4)
+        const cx = tx * CELL + CELL / 2
+        const cy = ty * CELL + CELL / 2
+        ctx.save()
+        ctx.translate(cx, cy)
+        ctx.rotate((rot * Math.PI) / 2)
+        ctx.drawImage(GS, kind * G_TILE, 0, G_TILE, G_TILE, -CELL / 2, -CELL / 2, CELL, CELL)
+        ctx.restore()
       }
     }
   }
