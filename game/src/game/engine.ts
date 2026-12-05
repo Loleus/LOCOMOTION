@@ -123,6 +123,9 @@ export class Engine {
   private infiniteTime: boolean
   /** false = training replay: score stays 0 (level-best recorded by the app) */
   scoring = true
+  /** SFX master switch (App mirrors the EFEKTY setting here): the ENGINE owns
+   *  all game sounds so they can never double with UI-layer handlers */
+  sfxEnabled = true
 
   constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random, opts: EngineOptions = {}) {
     this.levelIdx1 = levelIdx1
@@ -173,7 +176,7 @@ export class Engine {
     // cycle ALL states: at a 3-way switch any one of the branches can be closed
     j.state = ((j.state + 1) % j.pairings.length) as 0 | 1 | 2
     this.junctionFlash.set(idx, 0.35)
-    music.toggleJunction()
+    this.sfx(() => music.toggleJunction())
     // unblock robots waiting here
     for (const r of this.robots) {
       if (r.state === 'blocked' && r.to === j.vertex) {
@@ -451,6 +454,10 @@ export class Engine {
     this.events.onTick()
   }
 
+  private sfx(fn: () => void) {
+    if (this.sfxEnabled) fn()
+  }
+
   private crash(a: Robot, b: Robot) {
     a.dead = true
     b.dead = true
@@ -471,12 +478,12 @@ export class Engine {
         size: 2 + this.rnd() * 3,
       })
     }
-    if (!this.scoring) return // training replay: spectacle, no penalty
-    this.crashPenalty += 50
+    this.crashPenalty += 50 // real stat in EVERY mode (shown on the summary)
+    this.sfx(() => music.crash())
+    this.events.onCrash(50)
+    if (!this.scoring) return // training replay: spectacle, no score change
     this.score = Math.max(0, this.score - 50)
     this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
-    music.crash()
-    this.events.onCrash(50)
     if (this.robots.every((r) => r.dead)) this.robots = []
     else this.robots = this.robots.filter((r) => !r.dead)
   }
@@ -499,15 +506,15 @@ export class Engine {
       if (v.stationIdx === r.dest) {
         // delivered!
         const pts = r.bonus ? 200 : 100
+        this.orderPoints += pts // real stat in EVERY mode (shown on the summary)
+        if (r.bonus) this.extraPoints += 100
         if (this.scoring) {
-          this.orderPoints += pts
-          if (r.bonus) this.extraPoints += 100
           this.score += pts
         }
         this.delivered++
         r.dead = true
         this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: r.bonus ? '#ffd34d' : '#7dff9a' })
-        music.deliver()
+        this.sfx(() => music.deliver())
         this.events.onDeliver(pts, r.bonus)
         if (this.delivered >= this.params.orders) {
           this.levelClear()
@@ -616,8 +623,16 @@ export class Engine {
 
   private levelClear() {
     if (!this.scoring) {
+      // training replay: the summary shows the REAL session stats (no time
+      // bonus, no +500 level bonus - those are campaign-only)
       this.phase = 'levelclear'
-      this.events.onLevelClear({ timeBonus: 0, orderPoints: 0, crashPenalty: 0, extraPoints: 0, total: 0 })
+      this.events.onLevelClear({
+        timeBonus: 0,
+        orderPoints: this.orderPoints,
+        extraPoints: this.extraPoints,
+        crashPenalty: this.crashPenalty,
+        total: this.orderPoints + this.extraPoints - this.crashPenalty,
+      })
       return
     }
     const timeBonus = Math.floor(this.timeLeft) * 5

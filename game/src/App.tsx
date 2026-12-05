@@ -43,6 +43,11 @@ export default function App() {
   const saveRef = useRef(save)
   saveRef.current = save
 
+  // the engine owns game sfx: mirror the EFEKTY setting into the active engine
+  useEffect(() => {
+    if (engineRef.current) engineRef.current.sfxEnabled = save.settings.sfxOn
+  }, [save.settings.sfxOn, screen, run])
+
   const showToast = useCallback((msg: string) => {
     setToast(msg)
     window.setTimeout(() => setToast(null), 1600)
@@ -121,12 +126,8 @@ export default function App() {
   }, [screen, run?.levelIdx1, isPortraitMobile])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
-    onDeliver: () => {
-      if (saveRef.current.settings.sfxOn) music.deliver()
-    },
-    onCrash: () => {
-      if (saveRef.current.settings.sfxOn) music.crash()
-    },
+    onDeliver: () => {}, // sfx live in the engine (single source, sfxEnabled)
+    onCrash: () => {},
     onLevelClear: (s) => {
       setSummary(s)
       let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, engineRef.current?.score ?? 0)
@@ -164,6 +165,7 @@ export default function App() {
       scoring,
     })
     engineRef.current = engine
+    engine.sfxEnabled = saveRef.current.settings.sfxOn
     engine.setPhase('running')
     setSummary(null)
     setGameOver(null)
@@ -315,10 +317,7 @@ export default function App() {
     if (!p) return
     cursorRef.current = p
     const toggled = engine.toggleAt(p.x, p.y)
-    if (toggled) {
-      hoverRef.current = nearestJunction(engine, p.x, p.y)
-      if (saveRef.current.settings.sfxOn) music.toggleJunction()
-    }
+    if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
   }, [pointerToBoard])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -452,8 +451,8 @@ export default function App() {
                   Punkty za dostawy: {summary.orderPoints}<br />
                   Punkty EXTRA: {summary.extraPoints}<br />
                   Bonus czasowy: {summary.timeBonus}<br />
-                  Karawrecki: −{summary.crashPenalty}<br />
-                  Bonus za poziom: +500
+                  Kara za zderzenia: −{summary.crashPenalty}<br />
+                  {run?.scoring ? 'Bonus za poziom: +500' : 'Trening: bez bonusu poziomu'}
                 </p>
                 <p>
                 {run && run.levelIdx1 < LEVEL_COUNT

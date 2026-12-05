@@ -922,3 +922,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     karty = sam ✕ (wheadBtns tylko gdy close). Trzy ogromne WSTECZ (big
     wbtn) z settings/help/scores USUNIĘTE — zamyka ✕ (wozzle też nie ma
     wstecz). Smoke 108/108, build ✓, sync ✓.
+50av. "CO TO JEST KARAWRECKI: −0, ZAWSZE TYLE SAMA I NIE ZA BARDZO PO
+    POLSKU, NIE WIADOMO CO TO" — (1) "Karawrecki" = wymyślony wyraz dla
+    crashPenalty (App overlay) → "KARA ZA ZDERZENIA: −X". (2) ZAWSZE −0:
+    przy scoring:false (plany U:, powtórki) levelClear() zwracał FAKE ZERA
+    {orderPoints:0, crashPenalty:0, total:0...} → cały podsumowanie kłamało.
+    FIX: statystyki (orderPoints/extraPoints/crashPenalty) akumulują się
+    ZAWSZE (scoring decyduje tylko o wpływie na this.score i o bonusach
+    kampanii); levelClear non-scoring podaje REALNE liczby (total = dostawy
+    + EXTRA − kara, bez timeBonus i +500); wiersz "Bonus za poziom: +500"
+    tylko gdy run.scoring, inaczej "Trening: bez bonusu poziomu". (3)
+    ZNALEZIONE PRZY OKAZJI: PODWÓJNE SFX + EFEKTY=OFF nie wyciszał silnika
+    — engine grał music.deliver/crash/toggleJunction BEZPOŚREDNIO (bez
+    gate'u) ORAZ App dokładał to samo w onDeliver/onCrash/kliku zwrotnicy
+    → każde zdarzenie grało 2x (deliver od zawsze!, crash+toggle od 50ap).
+    FIX ARCHITEKTURY: silnik = JEDYNE ŹRÓDŁO SFX gry: engine.sfxEnabled
+    (default true) + private sfx(fn) helper; App: usunięte music.* z event
+    handlerów, sfxOn mirror do engineRef (effect na [sfxOn, screen, run])
+    + startLevel ustawia flagę. Bonus: crash() gra teraz dźwięk ZAWSZE
+    (też w treningu — wcześniej za guardem scoring → cisza na planach U:).
+    Smoke 108/108, build ✓, sync ✓.
