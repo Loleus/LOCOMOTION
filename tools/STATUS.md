@@ -1135,3 +1135,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     craterShadow/grainHi/grainLo (per gra, jak reszta). Stare: łatki-
     prostokąty, izolowane elipsy-wydmy, pojedyncze kratery, 60 skał —
     USUNIĘTE. Smoke 108/108, build ✓, sync ✓.
+50bm. "MUSIAŁEŚ WPIERDOLIĆ JAKIEŚ GÓWNO JAK NAPIS POD LOGO REMAKE C64 1992
+    — KTÓŚ PROSIŁ? NIE DODAWAJ ZBĘDNYCH TEKSTÓW; ZAMIEN NA LINK DO
+    https://loleus.github.io/ POD NAZWĄ PORTED BY LUKAMI (c)2026" —
+    wsub 'REMAKE · C64 1992' (moje, nieprośone) USUNIĘTE; zamiast tego
+    <a class=wsubLink href=https://loleus.github.io/ target=_blank
+    rel=noreferrer>PORTED BY LUKAMI (c)2026</a> (card sub: string →
+    ReactNode); .wsubLink teal #a2d0ce, hover underline + jaśniejszy.
+    Zasada: ŻADNYCH tekstów ozdobnych których user nie zamówił. Smoke
+    108/108, build ✓, sync ✓.

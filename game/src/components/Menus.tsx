@@ -354,7 +354,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   // the wozzle-style card: menu at the TOP, board preview behind
-  const card = (title: string, sub: string, close: (() => void) | null, inner: ReactNode) => (
+  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode) => (
     <div className="wwrap" ref={wrapRef}>
       <MenuBoard key={levelSel} levelIdx1={levelSel} />
       <div className="wcard">
@@ -376,7 +376,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCO BOTS', 'REMAKE · C64 1992', null, (
+    return card('LOCO BOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PORTED BY LUKAMI (c)2026</a>, null, (
       <>
         <div className="wsel" ref={dropRef}>
           <button
