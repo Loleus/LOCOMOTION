@@ -22,7 +22,6 @@ export interface Robot {
   bonus: boolean // EXTRA package
   dead: boolean
   wobble: number // animation phase
-  jitter: number // derelict glitch
   angle?: number // displayed heading (radians) — lerped for smooth turns
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
@@ -197,7 +196,9 @@ export class Engine {
       if (st.vertex.deg > 0) {
         // C64: 100 game ticks ($6C6A=$64...=$100) between the announcement
         // blink and the train materialising on the station
-        const total = (this.params.tick > 0 ? Math.max(3, Math.min(6, this.params.tick * 100)) : 3) + this.rnd() * 1.5
+        // C64: ~100 game ticks ($6C6A) between the blink and materialising
+        // (~2 s at PAL speed) — no six-second waits
+        const total = 2 + this.rnd() * 0.8
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
@@ -248,12 +249,11 @@ export class Engine {
       waitT: 0,
       // C64: the train appears ON the station and stands ~1 s (you can preset
       // switches), then departs; protection covers entry + hold + margin
-      holdT: 1.2,
+      holdT: 0.7, // C64: stands a beat (~1 s); the user wants it snappier
       spawnGrace: 4.0,
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
-      jitter: 0,
       justSpawned: true,
     })
     return true
@@ -304,7 +304,9 @@ export class Engine {
         this.spawnRobotAt(p.station)
         // C64: each slot gets a RANDOM countdown ($80-$FF game ticks) —
         // the next announcement only starts well after this one materialized
-        this.spawnTimer = 5 + this.params.traffic * 4 + this.rnd() * 5
+        // C64: each slot gets a random countdown $80-$FF game ticks
+        // (~2.6-5.1 s); traffic nudges it, never doubles it
+        this.spawnTimer = 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
       }
     }
     this.spawnTimer -= dt
@@ -320,7 +322,6 @@ export class Engine {
     for (const r of live) {
       r.wobble += dt * 9
       if (r.spawnGrace > 0) r.spawnGrace -= dt
-      r.jitter = Math.max(0, r.jitter - dt * 3)
 
       if ((r.holdT ?? 0) > 0) {
         // standing at the station before departing
@@ -333,8 +334,6 @@ export class Engine {
       if (r.state === 'blocked') {
         r.renderPrev = this.robotPixel(r)
         r.waitT += dt
-        // random glitchy struggle
-        if (this.rnd() < dt * 2) r.jitter = 1
         continue
       }
 
@@ -617,8 +616,6 @@ export class Engine {
     r.t = 0
     r.committed = false
     r.forcedExit = undefined
-    // occasional derelict glitch hop
-    if (this.rnd() < 0.012) r.jitter = 1
   }
 
   private levelClear() {

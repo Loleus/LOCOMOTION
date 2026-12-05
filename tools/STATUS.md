@@ -1040,3 +1040,26 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (stage jedynym dzieckiem .app; fit mierzy stage — overlaye nie
     ingerują w układ). gamebar+gamePanel CSS wywalone. Smoke 108/108,
     build ✓, sync ✓.
+50bf. "NR POZIOMU NA LEWYM PASKU PODCZAS GRY; KAFLE ZE ZWROTNICAMI MUSZĄ
+    SIĘ WYRÓŻNIAĆ (NIE WIADOMO CZY SKRZYŻOWANIE CZY ZWROTNICA); DWA
+    RÓWNOLEGŁE PASKI CO JAKIŚ CZAS NA JEDNYM Z BOTÓW; CZASAMI MIGAJĄ IM
+    KÓŁKA NAOKOŁO; STREFA OCHRONNA JAK W C64?; CZAS WYPUŚCZANIA — DŁUGO
+    SIĘ CZEKA, NA STACJI STOI DŁUGO, NA C64 SZYBCIEJ" — (1) gameSide:
+    pierwszy wiersz POZIOM A1 · n/108 (WŁASNY dla planów U:). (2) render:
+    każdy kafel deg-3 = PUNKT OSIOWY + cienka poświata (teal #a2d0ce,
+    r 2.8/6.4, ciemny kontur) — skrzyżowania deg-4 bez markera → zwrotnica
+    widoczna na pierwszy rzut oka. (3+4) ARTYFAKTY: "derelict glitch"
+    RETIRED — losowy trigger rnd()<0.012 przy każdym wierzchołku zapalał
+    bursztynowy ring (migające kółka) i rozjaśniał kadłub o 8% → dwie
+    gąsienice błyskały jako dwa równoległe paski; jitter pol (interface/
+    spawn/decay/blocked-struggle/ring/gradient) USUNIĘTY CAŁKOWICIE;
+    blocked = TYLKO jeden czerwony ring (reguła niezmieniona). (6) TIMING
+    C64-fast: blink ogłoszenia 6-7.5s (tick*100=50→clamp 6!) → 2-2.8s
+    (C64 ~100 ticków ≈2s); odstęp między ogłoszeniami 5+traffic*4+rnd*5
+    (7-12s) → 2.6+traffic*0.8+rnd*2.5 (3.5-6s; C64 $80-$FF ≈ 2.6-5.1s);
+    postój na stacji holdT 1.2→0.7s. (5) STREFA OCHRONNA: spawnGrace 4s
+    (brak zderzeń head-on/konfliktów na węźle w czasie wjazdu+postojów,
+    konstanty nasze), queue-keeping 0.18, stop przed zablokowaną zwrotnicą
+    t=0.85, rezerwacja wierzchołka (vertexPass) — strukturalnie jak C64
+    (ochrona wjazdu + kolejkowanie), dokładne stałe C64 nie do
+    zweryfikowania (Restore-64 fragmentaryczne). Smoke 108/108, ✓, sync ✓.

@@ -279,17 +279,6 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   const hue = (r.dest * 47) % 360
   const bodyHue = 210
 
-  // derelict robots: gentle glow pulse, no positional shake
-  // (suppressed when blocked — the blocked ring below is THE one ring)
-  if (r.jitter > 0 && r.state !== 'blocked') {
-    const pulse = 0.5 + 0.5 * Math.sin(r.wobble * 4)
-    ctx.strokeStyle = `rgba(255,138,101,${(0.18 + 0.3 * pulse).toFixed(3)})`
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.arc(0, 0, 12 + pulse * 2, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-
   // shadow — cast to the SOUTH-EAST, consistent with the NW sun
   ctx.fillStyle = 'rgba(8,2,1,0.45)'
   ctx.beginPath()
@@ -338,7 +327,7 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
 
   // hull between the tracks — low profile, dust-caked, NW-lit
   const grad = ctx.createLinearGradient(-9, -8, 9, 8)
-  grad.addColorStop(0, `hsl(${bodyHue},30%,${36 + (r.jitter > 0 ? 8 : 0)}%)`) // sunlit face
+  grad.addColorStop(0, `hsl(${bodyHue},30%,36%)`) // sunlit face
   grad.addColorStop(0.55, `hsl(${bodyHue},20%,22%)`)
   grad.addColorStop(1, `hsl(${bodyHue},26%,12%)`) // shadowed face
   ctx.fillStyle = grad
@@ -713,6 +702,26 @@ export function renderFrame(
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
+  // SWITCH TILES STAND OUT: a pivot dot with a thin halo on every deg-3
+  // junction (crossings carry no marker - the dot says "this is a switch")
+  for (const j of level.junctions) {
+    if (j.vertex.deg !== 3) continue
+    const v = j.vertex
+    ctx.fillStyle = 'rgba(6,3,2,0.9)'
+    ctx.beginPath()
+    ctx.arc(v.px, v.py, 4.6, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#a2d0ce'
+    ctx.beginPath()
+    ctx.arc(v.px, v.py, 2.8, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(162,208,206,0.55)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.arc(v.px, v.py, 6.4, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+
   // non-canonical junctions (should be none on the 108 boards): inline Y
   for (const { j, pair } of yFallbacks) {
     const v = j.vertex
