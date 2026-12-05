@@ -1,5 +1,9 @@
 /* LOCO BOTS service worker — offline-first */
-const CACHE = 'locobots-v1';
+/* v2: navigations/index.html are NETWORK-FIRST — the old cache-first
+   policy served a stale index.html forever, so every refresh loaded the
+   previous build (the game always looked one round behind). Immutable
+   hashed assets stay cache-first. */
+const CACHE = 'locobots-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -13,16 +17,36 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
+  // NAVIGATION + index.html: NETWORK-FIRST — a refresh must always get the
+  // newest build; fall back to the cache only when offline.
+  if (e.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('index.html') || url.pathname.endsWith('sw.js')) {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(e.request).then((h) => h || caches.match('./')))
+    );
+    return;
+  }
+  // everything else (hashed assets, gfx, icons): cache-first, they are
+  // immutable per build; stale entries die with the cache name bump
   e.respondWith(
     caches.match(e.request).then((hit) => {
-      const net = fetch(e.request).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || net;
+      return (
+        hit ||
+        fetch(e.request).then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, clone));
+          }
+          return res;
+        })
+      );
     })
   );
 });

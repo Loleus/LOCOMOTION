@@ -1735,3 +1735,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     tie BEZ guardu station -> if (!station) dodany (linia 456). Teraz
     WSZYSTKIE warianty stacji (7,8 proste + 9..12 luki) bez podkladow;
     zwrotnice/proste/luki zwykle z podkladami. Smoke 108/108, sync ✓.
+50do. User: "caly czas sa brazowe kloce na stacji": ROOT CAUSE =
+    SERVICE WORKER: sw.js byl CACHE-FIRST dla WSZYSTKIEGO (hit || net) -
+    kazdy refresh serwowal STARY index.html -> STARY bundle; nowy
+    lad sie Sciagal w tle i pojawial sie dopiero przy NASTEPNYM
+    odswiezeniu = user widzial zawsze build o jedna runde wstecz (50dl
+    na screenie po 50dm). Naprawa sw.js: (1) CACHE 'locobots-v1' -> 'v2'
+    (activate kasuje stare wpisy); (2) navigate/index.html/sw.js =
+    NETWORK-FIRST (refresh zawsze dostaje najnowszy build, offline
+    fallback do cache); (3) hashed assets/gfx/icons = cache-first
+    (immutable). Kod gry bez zmian (bundle index-DEdE4WoN.js = 50dn
+    zweryfikowany: guardy if(!station) na liniach 423/456 w
+    drawStraightTile/drawCornerTile - stacje proste+luki bez podkladow).
+    Sync ✓ (sw.js do roota).
