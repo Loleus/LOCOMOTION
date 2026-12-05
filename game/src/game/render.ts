@@ -205,113 +205,34 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
       ctx.fillStyle = lit ? 'rgba(255,178,130,0.20)' : 'rgba(12,4,2,0.30)'
       ctx.fillRect(px, py, 1.3, 1.3)
     }
-    // sleepers — REGULAR, SYMMETRIC rhythm: 9,18,... px from EACH end, so
-    // every vertex has sleepers at the same radii on all its edges and the
-    // rows meet exactly across tile boundaries. Sleepers within a switch
-    // tile are SKIPPED here — the switch tile paints its own (open route).
-    ctx.strokeStyle = THEME.tie
-    ctx.lineWidth = 2.6
-    for (let d = 9; ; d += 9) {
-      const d2 = len - d
-      if (d2 < d) break
-      for (const dd of d2 === d ? [d] : [d, d2]) {
-        const mx = x1 + dx * (dd / len)
-        const my = y1 + dy * (dd / len)
-        if (level.junctions.some((jj) => Math.abs(jj.vertex.px - mx) < CELL / 2 + 1 && Math.abs(jj.vertex.py - my) < CELL / 2 + 1)) continue
-        ctx.beginPath()
-        ctx.moveTo(mx - uy * 4.2, my + ux * 4.2)
-        ctx.lineTo(mx + uy * 4.2, my - ux * 4.2)
-        ctx.stroke()
-      }
-    }
   }
 
-  // ---- CANONICAL TILES: one tile kind per object ----
-  // PROSTY (straight segment) / ŁUK (corner: inner point + outer quarter-arc)
-  // / ZWROTNICA (Y, dynamic layer) / SKRZYŻOWANIE (#) / STACJA (depot).
-  // Each edge draws its two rails with per-end trims; the joint geometry is
-  // exact railway corner math, not polylines.
-  {
-    const nrm = (x: number, y: number) => {
-      const l = Math.hypot(x, y) || 1
-      return { x: x / l, y: y / l }
+  // ---- KAFLE: one canonical tile per object, vertex-centred ----
+  // Every tile is SELF-CONTAINED: its rails always meet the tile edges at
+  // the FIXED offsets (centre ±1.7), so any two adjacent tiles connect BY
+  // CONSTRUCTION — no per-edge maths, no normals, no trims. This is the
+  // C64 charset model (and the REVOLVE generator model: connections run
+  // centre -> edge midpoints).
+  //   H / V       straight (sleepers at 4/12/20 = uniform 8px world rhythm)
+  //   NE/SE/SW/NW corner (inner rails meet at ONE point, outer rail =
+  //               quarter-arc centred at the inner point — real railway corner)
+  //   CROSS       two straights overlaid ('#')
+  //   *_s         station variants (rails stop 10px from centre; depot covers)
+  //   junctions   dynamic Y-atlas layer (owns the tile interior)
+  if (!TILESET) TILESET = bakeTileset()
+  for (const v of level.vertices) {
+    const arms = v.edges.map((e) => nrmKey((e.a === v ? e.b : e.a).px - v.px, (e.a === v ? e.b : e.a).py - v.py))
+    let id = -1
+    if (v.deg >= 4) id = 6
+    else if (v.deg === 2) {
+      id = ({ EW: 0, NS: 1, EN: 2, ES: 3, SW: 4, NW: 5 } as Record<string, number>)[[...arms].sort().join('')] ?? -1
+    } else if (v.deg === 1) {
+      // dead end: a straight tile along its single arm (rails butt at centre)
+      id = arms[0] === 'N' || arms[0] === 'S' ? 1 : 0
     }
-    const outward = (e: Edge, v: Vertex) => (e.a === v ? nrm(v.px - e.b.px, v.py - e.b.py) : nrm(v.px - e.a.px, v.py - e.a.py))
-    for (const e of level.edges) {
-      const d = nrm(e.b.px - e.a.px, e.b.py - e.a.py) // a -> b
-      const n = { x: -d.y, y: d.x }
-      const trims: number[] = []
-      const arms: { x: number; y: number }[] = []
-      for (const vv of [e.a, e.b] as const) {
-        const u = outward(e, vv) // from the vertex INTO this edge's arm
-        arms.push(u)
-        let t = 0
-        if (vv.stationIdx >= 0) t = 10
-        else if (vv.junctionIdx >= 0 && vv.deg === 3) t = CELL / 2
-        else if (vv.crossing || vv.deg !== 2) t = 0
-        else {
-          const oe = vv.edges.find((x) => x !== e)!
-          const uo = outward(oe, vv)
-          t = Math.abs(u.x * uo.x + u.y * uo.y) > 0.5 ? 0 : 1.7 // straight through | corner
-        }
-        trims.push(t)
-      }
-      const pA = { x: e.a.px + arms[0].x * trims[0], y: e.a.py + arms[0].y * trims[0] }
-      const pB = { x: e.b.px + arms[1].x * trims[1], y: e.b.py + arms[1].y * trims[1] }
-      ctx.strokeStyle = THEME.rail
-      ctx.lineWidth = 1.5
-      for (const side of [-1.7, 1.7]) {
-        ctx.beginPath()
-        ctx.moveTo(pA.x + n.x * side, pA.y + n.y * side)
-        ctx.lineTo(pB.x + n.x * side, pB.y + n.y * side)
-        ctx.stroke()
-      }
-    }
-    // ŁUK tiles: at every plain deg-2 corner, the inner rails already meet
-    // exactly at the inner corner point I (both trimmed 1.7); the outer rail
-    // is a quarter-arc centred at I (radius 3.4) — railway corner, C64 style
-    ctx.strokeStyle = THEME.rail
-    ctx.lineWidth = 1.5
-    for (const v of level.vertices) {
-      if (v.deg !== 2 || v.stationIdx >= 0 || v.junctionIdx >= 0 || v.crossing) continue
-      const e1 = v.edges[0]
-      const e2 = v.edges[1]
-      const u1 = outward(e1, v)
-      const u2 = outward(e2, v)
-      if (Math.abs(u1.x * u2.x + u1.y * u2.y) > 0.5) continue // straight through — no arc
-      const perpToward = (u: { x: number; y: number }, toward: { x: number; y: number }) => {
-        const p = { x: -u.y, y: u.x }
-        return p.x * toward.x + p.y * toward.y > 0 ? p : { x: -p.x, y: -p.y }
-      }
-      const o1 = perpToward(u1, u2)
-      const o2 = perpToward(u2, u1)
-      const I = { x: v.px + (o1.x + o2.x) * 1.7, y: v.py + (o1.y + o2.y) * 1.7 }
-      const P1 = { x: v.px + (u1.x - o1.x) * 1.7, y: v.py + (u1.y - o1.y) * 1.7 }
-      const P2 = { x: v.px + (u2.x - o2.x) * 1.7, y: v.py + (u2.y - o2.y) * 1.7 }
-      const a1 = Math.atan2(P1.y - I.y, P1.x - I.x)
-      const a2 = Math.atan2(P2.y - I.y, P2.x - I.x)
-      let diff = a2 - a1
-      while (diff > Math.PI) diff -= 2 * Math.PI
-      while (diff < -Math.PI) diff += 2 * Math.PI
-      ctx.beginPath()
-      ctx.arc(I.x, I.y, 3.4, a1, a2, diff < 0)
-      ctx.stroke()
-    }
-    // SKRZYŻOWANIE (#): every branch's rails weave 1.7px past the centre —
-    // the authentic crossing pattern
-    for (const v of level.vertices) {
-      if (!v.crossing) continue
-      for (const e of v.edges) {
-        const u = outward(e, v)
-        const nn = { x: -u.y, y: u.x }
-        for (const side of [-1.7, 1.7]) {
-          ctx.beginPath()
-          ctx.moveTo(v.px - nn.x * side, v.py - nn.y * side)
-          ctx.lineTo(v.px + u.x * 1.7 - nn.x * side, v.py + u.y * 1.7 - nn.y * side)
-          ctx.stroke()
-        }
-      }
-    }
+    if (id < 0) continue // junctions = dynamic Y layer
+    if (v.stationIdx >= 0) id = id === 6 ? 6 : id + 7 // station variants 7..12
+    ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
 
     // stations: compact depot, aligned to the tile — body 20x20 centered on the
@@ -490,6 +411,117 @@ export interface RenderOpts {
   showTargets?: boolean
 }
 
+// ---- CANONICAL TILESET (C64 charset model) ----
+// All tiles are 24x24 board px, baked at TILE_K resolution. Connections at
+// FIXED offsets (centre ±1.7 on each tile edge) => adjacent tiles always
+// connect. Sleepers at 4/12/20 => uniform 8px rhythm forever (24 % 8 == 0).
+const TILE_K = 4
+let TILESET: HTMLCanvasElement | null = null
+
+function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
+  ctx.strokeStyle = THEME.bed
+  ctx.lineWidth = 7
+  ctx.beginPath()
+  if (vertical) { ctx.moveTo(12, 0); ctx.lineTo(12, 24) } else { ctx.moveTo(0, 12); ctx.lineTo(24, 12) }
+  ctx.stroke()
+  ctx.strokeStyle = THEME.rail
+  ctx.lineWidth = 1.5
+  const a0 = station ? 10 : 0
+  for (const s of [-1.7, 1.7]) {
+    ctx.beginPath()
+    if (vertical) { ctx.moveTo(12 + s, a0); ctx.lineTo(12 + s, 24 - a0) } else { ctx.moveTo(a0, 12 + s); ctx.lineTo(24 - a0, 12 + s) }
+    ctx.stroke()
+  }
+  ctx.strokeStyle = THEME.tie
+  ctx.lineWidth = 2.6
+  for (const p of station ? [4, 20] : [4, 12, 20]) {
+    ctx.beginPath()
+    if (vertical) { ctx.moveTo(7.8, p); ctx.lineTo(16.2, p) } else { ctx.moveTo(p, 7.8); ctx.lineTo(p, 16.2) }
+    ctx.stroke()
+  }
+}
+
+function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: boolean) {
+  const c = { x: 12, y: 12 }
+  const perpToward = (u: Pt, toward: Pt) => {
+    const p = { x: -u.y, y: u.x }
+    return p.x * toward.x + p.y * toward.y > 0 ? p : { x: -p.x, y: -p.y }
+  }
+  const p1 = perpToward(d1, d2)
+  const p2 = perpToward(d2, d1)
+  const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
+  ctx.strokeStyle = THEME.bed
+  ctx.lineWidth = 7
+  for (const d of [d1, d2]) {
+    ctx.beginPath()
+    ctx.moveTo(c.x, c.y)
+    ctx.lineTo(c.x + d.x * 12, c.y + d.y * 12)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = THEME.rail
+  ctx.lineWidth = 1.5
+  // inner rail of each arm: edge midpoint -> inner corner point (or the
+  // depot trim for stations)
+  for (const [d, p] of [
+    [d1, p1],
+    [d2, p2],
+  ] as const) {
+    ctx.beginPath()
+    ctx.moveTo(c.x + d.x * 12 + p.x * 1.7, c.y + d.y * 12 + p.y * 1.7)
+    if (station) ctx.lineTo(c.x + d.x * 10 + p.x * 1.7, c.y + d.y * 10 + p.y * 1.7)
+    else ctx.lineTo(IP.x, IP.y)
+    ctx.stroke()
+  }
+  if (station) return
+  // outer rails: straight to the tangent points, quarter-arc between them
+  for (const p of [p1, p2]) {
+    ctx.beginPath()
+    ctx.moveTo(c.x + (p === p1 ? d1 : d2).x * 12 - p.x * 1.7, c.y + (p === p1 ? d1 : d2).y * 12 - p.y * 1.7)
+    ctx.lineTo(IP.x - p.x * 3.4, IP.y - p.y * 3.4)
+    ctx.stroke()
+  }
+  const T1 = { x: IP.x - p1.x * 3.4, y: IP.y - p1.y * 3.4 }
+  const T2 = { x: IP.x - p2.x * 3.4, y: IP.y - p2.y * 3.4 }
+  const a1 = Math.atan2(T1.y - IP.y, T1.x - IP.x)
+  const a2 = Math.atan2(T2.y - IP.y, T2.x - IP.x)
+  let diff = a2 - a1
+  while (diff > Math.PI) diff -= 2 * Math.PI
+  while (diff < -Math.PI) diff += 2 * Math.PI
+  ctx.beginPath()
+  ctx.arc(IP.x, IP.y, 3.4, a1, a2, diff < 0)
+  ctx.stroke()
+}
+
+function bakeTileset(): HTMLCanvasElement {
+  const cv = document.createElement('canvas')
+  cv.width = 13 * 24 * TILE_K
+  cv.height = 24 * TILE_K
+  const ctx = cv.getContext('2d')!
+  const at = (i: number, fn: () => void) => {
+    ctx.save()
+    ctx.setTransform(TILE_K, 0, 0, TILE_K, i * 24 * TILE_K, 0)
+    fn()
+    ctx.restore()
+  }
+  at(0, () => drawStraightTile(ctx, false, false))
+  at(1, () => drawStraightTile(ctx, true, false))
+  const corners: [Pt, Pt][] = [
+    [DIRS.N, DIRS.E],
+    [DIRS.E, DIRS.S],
+    [DIRS.S, DIRS.W],
+    [DIRS.W, DIRS.N],
+  ]
+  corners.forEach(([d1, d2], k) => at(2 + k, () => drawCornerTile(ctx, d1, d2, false)))
+  at(6, () => {
+    drawStraightTile(ctx, false, false)
+    drawStraightTile(ctx, true, false)
+  })
+  at(7, () => drawStraightTile(ctx, false, true))
+  at(8, () => drawStraightTile(ctx, true, true))
+  corners.forEach(([d1, d2], k) => at(9 + k, () => drawCornerTile(ctx, d1, d2, true)))
+  return cv
+}
+
 // ---- Y-TILE ATLAS (REVOLVE generator model) ----
 // 12 canonical 24x24 tiles: 4 arm classes (which 3 of N/E/S/W are present)
 // x 3 closed arms. Connections run centre -> edge midpoints, the joint is
@@ -573,8 +605,8 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, farA
 let Y_ATLAS: HTMLCanvasElement | null = null
 function buildYAtlas(): HTMLCanvasElement {
   const cv = document.createElement('canvas')
-  cv.width = 12 * 24
-  cv.height = 24
+  cv.width = 12 * 24 * TILE_K
+  cv.height = 24 * TILE_K
   const ctx = cv.getContext('2d')!
   for (let ci = 0; ci < 4; ci++) {
     const arms = Y_CLASSES[ci].split('') // the 3 present dirs
@@ -583,7 +615,7 @@ function buildYAtlas(): HTMLCanvasElement {
       const closed = arms[k]
       const open = arms.filter((d) => d !== closed)
       ctx.save()
-      ctx.translate(ci * 3 * 24 + k * 24, 0)
+      ctx.setTransform(TILE_K, 0, 0, TILE_K, (ci * 3 + k) * 24 * TILE_K, 0)
       drawYMerged(
         ctx,
         centre.x,
@@ -693,7 +725,7 @@ export function renderFrame(
       const o = e.a === v ? e.b : e.a
       return nrmKey(o.px - v.px, o.py - v.py)
     })
-    const cls = Y_CLASS[arms.join('')]
+    const cls = Y_CLASS[[...arms].sort().join('')]
     if (cls === undefined || new Set(arms).size !== 3) {
       yFallbacks.push({ j, pair: [...active] as [number, number] })
       continue
@@ -709,7 +741,7 @@ export function renderFrame(
     }
     const idx = Y_INDEX[cls + closedArm]
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
-    ctx.drawImage(Y_ATLAS, idx * 24, 0, 24, 24, v.px - 12, v.py - 12, 24, 24)
+    ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
   for (const { j, pair } of yFallbacks) {

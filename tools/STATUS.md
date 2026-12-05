@@ -633,3 +633,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     atlasy; fallback inline dla niekanonicznych. Probes: atlas 1911
     junctions / 0 fallbacks / 0 mismatches (arm-class + closed-arm dla
     wszystkich 5733 stanów); bstop7 ALL OK; smoke 108/108.
+50ae. TILESET 13 KAFLI + FIX SORT-BUG ATLASU (feedback image-16 "podwójne
+    szyny, nie wiadomo gdzie koniec torów; wygenerować kafle?"): DWA BUGI:
+    (1) Y_CLASS[arms.join('')] bez SORT — arms w kolejności krawędzi ≠
+    alfabetyczna → cls=undefined → WSZYSTKIE zwrotnice fallbackiem (atlas
+    martwy, mizerne Y-i); FIX [...arms].sort().join('') → 1911/0/0.
+    (2) stale per-edge rails+arcs+weave współgrały z atlas blitami =
+    podwójne szyny. FINAL MODEL (C64 charset + REVOLVE generator):
+    TILESET 13 prebaked kafli 24×24 @K=4 [H,V,NE,SE,SW,NW,CROSS +
+    warianty stacyjne 7..12 (rails stop 10px, depot przykrywa)]; blit
+    PER-WIERZCHOŁEK (v.px-12..+12; wierzchołki ≥24px = kafle idealnie
+    obok siebie); połączenia na STAŁYCH offsetach ±1.7 od środka każdej
+    krawędzi kafla → sąsiednie kafle łączą się Z KONSTRUKCJI (zero
+    per-edge math/normais/trimów); ŁUK: wewnętrzne szyny obu ramion
+    spotykają się w JEDNYM punkcie IP, zewnętrzna = ćwierć-łuk r3.4
+    centrowany w IP (styczna do obu prostych) = prawdziwy zakręt
+    kolejowy; sleepers 4/12/20 = jednostajny rytm 8px w nieskończoność
+    (24%8=0); dead-end (deg1) = prosty kafel wzdłuż ramienia; per-edge
+    loop = tylko bed+speckles; Y atlas @K=4. Smoke 108/108.
