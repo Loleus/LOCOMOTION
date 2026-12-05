@@ -292,3 +292,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     grację. Probe: S1 pass-vs-graced=0, S2 simultaneous-vs-graced=0,
     S3 bez-gracji=1 (reguła nietknięta), S4 bounce-off-station vs
     wyjeżdżający=0. Smoke 108/108.
+50c. UX (feedback): litera celu NA robocie (plate 12x10.5 na kadłubie,
+    upright, wycentrowana na ciele — nie na wysięgniku nad); blocked ring:
+    JEDEN, łagodny oddech (sin(time*2.2), alpha 0.3-0.65, r=13 stały;
+    derelict glow wyłączony gdy blocked = nigdy 2 ringi); zwrotnica:
+    łagodne halo-breathing (sin(time*1.4+idx*0.7), alpha 0.10-0.20,
+    r 9.5-11) zamiast frenetycznego. drawRobot dostaje time param.

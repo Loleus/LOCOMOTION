@@ -250,7 +250,7 @@ function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
 }
 
 /** Draw one derelict robot. */
-function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number) {
+function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
   const ang = Math.atan2(uy, ux)
   const wobble = Math.sin(r.wobble) * 0.09
 
@@ -262,7 +262,8 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   const bodyHue = 210
 
   // derelict robots: gentle glow pulse, no positional shake
-  if (r.jitter > 0) {
+  // (suppressed when blocked — the blocked ring below is THE one ring)
+  if (r.jitter > 0 && r.state !== 'blocked') {
     const pulse = 0.5 + 0.5 * Math.sin(r.wobble * 4)
     ctx.strokeStyle = `rgba(255,138,101,${(0.18 + 0.3 * pulse).toFixed(3)})`
     ctx.lineWidth = 2
@@ -282,13 +283,13 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   roundRect(ctx, -11, -9, 22, 19, 4)
   ctx.fill()
 
-  // blocked robots pulse — impossible to miss at a junction
+  // blocked robots: ONE ring, gentle slow breathing (never flickery)
   if (r.state === 'blocked') {
-    const pulse = 10 + Math.sin(r.wobble * 3) * 2
-    ctx.strokeStyle = 'rgba(255,77,77,0.8)'
-    ctx.lineWidth = 1.6
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2.2)
+    ctx.strokeStyle = `rgba(255,110,96,${(0.3 + 0.35 * pulse).toFixed(3)})`
+    ctx.lineWidth = 1.8
     ctx.beginPath()
-    ctx.arc(0, 0, pulse, 0, Math.PI * 2)
+    ctx.arc(0, 0, 13, 0, Math.PI * 2)
     ctx.stroke()
   }
 
@@ -360,19 +361,19 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.arc(-6 - Math.sin(wobble * 2), -11, 1.6, 0, Math.PI * 2)
   ctx.fill()
 
-  // destination plate
-  ctx.rotate(-ang) // keep plate upright
-  ctx.fillStyle = 'rgba(8,6,14,0.94)'
-  roundRect(ctx, -6.5, -18.5, 13, 11.5, 2.5)
+  // destination letter — ON the robot: upright plate mounted on the hull
+  ctx.rotate(-ang)
+  ctx.fillStyle = 'rgba(10,6,3,0.92)'
+  roundRect(ctx, -6, -7.5, 12, 10.5, 2.5)
   ctx.fill()
   ctx.strokeStyle = `hsl(${hue},85%,62%)`
   ctx.lineWidth = 1.2
   ctx.stroke()
   ctx.fillStyle = `hsl(${hue},95%,78%)`
-  ctx.font = 'bold 9px monospace'
+  ctx.font = 'bold 8.5px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(r.destLetter ?? '?', 0, -12.7)
+  ctx.fillText(r.destLetter ?? '?', 0, -2.2)
 
   // bonus package
   if (r.bonus) {
@@ -478,6 +479,12 @@ export function renderFrame(
     const pairing = j.pairings[j.state]
     const active = new Set(pairing)
     const march = engine.time * 1.8
+    // soft breathing halo behind the switch — slow, calm
+    const breath = 0.5 + 0.5 * Math.sin(engine.time * 1.4 + j.idx * 0.7)
+    ctx.fillStyle = `rgba(255,178,110,${(0.10 + 0.10 * breath).toFixed(3)})`
+    ctx.beginPath()
+    ctx.arc(v.px, v.py, 9.5 + breath * 1.5, 0, Math.PI * 2)
+    ctx.fill()
     for (let i = 0; i < v.edges.length; i++) {
       const e = v.edges[i]
       const o = e.a === v ? e.b : e.a
@@ -558,7 +565,7 @@ export function renderFrame(
     const dx = cur.x - p.x
     const dy = cur.y - p.y
     const len = Math.hypot(dx, dy) || 1
-    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha)
+    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time)
   }
 
   // sparks
