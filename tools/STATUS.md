@@ -789,3 +789,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     stary save z tutorialOn tolerowany przez spread DEFAULTS). FsButton w
     nagłówku karty. Bundle 265.70 kB (mniejszy). Smoke 108/108, render
     1911/1911.
+50an. "GDZIE MENU? PASEK, KLAWISZE? CZYMO TYLKO LEVEL SELECT?" (image-22)
+    — PAINT-ORDER BUG: .wcard position:static → malowana POD MenuBoard
+    canvas (position:absolute z-index:0); .wsel widoczny bo position:
+    relative (malowane po canvasie w DOM order) — reszta karty (head,
+    MUZYKA/EFEKTY, grid3, START, notka) pod planszą = "niewidoczne menu"
+    (klikalne! pointer-events:none na canvasie). FIX: .wcard position:
+    relative + z-index:1 → cała karta NAD preview. Build ✓, sync ✓.
