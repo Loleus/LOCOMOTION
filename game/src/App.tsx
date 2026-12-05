@@ -488,13 +488,19 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     const events: EngineEvents = { onDeliver: noop, onCrash: noop, onLevelClear: noop, onGameOver: noop, onTick: noop }
     const engine = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
     engine.setPhase('running')
-    const dpr = window.devicePixelRatio || 1
+    const dpr = Math.min(window.devicePixelRatio || 1, 3)
+    // renderFrame sizes its target canvas to board*scale — so render into an
+    // OFFSCREEN buffer and blit the centered crop onto the fixed viewport
+    // canvas; otherwise the cover scale would feed back off canvas.width and
+    // zoom away forever
+    const off = document.createElement('canvas')
     const resize = () => {
       canvas.width = Math.max(320, Math.round(window.innerWidth * dpr))
       canvas.height = Math.max(240, Math.round(window.innerHeight * dpr))
     }
     resize()
     window.addEventListener('resize', resize)
+    const ctx = canvas.getContext('2d')!
     let raf = 0
     let last = performance.now()
     let acc = 0
@@ -505,9 +511,14 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
         acc -= TICK_MS / 1000
         engine.step(TICK_MS / 1000)
       }
-      // cover: fill the whole viewport, crop the overflow
-      const scale = Math.max(canvas.width / engine.level.widthPx, canvas.height / engine.level.heightPx)
-      renderFrame(canvas, engine, acc / (TICK_MS / 1000), { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      // cover scale in CSS px: the board fills the viewport, overflow crops
+      const scale = Math.max(window.innerWidth / engine.level.widthPx, window.innerHeight / engine.level.heightPx)
+      renderFrame(off, engine, acc / (TICK_MS / 1000), { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      const sw = Math.min(off.width, Math.round(window.innerWidth * scale * dpr))
+      const sh = Math.min(off.height, Math.round(window.innerHeight * scale * dpr))
+      const sx = Math.max(0, Math.round((off.width - sw) / 2))
+      const sy = Math.max(0, Math.round((off.height - sh) / 2))
+      ctx.drawImage(off, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height)
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)

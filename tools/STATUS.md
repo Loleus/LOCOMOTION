@@ -355,3 +355,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     góry). Overlay bg 0.82→0.60 (board widoczny). CZcionki małe
     POWIĘKSZONE: Menus inline 11→14, 10→13 (×2), 12→14.5; .scores 12→14
     (+padding), panelbox p/li 13→14.5, h2 15→17.
+50i. FIX RUNAWAY ZOOM w MenuBoard (feedback "plansza powiększona x100 i
+    powiększa się cały czas"): renderFrame SAM resize'uje target canvas
+    (width = board*scale*dpr + style px) → mój cover liczony z canvas.width
+    tworzył sprzężenie: scale → większy canvas → większa scale → ∞.
+    Fix: render do OFFSCREEN canvas (renderFrame go dowolnie resize'uje),
+    blit ŚRODKOWEGO wycinka (sw/sh = viewport*scale*dpr, sx/sy = center)
+    na STAŁY canvas viewportu (innerWidth*dpr, tylko mój resize). Cover
+    scale liczony z window.innerWidth/Height (nie z canvas.width).
