@@ -957,3 +957,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     z <FsButton /> (narożnik ekranu — na menu karta jest wyśrodkowana,
     róg wolny). Portrait: btnrow = mobile-bottom → przycisk w dolnym rzędzie.
     Smoke 108/108, build ✓, sync ✓.
+50ax. "PRZY RESECIE LEVELI MA ZAUTOMATYCZNIE WRÓCIĆ I WYŚWIETLIĆ A1, TERAZ
+    ZOSTAJE NA TYM CO BYŁ OSTATNIO; RESET MA BYĆ WIDOCZNY, NA LIŚCIE TEŻ,
+    CAŁY CZAS PODŚWIETLONY NP A3 MIMO RESETU LEVELI" — levelSel był state
+    inicjalizowany RAZ (useState(save.progress.level)) i syncował się
+    tylko game→menu → po RESET LEVELI (progress→{1,0}) selekcja zostawała
+    np. na A3 (przycisk selecta, highlight listy, podgląd, START — A3).
+    FIX: levelSel podąża za FRONTEREM przy KAŻDEJ jego zmianie (effect na
+    [save.progress.level]) — reset progresu/leveli widocznie wraca do A1
+    (select + highlight + preview + notka Postęp), zaliczenie poziomu
+    re-selektuje kolejny; game→menu re-select zostaje (KONTYNUUJ); browsowanie
+    menu→ustawienia→menu nie rusza wyboru. Smoke 108/108, build ✓, sync ✓.
