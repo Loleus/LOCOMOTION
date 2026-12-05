@@ -974,3 +974,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Naprawa właściwa: effect [save.progress.level] → setLevelSel (reset →
     A1 widocznie: select+highlight+preview+Postęp) + game→menu re-select
     zostaje (deps bez progress.level).
+50az. "TO JAKAŚ PATOLOGIA PRAWEJ STRONY NA GÓRZE — ZAMIEN TO WSZYSTKO NA
+    IKONY: MENU PAUZA FULLSCREEN I DŹWIĘK (JEDNA IKONA ACTIVE/INACTIVE)"
+    — sidebar (prawa, desktop; dolny rząd w portrait) btnrow = rząd KWADRATOWYCH
+    PRZYCISKÓW-IKON (44×36, flat): ⏸/▶ (pauza, stan z hud.phase), DŹWIĘK
+    = JEDNA ikona 🔊/🔇 (master: on gdy musicOn||sfxOn; klik → mute
+    WSZYSTKIEGO, drugi klik → oba ON; ustawienia nadal mają MUZYKA/EFEKTY
+    osobno), ⛶ (FsButton inline — fsInline zgeometryzowany do 44×36),
+    ☰ menu (backToMenu). Tekstowe PAUZA/MUZYKA:AN/WY/MENU WYWALONE z rzędu
+    (font-emoji niezależne od fontu mono; .iconBtn.soundOn color accent,
+    .soundOff dim). Smoke 108/108, build ✓, sync ✓.

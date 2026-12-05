@@ -407,6 +407,12 @@ export default function App() {
     )
   }
 
+  // in-game sound = ONE master icon: on when any audio channel is on; a click
+  // mutes everything, another click brings both back (settings keep the
+  // fine-grained MUZYKA/EFEKTY control)
+  const soundOn = save.settings.musicOn || save.settings.sfxOn
+  const toggleSound = () => setSettings({ musicOn: !soundOn, sfxOn: !soundOn })
+
   const hudBox = (
     <>
       <div className="sideTitle">LOCO BOTS</div>
@@ -486,14 +492,24 @@ export default function App() {
 
         <div className={`sidebar ${isPortraitMobile ? 'mobile-bottom' : ''}`}>
           <div className="btnrow">
+            <button
+              className="iconBtn"
+              onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
+              title={hud.phase === 'paused' ? 'START' : 'PAUZA'}
+              aria-label={hud.phase === 'paused' ? 'Start' : 'Pauza'}
+            >
+              {hud.phase === 'paused' ? '▶' : '⏸'}
+            </button>
+            <button
+              className={`iconBtn ${soundOn ? 'soundOn' : 'soundOff'}`}
+              onClick={toggleSound}
+              title={soundOn ? 'DŹWIĘK: WŁ' : 'DŹWIĘK: WYŁ'}
+              aria-label="Dźwięk"
+            >
+              {soundOn ? '🔊' : '🔇'}
+            </button>
             <FsButton inline />
-            <button className="primary" onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}>
-              {hud.phase === 'paused' ? 'START' : 'PAUZA'}
-            </button>
-            <button onClick={() => setSettings({ musicOn: !save.settings.musicOn })}>
-              MUZYKA: {save.settings.musicOn ? 'AN' : 'WY'}
-            </button>
-            <button onClick={backToMenu}>MENU</button>
+            <button className="iconBtn" onClick={backToMenu} title="MENU" aria-label="Menu">☰</button>
           </div>
           <DPad onMove={dpadMove} onToggle={dpadToggle} />
         </div>

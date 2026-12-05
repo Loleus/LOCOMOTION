@@ -252,5 +252,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* fullscreen inside the sidebar button row: same square shape as fsCorner,
    but a normal flow item - never floats over the board */
-.fsInline { width: 34px; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #426c72; background: #101e2a; color: #c5cedc; border-radius: 6px; font-size: 14px; line-height: 1; cursor: pointer; padding: 0 8px; }
-.fsInline:hover { background: #172c38; }
+/* in-game control row: square ICON buttons (pause / sound / fullscreen / menu) */
+.iconBtn { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 17px; line-height: 1; }
+.iconBtn.soundOn { color: var(--accent); }
+.iconBtn.soundOff { color: var(--dim); }
+.fsInline { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 15px; line-height: 1; }
