@@ -714,13 +714,12 @@ export function renderFrame(
     const ex = o.px - st.px
     const ey = o.py - st.py
     const l = Math.hypot(ex, ey) || 1
-    // chip centre: from the tile centre AWAY from the entrance (same
-    // direction the depot shifted), on the depot's far face. The parked
-    // robot reaches ~7.1px vertically but ~8.25px horizontally (wide
-    // plate), so horizontal stations push the chip a bit further out —
-    // either way the chip is NEVER covered by the robot.
-    const horiz = Math.abs(ex) > Math.abs(ey)
-    const off = horiz ? 10.9 : 9.8
+    // chip centre: UNIFORM for every station — 8.4px from the tile centre
+    // away from the entrance, mounted on the depot's far face. The parked
+    // robot is pulled 4px toward the entrance (see the robot loop), so its
+    // far reach ends at 4.25px in BOTH axes; the chip (half 3.8) starts at
+    // 4.6px — never covered, identical geometry vertical vs horizontal.
+    const off = 8.4
     const kx = st.px + (ex / l) * off * -1
     const ky = st.py + (ey / l) * off * -1
     const pending = engine.pendingEntries.some((p) => p.station === st.idx)
@@ -739,7 +738,7 @@ export function renderFrame(
       fill = Ps.stationRoof
     }
     ctx.fillStyle = fill
-    roundRect(ctx, kx - 2.6, ky - 2.6, 5.2, 5.2, 1.6)
+    roundRect(ctx, kx - 3.8, ky - 3.8, 7.6, 7.6, 2)
     ctx.fill()
     ctx.strokeStyle = 'rgba(10,6,3,0.75)'
     ctx.lineWidth = 1
@@ -747,11 +746,11 @@ export function renderFrame(
     // the letter ON the chip — always upright, always visible; it keeps
     // its gold announcement pulse while a robot is inbound
     ctx.fillStyle = letterLight ? '#fff3e2' : 'rgba(16,10,6,0.92)'
-    ctx.font = 'bold 5px monospace'
+    ctx.font = 'bold 6.5px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     if (pending) ctx.globalAlpha = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(engine.time * 9))
-    ctx.fillText(st.letter, kx, ky + 0.2)
+    ctx.fillText(st.letter, kx, ky + 0.3)
     if (pending) ctx.globalAlpha = 1
   }
 
@@ -826,11 +825,28 @@ export function renderFrame(
     // interpolate from previous tick position
     const p = r.renderPrev ?? engine.robotPixel(r)
     const cur = engine.robotPixel(r)
-    const x = p.x + (cur.x - p.x) * alpha
-    const y = p.y + (cur.y - p.y) * alpha
+    let x = p.x + (cur.x - p.x) * alpha
+    let y = p.y + (cur.y - p.y) * alpha
     const dx = cur.x - p.x
     const dy = cur.y - p.y
     const len = Math.hypot(dx, dy) || 1
+    // parked AT a station: pull the sprite 4px toward the ENTRANCE — the
+    // rover stops short of the platform, same 4px for vertical and
+    // horizontal stations (tiles are squares, the parking is uniform);
+    // its far-side reach then ends at 4.25px from the tile centre, so the
+    // nameplate chip at 8.4px is never covered in EITHER orientation
+    for (const q of level.stations) {
+      if (Math.abs(q.px - x) < 1 && Math.abs(q.py - y) < 1 && q.vertex.edges.length === 1) {
+        const e0 = q.vertex.edges[0]
+        const o = e0.a === q.vertex ? e0.b : e0.a
+        const ex2 = o.px - q.px
+        const ey2 = o.py - q.py
+        const l2 = Math.hypot(ex2, ey2) || 1
+        x += (ex2 / l2) * 4
+        y += (ey2 / l2) * 4
+        break
+      }
+    }
     drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time)
   }
 

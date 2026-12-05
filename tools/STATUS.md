@@ -1575,3 +1575,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     time*7; idle -> akcent setu. Gold-letter block z 50cr/usuniety
     (zastapiony chipem - signal zebrany w jednym miejscu). Smoke 108/108,
     build index-C7o33AlB.js, sync ✓.
+50cy. User: "minty z literka za male; pionowo i poziomo na stacji robot
+    w inne miejsce dojezdza - jak to mozliwe jak kafle to kwadraty,
+    specjalnie to popsules?": ASYMETRIA to moj hack z 50cx (chip 9.8
+    pionowo / 10.9 poziomo) - USUNIETY. JEDNORODNA GEOMETRIA: (1) robot
+    zaparkowany NA stacji rysowany SCIAGNIETY 4px KU WJAZDOWI (staje
+    przed peronem; ten sam 4px dla obu orientacji - jego daleki zasieg
+    konczy sie na 4.25px od centrum kafla W OBU OSIACH); (2) chip JEDEN
+    rozmiar JEDEN offset: 8.4px od centrum ku dalekiej scianie depotu
+    (inner edge 4.6px > zasiegu robota 4.25 - nigdy nie przykryty),
+    WIEKSZY: 5.2x5.2 -> 7.6x7.6 r2, litera bold 5px -> 6.5px. const
+    x/y -> let (przypisanie w petli stacji). Smoke 108/108, build
+    index-CoLd2I8s.js, sync ✓.
