@@ -17,3 +17,8 @@ __pycache__/
 tools/deparsed/
 tools/mem_depack*.bin
 tools/charset_*.png
+
+# reference dumps + probe scratch (kept on disk, not in git)
+google_drive/
+tools/*.bin
+tools/*.png
