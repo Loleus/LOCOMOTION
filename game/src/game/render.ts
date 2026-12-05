@@ -310,16 +310,6 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   roundRect(ctx, -11, -9, 22, 19, 4)
   ctx.fill()
 
-  // blocked robots: ONE ring, gentle slow breathing (never flickery)
-  if (r.state === 'blocked') {
-    const pulse = 0.5 + 0.5 * Math.sin(time * 2.2)
-    ctx.strokeStyle = `rgba(255,110,96,${(0.3 + 0.35 * pulse).toFixed(3)})`
-    ctx.lineWidth = 1.8
-    ctx.beginPath()
-    ctx.arc(0, 0, 13, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-
   // TRACKS: two caterpillar runs along the flanks (rover silhouette) —
   // the robot's legs, back after the false alarm: the offending "bars"
   // were the bonus crate strap, not the tracks
@@ -742,67 +732,6 @@ export function renderFrame(
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(st.letter, st.px + ox, st.py + oy + 2)
-  }
-
-  // STATION SIGNAL: the accent chip sits ON THE RAILS at the entrance
-  // edge, facing the incoming driver — never over the letter. Pulsing RED
-  // while a robot blocked on this station (exit closed), GREEN while a
-  // robot is here running, station accent otherwise. No rings anywhere.
-  {
-    const Ps = groundPalette(level)
-    for (const st of level.stations) {
-      if (st.vertex.edges.length !== 1) continue
-      const e0 = st.vertex.edges[0]
-      const o = e0.a === st.vertex ? e0.b : e0.a
-      const ex = o.px - st.px
-      const ey = o.py - st.py
-      const l = Math.hypot(ex, ey) || 1
-      const kx = st.px + (ex / l) * 9.6
-      const ky = st.py + (ey / l) * 9.6
-      let here: Robot | null = null
-      for (const r of engine.robots) {
-        if (r.dead) continue
-        const q = engine.robotPixel(r)
-        if (Math.abs(q.x - st.px) < 6 && Math.abs(q.y - st.py) < 6) {
-          here = r
-          break
-        }
-      }
-      if (here && here.state === 'blocked') {
-        const sig = 0.5 + 0.5 * Math.sin(engine.time * 9)
-        ctx.fillStyle = `rgba(${Math.round(158 + 97 * sig)}, ${Math.round(28 + 10 * (1 - sig))}, 20, 0.95)`
-      } else if (here) {
-        ctx.fillStyle = '#1f8f3a'
-      } else {
-        ctx.fillStyle = Ps.stationRoof
-      }
-      roundRect(ctx, kx - 3.2, ky - 3.2, 6.4, 6.4, 1.6)
-      ctx.fill()
-      ctx.strokeStyle = 'rgba(10,6,3,0.75)'
-      ctx.lineWidth = 1
-      ctx.stroke()
-    }
-  }
-
-  // TRAINER: highlight each robot's destination station
-  if (opts.showTargets) {
-    for (const r of engine.robots) {
-      if (r.dead) continue
-      const st = level.stations[r.dest]
-      if (!st) continue
-      const hue = (r.dest * 47) % 360
-      const pulse = 11 + Math.sin(engine.time * 4 + r.id * 1.3) * 2
-      ctx.strokeStyle = `hsla(${hue},92%,66%,0.9)`
-      ctx.lineWidth = 2.4
-      ctx.beginPath()
-      ctx.arc(st.px, st.py, pulse, 0, Math.PI * 2)
-      ctx.stroke()
-      // colored ray toward the station tinted with the same hue family
-      ctx.fillStyle = `hsla(${hue},92%,70%,0.9)`
-      ctx.font = 'bold 10px monospace'
-      ctx.textAlign = 'center'
-      ctx.fillText(r.destLetter ?? '?', st.px, st.py - pulse - 5)
-    }
   }
 
   // junctions = CANONICAL TILES from the Y-ATLAS (the REVOLVE generator

@@ -1551,3 +1551,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pusto - zero okregow. Zostaje (explicit requesty): puls litery przy
     wjezdzie (50cr/50cs floor 0.55), roboty 0.75 (50cr). Smoke 108/108,
     build index-CHiclhve.js, sync ✓.
+50cv. User: "robociki dalej pulsuja, zatkales wjazd tym niebieskim
+    gownem, nic nie cofnales, jeszcze gorzej zepsules, NAPRAW": (1) chip
+    akcentowy NA SZYNACH PRZY WJAZDZIE (50cu) USUNIETY CALENIEM - wjazd
+    czysty, stacja = depot + plyta z litera (bez chipu nigdzie); (2)
+    pierscien 'gentle slow breathing' wokol blocked robotow USUNIETY -
+    roboty NIGDY nie pulsuja (jedyna animacja w grze: puls litery przy
+    wjezdzie + rolujace gasienice). Smoke 108/108, sync ✓.
