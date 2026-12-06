@@ -382,11 +382,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
 .wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
 .wheadBtns { margin-left: auto; display: flex; gap: 6px; align-items: center; }
-.wbtn { display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid #426c72; background: #101e2a; color: #c5cedc; border-radius: 10px; padding: 10px 10px; font-weight: 800; font-size: 15px; letter-spacing: 0.07em; cursor: pointer; transition: background 0.15s, border-color 0.15s; font-family: inherit; }
+/* the ORIGINAL button proportion (revolve .btn/.menuitem): the LABEL fills
+ * the button — font dominates, tight padding (height ~ 1.5 x font-size) */
+.wbtn { display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid #426c72; background: #101e2a; color: #c5cedc; border-radius: 8px; padding: 3px 10px; font-weight: 800; font-size: 17px; line-height: 1.2; letter-spacing: 0.07em; cursor: pointer; transition: background 0.15s, border-color 0.15s; font-family: inherit; }
 .wbtn:hover { background: #172c38; }
 .wbtn:active { transform: scale(0.98); }
-.wbtn.big { padding: 14px; font-size: 19px; letter-spacing: 0.09em; }
-.wbtn.small { padding: 7px 9px; font-size: 13px; border-radius: 8px; }
+.wbtn.big { padding: 4px 10px; font-size: 21px; letter-spacing: 0.09em; }
+.wbtn.small { padding: 2px 8px; font-size: 13.5px; line-height: 1.2; border-radius: 6px; }
 .wbtn.on-cyan { border-color: #75cec8; background: #163644; color: #a2d0ce; }
 .wbtn.on-cyan:hover { background: #1d4658; }
 .wbtn.on-green { border-color: #89e581; background: #143020; color: #89e581; }

@@ -1936,6 +1936,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ev. User (23rd): "przyciski wszedzie za duze wzgledem czcionki,
+    napisy za male - wzoruj sie na MENU/SETTINGS/RULES/CODES w wozzle,
+    proporcje czcionka vs obszar przycisku": revolve .btn = padding 1% 0,
+    line-height 1.15, font = Tile/2.5 (wysokosc ~1.45x font - napis
+    DOMINUJE). .wbtn: padding 10px->3px, font 15->17px, line-height 1.2,
+    radius 10->8 (wys ~1.6x font); .wbtn.big: font 19->21, padding 4px;
+    .wbtn.small: font 13.5, padding 2px. Globalne (menu, ustawienia,
+    edytor, overlaye). Build index-eVOab6ZV.js, sync ✓, smoke 108/108,
+    tsc CLEAN.
 50eu. User (22nd): "na ekranie gry zostaje dolne LUKAMI z aktywnym
     linkiem i zaslania gre, nie mozna krecic zwrotnicami; to ma byc
     TYLKO podczas ladowania assetow": kredyt = TYLKO ekran ladowania.
