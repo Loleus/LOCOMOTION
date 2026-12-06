@@ -1936,6 +1936,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ew. User (24th): "wymien glowny kroj czcionki na Chelsea Market
+    (link fonts.googleapis css2) lub sans-serif/Arial": index.html
+    + preconnect fonts.googleapis/gstatic + css2?family=Chelsea+Market;
+    body font-family 'Courier New' mono -> 'Chelsea Market', Arial,
+    sans-serif (fallback offline); elementy --mono (haslo/kod/statystyki)
+    zostaja. Build index-BanAH0S9.js, sync ✓, smoke 108/108, tsc CLEAN.
 50ev. User (23rd): "przyciski wszedzie za duze wzgledem czcionki,
     napisy za male - wzoruj sie na MENU/SETTINGS/RULES/CODES w wozzle,
     proporcje czcionka vs obszar przycisku": revolve .btn = padding 1% 0,

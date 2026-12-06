@@ -15,7 +15,8 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--mono);
+  /* the MAIN typeface: Chelsea Market (Google Fonts), Arial/sans fallback */
+  font-family: 'Chelsea Market', Arial, sans-serif;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
