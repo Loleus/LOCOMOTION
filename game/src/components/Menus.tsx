@@ -12,6 +12,7 @@ interface Props {
   setScreen: (s: Screen) => void
   save: SaveData
   setSettings: (s: Partial<Settings>) => void
+  onPlayerName: (n: string) => void
   onStart: (level: number) => void
   onContinue: () => void
   onResetProgress: () => void
@@ -348,7 +349,7 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
   )
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -471,6 +472,17 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
     return card('LOCO BOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PORTED BY LUKAMI (c)2026</a>, null, (
       <>
+        <div className="nickRow">
+          <label htmlFor="nickInput">NICK</label>
+          <input
+            id="nickInput"
+            className="winput"
+            value={save.playerName}
+            maxLength={12}
+            placeholder="Player"
+            onChange={(e) => onPlayerName(e.target.value)}
+          />
+        </div>
         <div className="wsel" ref={dropRef}>
           <button
             type="button"
@@ -649,18 +661,19 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   if (screen === 'scores') {
     return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen('menu'), (
       <>
-        {save.scores.length === 0 ? (
-          <p className="wnote">Brak wyników.</p>
-        ) : (
-          <table className="wtable">
-            <thead><tr><th>#</th><th>WYNIK</th><th>KTO</th><th>POZIOM</th></tr></thead>
-            <tbody>
-              {save.scores.map((s, i) => (
-                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{s.name}</td><td>{gameLetterOf(s.level)} {String(s.level).padStart(3, '0')}/{LEVEL_COUNT}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <div className="scoreboard">
+          {Array.from({ length: 10 }, (_, i) => {
+            const e = save.scores[i]
+            return (
+              <div key={i} className={`scoreboard-row ${e ? '' : 'empty'}`}>
+                <span className="rank">{i + 1}.</span>
+                <span className="name">{e ? e.name : '---'}</span>
+                <span className="value">{e ? e.score : 0}</span>
+                <span className="lvl">{e ? `${gameLetterOf(e.level)} ${String(e.level).padStart(3, '0')}/${LEVEL_COUNT}` : '\u00A0'}</span>
+              </div>
+            )
+          })}
+        </div>
       </>
     ))
   }

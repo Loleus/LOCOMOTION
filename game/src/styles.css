@@ -261,6 +261,21 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* EDITOR: original-style palette — a compact OVERLAY panel ON the board
  * (like the C64/Amiga editor piece panel): visible while idle, hidden
  * while painting, back on pointer release (KAFLE button re-opens it) */
+/* the MENU nick field (default Player) — the leaderboard uses it */
+.nickRow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.nickRow label { font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
+.nickRow .winput { flex: 1; }
+
+/* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
+ * empty rows show --- — ONE best entry per nick */
+.scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
+.scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: #e6ecff; }
+.scoreboard-row .rank { min-width: 2em; color: var(--dim); }
+.scoreboard-row .name { flex: 1; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scoreboard-row .value { font-variant-numeric: tabular-nums; color: #9fd8ff; }
+.scoreboard-row .lvl { color: var(--dim); font-size: 10.5px; }
+.scoreboard-row.empty { opacity: 0.4; }
+
 /* ORIGINAL editor screen (revolve): the scene IS the screen — the board
  * fills the viewport (fitViewport), the palette floats on the side edge */
 .edScreen {

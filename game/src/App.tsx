@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, TICK_MS, type EngineEvents, type Phase } from './game/engine'
 import { renderFrame, invalidateStatic, preloadTileFiles } from './game/render'
 import { music } from './game/audio'
-import { loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
+import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
@@ -59,9 +59,7 @@ export default function App() {
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
-  const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean } | null>(null)
-  const [goName, setGoName] = useState('')
-  const [goSaved, setGoSaved] = useState(false)
+  const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
   // concern, when the situation actually happens; each shows once
@@ -158,13 +156,24 @@ export default function App() {
       engineRef.current!.setPhase('levelclear')
     },
     onGameOver: (score) => {
-      const newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, score)
-      persist(newSave)
+      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, score)
+      let scoredRun = false
+      let savedNick = ''
+      if (runState.scoring) {
+        // the nick comes from the menu field — the score is saved AUTOMATICALLY
+        newSave = submitScore(newSave, score, runState.levelIdx1, newSave.playerName)
+        savedNick = (newSave.playerName.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+        scoredRun = true
+        // the run is OVER: zero state (a loss must COST the run — no retrying
+        // the level with the carried points)
+        newSave = resetProgress()
+      } else {
+        persist(newSave)
+      }
       setSave(newSave)
-      const isHigh = newSave.scores.length === 0 || newSave.scores[0].score <= score
-      setGoName('')
-      setGoSaved(false)
-      setGameOver({ score, newHigh: isHigh })
+      const top = newSave.scores[0]
+      const isHigh = scoredRun && !!top && top.name === savedNick && top.score === score
+      setGameOver({ score, newHigh: isHigh, scoredRun, savedNick })
     },
     onTick: () => {},
   }), [])
@@ -200,11 +209,14 @@ export default function App() {
     }
     const nxt = run.levelIdx1 + 1
     if (nxt > LEVEL_COUNT) {
-      // campaign complete — the score joins the leaderboard through the
-      // game-over overlay's name entry (no auto-submit)
-      setGoName('')
-      setGoSaved(false)
-      setGameOver({ score: run.score, newHigh: true, win: true })
+      // campaign complete — the run ends here: the score is saved with the
+      // menu nick and the campaign goes back to the zero state (A1/0)
+      const score = engineRef.current?.score ?? run.score
+      let newSave = submitScore({ ...saveRef.current }, score, run.levelIdx1, saveRef.current.playerName)
+      const savedNick = (newSave.playerName.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+      newSave = resetProgress()
+      setSave(newSave)
+      setGameOver({ score, newHigh: true, win: true, scoredRun: true, savedNick })
       return
     }
     startLevel(nxt, engineRef.current?.score ?? run.score)
@@ -215,6 +227,12 @@ export default function App() {
     // reset gry = fresh board; score rewinds to the level-start value
     startLevel(run.levelIdx1, run.startScore)
   }, [run, startLevel])
+
+  const restartRun = useCallback(() => {
+    // a finished (lost/won) scoring run is DEAD: the fresh run starts at
+    // A1 with the ZERO state (progress was reset at game over)
+    startLevel(1, 0)
+  }, [startLevel])
 
   const backToMenu = useCallback(() => {
     engineRef.current = null
@@ -476,6 +494,13 @@ export default function App() {
         setScreen={setScreen}
         save={save}
         setSettings={setSettings}
+        onPlayerName={(n) => {
+          setSave((prev) => {
+            const next = { ...prev, playerName: n.slice(0, 12) }
+            persist(next)
+            return next
+          })
+        }}
         onStart={(lvl) => startLevel(lvl, 0)}
         onContinue={() => startLevel(save.progress.level, save.progress.score)}
         onResetProgress={() => {
@@ -597,43 +622,25 @@ export default function App() {
           {gameOver && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>{gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
+                <h1>{gameOver.win ? 'KAMPANIA UKOŃCZONA!' : gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
                 <div className="score">{gameOver.score}</div>
                 <p>{gameOver.win ? 'Kampania ukończona — 108/108!' : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'}</p>
-                {run && run.scoring ? (
-                  goSaved ? (
-                    <p>Zapisano na liście wyników.</p>
-                  ) : (
-                    <p>
-                      <input
-                        className="nameInput"
-                        value={goName}
-                        maxLength={12}
-                        placeholder="TWOJA NAZWA"
-                        onChange={(e) => setGoName(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            const newSave = submitScore({ ...saveRef.current }, gameOver.score, run.levelIdx1, goName)
-                            persist(newSave)
-                            setSave(newSave)
-                            setGoSaved(true)
-                          }
-                        }}
-                      />
-                      {' '}
-                      <button className="primary" onClick={() => {
-                        const newSave = submitScore({ ...saveRef.current }, gameOver.score, run.levelIdx1, goName)
-                        persist(newSave)
-                        setSave(newSave)
-                        setGoSaved(true)
-                      }}>NA LISTĘ</button>
-                    </p>
-                  )
+                {gameOver.scoredRun ? (
+                  <p>Zapisano na liście: <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
                 ) : (
                   <p>Trening — bez listy wyników.</p>
                 )}
-                <button className="primary" onClick={retryLevel}>JESZCZE RAZ</button>
-                {' '}<button onClick={backToMenu}>MENU</button>
+                {gameOver.scoredRun ? (
+                  <>
+                    <button className="primary" onClick={restartRun}>OD NOWA</button>
+                    {' '}<button onClick={backToMenu}>MENU</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="primary" onClick={retryLevel}>JESZCZE RAZ</button>
+                    {' '}<button onClick={backToMenu}>MENU</button>
+                  </>
+                )}
               </div>
             </div>
           )}

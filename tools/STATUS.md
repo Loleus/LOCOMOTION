@@ -1936,6 +1936,27 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50es. User (20th): "tablica wynikow pokazuje jakies smieci; zrob liste
+    jak w wozzle; w menu okno do wpisania nicku, defaultowo Player; musi
+    byc mozliwosc PRZEGRANIA - teraz caly czas mozna zaczac jeszcze raz
+    ten level z punktami z ostatniej gry, gracz gra caly czas, nie ma
+    mozliwosci przegrania, rozpoczecia od poczatku z zerowym stanem i
+    caly czas dopisuje nowe rekordy (60k, na liscie boty)": FIX ARCADE
+    MODEL: (1) NICK W MENU (nickRow, default Player, zapis do
+    SaveData.playerName); (2) auto-ZAPIS wyniku przy gameover NICKEM z
+    menu (bez wpisywania na overlayu); submitScore = JEDEN najlepszy
+    wpis NA NICK (lepszy zastepuje, gorszy ignoruje, score<=0 skip;
+    test node: PLAYER:900@6 po 500/900/300); (3) PRZEGRANA KOSZTUJE
+    RUNE: onGameOver scoring -> submitScore + resetProgress() (frontier
+    A1/0, odblokowania zostaja), overlay: OD NOWA (startLevel(1,0)) +
+    MENU - JESZCZE RAZ tylko dla treningu; kampania ukonczona to samo
+    (submit + reset); (4) tablica WYNIKOW = scoreboard jak revolve
+    renderScores: 10 stalych wierszy "1. NAME 900 B3/108", puste "---",
+    CSS .scoreboard-row; (5) one-time wipe smieci: flaga
+    'locobots-scores-wipe-50es' w loadSaveChecked (boot kasuje stara
+    liste; sanitizeScores: score>0 + dedupe per nick keep best). Build
+    index-e5ppUoWB.js, sync ✓, smoke 108/108, crashlimit probe OK
+    (gameover dziala), tsc CLEAN.
 50er. User (19th): "paleta ma miec po 4 kafle w rzedzie": .edPal
     grid 2 kolumny -> repeat(4, 64px), WYCZYSC span 4 (4 rzedy x 4
     kafle = 16). Build index-XVIuCcFa.js, sync ✓.
