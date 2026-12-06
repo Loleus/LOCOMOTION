@@ -1936,6 +1936,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gk. User (48th) + screenshot: "na palecie dobre, na planszy dalej
+    z podwojnymi podkladami albo bardzo szerokimi albo nie w tych
+    miejscach, nie domykaja sie tory na zakretach; zwrotnice ok;
+    do stacji mozna podlaczyc tory tylko z jednej strony od wjazdu, a
+    teraz przyjmuje z kazdej strony. NIE RUSZAJ NIC co zmienia wyglad/
+    dzialanie/mechanike GRY - pracujesz TYLKO nad edytorem": (1)
+    DIAGNOZA PRAWDZIWA: sw.js cache 'locobots-v2' cache-first na gfx
+    NIGDY nie podbity -> przegladarka serwowala STARY tileset.png (stary
+    rytm podkladow, stary elbow, podwojny cross) - dlatego 'caly czas
+    tak samo'; paleta dobra bo nowe pliki; BUMP v2->v3 (zero zmian
+    w grze - tylko dostawa plikow); (2) EDYTOR stacje: edgesFromConns
+    (conns, stations?) - stuby sasiadow NIE dotykaja stacji od stron
+    niz wjazd (accepts: stacja musi miec port przeciwny do kierunku
+    stuba); Menus przekazuje stations; probe node: E refused OK, N full
+    edge OK, S none OK. Wyglad/mechanika gry NIE dotkniete (sw cache
+    name + kod edytora only). Build index-BJZ4bUdO.js, sync ✓, smoke
+    108/108, editor F OK.
 50gj. User (47th): "COFNIJ TO! ROZJEBALES MI KAFLIE NA GRZE! NIE
     RUSZAJ KAFLI Z GRY! do tego rozwiales tez kafle na palecie, a w
     edytorze dalej podklady sa podwojne": (1) REVERT 50gi calkowity

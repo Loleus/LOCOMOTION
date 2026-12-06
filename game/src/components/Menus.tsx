@@ -98,7 +98,7 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
   const [name, setName] = useState(initial ? initial.name.slice(2) : 'PLAN 1')
   const [version, setVersion] = useState(0)
 
-  const edges = edgesFromConns(conns)
+  const edges = edgesFromConns(conns, stations)
   const error = validateDraft(edges, stations)
 
   // preview = the REAL renderer (static layer + junction tiles from the

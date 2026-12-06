@@ -109,8 +109,24 @@ export function customRaw(b: { name: string; edges: number[][]; stations: [numbe
  *  tile boundary (isolated pieces look exactly like their palette icons;
  *  the old E/S-only emission made N/W pieces ('nw' arc, station-w) render
  *  EMPTY = "arcs erase, straights paint half-arcs"). */
-export function edgesFromConns(conns: number[][]): number[][] {
+export function edgesFromConns(conns: number[][], stations?: [number, number][]): number[][] {
   const out: number[][] = []
+  // STATION ACCEPTANCE: a station tile accepts track ONLY from its entry
+  // side (its mask bit). A neighbour's unmatched port must NOT draw a stub
+  // touching the station's other edges — that read as "the station takes
+  // track from every side". stationMask(x,y) = the station cell's own mask.
+  const stSet = new Set<string>((stations ?? []).map(([sx, sy]) => sx + ',' + sy))
+  const stationMask = (sx: number, sy: number): number => {
+    if (!stSet.has(sx + ',' + sy)) return -1
+    return conns[sy]?.[sx] ?? 0
+  }
+  // does the station at (sx,sy) accept a track coming FROM direction dir?
+  // (dir = the neighbour's facing bit: N=1 E=2 S=4 W=8; the station's
+  // accepting port is the OPPOSITE edge)
+  const accepts = (sm: number, dir: number): boolean => {
+    const need = dir === 1 ? 4 : dir === 2 ? 8 : dir === 4 ? 1 : 2
+    return (sm & need) !== 0
+  }
   for (let y = 0; y < EDITOR_H; y++) {
     for (let x = 0; x < EDITOR_W; x++) {
       const c = conns[y]?.[x] ?? 0
@@ -123,18 +139,19 @@ export function edgesFromConns(conns: number[][]): number[][] {
       const cy = y + 0.5
       if (c & 2) {
         // EAST: full centre-to-centre edge when the neighbour reciprocates
-        // (emitted by THIS tile only), otherwise a stub to the boundary
+        // (emitted by THIS tile only), otherwise a stub to the boundary —
+        // but NEVER into a station that does not accept from that side
         if (e & 8) out.push([cx, cy, x + 1.5, cy])
-        else out.push([cx, cy, x + 1.0, cy])
+        else if (stationMask(x + 1, y) < 0 || accepts(stationMask(x + 1, y), 2)) out.push([cx, cy, x + 1.0, cy])
       }
       if (c & 4) {
         if (s & 1) out.push([cx, cy, cx, y + 1.5])
-        else out.push([cx, cy, cx, y + 1.0])
+        else if (stationMask(x, y + 1) < 0 || accepts(stationMask(x, y + 1), 4)) out.push([cx, cy, cx, y + 1.0])
       }
       // NORTH/WEST: the full edge is emitted by the neighbour's S/E case —
-      // here only the unmatched-port stub remains
-      if (c & 1 && !(n & 4)) out.push([cx, cy, cx, y])
-      if (c & 8 && !(w & 2)) out.push([cx, cy, x, cy])
+      // here only the unmatched-port stub remains (station refusal applies)
+      if (c & 1 && !(n & 4) && (stationMask(x, y - 1) < 0 || accepts(stationMask(x, y - 1), 1))) out.push([cx, cy, cx, y])
+      if (c & 8 && !(w & 2) && (stationMask(x - 1, y) < 0 || accepts(stationMask(x - 1, y), 8))) out.push([cx, cy, x, cy])
     }
   }
   return out
