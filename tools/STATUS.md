@@ -1936,6 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h1. User (65th): "MIALES ODSUNAC W PIONIE LOGO Z LINKIEM OD RESZTY
+    PRZYCISKOW W MENU, jak w WOZZLE... miedzy ported by lukami a nickem
+    i wyborem levelu ma byc PUSTA PRZESTRZEN/PRZERWA, MARGINES/ODSTEP"
+    + "napis na samym dole menu Postep: poziom ma za duzo miejsca z gory
+    i z dolu, ma byc przy samej krawedzi modala": (1) ODSTEP W PIONIE =
+    czysty margines: .whead.wheadCenter { margin-bottom: 26px } (portrait
+    14px, short 10px) - logo+link odsuniete PUSTA PRZESTRZENIA od nick/
+    level row (bez linii, bez wynoszzenia poza karte - te dwa pomyly
+    cofniete w 50gz/50h0); (2) notka Postep przy krawedzi: .wnote.
+    wnoteCenter { margin-top: -6px; margin-bottom: -10px } - kolapsuje
+    flex gap 10px (-> ~4px) i padding-bottom karty 16px (-> ~6px).
+    Build index-BfjRbgvS.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
+    BUILD_ID+build.json -> '50h1'.
 50h0. User (64th): "CO TO czemu wyciagnales logo z modala menu i skasowales
     moj link, NIE ROB RZECZY O KTORE NIE PROSZE, cofnij to" + "z edytora
     wyjscie do menu to tez ma byc logo LOCOBOTS w lewym gornym rogu, jak
