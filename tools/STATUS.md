@@ -1936,6 +1936,28 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h5. ETAP 3 = MODULARIZACJA render: src/game/render.ts (1013 kod. linii)
+    -> src/game/render/ katalog (11 modulow, max 306 linii): palette.ts
+    (stationHue/chip caches/THEME/SUN/GAME_SETS/groundPalette), state.ts
+    (LEAF: staticLayer/staticLevelIdx/staticScale/staticDirty + accessory
+    invalidateStatic/staticLayerStale/commitStaticLayer/getStaticLayer -
+    zeruje cykl assets<->staticLayer), util.ts (Pt/DIRS/nrmKey/roundRect),
+    ground.ts (marsRng/groundTiles/scaledGround/groundSheet), assets.ts
+    (ASSETS/GFXV/gfxUrl/strip+yatlas content checks/preloadTileFiles/
+    fileReady/ROBOT_FRAMES), tiles.ts (TILE_K/drawStraightTile/
+    drawCornerTile/bakeStationIcon/bakeTileset + ensureTileset()),
+    robot.ts (ROBOT_SS/robotSprite/drawRobot), yatlas.ts (Y_CLASSES/
+    Y_CLASS/Y_INDEX/drawYMerged/JGEO/FALLBACK_POOL/pushFallback/
+    buildYAtlas + ensureYAtlas + resetFallbacks/fallbackCount/
+    fallbackAt), staticLayer.ts (roundRect->util, buildStatic z
+    ensureTileset()), frame.ts (stationAxes/committedAt/RenderOpts/
+    renderFrame z akcesorami stanu), index.ts (pelny re-export
+    publicznego API: renderFrame/stationHue/groundPalette/buildStatic/
+    robotSprite/GFXV/gfxUrl/content checks/preload/RenderOpts/TILE_K/
+    bakeStationIcon/bakeTileset/buildYAtlas). Importy '../game/render'
+    rozwiazywane do katalogu (App/Menus/engine/tools bez zmian).
+    Czysta permutacja: tsc CLEAN, bench 280ms (=baseline szum), smoke
+    108/108, editor F OK, build index-CPsuhuSV.js, sync ✓.
 50h4. ETAP 2 = MODULARIZACJA engine: src/game/engine.ts (670 kod. linii)
     -> src/game/engine/ katalog: types.ts (Robot/Spark/FloatText/
     LevelParams+paramsForLevel/PendingEntry/EngineOptions/EngineEvents/
