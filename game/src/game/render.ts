@@ -226,6 +226,17 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   //   *_s         station variants (rails stop 10px from centre; depot covers)
   //   junctions   dynamic Y-atlas layer (owns the tile interior)
   if (!TILESET) TILESET = bakeTileset()
+  // EAGER ROBOT SPRITES: bake every (letter hue, blocked, bonus) variant
+  // NOW — at level build — so the first frame a new robot materialises never
+  // bakes a canvas or uploads a fresh GPU texture (the observed spawn-day
+  // hitch); 8 stations x2x2 = 32 tiny canvases, cached for the whole session
+  for (let si = 0; si < level.stations.length; si++) {
+    const hue = stationHue(si)
+    const letter = level.stations[si].letter
+    for (const blocked of [false, true]) {
+      for (const bonus of [false, true]) robotSprite(hue, blocked, bonus, letter)
+    }
+  }
   for (const v of level.vertices) {
     const arms = v.edges.map((e) => nrmKey((e.a === v ? e.b : e.a).px - v.px, (e.a === v ? e.b : e.a).py - v.py))
     let id = -1

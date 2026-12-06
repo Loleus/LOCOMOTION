@@ -23,7 +23,19 @@ export default function App() {
   const [save, setSave] = useState<SaveData>(() => loadSave())
   const [screen, setScreen] = useState<Screen>('menu')
   const [run, setRun] = useState<RunState | null>(null)
-  const [hud, setHud] = useState({ score: 0, time: 0, delivered: 0, orders: 0, robots: 0, fps: 0, phase: 'ready' as Phase })
+  // HUD during play = DIRECT DOM WRITES (refs) — React state only carries
+  // the PHASE (paused/clear/over: rare, and the game is stopped then). The
+  // old setHud ran the whole component ~4x/s (fps 2Hz + time 1Hz) — each
+  // re-render a micro-hitch on slow devices, visually clustered around
+  // robot spawns.
+  const [hudPhase, setHudPhase] = useState<Phase>('ready')
+  const scoreRef = useRef<HTMLSpanElement | null>(null)
+  const timeRef = useRef<HTMLSpanElement | null>(null)
+  const delRef = useRef<HTMLSpanElement | null>(null)
+  const botsRef = useRef<HTMLSpanElement | null>(null)
+  const fpsRefEl = useRef<HTMLSpanElement | null>(null)
+  const hudOrders = useRef(1)
+  const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean } | null>(null)
@@ -148,6 +160,7 @@ export default function App() {
     setSummary(null)
     setGameOver(null)
     setRun(runState)
+    hudOrders.current = engineRef.current?.params.orders ?? 1
     setScreen('game')
     invalidateStatic()
     if (saveRef.current.settings.musicOn) music.start().catch(() => {})
@@ -244,27 +257,22 @@ export default function App() {
       o.showTargets = saveRef.current.settings.trainerShowTargets
       renderFrame(canvas, engine, alpha, o)
 
-      // HUD THROTTLED to 5 pushes/s: the robots count changes EXACTLY when a
-      // robot spawns or delivers, and a setHud() on that very frame forced a
-      // React re-render mid-game — the visible hitch ("przystaje, jak nowy
-      // się pokazuje"). Live count via engine.liveCount() (no filter array).
+      // HUD = direct DOM text writes, throttled to 4/s; NO React state in
+      // the hot path (phase changes only)
       if (now - lastHudPush > 250) {
         lastHudPush = now
-        const hudNow = {
-          score: engine.score,
-          time: Math.ceil(engine.timeLeft),
-          delivered: engine.delivered,
-          orders: engine.params.orders,
-          robots: engine.liveCount(),
-          fps: f.value,
-          phase: engine.phase,
+        if (scoreRef.current) scoreRef.current.textContent = String(engine.score)
+        if (timeRef.current) {
+          const tt = Math.ceil(engine.timeLeft)
+          timeRef.current.textContent = `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
         }
-        setHud((prev) => {
-          if (prev.score !== hudNow.score || prev.time !== hudNow.time || prev.delivered !== hudNow.delivered || prev.phase !== hudNow.phase || prev.fps !== hudNow.fps || prev.robots !== hudNow.robots) {
-            return hudNow
-          }
-          return prev
-        })
+        if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
+        if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())
+        if (fpsRefEl.current) fpsRefEl.current.textContent = String(f.value)
+      }
+      if (engine.phase !== phaseRef.current) {
+        phaseRef.current = engine.phase
+        setHudPhase(engine.phase)
       }
     }
     rafRef.current = requestAnimationFrame(frame)
@@ -427,10 +435,10 @@ export default function App() {
           <button
             className="chip"
             onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
-            title={hud.phase === 'paused' ? 'START' : 'PAUZA'}
-            aria-label={hud.phase === 'paused' ? 'Start' : 'Pauza'}
+            title={hudPhase === 'paused' ? 'START' : 'PAUZA'}
+            aria-label={hudPhase === 'paused' ? 'Start' : 'Pauza'}
           >
-            {hud.phase === 'paused' ? '▶' : '⏸'}
+            {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
           <button className="chip" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
           <FsButton inline />
@@ -439,11 +447,11 @@ export default function App() {
       </div>
       <div className="gameSide">
         {run && <span className="stat">POZIOM <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${levelName(run.levelIdx1)} · ${run.levelIdx1}/${LEVEL_COUNT}`}</b></span>}
-        <span className="stat">WYNIK <b style={run && !run.scoring ? { opacity: 0.45 } : undefined}>{hud.score}</b></span>
-        <span className="stat">CZAS <b style={{ color: save.settings.trainerTime ? 'var(--accent)' : hud.time < 30 ? 'var(--bad)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, '0')}`}</b></span>
-        <span className="stat">DOSTAWY <b>{hud.delivered}/{hud.orders}</b></span>
-        <span className="stat">BOTY <b>{hud.robots}</b></span>
-        {save.settings.showFps && <span className="stat">{hud.fps} FPS</span>}
+        <span className="stat">WYNIK <b ref={scoreRef} style={run && !run.scoring ? { opacity: 0.45 } : undefined}>0</b></span>
+        <span className="stat">CZAS <b ref={timeRef} style={{ color: save.settings.trainerTime ? 'var(--accent)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
+        <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
+        <span className="stat">BOTY <b ref={botsRef}>0</b></span>
+        {save.settings.showFps && <span className="stat"><b ref={fpsRefEl}>0</b> FPS</span>}
       </div>
       <div className="stage" ref={stageRef} style={{ flex: 1 }}>
           <canvas
@@ -452,13 +460,13 @@ export default function App() {
             onPointerMove={onPointerMove}
             style={{ touchAction: 'none' }}
           />
-          {save.settings.showDpad && hud.phase === 'running' && (
+          {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
           )}
-          {hud.phase === 'paused' && (
+          {hudPhase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
           )}
-          {summary && hud.phase === 'levelclear' && (
+          {summary && hudPhase === 'levelclear' && (
             <div className="overlay">
               <div className="panelbox bigmsg">
                 <h1>POZIOM ZALICZONY!</h1>

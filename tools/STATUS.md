@@ -1887,3 +1887,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     gornej granicy!). (3) groundPalette cache per level.idx (bylo
     alokowane co klatke). Build index-DF8dvCMj.js, smoke 108/108,
     sync ✓.
+50dy. User: "w momencie pojawiania sie nowego robota (miganie litery +
+    materializacja) robot ktory jedzie ma laga, przeskakuje, na kazdym
+    nowym robocie": MATematyka CZYSTA - prof_jump harness: dokladna
+    symulacja petli App (60Hz, acc, alpha + 45ms hitchy co ~1s + losowe
+    toggle) 36000 klatek = 0 przeskokow, max 0.0px. Realni winowajcy
+    synchroniczni ze spawnem: (1) PIERWSZA klatka nowego robota piekla
+    sprite (canvas create + ~45 op + FILLTEXT + PIERWSZY upload tekstury
+    GPU) -> EAGER BAKE: robotSprite dla KAZDEJ stacji (hue,letter)
+    x blocked x bonus = 32 canvasy pieczone w buildStatic (raz, przy
+    budowie planszy) - spawn NIGDY nie piecze ani nie uploaduje; (2)
+    React re-render ~4x/s (fps co 500ms zmienia hud.fps -> setHud,
+    time co 1s) - kazdy re-render = mikro-zaciecie, wizualnie klastrowane
+    przy spawnach -> HUD PRZEZ REFY DOM: scoreRef/timeRef/delRef/
+    botsRef/fpsRefEl - textContent co 250ms, ZERO setHud w grze; stan
+    React = TYLKO faza (hudPhase, push przez phaseRef - bez starego
+    zamkniecia); przycisk pauzy/overlaye z hudPhase. Build
+    index-E1z65f0V.js, smoke 108/108, sync ✓.
