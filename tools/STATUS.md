@@ -1936,6 +1936,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f6. User (34th) + screenshot: "nic nie zrobiles" (KOD button dalej
+    sledz): ROOT CAUSE - .menuSel .wselBtn height:100% dziala TYLKO w
+    menu (parent .menuTopRow 28px); w USTAWIENIACH code select stoi
+    SAM bez wysokosci rodzica -> height 100% = content = splaszczony
+    przycisk bez paddingow. FIX: .codeSel { height: 28px } (row height
+    jak wiersz menu; .codeSel pozniej w pliku bije .menuSel height:100%).
+    Build index-BzZV9_cy.js, sync ✓.
 50f5. User (33rd): "kod wybierz gre mial byc taki jak wybor levelu
     w menu, a teraz to sledz bez paddingow": moj 50f4 override
     .codeSel .wopt nadpisal paddings - FIX: .codeSel .wopt USUNIETY,
