@@ -1801,3 +1801,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     = naturalny stdev (A 9.9/cor 15.5, E 7.6/6.6, L 31/17 - grudy foto).
     12 kafli ground-<A..L>.jpg nadpisane, renderer bez zmian (jeden
     drawImage/cell). Smoke 108/108, sync ✓.
+50dt. User: "sa bezszwowe bo wymazales fakture na krawedziach - zrob to
+    na prawde, bez mazania i gumkowania": edge-band convergence = pas
+    rozmazanego gradientu bez ziarna. NOWY MODEL: PLIK = CZYSTE FOTO
+    (generator: crop+tint ONLY, zero obróbki krawędzi - smoothstep/
+    blend_axis/make_seamless USUNIETE z generatora), BEZSZWOWOŚĆ =
+    MIRROR TILING w rendererze: komórka (tx,ty) rysuje kafel
+    normalnie/flipX/flipY/flipXY wg parzystości (translate+scale(-1)),
+    więc krawędzie KONTYNUUJĄ SIĘ PIKSEL-W-PIKSEL (kamyk na brzegu ma
+    lustrzane przedłużenie u sąsiada) - prawdziwa ciągłość z samego
+    foto, ziarno 100% wszędzie (edge grain = centre grain). 12 kafli
+    nadpisane czystym foto, build index-modVu9xK.js, smoke 108/108,
+    sync ✓.

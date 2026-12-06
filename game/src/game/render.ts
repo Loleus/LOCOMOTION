@@ -143,12 +143,24 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.fillStyle = groundPalette(level).bg
     ctx.fillRect(0, 0, level.widthPx, level.heightPx)
   } else {
-    // ONE SEAMLESS TILE REPEATED: the same texture fills every board cell
-    // edge to edge — seamless by construction, so the repetition reads as
-    // continuous terrain (revolve's ground model)
+    // ONE PHOTO TILE, MIRROR-REPEATED: the file is the untouched photo
+    // crop (zero edge processing — no smeared bands, no erased grain);
+    // each cell draws it normally or flipped by cell parity, so adjacent
+    // cells are mirror images and every edge continues PIXEL-FOR-PIXEL
+    // into its neighbour — real continuity straight from the photo
     for (let ty = 0; ty < level.H; ty++) {
       for (let tx = 0; tx < level.W; tx++) {
-        ctx.drawImage(GS, tx * CELL, ty * CELL, CELL, CELL)
+        const fx = tx % 2 === 1
+        const fy = ty % 2 === 1
+        if (!fx && !fy) {
+          ctx.drawImage(GS, tx * CELL, ty * CELL, CELL, CELL)
+        } else {
+          ctx.save()
+          ctx.translate(tx * CELL + (fx ? CELL : 0), ty * CELL + (fy ? CELL : 0))
+          ctx.scale(fx ? -1 : 1, fy ? -1 : 1)
+          ctx.drawImage(GS, 0, 0, CELL, CELL)
+          ctx.restore()
+        }
       }
     }
   }

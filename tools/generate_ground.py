@@ -8,12 +8,11 @@ i nic poza tym". No variants, no mosaics, no atlases.
 
 Each tile is ONE contiguous photo crop (SEAM x SEAM) from the Mars
 reference photo (sector core + deterministic jitter per set), tinted
-toward the set's hue family, then made SEAMLESS by edge-ring mirror
-blending: every edge ramps over a thin band toward the axis-flipped copy
-(mirror content equals the opposite edge's pixels on the seam line), so
-opposite edges converge and the texture tiles without a seam. The centre
-keeps 100% photo detail; the blend ring sits on the cell border where
-repetition is least visible.
+toward the set's hue family — and that is ALL: the file keeps 100% of
+the photo's grain. Seamlessness is achieved by MIRROR TILING in the
+renderer (each cell draws the tile normally or flipped, so every edge
+continues pixel-for-pixel into its neighbour), which needs no edge
+processing whatsoever — no smeared bands, no erased texture.
 
 Run:  python3 tools/generate_ground.py
 """
@@ -53,67 +52,6 @@ def tint(crop, letter):
     return hsv.convert('RGB')
 
 
-def smoothstep(t):
-    return t * t * (3 - 2 * t)
-
-
-def blend_axis(tile, vertical, E):
-    """converge BOTH opposite edges to their SHARED mean tone over a thin
-    band (E px, ~6% of the tile): at the border pixel both edges hold the
-    exact same colour (t=0 -> target), so the tile repeated meets itself
-    with a C0 seam; inside the band the natural photo detail returns over
-    a smoothstep ramp. The streak ring sits ON the cell border where the
-    eye cannot track it at 24px display; the tile centre stays untouched.
-    Applied per axis (horizontal, then vertical)."""
-    S = tile.size[0]
-    px = tile.load()
-
-    def strip_mean(x0, x1, y0, y1):
-        n = rs = gs = bs = 0
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                r, g, b = px[x, y]
-                rs += r; gs += g; bs += b; n += 1
-        return (rs / n, gs / n, bs / n)
-
-    if vertical:
-        m1 = strip_mean(0, S, 0, 4)
-        m2 = strip_mean(0, S, S - 4, S)
-        target = tuple((m1[k] + m2[k]) / 2 for k in range(3))
-        for i in range(E):
-            t = smoothstep(i / E)
-            mix = 1 - t
-            for y in (i, S - 1 - i):
-                for x in range(S):
-                    r, g, b = px[x, y]
-                    px[x, y] = (int(target[0] * mix + r * t),
-                                int(target[1] * mix + g * t),
-                                int(target[2] * mix + b * t))
-    else:
-        m1 = strip_mean(0, 4, 0, S)
-        m2 = strip_mean(S - 4, S, 0, S)
-        target = tuple((m1[k] + m2[k]) / 2 for k in range(3))
-        for i in range(E):
-            t = smoothstep(i / E)
-            mix = 1 - t
-            for x in (i, S - 1 - i):
-                for y in range(S):
-                    r, g, b = px[x, y]
-                    px[x, y] = (int(target[0] * mix + r * t),
-                                int(target[1] * mix + g * t),
-                                int(target[2] * mix + b * t))
-    return tile
-
-
-def make_seamless(tile):
-    """edge-band convergence: horizontal axis first, then vertical on the
-    result — both opposite edges of each axis converge to their shared
-    mean, so ONE tile repeats with invisible seams (C0 at the border
-    pixel, symmetric ramp inside)."""
-    E = 20
-    return blend_axis(blend_axis(tile, False, E), True, E)
-
-
 def main():
     os.makedirs(OUT, exist_ok=True)
     img = Image.open(SRC).convert('RGB')
@@ -130,10 +68,13 @@ def main():
         rng = random.Random(f'seam-{letter}')
         bx = int(min(max(cx - SEAM / 2 + rng.uniform(-70, 70), 0), W - SEAM))
         by = int(min(max(cy - SEAM / 2 + rng.uniform(-40, 40), 0), H - SEAM))
-        crop = img.crop((bx, by, bx + SEAM, by + SEAM))
-        tile = make_seamless(tint(crop, letter))
+        crop = tint(img.crop((bx, by, bx + SEAM, by + SEAM)), letter)
+        # NO edge processing: the file is the pure photo crop. Seamlessness
+        # comes from MIRROR TILING in the renderer (adjacent cells are
+        # flipped copies, so edges continue pixel-for-pixel) — no smeared
+        # bands, no erased grain (the user: "bez mazania i gumkowania").
         path = os.path.join(OUT, f'ground-{letter}.jpg')
-        tile.save(path, quality=90)
+        crop.save(path, quality=90)
         print(f'{letter}: window ({bx},{by}) {SEAM}x{SEAM} -> ground-{letter}.jpg')
 
 
