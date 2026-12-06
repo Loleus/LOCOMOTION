@@ -344,7 +344,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* the palette = BIG tiles ONLY (icons); pick one and it disappears */
 /* the palette = a VERTICAL strip on the left edge: 4 tiles per row */
 .edPal {
-  position: absolute; top: 12px; left: 12px; bottom: auto; z-index: 6;
+  position: absolute; top: 52px; left: 12px; bottom: auto; z-index: 6;
   display: grid; grid-template-columns: repeat(4, 64px); grid-auto-rows: 64px; gap: 6px;
   background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; border-radius: 12px;
   padding: 9px; box-shadow: 0 8px 28px rgba(109, 23, 3, 0.4);
@@ -358,7 +358,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* the "empty slot" left where the palette sat — press to bring it back */
 .edSlot {
-  position: absolute; top: 12px; left: 12px; z-index: 6;
+  position: absolute; top: 52px; left: 12px; z-index: 6;
   width: 48px; height: 48px; border-radius: 8px; cursor: pointer;
   border: 2px dashed rgba(255, 210, 151, 0.8); background: rgba(109, 23, 3, 0.35);
 }
@@ -381,8 +381,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .edOps::-webkit-scrollbar-thumb, .edPlans::-webkit-scrollbar-thumb { background: rgba(198, 90, 17, 0.5); border-radius: 3px; }
 .edOpsErr { margin: 0; font-size: 10px; color: #6d1703; }
 
-/* exit: bottom-right (top-right belongs to the game's fullscreen chip) */
-.edExit { position: absolute; right: 12px; bottom: 12px; z-index: 7; }
+/* exit = the LOCOBOTS logo chip, TOP-LEFT — identical to the game's chip
+ * (.chip + .gtLogo); the palette parks BELOW it (52px default) */
+.edLogo { position: absolute; top: 10px; left: 12px; z-index: 8; }
 .edPalShow {
   position: absolute; right: 8px; bottom: 8px; z-index: 6;
   font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;
@@ -449,9 +450,7 @@ button:disabled { opacity: 0.4; cursor: default; }
     max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
     overflow-y: auto; padding: 8px; gap: 5px;
   }
-  .logoOut .wlogo { font-size: clamp(28px, 9vw, 46px); }
-  .wwrapLogo { gap: 8px; }
-  .wwrapLogo .wcard { max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); }
+  .wlogo { font-size: clamp(30px, 8.5vw, 46px); }
   .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
   .wbtn.big { font-size: 14px; }
   .wgrid3 { gap: 4px; }
@@ -466,8 +465,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* very short phones: even tighter */
 @media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
   .wcard { padding: 6px; gap: 4px; }
-  .logoOut .wlogo { font-size: clamp(22px, 7vw, 34px); }
-  .wwrapLogo .wcard { max-height: calc(100dvh - 72px); }
+  .wlogo { font-size: clamp(24px, 6.5vw, 34px); }
   .wbtn { font-size: 11.5px; }
   .wbtn.big { font-size: 13px; }
   .nickInput, .menuSel .wselBtn { font-size: 10.5px; }
@@ -486,7 +484,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   text-align: center;
   line-height: 1.05;
   letter-spacing: 0.06em;
-  font-size: clamp(48px, 12vw, 88px);
+  font-size: clamp(42px, 11vw, 64px);
   /* the EXACT revolve --start-chrome banding, rotated to RED; the bloom is
    * the EXACT --start-bloom structure (huge halo + hard 2px black rims) */
   background-image: linear-gradient(
@@ -510,13 +508,6 @@ button:disabled { opacity: 0.4; cursor: default; }
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
 .wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
-/* LOGO OUT OF THE CARD (wozzle): the title + credit sit ON THE PAGE above
- * the menu card — full viewport width so LOCOBOTS never clips, and the
- * separation is real whitespace (NO rule/line under the logo) */
-.wwrapLogo { flex-direction: column; gap: 14px; justify-content: center; }
-.logoOut { text-align: center; user-select: none; flex: 0 0 auto; }
-.logoOut .wlogo { font-size: clamp(40px, 11vw, 92px); }
-.logoOut .wsub { color: rgba(255, 210, 151, 0.75); }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }
 .whead.wheadCenter > div { width: 100%; }
@@ -636,5 +627,5 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gameSide .stat b { color: #6d1703; }
 
 /* credit link under the logo (PORTED BY LUKAMI) */
-.wsubLink { color: #ffd297; text-decoration: none; letter-spacing: 1px; }
-.wsubLink:hover { text-decoration: underline; color: #e79041; }
+.wsubLink { color: #c65a11; text-decoration: none; letter-spacing: 1px; }
+.wsubLink:hover { text-decoration: underline; color: #6d1703; }

@@ -539,7 +539,8 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPla
           PRZYWRÓĆ ORYGINALNE
         </button>
       </div>
-      <button className="wbtn small edExit" onClick={onExit}>MENU</button>
+      {/* exit = the LOCOBOTS logo chip, top-left, EXACTLY like in the game */}
+      <button className="chip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu">LOCOBOTS</button>
     </div>
   )
 }
@@ -643,31 +644,21 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   // positioned inset:0 with NO max-width — spilled past the narrow editor
   // card as full-width dirt strips ("the tape"); the editor has its own
   // draft canvas and needs no campaign preview behind it
-  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, centerHead = false, logoOut = false) => (
-    <div className={`wwrap ${logoOut ? 'wwrapLogo' : ''}`} ref={wrapRef}>
+  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, centerHead = false) => (
+    <div className="wwrap" ref={wrapRef}>
       {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} />}
-      {logoOut && (
-        // wozzle: the logo lives OUTSIDE the card, on the page above it —
-        // it never clips and is separated by whitespace, not by a line
-        <div className="logoOut">
-          <div className="wlogo">{title}</div>
-          {sub ? <div className="wsub">{sub}</div> : null}
-        </div>
-      )}
       <div className="wcard">
-        {!logoOut && (
-          <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
-            <div>
-              <div className={`wtitle ${centerHead ? 'wlogo' : ''}`}>{title}</div>
-              {sub ? <div className="wsub">{sub}</div> : null}
-            </div>
-            {close && (
-              <div className="wheadBtns">
-                <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
-              </div>
-            )}
+        <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
+          <div>
+            <div className={`wtitle ${centerHead ? 'wlogo' : ''}`}>{title}</div>
+            {sub ? <div className="wsub">{sub}</div> : null}
           </div>
-        )}
+          {close && (
+            <div className="wheadBtns">
+              <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
+            </div>
+          )}
+        </div>
         {inner}
       </div>
     </div>
@@ -763,7 +754,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ), true, false, true)
+    ), true, true)
   }
 
   if (screen === 'settings') {

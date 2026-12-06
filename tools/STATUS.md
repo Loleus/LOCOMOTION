@@ -1936,6 +1936,22 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h0. User (64th): "CO TO czemu wyciagnales logo z modala menu i skasowales
+    moj link, NIE ROB RZECZY O KTORE NIE PROSZE, cofnij to" + "z edytora
+    wyjscie do menu to tez ma byc logo LOCOBOTS w lewym gornym rogu, jak
+    w grze, przycisk menu w prawym dolnym wywal": (1) REVERT logoOut
+    (caly mechanizm .wwrapLogo/.logoOut USUNIETY) - logo + link LUKAMI
+    z powrotem W KARCIE menu (wheadCenter), wsubLink z powrotem orange
+    #c65a11; wielkosc logo tak by MIESCIL sie w karcie: clamp(42px,11vw,
+    64px) (50gy mial 12vw/88 = uciete; 50gv mial 42/10vw/72), portrait
+    30/8.5vw/46, short 24/6.5vw/34 (rule .wlogo przywrocone); (2) EDYTOR:
+    przycisk MENU (edExit, dol-prawa) USUNIETY; wyjscie = chip LOCOBOTS
+    top-left: <button className="chip gtLogo edLogo"> - IDENTYCZNY jak
+    w grze (App.tsx:564 chip gtLogo onClick backToMenu); .edLogo top:10
+    left:12 z-index 8; .edPal i .edSlot default top 12->52px (pod chipem);
+    pal-pos persisted usera moze kolidowac z chipem (drag = naprawa).
+    Build index-DBqCAk9o.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
+    BUILD_ID+build.json -> '50h0'.
 50gz. User (63rd, 3 punkty): (1) "TLO W MODALACH/MENU mialo byc jasne, a
     nie tlo documentu HTML" + "TO MA BYC CIEMNE, Z PALETY CO DALEM, ALE
     NIE CZARNE" - ODWROCILEM poziomy: body/stage/edScreen = CIEMNY
