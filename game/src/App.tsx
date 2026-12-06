@@ -33,12 +33,15 @@ export default function App() {
   const timeRef = useRef<HTMLSpanElement | null>(null)
   const delRef = useRef<HTMLSpanElement | null>(null)
   const botsRef = useRef<HTMLSpanElement | null>(null)
+  const kolRef = useRef<HTMLSpanElement | null>(null)
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
-  const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean } | null>(null)
+  const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean } | null>(null)
+  const [goName, setGoName] = useState('')
+  const [goSaved, setGoSaved] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
   // concern, when the situation actually happens; each shows once
@@ -135,11 +138,12 @@ export default function App() {
       engineRef.current!.setPhase('levelclear')
     },
     onGameOver: (score) => {
-      let newSave = submitScore({ ...saveRef.current }, score, runState.levelIdx1)
-      newSave = recordLevelBest(newSave, runState.levelIdx1, score)
+      const newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, score)
       persist(newSave)
       setSave(newSave)
       const isHigh = newSave.scores.length === 0 || newSave.scores[0].score <= score
+      setGoName('')
+      setGoSaved(false)
       setGameOver({ score, newHigh: isHigh })
     },
     onTick: () => {},
@@ -176,10 +180,11 @@ export default function App() {
     }
     const nxt = run.levelIdx1 + 1
     if (nxt > LEVEL_COUNT) {
-      // campaign complete
-      const newSave = submitScore({ ...saveRef.current }, run.score, LEVEL_COUNT)
-      setSave(newSave)
-      setGameOver({ score: run.score, newHigh: true })
+      // campaign complete — the score joins the leaderboard through the
+      // game-over overlay's name entry (no auto-submit)
+      setGoName('')
+      setGoSaved(false)
+      setGameOver({ score: run.score, newHigh: true, win: true })
       return
     }
     startLevel(nxt, engineRef.current?.score ?? run.score)
@@ -268,6 +273,7 @@ export default function App() {
         }
         if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())
+        if (kolRef.current) kolRef.current.textContent = String(engine.crashesLeft)
         if (fpsRefEl.current) fpsRefEl.current.textContent = String(f.value)
       }
       if (engine.phase !== phaseRef.current) {
@@ -449,6 +455,7 @@ export default function App() {
         {run && <span className="stat">POZIOM <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${levelName(run.levelIdx1)} · ${run.levelIdx1}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} style={run && !run.scoring ? { opacity: 0.45 } : undefined}>0</b></span>
         <span className="stat">CZAS <b ref={timeRef} style={{ color: save.settings.trainerTime ? 'var(--accent)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
+        <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
         {save.settings.showFps && <span className="stat"><b ref={fpsRefEl}>0</b> FPS</span>}
@@ -497,7 +504,39 @@ export default function App() {
               <div className="panelbox bigmsg">
                 <h1>{gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
                 <div className="score">{gameOver.score}</div>
-                <p>Baterie robotów padły. Wynik zapisany w tablicy liderów.</p>
+                <p>{gameOver.win ? 'Kampania ukończona — 108/108!' : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'}</p>
+                {run && run.scoring ? (
+                  goSaved ? (
+                    <p>Zapisano na liście wyników.</p>
+                  ) : (
+                    <p>
+                      <input
+                        className="nameInput"
+                        value={goName}
+                        maxLength={12}
+                        placeholder="TWOJA NAZWA"
+                        onChange={(e) => setGoName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            const newSave = submitScore({ ...saveRef.current }, gameOver.score, run.levelIdx1, goName)
+                            persist(newSave)
+                            setSave(newSave)
+                            setGoSaved(true)
+                          }
+                        }}
+                      />
+                      {' '}
+                      <button className="primary" onClick={() => {
+                        const newSave = submitScore({ ...saveRef.current }, gameOver.score, run.levelIdx1, goName)
+                        persist(newSave)
+                        setSave(newSave)
+                        setGoSaved(true)
+                      }}>NA LISTĘ</button>
+                    </p>
+                  )
+                ) : (
+                  <p>Trening — bez listy wyników.</p>
+                )}
                 <button className="primary" onClick={retryLevel}>JESZCZE RAZ</button>
                 {' '}<button onClick={backToMenu}>MENU</button>
               </div>

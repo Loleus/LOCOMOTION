@@ -1936,6 +1936,37 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ed. User: "a jak mozna PRZEGRAC w te gre? roboty padaja, wszystko ok,
+    ale gram dalej z licznikiem nie wyzerowanym; nie ma zyc/lives; w
+    wozzle mam 3 zycia, trace 3, wpisuje sie na liste, tu lista sie
+    dziwnie uzupelnia sama, gracz nie ma mozliwosci skonczenia przez
+    porazke - zle to jest": RACJA - brainstorm vs ORYGINAL: C64 nie ma
+    zyc, ma UNFALL-ZAEHLER (srodkowa liczba w czarnym pudle: ile
+    zderzen jeszcze tolerowanych; kazdy zestrzelony pociag odejmuje;
+    przy 0 KONIEC GRY - C64-Wiki). Znalazlem pole w rekordach parametrow
+    $7BF0+24*lv: w3 = UNFALL-ZAEHLER (czytnik $15/$6C1A weryfikowany w
+    kodzie), build pomijal to pole. WYCIAGNiete ORYGINALNE wartosci z
+    deparsed DATA{A-L} dla 108 poziomow: rozklad 10x7, 8x45, 6x54, 4x2
+    (A1-A3=10, A4-A6=8, potem 6, K9=10). FIXY: (1) levels.json +108
+    linij "crashes" (chirurgicznie, kotwica po "board", plansze czyste);
+    (2) engine: LevelParams.crashes, crashesLeft public, overCause
+    'time'|'crashes', crash() dekrementuje i przy 0 -> gameover (raz,
+    po efektach); ghost NIE dekrementuje (crash pass pominiety);
+    custom plansze default 6; (3) HUD: stat KOLIZJE (miedzy CZAS a
+    DOSTAWY, jak w pudle oryginalu), DOM ref kolRef 4/s; (4) LISTA:
+    submitScore name:'BOT' AUTO przy KAZDYM gameover (nawet 0 pkt) =
+    ta "lista ktora uzupelnia sie sama" - WYWALONE; teraz overlay
+    gameover ma input nazwy (12 znakow, uppercase, Enter lub NA LISTE)
+    -> submitScore(name) TYLKO na klik gracza i TYLKO scoring runs;
+    trening: "Trening - bez listy wynikow"; WYNIKI tabela + kolumna KTO;
+    (5) overlay tekst przyczyny: "Licznik kolizji spadl do zera." /
+    "Czas minal." / win: "Kampania ukonczona - 108/108!" (flaga win w
+    gameOver, path nxt>LEVEL_COUNT nie-submituje). WERYFIKACJA: init
+    z danych (A1=10, B8=6, K9=10); wymuszony czołowy przy crashesLeft=1
+    -> 0, gameover raz, overCause='crashes', oba roboty dead; ghost 60s
+    crashesLeft=10 (bez zmian); real B8 preset: 20/20 cleared, 1 crash,
+    left 5/6 (gracz ma margines); sweep ghost 108/108 (zadnego tight);
+    smoke 108/108; tsc CLEAN; build index-DTZpP9Hb.js, sync ✓.
 50ec. User: "B17/108 czas sie konczy mimo PERFECT gry (100% robotow
     prosto na stacje, zero czekania). Sprawdz ORYGINAL C64+AMIGA: moze
     roboty za wolne albo pierwszy start za pozno": ZNALEZIONO HARD BUG

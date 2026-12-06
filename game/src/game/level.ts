@@ -27,6 +27,8 @@ export interface RawLevelMeta {
   traffic: number
   maxRobots: number
   speed: number
+  /** C64 UNFALL-ZAEHLER (w3, $6C1A): tolerated collisions this level; 0 = game over */
+  crashes?: number
   /** C64 game-tick seconds — paces the station announcement blink */
   tick?: number
 }

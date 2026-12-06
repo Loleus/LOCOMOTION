@@ -73,13 +73,15 @@ export interface LevelParams {
   traffic: number // spawn interval base (seconds)
   maxRobots: number
   speed: number // robot speed cells/s
+  /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
+  crashes: number
   tick: number // C64 game-tick seconds ($6C11[w6]/100) — paces station announcements
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {
   // per-level parameters from the level data (12 games x 9 levels)
   const meta = levelMeta(levelIdx1)
-  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, tick: (meta as { tick?: number }).tick ?? 0 }
+  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0 }
 }
 
 /** A station blink: the C64 announces an incoming train (~3 s) before it
@@ -119,6 +121,10 @@ export class Engine {
   score = 0
   delivered = 0
   crashes = 0
+  /** C64 UNFALL-ZAEHLER: tolerated collisions LEFT this level (HUD KOLIZJE) */
+  crashesLeft = 6
+  /** what ended the run: 'time' (countdown) or 'crashes' (UNFALL-ZAEHLER hit 0) */
+  overCause: 'time' | 'crashes' = 'time'
   orderPoints = 0
   extraPoints = 0
   crashPenalty = 0
@@ -156,6 +162,7 @@ export class Engine {
     // boards are cached/shared across levels — reset junction states for a fresh run
     for (const j of this.level.junctions) j.state = 0
     this.params = paramsForLevel(levelIdx1)
+    this.crashesLeft = this.params.crashes
     this.score = startScore
     this.timeLeft = this.params.time
     this.events = events
@@ -332,6 +339,7 @@ export class Engine {
     this.timeLeft -= this.infiniteTime ? 0 : dt
     if (!this.infiniteTime && this.timeLeft <= 0) {
       this.timeLeft = 0
+      this.overCause = 'time'
       this.phase = 'gameover'
       this.events.onGameOver(this.score)
       this.events.onTick()
@@ -572,6 +580,11 @@ export class Engine {
     a.dead = true
     b.dead = true
     this.crashes++
+    // C64 UNFALL-ZAEHLER ($6C1A): every tolerated collision burns one point;
+    // when the counter hits 0 the game is over (C64-Wiki: "Erreicht die Zahl
+    // den Wert 0, so ist das Spiel zu Ende")
+    this.crashesLeft = Math.max(0, this.crashesLeft - 1)
+    const gameOverNow = this.crashesLeft <= 0
     const ax = a.from.px + (a.to.px - a.from.px) * a.t
     const ay = a.from.py + (a.to.py - a.from.py) * a.t
     for (let k = 0; k < 26; k++) {
@@ -593,6 +606,11 @@ export class Engine {
     this.crashPenalty += 50 // real stat in EVERY mode (shown on the summary)
     this.sfx(() => music.crash())
     this.events.onCrash(50)
+    if (gameOverNow) {
+      this.overCause = 'crashes'
+      this.phase = 'gameover'
+      this.events.onGameOver(this.score)
+    }
     if (!this.scoring) return // training replay: spectacle, no score change
     this.score = Math.max(0, this.score - 50)
     this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })

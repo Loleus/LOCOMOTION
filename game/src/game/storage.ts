@@ -92,8 +92,8 @@ export function persist(data: SaveData) {
   }
 }
 
-export function submitScore(data: SaveData, score: number, level: number): SaveData {
-  const entry: ScoreEntry = { score, level, date: Date.now(), name: 'BOT' }
+export function submitScore(data: SaveData, score: number, level: number, name: string): SaveData {
+  const entry: ScoreEntry = { score, level, date: Date.now(), name: (name.trim() || 'GRACZ').toUpperCase().slice(0, 12) }
   data.scores.push(entry)
   data.scores.sort((a, b) => b.score - a.score)
   data.scores = data.scores.slice(0, 10)

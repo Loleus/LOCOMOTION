@@ -558,10 +558,10 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           <p className="wnote">Brak wyników.</p>
         ) : (
           <table className="wtable">
-            <thead><tr><th>#</th><th>WYNIK</th><th>POZIOM</th></tr></thead>
+            <thead><tr><th>#</th><th>WYNIK</th><th>KTO</th><th>POZIOM</th></tr></thead>
             <tbody>
               {save.scores.map((s, i) => (
-                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{gameLetterOf(s.level)} {String(s.level).padStart(3, '0')}/{LEVEL_COUNT}</td></tr>
+                <tr key={i}><td>{i + 1}</td><td>{s.score}</td><td>{s.name}</td><td>{gameLetterOf(s.level)} {String(s.level).padStart(3, '0')}/{LEVEL_COUNT}</td></tr>
               ))}
             </tbody>
           </table>
