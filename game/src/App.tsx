@@ -612,7 +612,7 @@ export default function App() {
                   Punkty za dostawy: {summary.orderPoints}<br />
                   Punkty EXTRA: {summary.extraPoints}<br />
                   Bonus czasowy: {summary.timeBonus}<br />
-                  Kara za zderzenia: −{summary.crashPenalty}<br />
+                  Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}<br />
                   {run?.scoring ? 'Bonus za poziom: +500' : 'NO SCORING'}
                 </p>
                 <p>

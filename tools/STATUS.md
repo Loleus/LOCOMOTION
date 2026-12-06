@@ -1936,6 +1936,33 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gy. User (62nd, 5 punktów + paleta image-63 warm-pastels): (1) "kara za
+    zderzenia caly czas minus nawet jak jest [0]" - App.tsx:615 drukowal
+    '-{crashPenalty}' zawsze (wyswietlal -0); teraz minus TYLKO gdy >0;
+    (2) "muzyka nie gra w petli / wylacza sie z fx" - MECHANIZM: FX
+    (blip/crash) lecialy przez MUSIC master gain, a stop() fizycznie
+    mute'owal master (gain=0) => muzyka OFF + FX ON = fx gluche (i
+    odwrotnie konflikt); FIX audio.ts: FX NA WLASNYM BUSIE (this.fx gain
+    0.9 -> destination, blip/crash na fx), master = tylko muzyka; +
+    LOOP HARDENING: visibilitychange resume+resync nextTime, lookahead
+    0.25->0.3s; (3) "RESET LEVELI - DO PIERWSZEGO" -> "RESET LEVELI";
+    (4) logo/ported-by-lukami: wieksza czcionka (clamp 42/10vw/72 ->
+    48/12vw/88; portrait 24/7vw/38 -> 30/8.5vw/46; short 20/6vw/30 ->
+    24/6.5vw/34), .wsub 13->15px, separacja: wheadCenter padding-bottom
+    10px + border-bottom 2px rgba(198,90,17,.55) (wozzle: title = osobny
+    blok); (5) USTAWIENIA: MUZYKA/EFEKTY w GRUPIE .wgroup z tytulem
+    "DZWIEK" (wozzle .settings-group-title pattern);
+    (6) RETHEME CALEGO UI na palete usera: 63405C/FFD297/E79041/C65A11/
+    6D1703 - KONTRASTY ODWROCONE: body/stage/tlo menu = cream #FFD297,
+    napisy ciemne #6D1703, secondary #63405C, akcenty #C65A11, hover
+    #E79041; wcard/panelbox/edPal/edOps/chips/gameSide = cream + border
+    #c65a11; on-green (GRAJ) = bg #c65a11 + text #ffd297; big START to
+    samo; gameSide = JAWNIE BAR (cream panel) - "ui na paskach" wspoldzieli
+    palete w tych samych miejscach (menu=karta, game=chips+side bar,
+    editor=edPal/edOps); loading (spinner/credits/loadbar) tez na pomaranczo;
+    LOGO CHROME GRADIENT NIETYKANY (--start-chrome binding). Zero inline
+    styles; grep starych hexow = 0. Build index-WcWmrT7F.js, sync ✓,
+    smoke 108/108, editor F OK, tsc CLEAN. BUILD_ID+build.json -> '50gy'.
 50gx. User (61st, screenshot image-62): "napraw to ze zdjecia, napisy sie
     nie miesza w okienku" + "w ustawieniach znowu wstawiles patologie,
     plan 1 graj edytuj kasuj, przeciez to samo jest w edytorze, grzejesz

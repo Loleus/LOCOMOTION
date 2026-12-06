@@ -40,6 +40,7 @@ interface Voice {
 export class MusicEngine {
   private ctx: AudioContext | null = null
   private master: GainNode | null = null
+  private fx: GainNode | null = null
   private noiseBuf: AudioBuffer | null = null
   private timer: number | null = null
   private nextTime = 0
@@ -63,6 +64,23 @@ export class MusicEngine {
       this.master = this.ctx.createGain()
       this.master.gain.value = 0.5
       this.master.connect(this.ctx.destination)
+      // FX live on THEIR OWN bus: effects must never ride the MUSIC master
+      // (stop() physically mutes it) — music off + fx on now coexist, and
+      // toggling music can never mute a crash/deliver sound
+      this.fx = this.ctx.createGain()
+      this.fx.gain.value = 0.9
+      this.fx.connect(this.ctx.destination)
+      // LOOP HARDENING: a throttled/interrupted tab must never leave the
+      // music dead — on return to the page resume + resync the scheduler
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (!this.playing || !this.ctx) return
+          if (document.visibilityState === 'visible') {
+            if (this.ctx.state === 'suspended') void this.ctx.resume()
+            if (this.nextTime < this.ctx.currentTime + 0.05) this.nextTime = this.ctx.currentTime + 0.08
+          }
+        })
+      }
       const len = this.ctx.sampleRate * 0.4
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate)
       const d = this.noiseBuf.getChannelData(0)
@@ -99,7 +117,7 @@ export class MusicEngine {
       const spb = 60 / this.bpm / 2 // eighth note
       try {
         if (this.nextTime < ctx2.currentTime - 0.5) this.nextTime = ctx2.currentTime + 0.05 // skip the backlog
-        while (this.nextTime < ctx2.currentTime + 0.25) {
+        while (this.nextTime < ctx2.currentTime + 0.3) {
           this.scheduleStep(this.step, this.nextTime)
           this.step = (this.step + 1) % (64 * 8)
           this.nextTime += spb
@@ -140,7 +158,7 @@ export class MusicEngine {
     o.frequency.value = freq
     g.gain.setValueAtTime(vol, t)
     g.gain.exponentialRampToValueAtTime(0.001, t + dur)
-    o.connect(g).connect(this.master ?? ctx.destination)
+    o.connect(g).connect(this.fx ?? ctx.destination)
     o.start(t)
     o.stop(t + dur + 0.02)
   }
@@ -159,7 +177,7 @@ export class MusicEngine {
     f.frequency.exponentialRampToValueAtTime(120, t + 0.5)
     g.gain.setValueAtTime(0.5, t)
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.55)
-    src.connect(f).connect(g).connect(this.master ?? ctx.destination)
+    src.connect(f).connect(g).connect(this.fx ?? ctx.destination)
     src.start(t)
     src.stop(t + 0.6)
   }
