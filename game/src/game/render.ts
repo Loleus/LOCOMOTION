@@ -275,7 +275,16 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
     if (id < 0) continue // junctions = dynamic Y layer
     if (v.stationIdx >= 0) id = id === 6 ? 6 : id + 7 // station variants 7..12
-    ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
+    // INTEGER-SNAPPED dest rect (device px): every tile samples the 240px
+    // strip into an exact integer rectangle — adjacent tiles share exact
+    // seams and ties land at the SAME phase in every tile (fractional dests
+    // made the sampler shift the rhythm per tile). Same for the Y layer.
+    const sd = scale // device px per world unit (this canvas is scale*dpr)
+    const x0 = Math.round((v.px - 12) * sd) / sd
+    const y0 = Math.round((v.py - 12) * sd) / sd
+    const x1 = Math.round((v.px + 12) * sd) / sd
+    const y1 = Math.round((v.py + 12) * sd) / sd
+    ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, x0, y0, x1 - x0, y1 - y0)
   }
 
     // NO DEPOT BLOCK: the brown 16x16 building was the "brown blocks" the
@@ -487,7 +496,7 @@ let assetDone = false
 /** gfx URL with a content-version query — bump GFXV whenever the exported
  *  textures change. A NEW URL cannot be served stale by ANY cache layer
  *  (SW cache-first, browser HTTP cache): the browser had never seen it. */
-export const GFXV = '50gm'
+export const GFXV = '50gp'
 export const gfxUrl = (p: string) => `${p}?v=${GFXV}`
 
 export function preloadTileFiles(onPct?: (pct: number) => void): Promise<void> {
@@ -1118,7 +1127,12 @@ export function renderFrame(
     }
     if (fileReady(ASSETS.yatlas)) Y_ATLAS = ASSETS.yatlas
     else if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
-    ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
+    const sdY = scale * dpr
+    const jx0 = Math.round((v.px - 12) * sdY) / sdY
+    const jy0 = Math.round((v.py - 12) * sdY) / sdY
+    const jx1 = Math.round((v.px + 12) * sdY) / sdY
+    const jy1 = Math.round((v.py + 12) * sdY) / sdY
+    ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, jx0, jy0, jx1 - jx0, jy1 - jy0)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
   for (let fi = 0; fi < fallbackN; fi++) {

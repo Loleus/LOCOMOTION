@@ -1936,6 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gp. User (53rd): "ostatnie commity w ogole nie dodaja nowych kafli,
+    nic nie jest wypiekane, wszystko stare od 50gi coraz gorzej": (1)
+    FAKT: od 50gj tileset.png nie zmienil zawartosci (blob ee0ca6ee) bo
+    50gk-gm byly editor/SW/logo (celowo); NAPISANE jawnie w PR; (2)
+    dostawa: SW v5 + GFX = NETWORK-FIRST (versioned URL-e; cache tylko
+    offline) - ZADEN stary SW/cache nie serwuje starych bajtow; GFXV
+    50gm->50gp; re-export assets (55 plikow, bake pipeline zywy);
+    (3) fazowanie: INTEGER-SNAPPED dest rects per kafel w buildStatic
+    i Y-warstwie (round((v.px±12)*sd)/sd) - sasiadujace kafle dzelda
+    dokladne szwy, podkladki ta sama faza w KAZDYM kaflu (ułamkowe
+    desty = sampler przesuwal rytm per kafel; bez rozmycia - jeden
+    resample jak przedtem). Build index-_Uomg3qZ.js, sync ✓, smoke
+    108/108, editor F OK.
 50go. User (52nd): "cofnij to wszystko, zjebalo mi cala gre, jakies
     mysdlo wszedzie" (mipmap chain = rozmyte/mydlo kafle): REVERT 50gn
     calkowity (6d3d88e) - scaledStrip usuniety, TILESET/Y_ATLAS znowu

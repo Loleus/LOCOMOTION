@@ -3,7 +3,7 @@
    policy served a stale index.html forever, so every refresh loaded the
    previous build (the game always looked one round behind). Immutable
    hashed assets stay cache-first. */
-const CACHE = 'locobots-v4';
+const CACHE = 'locobots-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -33,8 +33,24 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  // everything else (hashed assets, gfx, icons): cache-first, they are
-  // immutable per build; stale entries die with the cache name bump
+  // GFX (tiles/robots/ground): NETWORK-FIRST — versioned URLs (?v=) are
+  // always fresh on the server, so never serve an old copy from cache;
+  // the cache is only the offline fallback. Hashed build assets and icons
+  // stay cache-first: they are immutable per build.
+  if (url.pathname.includes('/gfx/')) {
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(e.request))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((hit) => {
       return (
