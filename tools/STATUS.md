@@ -2890,3 +2890,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     canvasa cellDev=CELL*scale*dpr (klucz set@cellDev), klatka = blit 1:1
     (12 malych blitow zamiast 12 resamplerow). Build index-CjKX6RmU.js,
     smoke 108/108, sync ✓.
+
+50h8. BUILD_ID/build.json bump '50h8' dla pakietu refaktoryzacji 50h4-50h7
+    (stale-tab self-heal obejmuje przeniesione moduly).
+    Build index-AcKnXamU.js. PR 7465013798.
+
+50h9. User (68th): "naokolo napisu LOCOBOTS w menu daj taka sama ramke
+    jak w logo LOCOBOTS w lewym gornym rogu podczas gry i na edytorze":
+    card(): TYLKO centered logo (menu) owiniety .logoChip (ustawienia/
+    pomoc/wyniki bez ramki - .wtitle czysty); .logoChip = przepis RAMKI
+    .chip verbatim (border 1px #c65a11, bg rgba(255,227,191,0.94),
+    radius 6px) + padding 2/14/4 skalowany do duzej czcionki + .logoChip
+    .wlogo { width:auto } (chip shrink-wraps do tekstu). Karta = cream,
+    wiec ramka = obrys pomaranczowy, identyczny jak chip gry/edytora.
+    Build index-BUljzYSm.js, sync ✓, smoke 108/108, editor F OK,
+    tsc CLEAN. BUILD_ID+build.json -> '50h9'. PR 7465179077.
