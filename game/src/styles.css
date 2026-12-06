@@ -292,10 +292,18 @@ button:disabled { opacity: 0.4; cursor: default; }
  * the same explicit row height as the menu row, so the button is IDENTICAL */
 /* build stamp: the LAST line of the menu card — proof of which version runs */
 .buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: rgba(197, 206, 220, 0.55); text-align: center; padding-top: 2px; user-select: none; }
-/* editor plan library + JSON transfer bar (under edOps) */
-.edLib { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-width: 40%; }
-.edLib .wrow { display: flex; align-items: center; gap: 4px; }
-.edLib .planName { font-family: var(--mono); font-size: 11px; color: #c5cedc; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* plan library + JSON transfer live INSIDE the bottom-left ops window */
+.edPlans { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; border-top: 1px solid rgba(66, 108, 114, 0.45); padding-top: 6px; }
+.planItem { display: flex; flex-direction: column; gap: 3px; }
+.planName { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: #c5cedc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planBtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.hiddenFile { display: none; }
+/* draggable palette window: the grip moves the whole panel, the position
+ * persists (localStorage) — the player decides where the palette shows */
+.edPalHead { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 1px 2px 3px; cursor: grab; touch-action: none; user-select: none; }
+.edPalHead:active { cursor: grabbing; }
+.edPalGrip { color: #6f8fa0; font-size: 12px; line-height: 1; letter-spacing: 2px; }
+.edPalTitle { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
 .codeSel { height: 28px; }
 .codeSel .wlist { max-height: none; }
 
@@ -355,10 +363,10 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: absolute; left: 12px; bottom: 12px; z-index: 7;
   display: flex; flex-direction: column; align-items: stretch; gap: 5px;
   background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
-  padding: 8px; width: 152px; box-sizing: border-box;
+  padding: 8px; width: 190px; box-sizing: border-box;
 }
 .edOpsName { width: 100%; box-sizing: border-box; }
-.edOps .wbtn { width: 100%; }
+.edOps .wbtn { width: 100%; white-space: nowrap; }
 .edOpsErr { margin: 0; font-size: 10px; color: #ff6363; }
 
 /* exit: bottom-right (top-right belongs to the game's fullscreen chip) */

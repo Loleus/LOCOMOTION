@@ -1936,6 +1936,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gw. User (60th, screenshot image-61): "to jest slabe, te exporty daj do
+    okienka na dole po lewej, gdzie reszta, tu jest zazwyczaj paleta,
+    paleta powinna sie dac przestawic zeby gracz decydowal gdzie ma sie
+    pokazywac": (1) PLAN LIBRARY + EKSPORT/IMPORT JSON + PRZYWROC
+    ORYGINALNE przeniesione DO okienka edOps (dol-lewa, pod WYCZYSC) -
+    edLib block USUNIETY (rozjezdzal sie na pelnej szerokosci); plans =
+    planItem (nazwa + GRAJ/EDYTUJ/KASUJ grid 3kol), scroll .edPlans
+    max-h 150px; (2) PALETA PRZESTAWNA: grip .edPalHead (PALETA + vvv)
+    pointer-capture drag, clamp do viewportu, pozycja w localStorage
+    'locobots-pal-pos' (loadPalPos module-level, TDZ-safe), apply przez
+    el.style (ZERO inline styles w JSX - grep=0); edOps width 190px +
+    nowrap; hiddenFile class zamiast inline style; (3) BUILD_ID+build.json
+    -> '50gw' (para self-heal zsynchronizowana po raz pierwszy od 50gq).
+    Build index--ZWHD2Rg.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
 50gv. User (59th): "TERAZ PRACUJESZ NAD LOGIKA TESTOWANIA POZIOMU Z
     EDYTORA. po zagraniu w utworzony poziom po wyjsciu do menu kasuje ten
     poziom z edytora, edytor ma caly czas pamietac stan, nie mozna wrocic

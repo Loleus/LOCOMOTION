@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { renderFrame, gfxUrl } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
@@ -8,6 +8,18 @@ import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDI
 import { BUILD_ID } from '../game/build'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
+
+// persisted palette position — the DRAGGED palette comes back exactly where
+// the player parked it (localStorage, survives reloads)
+function loadPalPos(): { x: number; y: number } | null {
+  try {
+    const j = JSON.parse(localStorage.getItem('locobots-pal-pos') || 'null') as { x?: number; y?: number } | null
+    if (j && typeof j.x === 'number' && typeof j.y === 'number') return { x: j.x, y: j.y }
+  } catch {
+    /* ignore */
+  }
+  return null
+}
 
 interface Props {
   screen: Screen
@@ -354,6 +366,65 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPla
     'st-s': 'tile-i-st-s',
     'st-w': 'tile-i-st-w',
   }
+  // ===== draggable palette window: the player decides where it shows =====
+  const palRef = useRef<HTMLDivElement | null>(null)
+  const [palPos, setPalPos] = useState<{ x: number; y: number } | null>(() => loadPalPos())
+  const palDrag = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null)
+  const onPalDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    const el = palRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    palDrag.current = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const onPalMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = palDrag.current
+    const el = palRef.current
+    if (!d || !el) return
+    // keep the window fully inside the viewport while dragging
+    const x = Math.min(Math.max(4, d.ox + e.clientX - d.sx), Math.max(4, window.innerWidth - el.offsetWidth - 4))
+    const y = Math.min(Math.max(4, d.oy + e.clientY - d.sy), Math.max(4, window.innerHeight - el.offsetHeight - 4))
+    setPalPos({ x, y })
+  }
+  const onPalUp = () => {
+    palDrag.current = null
+  }
+  // apply + persist the palette position; cleared values fall back to the
+  // CSS default spot; clamp again on mount (viewport may have shrunk)
+  useEffect(() => {
+    const el = palRef.current
+    if (!el) return
+    let pos = palPos
+    if (pos) {
+      const x = Math.min(Math.max(4, pos.x), Math.max(4, window.innerWidth - el.offsetWidth - 4))
+      const y = Math.min(Math.max(4, pos.y), Math.max(4, window.innerHeight - el.offsetHeight - 4))
+      if (x !== pos.x || y !== pos.y) {
+        pos = { x, y }
+        setPalPos(pos)
+      }
+      el.style.left = `${Math.round(pos.x)}px`
+      el.style.top = `${Math.round(pos.y)}px`
+      el.style.right = 'auto'
+      el.style.bottom = 'auto'
+      try {
+        localStorage.setItem('locobots-pal-pos', JSON.stringify(pos))
+      } catch {
+        /* ignore */
+      }
+    } else {
+      el.style.left = ''
+      el.style.top = ''
+      el.style.right = ''
+      el.style.bottom = ''
+      try {
+        localStorage.removeItem('locobots-pal-pos')
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [palPos, palOpen])
+
   return (
     // the ORIGINAL editor screen: the scene IS the screen (fitViewport),
     // the palette panel floats on the side edge — nothing else
@@ -375,7 +446,19 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPla
             }}
           />
           {palOpen ? (
-            <div className="edPal">
+            <div className="edPal" ref={palRef}>
+              {/* drag grip: the player parks the palette wherever they want */}
+              <div
+                className="edPalHead"
+                title="Przeciągnij — paleta zostaje tam, gdzie ją postawisz"
+                onPointerDown={onPalDown}
+                onPointerMove={onPalMove}
+                onPointerUp={onPalUp}
+                onPointerCancel={onPalUp}
+              >
+                <span className="edPalGrip">⋮⋮</span>
+                <span className="edPalTitle">PALETA</span>
+              </div>
               {groups.flatMap((g) => g.ids).map((id) => palBtn(id))}
               <button
                 className={`pbtn ${piece === PIECE_ERASE && armed ? 'on' : ''}`}
@@ -403,38 +486,40 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPla
         <button className="wbtn on-green" onClick={play}>GRAJ</button>
         <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
         {error && <p className="wnote edOpsErr">{error}</p>}
-      </div>
-      {/* PLAN LIBRARY + JSON transfer + originals — all editor-level ops */}
-      <div className="edLib">
-        {boards.map((b) => (
-          <div key={b.name} className="wrow">
-            <span className="planName">{b.name.slice(2)}</span>
-            <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
-            <button
-              className="wbtn small"
-              onClick={() => {
-                // load the plan INTO the workbench (edit + re-save)
-                setConns(connsFromEdges(b.edges))
-                setStations([...b.stations])
-                setName(b.name.slice(2))
-                setVersion((v) => v + 1)
-                showToast(`${b.name.slice(2)} wczytany do edycji.`)
-              }}
-            >
-              EDYTUJ
-            </button>
-            <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
+        {/* plan library + JSON transfer + originals — ALL inside this window */}
+        {boards.length > 0 && (
+          <div className="edPlans">
+            {boards.map((b) => (
+              <div key={b.name} className="planItem">
+                <span className="planName">{b.name.slice(2)}</span>
+                <div className="planBtns">
+                  <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
+                  <button
+                    className="wbtn small"
+                    onClick={() => {
+                      // load the plan INTO the workbench (edit + re-save)
+                      setConns(connsFromEdges(b.edges))
+                      setStations([...b.stations])
+                      setName(b.name.slice(2))
+                      setVersion((v) => v + 1)
+                      showToast(`${b.name.slice(2)} wczytany do edycji.`)
+                    }}
+                  >
+                    EDYTUJ
+                  </button>
+                  <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-        <div className="wgrid2">
-          <button className="wbtn small" onClick={exportJson}>EKSPORT JSON</button>
-          <button className="wbtn small" onClick={() => fileRef.current?.click()}>IMPORT JSON</button>
-        </div>
+        )}
+        <button className="wbtn small" onClick={exportJson}>EKSPORT JSON</button>
+        <button className="wbtn small" onClick={() => fileRef.current?.click()}>IMPORT JSON</button>
         <input
           ref={fileRef}
           type="file"
           accept=".json,application/json"
-          style={{ display: 'none' }}
+          className="hiddenFile"
           aria-hidden="true"
           onChange={(e) => {
             const f = e.target.files?.[0]
