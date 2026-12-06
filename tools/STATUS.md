@@ -1936,6 +1936,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50en. User (15th) + screenshot: "TO NIE JEST KOPIA EDYTORA Z REVOLVE
+    TYLKO JAKIES WIELKIE G; gdzie sa wypieczone do pliku ikony -
+    prawdziwe obiektow, caly czas mnie oklamujesz": RACJA - ikony palety
+    byly cienkimi kreskami na plnych kanwach (240px tor bez tla scisniete
+    do 26px = "kreski"), nie obiektami. Przeczytalem CALY editor.js z
+    revolve: ikony palety = PRAWDZIWE KAFLI GRY w pelnym rozmiarze
+    (background-size contain, grid 6 kolumn, BARE - bez panelu). FIX:
+    (1) EKSPORTER v3: ikony palety = kafel KOMPOZYCJA na FONIE GRY
+    (ground-B.jpg, ground -> tile) = DOKLADNIE jak kafel wyglada na
+    planszy; tile-i-*.png: 9 torow/stacji + 4 zwrotnice w stanie
+    poczatkowym (ystrip 0/3/6/9) = 53 pliki lacznie; (2) paleta = JEDNA
+    plaska siatka 6 kolumn (40px ikony, bare - bez ciemnego panelu,
+    bez tytulow grup, jak revolve), WYCZYSC na dole span 6; selected =
+    outline cyan; (3) G po planszy =draft z paroma kafkami, poprawne.
+    Weryfikacja: ogladane tile-i-ne.png = autentyczny luk NE z podkladami
+    na gruncie gry; smoke 108/108; editor pipeline OK; tsc CLEAN; build
+    index-CJis3efh.js, sync ✓.
 50em. User (14th) + screenshot: "edytor ma miec wielkosc ekranu gry,
     czemu to coraz mniejsze; sprawdz system edytora w revolve, tam jest
     idealnie; ladowanie skryptow i ekran poczatkowy SKOPIUJ z revolve

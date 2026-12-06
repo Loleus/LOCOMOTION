@@ -6,7 +6,7 @@
  * Run: npx esbuild tools/export_assets.ts --bundle --platform=node \
  *        --outfile=/tmp/export_assets.js --format=cjs && node /tmp/export_assets.js
  */
-import { createCanvas, type SKRSContext2D } from '@napi-rs/canvas'
+import { createCanvas, loadImage, type SKRSContext2D } from '@napi-rs/canvas'
 import * as fs from 'fs'
 import * as path from 'path'
 
@@ -55,30 +55,31 @@ async function main() {
   const strip = R.bakeTileset()
   fs.writeFileSync(path.join(tilesDir, 'tileset.png'), strip.toBuffer('image/png'))
   sliceStrip(strip, 13, tilesDir, 'tile')
-  // palette piece files (friendly names, REAL tiles)
-  const pieceFiles: [string, number][] = [
-    ['p-ew', 0], ['p-ns', 1], ['p-ne', 2], ['p-es', 3], ['p-sw', 4], ['p-wn', 5],
-    ['p-cross', 6], ['p-st-ew', 7], ['p-st-ns', 8],
-  ]
-  for (const [name, i] of pieceFiles) {
+  // palette ICONS = the REAL tile art COMPOSITED OVER THE GAME GROUND (B set),
+  // exactly how the piece looks on the board — baked to FILE per piece
+  const ground = await loadImage(fs.readFileSync(path.join(outRoot, 'ground-B.jpg')))
+  const iconOf = (stripImg: AnyCanvas, i: number): Buffer => {
     const cv = createCanvas(T, T) as AnyCanvas
     const g = cv.getContext('2d') as AnyCtx
-    g.drawImage(strip, i * T, 0, T, T, 0, 0, T, T)
-    fs.writeFileSync(path.join(tilesDir, `tile-${name}.png`), cv.toBuffer('image/png'))
+    g.drawImage(ground, 0, 0, ground.width, ground.height, 0, 0, T, T)
+    g.drawImage(stripImg, i * T, 0, T, T, 0, 0, T, T)
+    return cv.toBuffer('image/png')
   }
-
   // 2) Y ATLAS strip: 12 switch tiles (4 arm classes x 3 closed arms)
   const ystrip = R.buildYAtlas()
   fs.writeFileSync(path.join(tilesDir, 'yatlas.png'), ystrip.toBuffer('image/png'))
   sliceStrip(ystrip, 12, tilesDir, 'y')
-  // palette switch icons: class tile (arms shown, bed on all three)
-  const yNames: [string, number][] = [['p-sw-new', 0], ['p-sw-nes', 3], ['p-sw-nsw', 6], ['p-sw-esw', 9]]
-  for (const [name, i] of yNames) {
-    const cv = createCanvas(T, T) as AnyCanvas
-    const g = cv.getContext('2d') as AnyCtx
-    g.drawImage(ystrip, i * T, 0, T, T, 0, 0, T, T)
-    fs.writeFileSync(path.join(tilesDir, `tile-${name}.png`), cv.toBuffer('image/png'))
+
+  // palette ICONS (switches) in their initial state (real Y tiles)
+  const iconFiles: [string, AnyCanvas, number][] = [
+    ['i-ew', strip, 0], ['i-ns', strip, 1], ['i-ne', strip, 2], ['i-es', strip, 3], ['i-sw', strip, 4], ['i-wn', strip, 5],
+    ['i-cross', strip, 6], ['i-st-ew', strip, 7], ['i-st-ns', strip, 8],
+    ['i-t-new', ystrip, 0], ['i-t-nes', ystrip, 3], ['i-t-nsw', ystrip, 6], ['i-t-esw', ystrip, 9],
+  ]
+  for (const [name, src, i] of iconFiles) {
+    fs.writeFileSync(path.join(tilesDir, `tile-${name}.png`), iconOf(src, i))
   }
+
 
   // 3) ROBOT SPRITESHEET: 8 rolling caterpillar frames of ONE letterless
   // robot (the dome hue + the bonus parcel + the letter sticker are drawn

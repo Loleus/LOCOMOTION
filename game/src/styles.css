@@ -263,20 +263,18 @@ button:disabled { opacity: 0.4; cursor: default; }
  * while painting, back on pointer release (KAFLE button re-opens it) */
 .edWrap { display: flex; justify-content: center; }
 .edBoard { position: relative; }
+/* revolve editor pattern: the palette is a flat grid of REAL object tiles
+ * (baked piece-on-ground files) floating over the board — no dark panel */
 .edPal {
   position: absolute; top: 8px; left: 8px; z-index: 6;
-  width: calc(100% - 16px); max-width: 284px;
-  background: rgba(5, 8, 17, 0.93); border: 2px solid #426c72; border-radius: 8px; padding: 5px 6px;
+  display: grid; grid-template-columns: repeat(6, 40px); gap: 5px;
+  background: rgba(5, 8, 17, 0.35); border-radius: 8px; padding: 6px;
 }
-.edPalGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; }
-.edPalGroup { min-width: 0; }
-.edPalTitle { font-size: 8.5px; letter-spacing: 0.1em; color: var(--dim); margin-top: 2px; }
-.edPalRow { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
-.pbtn { padding: 1px; border: 2px solid #426c72; background: #050811; border-radius: 5px; cursor: pointer; line-height: 0; }
-.pbtn.on { border-color: var(--accent); background: #0d1b24; }
-.pbtn img { width: 26px; height: 26px; display: block; }
-.pbtnErase { font-size: 13px; color: #ff8a7a; line-height: 22px; width: 26px; text-align: center; display: inline-block; }
-.edPalClear { margin-top: 4px; width: 100%; }
+.pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
+.pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pbtn img { width: 40px; height: 40px; display: block; border-radius: 3px; }
+.pbtnErase { font-size: 20px; color: #ff8a7a; line-height: 40px; width: 40px; height: 40px; text-align: center; display: inline-block; }
+.edPalClear { grid-column: span 6; }
 .edPalShow {
   position: absolute; right: 8px; bottom: 8px; z-index: 6;
   font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;

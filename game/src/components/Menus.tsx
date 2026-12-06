@@ -264,23 +264,25 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     )
   }
 
-  // piece id -> exported REAL tile file (tools/export_assets.ts)
+  // piece id -> BAKED ICON FILE (real tile art composited over the game
+  // ground, tools/export_assets.ts) — the palette shows EXACTLY how the
+  // piece looks on the board, like the original editor's object tiles
   const PIECE_IMG: Record<string, string> = {
-    ns: 'tile-p-ns',
-    ew: 'tile-p-ew',
-    ne: 'tile-p-ne',
-    nw: 'tile-p-wn',
-    se: 'tile-p-es',
-    sw: 'tile-p-sw',
-    't-nes': 'tile-p-sw-nes',
-    't-new': 'tile-p-sw-new',
-    't-nsw': 'tile-p-sw-nsw',
-    't-esw': 'tile-p-sw-esw',
-    cross: 'tile-p-cross',
-    'st-n': 'tile-p-st-ns',
-    'st-s': 'tile-p-st-ns',
-    'st-e': 'tile-p-st-ew',
-    'st-w': 'tile-p-st-ew',
+    ns: 'tile-i-ns',
+    ew: 'tile-i-ew',
+    ne: 'tile-i-ne',
+    nw: 'tile-i-wn',
+    se: 'tile-i-es',
+    sw: 'tile-i-sw',
+    't-nes': 'tile-i-t-nes',
+    't-new': 'tile-i-t-new',
+    't-nsw': 'tile-i-t-nsw',
+    't-esw': 'tile-i-t-esw',
+    cross: 'tile-i-cross',
+    'st-n': 'tile-i-st-ns',
+    'st-s': 'tile-i-st-ns',
+    'st-e': 'tile-i-st-ew',
+    'st-w': 'tile-i-st-ew',
   }
   const sel = piece === PIECE_ERASE ? 'GUMKA' : EDITOR_PIECES.find((x) => x.id === piece)?.label ?? ''
 
@@ -323,27 +325,15 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
           />
           {palOpen ? (
             <div className="edPal">
-              <div className="edPalGrid">
-                {groups.map((g) => (
-                  <div key={g.title} className="edPalGroup">
-                    <div className="edPalTitle">{g.title}</div>
-                    <div className="edPalRow">{g.ids.map((id) => palBtn(id))}</div>
-                  </div>
-                ))}
-                <div className="edPalGroup">
-                  <div className="edPalTitle">GUMKA</div>
-                  <div className="edPalRow">
-                    <button
-                      className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
-                      title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
-                      aria-label="Gumka"
-                      onClick={() => setPiece(PIECE_ERASE)}
-                    >
-                      <span className="pbtnErase">✕</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
+              {groups.flatMap((g) => g.ids).map((id) => palBtn(id))}
+              <button
+                className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
+                title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
+                aria-label="Gumka"
+                onClick={() => setPiece(PIECE_ERASE)}
+              >
+                <span className="pbtnErase">✕</span>
+              </button>
               <button className="wbtn small muted edPalClear" onClick={clear}>WYCZYŚĆ</button>
             </div>
           ) : (
