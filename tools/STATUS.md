@@ -1936,6 +1936,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gd. User (41st) + screenshot: "co to jest, to stacja z tymi
+    koslawkami? to ma wygladac jak w grze": moja bakeStationIcon rysowala
+    szyny zbiezne do PUNKTU (V-koslaki) - w grze stacja = PELNY prosty
+    tor przez kafel + chipka. FIX: bakeStationIcon = drawStraightTile
+    (vertical dla N/S, horizontal dla E/W, station=true - z podkladkami)
+    + chipIdle(210) plytka na srodku; ikony N/S pelne pionowe szyny,
+    E/W pelne poziome + chipka - DOKLADNIE in-game look. Wizualna
+    weryfikacja obu wypiekow OK. Build index-DNM3gvC6.js, sync ✓,
+    smoke 108/108, editor F OK.
 50gc. User (40th): "locobots logo podczas gry ma miec gradient jak w
     menu; a to jest gradient i glow START z revolve i takie mialo byc,
     a zrobiles dwie czerwone kreski" (+ wklejone --start-chrome i
