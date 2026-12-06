@@ -31,7 +31,7 @@ export function FsButton({ inline = false }: { inline?: boolean }) {
     }
     if (el.requestFullscreen) void el.requestFullscreen().catch(() => {})
     else if (el.webkitRequestFullscreen) void el.webkitRequestFullscreen()
-    else window.alert('Ta przeglądarka (iPhone) nie pozwala na pełny ekran — dodaj LOCO BOTS do ekranu początkowego: Udostępnij → Dodaj do ekranu początkowego.')
+    else window.alert('Ta przeglądarka (iPhone) nie pozwala na pełny ekran — dodaj LOCOBOTS do ekranu początkowego: Udostępnij → Dodaj do ekranu początkowego.')
   }
   // two shapes: inline sits IN a button row (game sidebar, next to PAUZA —
   // never floating over the board); default is the wozzle corner glyph pinned

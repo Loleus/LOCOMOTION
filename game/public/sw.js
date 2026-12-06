@@ -1,4 +1,4 @@
-/* LOCO BOTS service worker — offline-first */
+/* LOCOBOTS service worker — offline-first */
 /* v2: navigations/index.html are NETWORK-FIRST — the old cache-first
    policy served a stale index.html forever, so every refresh loaded the
    previous build (the game always looked one round behind). Immutable

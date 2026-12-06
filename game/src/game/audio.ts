@@ -1,5 +1,5 @@
 /**
- * LOCO BOTS — country loop, 64 bars, Web Audio API.
+ * LOCOBOTS — country loop, 64 bars, Web Audio API.
  * Boom-chick-a train rhythm: bass (root/fifth), chop chords (I-IV-V),
  * pentatonic lead, brush percussion. Music OFF by default (settings).
  */

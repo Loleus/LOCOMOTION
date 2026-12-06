@@ -1936,6 +1936,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f3. User (31st): "wszedzie LOCO BOTS zmien na LOCOBOTS i
+    odpowiednia czcionka jak PISALEM Wcześniej": WSZEDZIE (grep clean):
+    App.tsx HUD logo chip, FsButton alert, index.html title+meta,
+    manifest.webmanifest name, sw.js, audio.ts komentarz; HUD logo chip
+    .gtLogo = czcionka LOGO (Palette Mosaic, 13px, chrome accent) - ta
+    sama rodzina co menu logo. Build index-YKHf6nm8.js, sync ✓,
+    smoke 108/108, tsc CLEAN.
 50f2. User (30th): "gdzie zniknela gra pod menu": ROOT CAUSE - w 50ex
     patch dopisal ', false, true' do wywolania card() MENU; drugi arg
     to showBoard=false -> MenuBoard (podglad poziomu za menu) nie
