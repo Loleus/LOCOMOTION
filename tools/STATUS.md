@@ -1936,6 +1936,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gg. User (44th) + screenshot: "czemu podklady takie koslawe, kazdy
+    inny i tory na zakretach sie nie lacza - masz takie tory to czemu
+    rysujesz ZLE nowe": (1) proste podklady 2.2/6.8/12/17.2/21.8 mialy
+    nierowne odstepy 4.6/5.2/5.2/4.6 + 4.4 na szwie -> EVEN pitch 4.8:
+    2.4/7.2/12/16.8/21.6 (szew: (24-21.6)+2.4=4.8, idealnie przez kafle);
+    (2) luki arm ties [5.2,9.8] -> [9.6,4.8] (from-centre) = ten sam
+    rytm 4.8; (3) elbow tie MATEMATYCZNY BUG: offset (u.y,u.x) to
+    ODBICIE nie rotacja - przy bisectrysie 45st (kazdy luk 90st!)
+    ROWNOLEGLY do bisectrysy = klinci radialnie za luk; probe iteracje:
+    perp 3.3 tez zle (radialnie wychodzi 1.7px za arc) -> FIX RADIALNY
+    W BANDZIE toru: r 0.2->3.6 od IP (pod obiema szynami, NIC nie
+    wystaje). Probe tiles_probe.png: rytm rowny, elbow czysto, swew
+    4.8. Usuniety probe. Build index-CqZ9Wtp0.js, sync ✓, smoke
+    108/108, editor F OK.
 50gf. User (43rd): "STACJE SA ODWROTNIE na palecie niz na planszy" +
     (42nd wtracane) "dodatkowe A obok STACJI po co, potrzebne czy
     patologiczne grzanie tokenow": (1) w grze chipka siedzi na FAR face

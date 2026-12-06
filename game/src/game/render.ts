@@ -547,7 +547,10 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
   ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
-  for (const c of [2.2, 6.8, 12, 17.2, 21.8]) {
+  // EVEN 4.8px pitch: gaps identical WITHIN the tile (4.8) and ACROSS the
+  // seam ((24-21.6)+2.4 = 4.8) — the old 2.2/6.8/12/17.2/21.8 had 4.6/5.2/
+  // 5.2/4.6 gaps + a 4.4 seam gap = every tile boundary read as a jog
+  for (const c of [2.4, 7.2, 12, 16.8, 21.6]) {
     ctx.beginPath()
     if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
     ctx.stroke()
@@ -577,7 +580,8 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   for (const d of [d1, d2]) {
-    for (const dist of [5.2, 9.8]) {
+    // continue the straight tiles' 4.8 pitch: from-edge 2.4 and 7.2
+    for (const dist of [9.6, 4.8]) {
       const tx = c.x + d.x * dist
       const ty = c.y + d.y * dist
       ctx.beginPath()
@@ -591,15 +595,20 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   // (IP + 1.7·u), perpendicular to the bisector, short (±2.6) so it fills
   // the bend without reaching the arm ties
   {
+    // THE ELBOW SLEEPER — RADIAL: sleepers on a curve run perpendicular to
+    // the track = along the radius from the arc centre IP. (The offset math
+    // (u.y, u.x) with the 45-degree bisector collapses to u itself — radial
+    // — which was right; the wedge was the SPAN poking past the rails.)
+    // The tie now spans exactly the track band: from just inside the inner
+    // corner point IP (r 0.2) to a hair past the outer arc (r 3.6) — fully
+    // under both rails, NOTHING sticks out of the bend.
     const sx = p1.x + p2.x
     const sy = p1.y + p2.y
     const l = Math.hypot(sx, sy) || 1
     const u = { x: -sx / l, y: -sy / l } // arc-midpoint direction from IP
-    const ex = IP.x + u.x * 1.7
-    const ey = IP.y + u.y * 1.7
     ctx.beginPath()
-    ctx.moveTo(ex - -u.y * 2.6, ey + u.x * 2.6)
-    ctx.lineTo(ex + -u.y * 2.6, ey - u.x * 2.6)
+    ctx.moveTo(IP.x + u.x * 0.2, IP.y + u.y * 0.2)
+    ctx.lineTo(IP.x + u.x * 3.6, IP.y + u.y * 3.6)
     ctx.stroke()
   }
   ctx.strokeStyle = THEME.rail
