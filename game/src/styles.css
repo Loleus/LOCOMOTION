@@ -275,16 +275,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* the palette = a side strip (the original #edt panel): flat grid of REAL
  * object tiles (baked piece-on-ground files) + the essentials at the bottom */
 /* the palette = BIG tiles ONLY (icons); pick one and it disappears */
-/* the palette = a VERTICAL strip on the left edge: 2 columns x 8 rows of
- * big tiles — narrow, covers as little of the board as possible */
+/* the palette = a VERTICAL strip on the left edge: 4 tiles per row */
 .edPal {
   position: absolute; top: 12px; left: 12px; bottom: auto; z-index: 6;
-  display: grid; grid-template-columns: repeat(2, 64px); grid-auto-rows: 64px; gap: 6px;
+  display: grid; grid-template-columns: repeat(4, 64px); grid-auto-rows: 64px; gap: 6px;
   background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
   padding: 9px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
   max-height: calc(100vh - 250px); overflow-y: auto;
 }
-.edPalClear { grid-column: span 2; }
+.edPalClear { grid-column: span 4; }
 .pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
 .pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }

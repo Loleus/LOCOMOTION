@@ -1936,6 +1936,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50er. User (19th): "paleta ma miec po 4 kafle w rzedzie": .edPal
+    grid 2 kolumny -> repeat(4, 64px), WYCZYSC span 4 (4 rzedy x 4
+    kafle = 16). Build index-XVIuCcFa.js, sync ✓.
 50eq. User (18th): "pasek zaslania plansze, ma byc PIONOWY; paleta
     nie znika po drugim uzyciu; po ustawieniu obiektu trzeba pobrac
     nowy, nawet jesli taki sam; nie mozna kopiowac jednego do woli bez
