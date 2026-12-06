@@ -1936,6 +1936,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50go. User (52nd): "cofnij to wszystko, zjebalo mi cala gre, jakies
+    mysdlo wszedzie" (mipmap chain = rozmyte/mydlo kafle): REVERT 50gn
+    calkowity (6d3d88e) - scaledStrip usuniety, TILESET/Y_ATLAS znowu
+    pelne 240px blity (ostre, jak przed 50gn). Stan = 50gm (versioning
+    URL + editor-only station rule + cross single-ladder 50gj). Wnioski:
+    Firefox canvas aliasing NIE byl przyczyna skarg usera; mipmap chain
+    ZAKAZANY (rozmycie gorsze niz aliasing). Build index-CAyTR0Cs.js,
+    sync ✓, smoke 108/108.
 50gm. User (50th): "w atlasie kafle dobre w plikach tez, dopiero po
     nalozieniu na plansze edytora sie rozwalaja, moze w ogole nie czyta
     tych tekstur, wszystko wyczyszczone cache, dalej to samo": PROBY
