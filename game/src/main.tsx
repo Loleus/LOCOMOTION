@@ -2,7 +2,10 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { BUILD_ID } from './game/build'
-import './styles.css'
+import './styles/01-base.css'
+import './styles/02-loading.css'
+import './styles/03-components.css'
+import './styles/04-menu.css'
 
 // BOOT SELF-HEAL: fetch the server's build identity (no-store = always
 // fresh). A mismatch means THIS TAB runs a stale bundle (an old tab keeps

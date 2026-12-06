@@ -1,0 +1,88 @@
+/* ---- LOADING SCREEN (copied from REVOLVE: 3D SVG spinner + LUKAMI credit
+ * + script/asset loading bar) ---- */
+@font-face {
+  font-family: "Yarin";
+  src: url("/fonts/Yarin-Regular.woff2") format("woff2");
+}
+#credits {
+  position: fixed;
+  right: 0;
+  bottom: clamp(20px, 3vmin, 20px);
+  left: 0;
+  z-index: 100;
+  text-align: center;
+  line-height: 1;
+  pointer-events: none;
+}
+#credits a {
+  color: #ffd297;
+  text-shadow: 0 0 0.24em #e79041, 0 0 0.4em #e79041, 0 0 1.2em #e79041, 0 0 1.5em #e79041;
+  font-family: Yarin, ui-serif, Georgia, serif;
+  font-size: clamp(0.7rem, 3vmin, 1.3rem);
+  cursor: pointer;
+  line-height: 1;
+  text-decoration: none;
+  transition: opacity 150ms;
+  pointer-events: auto;
+}
+#credits a:hover { opacity: 0.8; }
+#loadbar {
+  position: fixed;
+  top: calc(50% + 5.5em);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 91;
+  width: 40vmin;
+  height: 10px;
+  background: rgba(255, 210, 151, 0.22);
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+#loadbar-fill {
+  height: 100%;
+  width: 0%;
+  background: #c65a11;
+  border-radius: 3px;
+}
+.spinner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 90;
+  font-size: clamp(6px, 2vmin, 16px);
+  width: 6em;
+  height: 6em;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.spinner::before,
+.spinner::after {
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  content: "";
+  position: absolute;
+  margin-top: -3em;
+  margin-left: -3em;
+  width: 6em;
+  height: 6em;
+  background-size: 6em 6em;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg width='266px' height='297px' viewBox='0 0 266 297' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M171.507813,3.25000038 C226.208183,12.8577111 297.112722,71.4912823 250.895599,108.410155 C216.582024,135.82031 186.528405,97.0624964 156.800774,85.7734346 C127.073143,74.4843721 76.8884632,84.2161462 60.1289065,108.410153 C-15.9804685,218.281247 145.277344,296.667968 145.277344,296.667968 C145.277344,296.667968 -25.4492187,257.242198 3.3984375,108.410155 C16.3070661,41.8114174 84.7275829,-11.9922985 171.507813,3.25000038 Z' fill='%23e79041'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 0.3125em #e79041) drop-shadow(0 0 0.625em #e79041) drop-shadow(0 0 0.9375em #e79041) drop-shadow(0 0 1.25em #e79041);
+}
+.spinner::before {
+  transform: rotateX(60deg) rotateY(45deg) rotateZ(0deg);
+  animation: 1.36s rotateBefore infinite linear;
+}
+.spinner::after {
+  transform: rotateX(240deg) rotateY(45deg) rotateZ(0deg);
+  animation: 1.36s rotateAfter infinite linear;
+}
+@keyframes rotateBefore {
+  to { transform: rotateX(60deg) rotateY(45deg) rotateZ(360deg); }
+}
+@keyframes rotateAfter {
+  to { transform: rotateX(240deg) rotateY(45deg) rotateZ(360deg); }
+}
+

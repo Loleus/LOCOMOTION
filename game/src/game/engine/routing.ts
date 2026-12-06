@@ -53,3 +53,20 @@ export function chooseCrossingExit(v: Vertex, from: Vertex, entryEdge: Edge, dma
   }
   return best ?? v.edges.find((e) => e !== entryEdge) ?? null
 }
+
+/** nearest junction to a pixel position within `radius` (verbatim scan from
+ *  Engine.toggleAt) — returns the junction idx or -1 */
+export function nearestJunction(level: { junctions: { idx: number; vertex: { px: number; py: number } }[] }, px: number, py: number, radius: number): number {
+  let best = -1
+  let bestD = radius * radius
+  for (const j of level.junctions) {
+    const dx = j.vertex.px - px
+    const dy = j.vertex.py - py
+    const d = dx * dx + dy * dy
+    if (d < bestD) {
+      bestD = d
+      best = j.idx
+    }
+  }
+  return best
+}

@@ -1936,6 +1936,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h7. ETAP 5 = CSS split + Engine do progu: (a) styles.css (522 kod.
+    linii) -> src/styles/{01-base,02-loading,03-components,04-menu}.css,
+    main.tsx importuje w DOKLADNIE tej samej kolejnosci - zbudowany CSS
+    BYTE-IDENTYCZNY (diff dist css przed/po = pusty, hash ten sam);
+    (b) Engine.ts 518 -> 491 kod. linii: queueBlocked (verbatim scan
+    kolejki) -> collisions.ts, nearestJunction (verbatim scan z
+    toggleAt) -> routing.ts; robotPixel ZOSTAJE w klasie (uzywany przez
+    tools/smoke.ts). FINAL: ZERO plikow >500 linii kodu (max: App 492,
+    Engine 491, BoardEditor 405, frame 306); tsc CLEAN, bench 278ms,
+    smoke 108/108, editor F OK, build index-CUHVAhoG.js, sync ✓.
 50h6. ETAP 4 = MODULARIZACJA UI: (a) components/Menus.tsx (764 kod.
     linii) -> Menus.tsx (336: Props + card fn + ekrany menu/settings/help/
     scores) + components/menu/MenuBoard.tsx (34, podglad planszy) +

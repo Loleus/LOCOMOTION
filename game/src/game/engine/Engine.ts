@@ -3,8 +3,8 @@
 import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from '../level'
 import { stationHue } from '../render'
 import { music } from '../audio'
-import { contactPass, approachPass } from './collisions'
-import { bfsDistances, chooseCrossingExit } from './routing'
+import { contactPass, approachPass, queueBlocked } from './collisions'
+import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 export class Engine {
@@ -82,17 +82,7 @@ export class Engine {
 
   /** toggle the junction nearest to pixel position; returns true if toggled */
   toggleAt(px: number, py: number, radius = CELL * 1.2): boolean {
-    let best = -1
-    let bestD = radius * radius
-    for (const j of this.level.junctions) {
-      const dx = j.vertex.px - px
-      const dy = j.vertex.py - py
-      const d = dx * dx + dy * dy
-      if (d < bestD) {
-        bestD = d
-        best = j.idx
-      }
-    }
+    const best = nearestJunction(this.level, px, py, radius)
     if (best < 0) return false
     this.toggleJunction(best)
     return true
@@ -327,34 +317,10 @@ export class Engine {
         }
       }
 
-      // QUEUE KEEPING — a robot stops BEHIND a STOPPED one (blocked at a
-      // closed switch, standing before departure), nose to tail: one body
-      // length (~0.5 of the edge) of spacing, like the trains queueing
-      // against a signal in the original. Two MOVING robots that touch
-      // crash instead — the contact pass below; the original has no
-      // graceful braking for moving trains.
-      let wait = false
-      if (!this.ghost) for (const q of live) {
-        if (q === r || q.dead || q.edge !== r.edge || q.from !== r.from || q.t <= r.t) continue
-        if ((q.state === 'blocked' || (q.holdT ?? 0) > 0) && q.t - r.t < 0.5) {
-          // FREEZE IN PLACE (no rewind): the old r.t = max(0, q.t - 0.5)
-          // snapped the follower backward up to a couple of px
-          wait = true
-          break
-        }
-      }
-      // stop just before a junction where another robot is stuck
-      if (!wait && !this.ghost && r.t > 0.85) {
-        for (const q of live) {
-          if (q === r || q.dead || q.state !== 'blocked' || q.to !== r.to) continue
-          if (q.t >= 0.95) {
-            // FREEZE IN PLACE (no rewind)
-            wait = true
-            break
-          }
-        }
-      }
-      if (wait) continue
+      // QUEUE KEEPING (scan moved verbatim to collisions/queueBlocked):
+      // a robot stops BEHIND a STOPPED one, nose to tail, one body length
+      // of spacing; two MOVING robots that touch crash instead
+      if (queueBlocked(r, live, this.ghost)) continue
 
       const stepLen = r.speed * dt // in vertex units
 
