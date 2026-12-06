@@ -1936,6 +1936,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gf. User (43rd): "STACJE SA ODWROTNIE na palecie niz na planszy" +
+    (42nd wtracane) "dodatkowe A obok STACJI po co, potrzebne czy
+    patologiczne grzanie tokenow": (1) w grze chipka siedzi na FAR face
+    (8.4px PRZECIWNE do wjazdu, *-1) - ikony mialy ja PO STRONIE wjazdu;
+    FIX bakeStationIcon: cx,cy = 12 - d*7.4 (far face, 7.4 zeby plytka
+    nie wystawala z ikony) - pusta strona plytki od szyn = wjazd czytelny
+    jak w grze; (2) editor overlayMenus.tsx: litera TYLKO dla zepsutych
+    stacji (bez toru, w czerwonym kolu) - polaczona stacja ma litere na
+    chipce gry, duplikat usuniety (zero grzania tokenow). Wizualna
+    weryfikacja: st-n chipka NA DOLE (wjazd z gory), st-e chipka PO
+    LEWEJ (wjazd z prawej) = zgodne z far-face gry. Build
+    index-C8QFaCG6.js, sync ✓, smoke 108/108, editor F OK.
 50ge. User (42nd) + screenshot: "nie wiadomo na palecie ktora stacja
     w ktora strone, bo na srodku postawiles jakiegoss klocka": chipka na
     srodku = 4 identyczne ikony. FIX: chip plate PRZESUNIETA W STRONE

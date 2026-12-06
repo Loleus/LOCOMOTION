@@ -635,8 +635,9 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
 }
 
 /** STATION palette icon: the in-game station tile (FULL straight track) with
- *  the chip plate pushed TOWARD THE ENTRY EDGE — centred chip made all four
- *  icons identical; the offset plate visibly shows which side the entry is. */
+ *  the chip plate on the FAR face — AWAY from the entry edge, exactly like the
+ *  in-game nameplate (mounted opposite the entrance). The EMPTY side of the
+ *  plate faces the entry rails, so the entry direction still reads clearly. */
 export function bakeStationIcon(entry: 'N' | 'E' | 'S' | 'W'): HTMLCanvasElement {
   const d: Pt = entry === 'N' ? DIRS.N : entry === 'E' ? DIRS.E : entry === 'S' ? DIRS.S : DIRS.W
   const cv = document.createElement('canvas')
@@ -645,10 +646,10 @@ export function bakeStationIcon(entry: 'N' | 'E' | 'S' | 'W'): HTMLCanvasElement
   const ctx = cv.getContext('2d')!
   ctx.setTransform(TILE_K, 0, 0, TILE_K, 0, 0)
   drawStraightTile(ctx, entry === 'N' || entry === 'S', true)
-  // the chip plate sits in the entry HALF of the tile: the rails run through
-  // on the far side (in-game look), the plate marks the entry side
-  const cx = 12 + d.x * 5.5
-  const cy = 12 + d.y * 5.5
+  // FAR-face rule from the game renderer (8.4px opposite the entrance),
+  // pulled to 7.4 so the plate stays inside the icon tile
+  const cx = 12 - d.x * 7.4
+  const cy = 12 - d.y * 7.4
   ctx.fillStyle = chipIdle(210)
   roundRect(ctx, cx - 3.8, cy - 3.8, 7.6, 7.6, 2)
   ctx.fill()

@@ -156,11 +156,13 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
         ctx.beginPath()
         ctx.arc((tx + 0.5) * CELL, (ty + 0.5) * CELL, 9, 0, Math.PI * 2)
         ctx.stroke()
+        // the red letter ONLY for broken stations — a connected station
+        // already carries its letter on the game chip (no duplicate)
+        ctx.fillStyle = '#ff6363'
+        ctx.font = 'bold 10px monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText(letters[li] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
       }
-      ctx.fillStyle = hasTrack ? '#ffe2c4' : '#ff6363'
-      ctx.font = 'bold 10px monospace'
-      ctx.textAlign = 'center'
-      ctx.fillText(letters[li] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
     })
     // the draft follows the window like the game board does
     const onResize = () => setVersion((v) => v + 1)
