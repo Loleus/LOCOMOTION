@@ -539,7 +539,7 @@ export interface RenderOpts {
 export const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the screen
 let TILESET: CanvasImageSource | null = null
 
-function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
+function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean, railsOnly = false) {
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
   // same colour) at 12±5.2 and 12±9.8 PLUS one on the tile centre (12):
   // every track gets ties, INCLUDING the station rails (the user reminded
@@ -550,7 +550,9 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
   // EVEN 4.8px pitch: gaps identical WITHIN the tile (4.8) and ACROSS the
   // seam ((24-21.6)+2.4 = 4.8) — the old 2.2/6.8/12/17.2/21.8 had 4.6/5.2/
   // 5.2/4.6 gaps + a 4.4 seam gap = every tile boundary read as a jog
-  for (const c of [2.4, 7.2, 12, 16.8, 21.6]) {
+  // railsOnly: skip the ties (the CROSS tile overlays two straights — two
+  // tie sets at 90° read as a solid dark blob; one set + both rail sets)
+  if (!railsOnly) for (const c of [2.4, 7.2, 12, 16.8, 21.6]) {
     ctx.beginPath()
     if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
     ctx.stroke()
@@ -684,7 +686,7 @@ export function bakeTileset(): HTMLCanvasElement {
   corners.forEach(([d1, d2], k) => at(2 + k, () => drawCornerTile(ctx, d1, d2, false)))
   at(6, () => {
     drawStraightTile(ctx, false, false)
-    drawStraightTile(ctx, true, false)
+    drawStraightTile(ctx, true, false, true) // N-S rails only — ONE tie set
   })
   at(7, () => drawStraightTile(ctx, false, true))
   at(8, () => drawStraightTile(ctx, true, true))
