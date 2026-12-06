@@ -1936,6 +1936,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h6. ETAP 4 = MODULARIZACJA UI: (a) components/Menus.tsx (764 kod.
+    linii) -> Menus.tsx (336: Props + card fn + ekrany menu/settings/help/
+    scores) + components/menu/MenuBoard.tsx (34, podglad planszy) +
+    components/menu/BoardEditor.tsx (405, cale warsztatowe: draft/
+    plan library/JSON/przywroc/palette drag + loadPalPos + NOOP_EVENTS);
+    (b) App.tsx (578) -> App.tsx (492) + game/useGameLoop.ts (117):
+    caly efekt main loop (60Hz+interp, jank ring, HUD DOM writes)
+    jako hook useGameLoop(deps) - wzystko przez REFS (rAF closure
+    bez dependency na state), body verbatim; importy renderFrame/
+    TICK_MS przeniesione do hooka. Czysta permutacja: tsc CLEAN,
+    bench 268.6ms, smoke 108/108, editor F OK, build index-CUHVAhoG.js,
+    sync ✓. Zostaje: CSS 522 kod. linii > 500 (ETAP 5).
 50h5. ETAP 3 = MODULARIZACJA render: src/game/render.ts (1013 kod. linii)
     -> src/game/render/ katalog (11 modulow, max 306 linii): palette.ts
     (stationHue/chip caches/THEME/SUN/GAME_SETS/groundPalette), state.ts
