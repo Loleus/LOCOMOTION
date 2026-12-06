@@ -12,6 +12,63 @@ import { buildGraph, type RawLevel } from './level'
 export const EDITOR_W = 10
 export const EDITOR_H = 8
 
+/**
+ * ORIGINAL editor piece set (C64/Amiga screens): discrete track tiles
+ * STAMPED onto the empty grass board — straights, curves, switches, the
+ * crossing and the lettered stations — plus the eraser. Each piece is a
+ * 4-bit connection mask (N=1, E=2, S=4, W=8), exactly the tile model of
+ * the C64 board data (port bitmask at $9A21), so stamping a piece is the
+ * authentic "układanie kafli" and the whole engine/graph pipeline is
+ * reused unchanged.
+ */
+export interface EditorPiece {
+  id: string
+  label: string
+  mask: number
+  station: boolean
+}
+export const EDITOR_PIECES: EditorPiece[] = [
+  { id: 'ns', label: 'PROSTO N-S', mask: 1 | 4, station: false },
+  { id: 'ew', label: 'PROSTO E-W', mask: 2 | 8, station: false },
+  { id: 'ne', label: 'ŁUK N-E', mask: 1 | 2, station: false },
+  { id: 'nw', label: 'ŁUK N-W', mask: 1 | 8, station: false },
+  { id: 'se', label: 'ŁUK S-E', mask: 4 | 2, station: false },
+  { id: 'sw', label: 'ŁUK S-W', mask: 4 | 8, station: false },
+  { id: 't-nes', label: 'ZWROTNICA N-E-S', mask: 1 | 2 | 4, station: false },
+  { id: 't-new', label: 'ZWROTNICA N-E-W', mask: 1 | 2 | 8, station: false },
+  { id: 't-nsw', label: 'ZWROTNICA N-S-W', mask: 1 | 4 | 8, station: false },
+  { id: 't-esw', label: 'ZWROTNICA E-S-W', mask: 2 | 4 | 8, station: false },
+  { id: 'cross', label: 'SKRZYŻOWANIE', mask: 1 | 2 | 4 | 8, station: false },
+  { id: 'st-n', label: 'STACJA wjazd z N', mask: 1, station: true },
+  { id: 'st-e', label: 'STACJA wjazd z E', mask: 2, station: true },
+  { id: 'st-s', label: 'STACJA wjazd z S', mask: 4, station: true },
+  { id: 'st-w', label: 'STACJA wjazd z W', mask: 8, station: true },
+]
+export const PIECE_ERASE = 'erase'
+/** editor station cap (engine letters run A..L; the editor palette offers A..F) */
+export const EDITOR_MAX_STATIONS = 6
+
+/** one 3x3 icon board per piece: the stamped tile at the centre + stubs
+ *  running out of the frame, so every open port renders as in-game rail */
+export function iconEdges(mask: number): number[][] {
+  const C = [1.5, 1.5]
+  const port: Record<number, [number, number, number, number]> = {
+    1: [1.5, 1.0, 1.5, 0.0],
+    2: [2.0, 1.5, 3.0, 1.5],
+    4: [1.5, 2.0, 1.5, 3.0],
+    8: [1.0, 1.5, 0.0, 1.5],
+  }
+  const out: number[][] = []
+  for (const bit of [1, 2, 4, 8]) {
+    if (mask & bit) {
+      const [mx, my, ox, oy] = port[bit]
+      out.push([C[0], C[1], mx, my])
+      out.push([mx, my, ox, oy])
+    }
+  }
+  return out
+}
+
 const tmpRaw = (edges: number[][], stations: [number, number][]): RawLevel => ({
   name: 'U:tmp',
   W: EDITOR_W,
@@ -33,8 +90,13 @@ export function deriveJunctions(edges: number[][]): [number, number][] {
 /** editor connection mask -> RawLevel ready for registerCustomLevel() */
 export function customRaw(b: { name: string; edges: number[][]; stations: [number, number][] }): RawLevel {
   const name = b.name.startsWith('U:') ? b.name : 'U:' + b.name
-  // editor stations are INT tile coords; the graph wants tile-centre (t+0.5)
-  const st = b.stations.map(([x, y]) => [x + 0.5, y + 0.5] as [number, number])
+  // editor stations are INT tile coords; the graph wants tile-centre (t+0.5).
+  // SCAN ORDER (row-major) — the engine letters stations in list order and
+  // the original assigned letters in scan order ($7321), so the editor
+  // overlay and the game chips always agree
+  const st = b.stations
+    .map(([x, y]) => [x + 0.5, y + 0.5] as [number, number])
+    .sort((p, q) => p[1] - q[1] || p[0] - q[0])
   return { name, W: EDITOR_W, H: EDITOR_H, tiles: [], edges: b.edges, junctions: deriveJunctions(b.edges), crossings: [], deadends: [], stations: st }
 }
 

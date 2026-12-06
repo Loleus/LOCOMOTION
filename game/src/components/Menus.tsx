@@ -3,7 +3,7 @@ import { renderFrame } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
-import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H } from '../game/customBoard'
+import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
 
@@ -24,6 +24,30 @@ interface Props {
 }
 
 const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLevelClear: () => {}, onGameOver: () => {}, onTick: () => {} }
+
+// palette icons share ONE never-stepped engine: each icon is a 3x3 mini
+// board rendered by the REAL renderer, so the palette looks exactly like
+// the tiles the game will draw
+const ICON_ENGINE = new Engine(1, 0, NOOP_EVENTS, Math.random, { infiniteTime: true, scoring: false })
+
+/** palette icon: the piece stamped on a 3x3 board, rendered in-game-identically */
+function PieceIcon({ mask, station, iconKey }: { mask: number; station: boolean; iconKey: string }) {
+  const ref = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const cv = ref.current
+    if (!cv) return
+    const size = 44
+    if (cv.width !== size) {
+      cv.width = size
+      cv.height = size
+    }
+    const raw = customRaw({ name: 'U:icon', edges: iconEdges(mask), stations: station ? [[1, 1]] : [] })
+    const g: LevelGraph = buildGraph(30000 + mask * 2 + (station ? 1 : 0), raw)
+    ICON_ENGINE.level = g
+    renderFrame(cv, ICON_ENGINE, 0, { scale: size / (3 * CELL), cursor: null, hoverJunction: -1, showTargets: false })
+  }, [iconKey, mask, station])
+  return <canvas ref={ref} style={{ width: 34, height: 34, display: 'block' }} />
+}
 
 /**
  * Board PREVIEW under the menu: the selected board is built and rendered
@@ -80,7 +104,7 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     initial ? connsFromEdges(initial.edges) : Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0)),
   )
   const [stations, setStations] = useState<[number, number][]>(initial ? [...initial.stations] : [])
-  const [tool, setTool] = useState<'track' | 'erase' | 'station'>('track')
+  const [piece, setPiece] = useState<string>('ns')
   const [name, setName] = useState(initial ? initial.name.slice(2) : 'PLAN 1')
   const [version, setVersion] = useState(0)
   const drag = useRef<{ last: [number, number] } | null>(null)
@@ -126,9 +150,13 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
       ctx.lineTo(EDITOR_W * CELL, y * CELL)
       ctx.stroke()
     }
-    const letters = 'ABCD'
-    stations.forEach(([tx, ty], i) => {
+    // letters in SCAN order — the engine letters stations in list order and
+    // customRaw passes them scan-sorted, so this matches the game chips
+    const scan = [...stations].sort((p, q) => p[1] - q[1] || p[0] - q[0])
+    const letters = 'ABCDEF'
+    stations.forEach(([tx, ty]) => {
       const hasTrack = (conns[ty]?.[tx] ?? 0) !== 0
+      const li = scan.findIndex((p) => p[0] === tx && p[1] === ty)
       if (!hasTrack) {
         ctx.strokeStyle = '#ff6363'
         ctx.lineWidth = 2
@@ -139,11 +167,11 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
       ctx.fillStyle = hasTrack ? '#ffe2c4' : '#ff6363'
       ctx.font = 'bold 10px monospace'
       ctx.textAlign = 'center'
-      ctx.fillText(letters[i] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
+      ctx.fillText(letters[li] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
     })
   })
 
-  const tileFromEvent = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] | null => {
+  const tileFromEvent = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }): [number, number] | null => {
     const canvas = ref.current
     if (!canvas) return null
     const r = canvas.getBoundingClientRect()
@@ -153,36 +181,44 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     return [x, y]
   }
 
-  const connect = (a: [number, number], b: [number, number], on: boolean) => {
-    const dx = b[0] - a[0]
-    const dy = b[1] - a[1]
-    if (Math.abs(dx) + Math.abs(dy) !== 1) return
+  // PIECE STAMP (the original editor model): a piece replaces the WHOLE
+  // tile — its 4-bit port mask overwrites whatever was there (discrete
+  // track tiles, like placing rails in the C64/Amiga editor), never an OR
+  const stamp = (t: [number, number]) => {
+    if (piece === PIECE_ERASE) {
+      eraseTile(t)
+      return
+    }
+    const p = EDITOR_PIECES.find((x) => x.id === piece)
+    if (!p) return
     setConns((prev) => {
       const next = prev.map((r) => [...r])
-      const bitA = dx === 1 ? 2 : dx === -1 ? 8 : dy === 1 ? 4 : 1
-      const bitB = dx === 1 ? 8 : dx === -1 ? 2 : dy === 1 ? 1 : 4
-      if (on) {
-        next[a[1]][a[0]] |= bitA
-        next[b[1]][b[0]] |= bitB
-      } else {
-        next[a[1]][a[0]] &= ~bitA
-        next[b[1]][b[0]] &= ~bitB
-      }
+      next[t[1]][t[0]] = p.mask
       return next
+    })
+    setStations((prev) => {
+      const has = prev.some((s) => s[0] === t[0] && s[1] === t[1])
+      if (p.station) {
+        if (has) return prev
+        if (prev.length >= EDITOR_MAX_STATIONS) {
+          showToast('Maksymalnie 6 stacji (A–F).')
+          return prev
+        }
+        return [...prev, t]
+      }
+      // a track piece over a station tile removes the station
+      return has ? prev.filter((s) => !(s[0] === t[0] && s[1] === t[1])) : prev
     })
     setVersion((v) => v + 1)
   }
 
-  const cycleStation = (t: [number, number]) => {
-    setStations((prev) => {
-      const i = prev.findIndex((s) => s[0] === t[0] && s[1] === t[1])
-      if (i >= 0) return prev.filter((_, k) => k !== i)
-      if (prev.length >= 4) {
-        showToast('Maksymalnie 4 stacje (A–D).')
-        return prev
-      }
-      return [...prev, t]
+  const eraseTile = (t: [number, number]) => {
+    setConns((prev) => {
+      const next = prev.map((r) => [...r])
+      next[t[1]][t[0]] = 0
+      return next
     })
+    setStations((prev) => prev.filter((s) => !(s[0] === t[0] && s[1] === t[1])))
     setVersion((v) => v + 1)
   }
 
@@ -213,47 +249,86 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     setVersion((v) => v + 1)
   }
 
-  const toolBtn = (t: 'track' | 'erase' | 'station', label: string) => (
-    <button className={`wbtn small ${tool === t ? 'on-cyan' : 'muted'}`} onClick={() => setTool(t)}>
-      {label}
-    </button>
-  )
+  // PALETTE: the original's piece list — groups + the eraser
+  const groups: { title: string; ids: string[] }[] = [
+    { title: 'TOR', ids: ['ns', 'ew'] },
+    { title: 'ŁUKI', ids: ['ne', 'nw', 'se', 'sw'] },
+    { title: 'ZWROTNICE', ids: ['t-nes', 't-new', 't-nsw', 't-esw'] },
+    { title: 'SKRZYŻOWANIE', ids: ['cross'] },
+    { title: 'STACJE', ids: ['st-n', 'st-e', 'st-s', 'st-w'] },
+  ]
+  const palBtn = (id: string) => {
+    const p = EDITOR_PIECES.find((x) => x.id === id)
+    if (!p) return null
+    return (
+      <button
+        key={id}
+        className={`pbtn ${piece === id ? 'on' : ''}`}
+        title={p.label}
+        aria-label={p.label}
+        onClick={() => setPiece(id)}
+      >
+        <PieceIcon mask={p.mask} station={p.station} iconKey={id} />
+      </button>
+    )
+  }
 
   return (
     <div>
-      <div className="wrow" style={{ marginBottom: 6 }}>
-        {toolBtn('track', 'TOR')}
-        {toolBtn('erase', 'WYMAZ')}
-        {toolBtn('station', 'STACJA')}
-        <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
+      <div className="edWrap">
+        <canvas
+          ref={ref}
+          style={{ touchAction: 'none', width: '100%', maxWidth: 400, display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
+          onPointerDown={(e) => {
+            const t = tileFromEvent(e)
+            if (!t) return
+            stamp(t)
+            drag.current = { last: t }
+          }}
+          onPointerMove={(e) => {
+            if (!drag.current) return
+            const t = tileFromEvent(e)
+            if (!t) return
+            if (t[0] !== drag.current.last[0] || t[1] !== drag.current.last[1]) {
+              stamp(t)
+              drag.current.last = t
+            }
+          }}
+          onPointerUp={() => (drag.current = null)}
+          onPointerLeave={() => (drag.current = null)}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            const t = tileFromEvent(e)
+            if (t) eraseTile(t)
+          }}
+        />
+        <div className="edPal">
+          {groups.map((g) => (
+            <div key={g.title}>
+              <div className="edPalTitle">{g.title}</div>
+              <div className="edPalRow">{g.ids.map((id) => palBtn(id))}</div>
+            </div>
+          ))}
+          <div className="edPalTitle">GUMKA</div>
+          <div className="edPalRow">
+            <button
+              className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
+              title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
+              aria-label="Gumka"
+              onClick={() => setPiece(PIECE_ERASE)}
+            >
+              <span className="pbtnErase">✕</span>
+            </button>
+            <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
+          </div>
+        </div>
       </div>
-      <canvas
-        ref={ref}
-        style={{ touchAction: 'none', width: '100%', maxWidth: 480, display: 'block', margin: '0 auto', border: '2px solid #426c72', borderRadius: 6 }}
-        onPointerDown={(e) => {
-          const t = tileFromEvent(e)
-          if (!t) return
-          if (tool === 'station') cycleStation(t)
-          else drag.current = { last: t }
-        }}
-        onPointerMove={(e) => {
-          if (!drag.current) return
-          const t = tileFromEvent(e)
-          if (!t) return
-          if (t[0] !== drag.current.last[0] || t[1] !== drag.current.last[1]) {
-            connect(drag.current.last, t, tool === 'track')
-            drag.current.last = t
-          }
-        }}
-        onPointerUp={() => (drag.current = null)}
-        onPointerLeave={() => (drag.current = null)}
-      />
       <div className="wrow" style={{ marginTop: 8 }}>
         <input className="winput" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
         <button className="wbtn" onClick={save}>ZAPISZ</button>
         <button className="wbtn on-green" onClick={play}>GRAJ</button>
       </div>
-      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? 'Plan gotowy — GRAJ albo ZAPISZ.'}</p>
+      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? 'Wybierz kafel z palety i układaj — GRAJ albo ZAPISZ.'}</p>
     </div>
   )
 }

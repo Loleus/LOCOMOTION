@@ -170,6 +170,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bigmsg { text-align: center; }
 .bigmsg .score { font-size: 34px; color: var(--accent); margin: 8px 0; }
 
+/* EDITOR: original-style piece palette (C64/Amiga) — canvas + right column */
+.edWrap { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+.edPal { display: flex; flex-direction: column; gap: 5px; flex: 0 0 170px; }
+.edPalTitle { font-size: 10.5px; letter-spacing: 0.12em; color: var(--dim); margin-top: 3px; }
+.edPalRow { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.pbtn { padding: 3px; border: 2px solid #426c72; background: #050811; border-radius: 6px; cursor: pointer; line-height: 0; }
+.pbtn.on { border-color: var(--accent); background: #0d1b24; }
+.pbtnErase { font-size: 16px; color: #ff8a7a; line-height: 30px; width: 34px; text-align: center; display: inline-block; }
+
 /* game-over name entry (leaderboard join, like the password box) */
 .nameInput {
   background: #0d0b14; border: 1px solid #3c3363; color: var(--accent);

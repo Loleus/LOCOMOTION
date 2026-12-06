@@ -1936,6 +1936,29 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ei. User (10th) + 2 screeny z ORYGINALU (C64 editor + Amiga):
+    "w edytorze pusto, nie ma co ukladac, tak to w oryginale z amigi i
+    c64 wyglada": NASZ edytor = 3 przyciski (TOR/WYMAZ/STACJA) + rysuj
+    polaczenia dragiem; ORYGINAL = PUSTA TRAWA + PALETA KAFLI (proste,
+    luki, zwrotnice, skrzyzowania z obrotnica, stacje) stavpanych na
+    plansze. PRZEBUDOWA na model oryginalu: PALETA 15 KAFLI =
+    EDITOR_PIECES (ns/ew, 4 luki, 4 zwrotnice T, cross, 4 stacje N/E/S/
+    W) + GUMKA; kazdy kafel = maska portow 4-bit (DOKLADNIE model C64
+    $9A21) -> stamp ZAMIENIA caly kafel (nie OR) -> caly pipeline
+    edgesFromConns/customRaw/buildGraph BEZ ZMIAN w silniku. Stacje:
+    SCAN ORDER (wiersz-po-wierszu) jak $7321 - customRaw sortuje, litery
+    A..F zgodne editor overlay == game chips; cap 6 stacji. Ikony palety
+    = PRAWDZIWY RENDERER (PieceIcon: 3x3 mini-board, buildGraph
+    30000+mask*2+station, renderFrame, wspolny ICON_ENGINE) - paleta
+    wyglada IDENTYCZNIE jak kafle w grze. GUMKA + prawy przycisk myszy
+    wymazuje; drag = malowanie kaflem; SKRZYŻOWANIE = obrotnica-hub z
+    oryginaju (silnik: deg-4 BFS pass-through, v.crossing auto).
+    WERYFIKACJA (prof_editor.ts): linia stacja-tor-tor-stacja validate
+    null + Engine boot + robot spawn; T-switch -> 1 junction 3 pairings;
+    cross -> crossing vertex; litery skan-order niezalezne od kolejnosci
+    stawiania; compat starych planow (connsFromEdges roundtrip); 15/15
+    ikon buduje sie OK; smoke 108/108; tsc CLEAN; build
+    index-DGrTCSdX.js, sync ✓.
 50eh. User (9th): "fps nie spada, a przycina caly czas tak samo; mam
     firefoxa, w firefoxie moge wymusic uzywanie GPU dodatkowego" +
     odpowiedzi: dump POWSTAL przy WIDOCZNEJ grze, po twardym reload
