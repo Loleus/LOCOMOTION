@@ -1936,6 +1936,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f0. User (28th): "logo jest CALE CZERWONE - gdzie gradient
+    metaliczno-czerwony, METALICZ": przyczyna: gradient mial ~70% wysokosci
+    znaku w czerwieni (16% juz czerwone) - przy grubym kroju Palette Mosaic
+    czyta sie flat-red; glow drop-shadowy tez bylo czerwone (farbowaly
+    srebro). FIX: klasyczny CHROME-TEXT banding: SZEROKIE srebrne strefy
+    (0-18% i 86-100% #f2f5f9/#b9c1ca/#fafcfe/#cdd4dc), rdzen pasmowy
+    #eda396 30% -> #d8442f 42% -> #7e130a 50% (ciemny) -> LINIA ODBICIA
+    #ff9d8c 57% -> #cf3a26 64% -> #8f1a0c 73%; glow: neutralny bialy 0.18
+    + ciemny czerwony 0.3. Build index-BewOFDd6.js, sync ✓, smoke 108/108.
 50ez. User (27th): "wyjebales okno na nick - co takie wielkie; mialo
     byc obok niego wybor levelu w tym samym wierszu; strasznie duze
     paddingi w dropdown; audio ma byc NAJMNIEJSZE NAJMNIEJ WIDOCZNE -

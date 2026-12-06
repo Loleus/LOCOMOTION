@@ -407,16 +407,21 @@ button:disabled { opacity: 0.4; cursor: default; }
   line-height: 1.05;
   letter-spacing: 0.06em;
   font-size: clamp(42px, 10vw, 72px);
-  /* METALLIC-RED chrome (the revolve START map in red): SILVER ends, red core */
+  /* METAL-CHROME in red: WIDE silver zones top/bottom, banded red core with
+   * a bright reflection line (classic chrome-text banding) */
   background-image: linear-gradient(
     180deg,
-    #f7f8fb 0%,
-    #f0b6ab 16%,
-    #e2594a 38%,
-    #c33422 52%,
-    #8f1a0c 60%,
-    #c33422 76%,
-    #ecf4ff 100%
+    #f2f5f9 0%,
+    #b9c1ca 9%,
+    #fafcfe 18%,
+    #eda396 30%,
+    #d8442f 42%,
+    #7e130a 50%,
+    #ff9d8c 57%,
+    #cf3a26 64%,
+    #8f1a0c 73%,
+    #cdd4dc 86%,
+    #f7f8fb 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -424,9 +429,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
   filter:
-    drop-shadow(0 2px 2px #2a0503)
-    drop-shadow(0 0 6px rgba(255, 90, 60, 0.35))
-    drop-shadow(0 0 10px rgba(150, 30, 15, 0.4));
+    drop-shadow(0 2px 2px #1a0806)
+    drop-shadow(0 0 4px rgba(255, 255, 255, 0.18))
+    drop-shadow(0 0 9px rgba(120, 30, 18, 0.3));
 }
 .wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
