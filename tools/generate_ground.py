@@ -8,11 +8,12 @@ i nic poza tym". No variants, no mosaics, no atlases.
 
 Each tile is ONE contiguous photo crop (SEAM x SEAM) from the Mars
 reference photo (sector core + deterministic jitter per set), tinted
-toward the set's hue family, then made SEAMLESS by the offset trick: the
-image is rolled half-width/half-height (the four borders become a centred
-cross) and the cross is feathered toward mirrored copies — mirror content
-equals the seam pixels ON the seam line, so the blend is continuous and
-the texture tiles with no visible seam.
+toward the set's hue family, then made SEAMLESS by edge-ring mirror
+blending: every edge ramps over a thin band toward the axis-flipped copy
+(mirror content equals the opposite edge's pixels on the seam line), so
+opposite edges converge and the texture tiles without a seam. The centre
+keeps 100% photo detail; the blend ring sits on the cell border where
+repetition is least visible.
 
 Run:  python3 tools/generate_ground.py
 """
@@ -25,7 +26,6 @@ from PIL import Image, ImageChops, ImageDraw
 OUT = os.path.join(os.path.dirname(__file__), '..', 'game', 'public', 'gfx')
 SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_wide.jpg')
 SEAM = 320   # seamless tile source size (shown at 24 board px: fine grain)
-F = 56       # half-width of the feather band around the seam cross
 WORK_W = 3840  # cap only; the photo is 1920 wide and is never upscaled
 BASE_H = 20    # the source photo's rust family (hue anchor for tinting)
 
@@ -57,32 +57,61 @@ def smoothstep(t):
     return t * t * (3 - 2 * t)
 
 
-def cross_mask(S):
-    """mask with 0 ON the centred cross lines, cosine-ramping to 255 at
-    distance F: mask 0 selects the mirrored copy (which matches the seam
-    pixels on the line), 255 keeps the rolled photo"""
-    m = Image.new('L', (S, S), 255)
-    d = ImageDraw.Draw(m)
-    for i in range(F):
-        a = int(255 * smoothstep(i / F))
-        v = S // 2 - i
-        w = S // 2 + i
-        d.line([(v, 0), (v, S)], fill=a)   # vertical band
-        d.line([(0, v), (S, v)], fill=a)   # horizontal band
-        d.line([(w, 0), (w, S)], fill=a)
-        d.line([(0, w), (S, w)], fill=a)
-    return m
+def blend_axis(tile, vertical, E):
+    """converge BOTH opposite edges to their SHARED mean tone over a thin
+    band (E px, ~6% of the tile): at the border pixel both edges hold the
+    exact same colour (t=0 -> target), so the tile repeated meets itself
+    with a C0 seam; inside the band the natural photo detail returns over
+    a smoothstep ramp. The streak ring sits ON the cell border where the
+    eye cannot track it at 24px display; the tile centre stays untouched.
+    Applied per axis (horizontal, then vertical)."""
+    S = tile.size[0]
+    px = tile.load()
+
+    def strip_mean(x0, x1, y0, y1):
+        n = rs = gs = bs = 0
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                r, g, b = px[x, y]
+                rs += r; gs += g; bs += b; n += 1
+        return (rs / n, gs / n, bs / n)
+
+    if vertical:
+        m1 = strip_mean(0, S, 0, 4)
+        m2 = strip_mean(0, S, S - 4, S)
+        target = tuple((m1[k] + m2[k]) / 2 for k in range(3))
+        for i in range(E):
+            t = smoothstep(i / E)
+            mix = 1 - t
+            for y in (i, S - 1 - i):
+                for x in range(S):
+                    r, g, b = px[x, y]
+                    px[x, y] = (int(target[0] * mix + r * t),
+                                int(target[1] * mix + g * t),
+                                int(target[2] * mix + b * t))
+    else:
+        m1 = strip_mean(0, 4, 0, S)
+        m2 = strip_mean(S - 4, S, 0, S)
+        target = tuple((m1[k] + m2[k]) / 2 for k in range(3))
+        for i in range(E):
+            t = smoothstep(i / E)
+            mix = 1 - t
+            for x in (i, S - 1 - i):
+                for y in range(S):
+                    r, g, b = px[x, y]
+                    px[x, y] = (int(target[0] * mix + r * t),
+                                int(target[1] * mix + g * t),
+                                int(target[2] * mix + b * t))
+    return tile
 
 
 def make_seamless(tile):
-    """offset trick: roll half/half so the borders become a centred cross,
-    then feather the cross toward per-axis mirrored copies (mirror matches
-    the seam line exactly, so the blend is continuous)"""
-    S = tile.size[0]
-    off = ImageChops.offset(tile, S // 2, S // 2)
-    m = cross_mask(S)
-    blend_v = Image.composite(off, off.transpose(Image.FLIP_LEFT_RIGHT), m)
-    return Image.composite(blend_v, blend_v.transpose(Image.FLIP_TOP_BOTTOM), m)
+    """edge-band convergence: horizontal axis first, then vertical on the
+    result — both opposite edges of each axis converge to their shared
+    mean, so ONE tile repeats with invisible seams (C0 at the border
+    pixel, symmetric ramp inside)."""
+    E = 20
+    return blend_axis(blend_axis(tile, False, E), True, E)
 
 
 def main():

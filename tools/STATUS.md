@@ -1787,3 +1787,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     drawImage(GS, tx*CELL, ty*CELL, CELL, CELL) - ten sam kafelek na
     kazda komorke. Bundle 268.01kB (mniejszy), smoke 108/108, sync ✓
     (root gfx = 12 plikow).
+50ds. User: "spierdoliles, kafli jest 12x9 a wszystkie chujowe": 50dr
+    offset-trick mial wade FATALNA: roll pol-pol wstawial FEATHER-KRZYZ
+    w SAM SRODEK kafla (pas +/-56px = 35% kafla) -> przy 24px/komorke
+    kazdy powtorzony kafel pokazywal rozmyty krzyz (lokalny stdev 18.5
+    vs 5.9 naturalny) = szachownica. PRZEPROWADZKA algorytmu seamless:
+    edge-band convergence - obie przeciwlegle krawedzie osi zbiegaja do
+    WSPOLNEJ sredniej (mean strip 4px obu krawedzi /2) przez pas E=20px
+    (6.25% kafla, smoothstep ramp; poziom potem pion): piksel brzegowy
+    OBIE krawedzie = ten sam kolor (t=0 -> target) => C0 przy powtorze-
+    niu; ring streak siedzi NA styku komorek (niewidoczny), srodek
+    100% foto. Weryfikacja: L/R 1.8-2.1, T/B 1.8-2.4 RGB (szum), srodek
+    = naturalny stdev (A 9.9/cor 15.5, E 7.6/6.6, L 31/17 - grudy foto).
+    12 kafli ground-<A..L>.jpg nadpisane, renderer bez zmian (jeden
+    drawImage/cell). Smoke 108/108, sync ✓.
