@@ -1936,6 +1936,24 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gn. User (51st) + screenshot 55: "to nie to" (plansza dalej z
+    podwojnymi/szerokimi podkladami mimo 50gm versioning; potwierdzil
+    6ca1b40 jako ostatni commit, gra na biezaco): OSTATECZNA DIAGNOZA:
+    FIREFOX CANVAS SAMPLER. Ikony palety = <img> 240->44 (htmlimg:
+    high-quality filter - dobre); plansza = canvas drawImage 240->~34px
+    JEDNYM krokiem bilinear BEZ mipmap (Firefox canvas drawImage) ->
+    ALIASING: podkladki wypadaja miedzy samplami per kafel (podwojne/
+    szerokie/rozne). PROBY: tileset.png==bake (0 diff), tile 6 numeric
+    scan (podsmyslka: centralna podkladka E-W wystaje w pasy N-S -
+    geometrycznie OK), strip dump. FIX: scaledStrip() MIPMAP CHAIN -
+    halving 2:1 dokladny (240->120->60->...) az do dev*2 + finalny
+    maly krok; cache per dev; TILESET/Y_ATLAS drawImage ze STRIPA
+    (dev=round(24*scale) static, round(24*scale*dpr) dynamic Y);
+    typy CanvasImageSource->HTMLCanvasElement|HTMLImageElement; BUG
+    w chainie (wysokosc zrodl stale 240 po pierwszym halvingu = pusty
+    strip) - track h. PROBE: buildStatic z mipmapa = rowne drabiny,
+    cross 1 drabina, rogi OK. Build index-BepHFrhE.js, sync ✓, smoke
+    108/108, editor F OK.
 50gm. User (50th): "w atlasie kafle dobre w plikach tez, dopiero po
     nalozieniu na plansze edytora sie rozwalaja, moze w ogole nie czyta
     tych tekstur, wszystko wyczyszczone cache, dalej to samo": PROBY
