@@ -1936,6 +1936,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50eq. User (18th): "pasek zaslania plansze, ma byc PIONOWY; paleta
+    nie znika po drugim uzyciu; po ustawieniu obiektu trzeba pobrac
+    nowy, nawet jesli taki sam; nie mozna kopiowac jednego do woli bez
+    przejscia przez palete": PRZECZYTALEM machine.js 366-385 - DOKLADNY
+    mechanizm oryginalu: createTile + selected=NULL (konsumpcja) +
+    showEdit() (paleta WRACA po kazdym postawieniu); klik bez selected =
+    NIC. FIX: (1) armed state: pick -> armed=true + paleta znika;
+    postawienie 1 kafla -> armed=false (selected=null) + paleta WRACA
+    automatycznie; drag-stamping USUNIETY (1 klik = 1 kafel); prawy-
+    przycisk-eraser USUNIETY (wszystko przez palete); highlight tylko
+    na armed; (2) paleta = PIONOWY pasek lewa krawedz (2 kolumny x 8
+    rzedow po 64px, ~150px szeroki, max-height 100vh-250px, scroll);
+    (3) ops (nazwa/ZAPISZ/GRAJ/WYCZYSC) = PIONOWY pasek 152px dol-lewy.
+    Build index-DS7XLIo9.js, sync ✓, smoke 108/108, editor E/F OK,
+    tsc CLEAN.
 50ep. User (17th): "w prawym rogu burdel - ikony nachodza na siebie
     (MENU pod fullscreen - FsButton z App.tsx tez tam siedzi); ukryj
     nie wiadomo co; paleta ma byc WIEKSZA i OSOBNO od patologii (graj

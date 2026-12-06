@@ -275,13 +275,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* the palette = a side strip (the original #edt panel): flat grid of REAL
  * object tiles (baked piece-on-ground files) + the essentials at the bottom */
 /* the palette = BIG tiles ONLY (icons); pick one and it disappears */
+/* the palette = a VERTICAL strip on the left edge: 2 columns x 8 rows of
+ * big tiles — narrow, covers as little of the board as possible */
 .edPal {
   position: absolute; top: 12px; left: 12px; bottom: auto; z-index: 6;
-  display: grid; grid-template-columns: repeat(6, 64px); gap: 6px;
+  display: grid; grid-template-columns: repeat(2, 64px); grid-auto-rows: 64px; gap: 6px;
   background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
   padding: 9px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
-  max-height: calc(100vh - 24px); overflow-y: auto;
+  max-height: calc(100vh - 250px); overflow-y: auto;
 }
+.edPalClear { grid-column: span 2; }
 .pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
 .pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }
@@ -295,15 +298,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .edSlot:hover { border-color: var(--accent); background: rgba(13, 27, 36, 0.8); }
 
-/* the ops bar: SEPARATE from the palette, bottom-left */
+/* the ops bar: SEPARATE from the palette, VERTICAL, bottom-left, narrow */
 .edOps {
   position: absolute; left: 12px; bottom: 12px; z-index: 7;
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  display: flex; flex-direction: column; align-items: stretch; gap: 5px;
   background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
-  padding: 8px 10px; max-width: min(92vw, 560px);
+  padding: 8px; width: 152px; box-sizing: border-box;
 }
-.edOpsName { width: 130px; }
-.edOpsErr { flex-basis: 100%; margin: 0; font-size: 10px; color: #ff6363; }
+.edOpsName { width: 100%; box-sizing: border-box; }
+.edOps .wbtn { width: 100%; }
+.edOpsErr { margin: 0; font-size: 10px; color: #ff6363; }
 
 /* exit: bottom-right (top-right belongs to the game's fullscreen chip) */
 .edExit { position: absolute; right: 12px; bottom: 12px; z-index: 7; }

@@ -88,12 +88,14 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
   )
   const [stations, setStations] = useState<[number, number][]>(initial ? [...initial.stations] : [])
   const [piece, setPiece] = useState<string>('ns')
+  // ORIGINAL mechanic (machine.js): a pick ARMS one placement; the placement
+  // consumes it (selected=null) and the palette comes back — no free copying
+  const [armed, setArmed] = useState(false)
   // the palette is an OVERLAY on the board (like the original editor):
   // visible while idle, HIDDEN while actively painting, back on release
   const [palOpen, setPalOpen] = useState(true)
   const [name, setName] = useState(initial ? initial.name.slice(2) : 'PLAN 1')
   const [version, setVersion] = useState(0)
-  const drag = useRef<{ last: [number, number] } | null>(null)
 
   const edges = edgesFromConns(conns)
   const error = validateDraft(edges, stations)
@@ -257,11 +259,12 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
     return (
       <button
         key={id}
-        className={`pbtn ${piece === id ? 'on' : ''}`}
+        className={`pbtn ${piece === id && armed ? 'on' : ''}`}
         title={p.label}
         aria-label={p.label}
         onClick={() => {
           setPiece(id)
+          setArmed(true) // one placement armed (machine.js createTile flow)
           setPalOpen(false) // revolve place(): pick → the palette steps aside
         }}
       >
@@ -299,41 +302,27 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
           ref={ref}
           style={{ touchAction: 'none', display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
             onPointerDown={(e) => {
+              // machine.js: ONLY an armed selection places a tile; ONE
+              // placement consumes it and the palette comes back
+              if (!armed) return
               const t = tileFromEvent(e)
               if (!t) return
-              stamp(t)
-              drag.current = { last: t }
-            }}
-            onPointerMove={(e) => {
-              if (!drag.current) return
-              const t = tileFromEvent(e)
-              if (!t) return
-              if (t[0] !== drag.current.last[0] || t[1] !== drag.current.last[1]) {
-                stamp(t)
-                drag.current.last = t
-              }
-            }}
-            onPointerUp={() => {
-              drag.current = null
-            }}
-            onPointerLeave={() => {
-              drag.current = null
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault()
-              const t = tileFromEvent(e)
-              if (t) eraseTile(t)
+              if (piece === PIECE_ERASE) eraseTile(t)
+              else stamp(t)
+              setArmed(false) // selected = null
+              setPalOpen(true) // showEdit()
             }}
           />
           {palOpen ? (
             <div className="edPal">
               {groups.flatMap((g) => g.ids).map((id) => palBtn(id))}
               <button
-                className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
+                className={`pbtn ${piece === PIECE_ERASE && armed ? 'on' : ''}`}
                 title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
                 aria-label="Gumka"
                 onClick={() => {
                   setPiece(PIECE_ERASE)
+                  setArmed(true)
                   setPalOpen(false)
                 }}
               >
