@@ -271,26 +271,42 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
 }
-.edChips { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; z-index: 8; }
-.edChip { min-width: 0; }
+
 /* the palette = a side strip (the original #edt panel): flat grid of REAL
  * object tiles (baked piece-on-ground files) + the essentials at the bottom */
+/* the palette = BIG tiles ONLY (icons); pick one and it disappears */
 .edPal {
   position: absolute; top: 12px; left: 12px; bottom: auto; z-index: 6;
-  display: grid; grid-template-columns: repeat(6, 40px); gap: 5px;
+  display: grid; grid-template-columns: repeat(6, 64px); gap: 6px;
   background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
-  padding: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  padding: 9px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
   max-height: calc(100vh - 24px); overflow-y: auto;
 }
 .pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
 .pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
-.pbtn img { width: 40px; height: 40px; display: block; border-radius: 3px; }
-.pbtnErase { font-size: 20px; color: #ff8a7a; line-height: 40px; width: 40px; height: 40px; text-align: center; display: inline-block; }
-.edPalClear { grid-column: span 6; }
-.edPalName { grid-column: span 6; width: 100%; box-sizing: border-box; }
-.edPalRow2 { grid-column: span 6; display: flex; gap: 6px; }
-.edPalRow2 .wbtn { flex: 1; }
-.edPalErr { grid-column: span 6; margin: 0; font-size: 10px; color: #ff6363; }
+.pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }
+.pbtnErase { font-size: 30px; color: #ff8a7a; line-height: 62px; width: 64px; height: 64px; text-align: center; display: inline-block; }
+
+/* the "empty slot" left where the palette sat — press to bring it back */
+.edSlot {
+  position: absolute; top: 12px; left: 12px; z-index: 6;
+  width: 48px; height: 48px; border-radius: 8px; cursor: pointer;
+  border: 2px dashed rgba(66, 108, 114, 0.85); background: rgba(4, 9, 20, 0.55);
+}
+.edSlot:hover { border-color: var(--accent); background: rgba(13, 27, 36, 0.8); }
+
+/* the ops bar: SEPARATE from the palette, bottom-left */
+.edOps {
+  position: absolute; left: 12px; bottom: 12px; z-index: 7;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
+  padding: 8px 10px; max-width: min(92vw, 560px);
+}
+.edOpsName { width: 130px; }
+.edOpsErr { flex-basis: 100%; margin: 0; font-size: 10px; color: #ff6363; }
+
+/* exit: bottom-right (top-right belongs to the game's fullscreen chip) */
+.edExit { position: absolute; right: 12px; bottom: 12px; z-index: 7; }
 .edPalShow {
   position: absolute; right: 8px; bottom: 8px; z-index: 6;
   font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;

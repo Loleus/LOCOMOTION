@@ -339,22 +339,22 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
               >
                 <span className="pbtnErase">✕</span>
               </button>
-              <button className="wbtn small muted edPalClear" onClick={clear}>WYCZYŚĆ</button>
-              <input className="winput edPalName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="Nazwa planu" />
-              <div className="edPalRow2">
-                <button className="wbtn" onClick={save}>ZAPISZ</button>
-                <button className="wbtn on-green" onClick={play}>GRAJ</button>
-              </div>
-              {error && <p className="wnote edPalErr">{error}</p>}
             </div>
-          ) : null}
+          ) : (
+            // the "empty slot" where the palette sat — press it to bring the
+            // palette back (nothing auto-reopens while painting)
+            <button className="edSlot" onClick={() => setPalOpen(true)} title="POKAŻ paletę kafli" aria-label="Pokaż paletę kafli" />
+          )}
       </div>
-      <div className="edChips">
-        <button className="wbtn small edChip" onClick={() => setPalOpen((v) => !v)}>
-          {palOpen ? 'UKRYJ' : 'KAFLE'}
-        </button>
-        <button className="wbtn small edChip" onClick={onExit}>MENU</button>
+      {/* the ops are SEPARATE from the palette: own bar, bottom-left */}
+      <div className="edOps">
+        <input className="winput edOpsName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="Nazwa planu" />
+        <button className="wbtn" onClick={save}>ZAPISZ</button>
+        <button className="wbtn on-green" onClick={play}>GRAJ</button>
+        <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
+        {error && <p className="wnote edOpsErr">{error}</p>}
       </div>
+      <button className="wbtn small edExit" onClick={onExit}>MENU</button>
     </div>
   )
 }

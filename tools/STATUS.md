@@ -1936,6 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ep. User (17th): "w prawym rogu burdel - ikony nachodza na siebie
+    (MENU pod fullscreen - FsButton z App.tsx tez tam siedzi); ukryj
+    nie wiadomo co; paleta ma byc WIEKSZA i OSOBNO od patologii (graj
+    zapisz wyczysc plan); po wyborze znika, po postawieniu pokazuje sie
+    po nacisnieciu w puste okienko lub pokaz": FIX: (1) chipy UKRYJ/MENU
+    USUNIETE z prawego gornego rogu (tam FsButton ma swoj rog); wyjscie
+    MENU = chip DOLE-PRAWY; (2) paleta = WIELKA, TYLKO kafle (64px,
+    6 kolumn, 16 kafli) - po WYBORZE znika; (3) "puste okienko" (48px
+    dashed slot w miejscu palety, lewy-gorny) = POKAZ palety z powrotem;
+    zero auto-reopen; (4) GRAJ/ZAPISZ/WYCZYSC/nazwa = OSOBNY pasek
+    .edOps DOLE-LEWY (nie w palecie); error tylko przy bledzie.
+    Build index-BiX5W_a9.js, sync ✓, smoke 108/108, editor E/F OK,
+    tsc CLEAN.
 50eo. User (16th) + screenshot: "MA ZAJMOWAC CALY EKRAN; co to za
     gorniane paski (PLAN 1/ZAPISZ/GRAJ/hint na dole); nie mozna zamknac
     okienka z kaflami ani go przestawic; DOKLADNIE SPRAWDZ ile miejsca
