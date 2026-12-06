@@ -273,9 +273,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gameCanvas { touch-action: none; }
 
 /* the MENU nick field (default Player) — the leaderboard uses it */
-.nickRow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.nickRow label { font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
-.nickRow .winput { flex: 1; }
+/* NICK + level select = ONE row; both COMPACT (the smallest, least visible
+ * controls on the screen — below the audio row in importance) */
+.menuTopRow { display: flex; gap: 6px; align-items: stretch; }
+.nickInput { flex: 1.2; padding: 2px 8px; font-size: 13px; border-radius: 6px; min-width: 0; }
+.menuSel { flex: 2; min-width: 0; }
+.menuSel .wselBtn { padding: 2px 8px; font-size: 13px; border-radius: 6px; }
+/* the dropdown rows: TIGHT (no huge paddings) */
+.menuSel .wlist { max-height: 240px; padding: 2px; }
+.menuSel .wopt { padding: 2px 8px; font-size: 12.5px; border-radius: 5px; }
 
 /* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
  * empty rows show --- — ONE best entry per nick */
@@ -441,7 +447,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .wbtn.muted { border-color: #343e50; background: #0a0f1c; color: #919caf; }
 .wgrid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .wgrid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.wbar { display: flex; align-items: stretch; gap: 6px; border: 2px solid #222b3a; background: #060a14; border-radius: 10px; padding: 8px; }
+/* the audio row: the LEAST important controls — small text, tight box */
+.wbar { display: flex; align-items: stretch; gap: 6px; border: 2px solid #222b3a; background: #060a14; border-radius: 8px; padding: 3px; }
+.wbar .wbtn { font-size: 12.5px; padding: 2px 6px; letter-spacing: 0.05em; }
 .wsep { width: 2px; background: #2a3548; border-radius: 1px; }
 .wsel { position: relative; }
 .wselBtn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid #426c72; background: #050811; color: #c5cedc; border-radius: 10px; padding: 12px; font-weight: 800; font-size: 16px; letter-spacing: 0.06em; cursor: pointer; font-family: inherit; }

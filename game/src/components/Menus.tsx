@@ -472,18 +472,17 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
     return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PORTED BY LUKAMI (c)2026</a>, null, (
       <>
-        <div className="nickRow">
-          <label htmlFor="nickInput">NICK</label>
+        <div className="menuTopRow">
           <input
             id="nickInput"
-            className="winput"
+            className="winput nickInput"
             value={save.playerName}
             maxLength={12}
             placeholder="Player"
+            aria-label="Nick gracza"
             onChange={(e) => onPlayerName(e.target.value)}
           />
-        </div>
-        <div className="wsel" ref={dropRef}>
+          <div className="wsel menuSel" ref={dropRef}>
           <button
             type="button"
             aria-haspopup="listbox"
@@ -520,6 +519,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
               })}
             </div>
           )}
+          </div>
         </div>
 
         <div className="wbar">

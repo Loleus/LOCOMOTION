@@ -1936,6 +1936,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ez. User (27th): "wyjebales okno na nick - co takie wielkie; mialo
+    byc obok niego wybor levelu w tym samym wierszu; strasznie duze
+    paddingi w dropdown; audio ma byc NAJMNIEJSZE NAJMNIEJ WIDOCZNE -
+    below USTAWIENIA/INSTRUKCJA/WYNIKI, a jest 2x wieksze": (1) NICK +
+    SELECT = JEDEN wiersz (.menuTopRow: nickInput flex 1.2 + menuSel
+    flex 2; input font 13px padding 2px 8px); (2) dropdown TIGHT:
+    .menuSel .wopt padding 2px 8px font 12.5, .wlist padding 2px;
+    (3) audio row NAJMNIEJSZA: .wbar padding 3px, .wbtn font 12.5px
+    padding 2px 6px (main buttons 17px zostaja - START/USTAWIENIA/
+    INSTRUKCJA/WYNIKI dominuja). Build index-DjzKjbIB.js, sync ✓,
+    smoke 108/108, tsc CLEAN.
 50ey. User (26th): "wywiales pod logo pelny napis z linku; logo za
     male; ODWROCONY gradient - mial byc metaliczno-czerwony nie
     czerwono-metaliczny; i czy WSZYSTKIE rzeczy wygladu UI sa w
