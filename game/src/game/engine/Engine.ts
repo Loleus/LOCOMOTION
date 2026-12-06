@@ -1,114 +1,11 @@
-import { buildLevel, CELL, levelMeta, type Edge, type LevelGraph, type Vertex } from './level'
-import { music } from './audio'
-import { stationHue } from './render'
-
-export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
-export const TICK_MS = 1000 / TICK_RATE
-
-export type Phase = 'ready' | 'running' | 'paused' | 'levelclear' | 'gameover'
-
-export interface Robot {
-  id: number
-  edge: Edge
-  from: Vertex
-  to: Vertex
-  t: number // progress along edge 0..1
-  speed: number // cells (vertex-to-vertex units) per second
-  dest: number // station idx destination
-  destLetter: string
-  home: number // station idx where spawned
-  state: 'run' | 'blocked' | 'reversing'
-  waitT: number
-  spawnGrace: number // ticks of spawn protection
-  bonus: boolean // EXTRA package
-  dead: boolean
-  wobble: number // animation phase
-  angle?: number // displayed heading (radians) — lerped for smooth turns
-  committed?: boolean // already inside the switch tile: its state was read at the boundary
-  forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
-  // baked paint strings (the identity hue never changes per robot): the
-  // renderer must not build hsl() strings every frame
-  paintDome: string
-  paintBorder: string
-  paintLetter: string
-  routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
-  holdT?: number // standing at the station before departing (C64: ~1 s)
-  justSpawned: boolean
-  // render state, ALL SCALARS (the old per-tick objects/arrays fed the GC
-  // and hitched the frame rate): previous tick position + up to 2 crossed
-  // vertices, so the renderer can walk the track polyline without
-  // allocating anything
-  rpX: number
-  rpY: number
-  bendN: number
-  b1x: number
-  b1y: number
-  b2x: number
-  b2y: number
-}
-
-export interface Spark {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  life: number
-  maxLife: number
-  hue: number
-  size: number
-  style: string // precomputed fillStyle — the renderer must not build strings per frame
-}
-
-export interface FloatText {
-  x: number
-  y: number
-  text: string
-  life: number
-  color: string
-}
-
-export interface LevelParams {
-  orders: number // deliveries required
-  time: number // seconds
-  traffic: number // spawn interval base (seconds)
-  maxRobots: number
-  speed: number // robot speed cells/s
-  /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
-  crashes: number
-  tick: number // C64 game-tick seconds ($6C11[w6]/100) — paces station announcements
-}
-
-export function paramsForLevel(levelIdx1: number): LevelParams {
-  // per-level parameters from the level data (12 games x 9 levels)
-  const meta = levelMeta(levelIdx1)
-  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0 }
-}
-
-/** A station blink: the C64 announces an incoming train (~3 s) before it
- *  materialises ON the station, stands a beat, then departs. */
-export interface PendingEntry {
-  station: number
-  remaining: number
-  total: number
-}
-
-export interface EngineOptions {
-  /** TRAINER: freeze the countdown timer */
-  infiniteTime?: boolean
-  /** replay of a cleared level: no campaign scoring (per-level best only) */
-  scoring?: boolean
-  /** PROF ONLY: no queueing, no junction blocking, no crashes — the
-    * pure-timing ceiling used by the campaign feasibility sweep. */
-  ghost?: boolean
-}
-
-export interface EngineEvents {
-  onDeliver(points: number, extra: boolean): void
-  onCrash(penalty: number): void
-  onLevelClear(summary: { timeBonus: number; orderPoints: number; crashPenalty: number; total: number; extraPoints: number }): void
-  onGameOver(score: number): void
-  onTick(): void
-}
+/** Engine — the fixed 60Hz simulation (verbatim class; types and the pure
+ *  collision/routing helpers live in sibling modules of this directory). */
+import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from '../level'
+import { stationHue } from '../render'
+import { music } from '../audio'
+import { contactPass, approachPass } from './collisions'
+import { bfsDistances, chooseCrossingExit } from './routing'
+import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 export class Engine {
   level: LevelGraph
@@ -517,52 +414,8 @@ export class Engine {
       }
     }
 
-    // collisions — CONTACT model, like the original: robots that touch
-    // crash (head-on, rear-end, merged convoys), trains with a visible gap
-    // ride safely. The rover body is ~14.25px long on a 24px edge, so
-    // contact = centres closer than ~0.5 of the edge.
-    for (let i = 0; this.ghost ? false : i < live.length; i++) {
-      const a = live[i]
-      if (a.dead) continue
-      for (let j = i + 1; j < live.length; j++) {
-        const b = live[j]
-        if (b.dead || b.edge !== a.edge) continue
-        if (a.spawnGrace > 0 || b.spawnGrace > 0) continue
-        const sameDir = a.from === b.from
-        if (sameDir) {
-          // rear-end / merged convoy: both MOVING and overlapping
-          const bothMoving = a.state !== 'blocked' && (a.holdT ?? 0) <= 0 && b.state !== 'blocked' && (b.holdT ?? 0) <= 0
-          if (bothMoving && Math.abs(a.t - b.t) < 0.5) this.crash(a, b)
-        } else if (a.t + b.t > 0.5) {
-          // head-on: centres closer than a body length
-          this.crash(a, b)
-        }
-      }
-    }
-    //  (b) junction conflicts — two robots arriving at the same vertex from
-    //      different edges at (nearly) the same moment; pass-throughs are fatal
-    {
-      const appr = this.apprList
-      appr.length = 0
-      if (this.ghost) appr.length = 0
-      for (const q of live) {
-        if (!q.dead && q.state !== 'blocked' && (1 - q.t) / q.speed < 0.25) appr.push(q)
-      }
-      for (let i = 0; i < appr.length; i++) {
-        const a = appr[i]
-        if (a.dead) continue
-        for (let j = i + 1; j < appr.length; j++) {
-          const b = appr[j]
-          if (b.dead || a.dead || a.to !== b.to || a.edge === b.edge) continue
-          if (a.spawnGrace > 0 || b.spawnGrace > 0) continue // entry protection
-          const ta = (1 - a.t) / a.speed
-          const tb = (1 - b.t) / b.speed
-          if (Math.abs(ta - tb) < 0.12) {
-            this.crash(a, b)
-          }
-        }
-      }
-    }
+    if (!this.ghost) contactPass(live, (a, b) => this.crash(a, b))
+    approachPass(live, this.apprList, this.ghost, (a, b) => this.crash(a, b))
 
     {
       let w = 0
@@ -717,33 +570,7 @@ export class Engine {
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
       exitEdge = v.edges[exitIdx]
     } else if (v.crossing || (v.junctionIdx >= 0 && this.ghost)) {
-      // 4-way crossing: the robot CLOSES its route — it takes the branch
-      // (PROF ghost mode: junctions too — BFS-optimal exit, no switch read)
-      // that leads to its destination station (BFS distances), preferring
-      // straight through when straight is at least as good (original
-      // pass-through behaviour for crossings on the way)
-      const dmap = this.routeMapFor(r)
-      const score = (e: Edge) => {
-        const o = e.a === v ? e.b : e.a
-        return dmap.get(o) ?? 9999
-      }
-      const dx = v.px - r.from.px
-      const dy = v.py - r.from.py
-      const straight = v.edges.find((e) => {
-        const o = e.a === v ? e.b : e.a
-        return o !== r.from && (o.px - v.px) * dx + (o.py - v.py) * dy > 0 && Math.abs((o.px - v.px) * dy - (o.py - v.py) * dx) < 1
-      })
-      let best = straight ?? null
-      let bestScore = best ? score(best) : 9999
-      for (const e of v.edges) {
-        if (e === entryEdge || e === best) continue
-        const sc = score(e)
-        if (sc < bestScore) {
-          bestScore = sc
-          best = e
-        }
-      }
-      exitEdge = best ?? v.edges.find((e) => e !== entryEdge) ?? null
+      exitEdge = chooseCrossingExit(v, r.from, entryEdge, this.routeMapFor(r))
     } else {
       exitEdge = v.edges.find((e) => e !== entryEdge) ?? null
     }
@@ -795,26 +622,11 @@ export class Engine {
     })
   }
 
-  /** BFS distances over the undirected graph, seeded at the robot's destination station */
+  /** BFS distances (cached per robot — the map is built once, then reused
+   *  for every crossing this robot meets) */
   private routeMapFor(r: Robot): Map<Vertex, number> {
     if (r.routeMap) return r.routeMap
-    const dist = new Map<Vertex, number>()
-    const goal = this.level.stations[r.dest]?.vertex
-    if (goal) {
-      dist.set(goal, 0)
-      const q: Vertex[] = [goal]
-      while (q.length) {
-        const v = q.shift()!
-        const d = dist.get(v)!
-        for (const e of v.edges) {
-          const o = e.a === v ? e.b : e.a
-          if (!dist.has(o)) {
-            dist.set(o, d + 1)
-            q.push(o)
-          }
-        }
-      }
-    }
+    const dist = bfsDistances(this.level, r.dest)
     r.routeMap = dist
     return dist
   }

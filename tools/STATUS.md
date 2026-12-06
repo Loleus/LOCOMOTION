@@ -1936,6 +1936,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h4. ETAP 2 = MODULARIZACJA engine: src/game/engine.ts (670 kod. linii)
+    -> src/game/engine/ katalog: types.ts (Robot/Spark/FloatText/
+    LevelParams+paramsForLevel/PendingEntry/EngineOptions/EngineEvents/
+    Phase/TICK_RATE/TICK_MS), collisions.ts (contactPass + approachPass =
+    czyste funkcje, verbatim loop bodies, crash przez callback), routing.ts
+    (bfsDistances pure + chooseCrossingExit pure), Engine.ts (klasa,
+    512 kod. linii, routeMapFor deleguje do bfsDistances; step wywoluje
+    contactPass/approachPass; crossing branch = chooseCrossingExit),
+    index.ts (re-export). Importy './engine' rozwiązywane do katalogu
+    (zerowe zmiany w App/Menus/tools). Czysta permutacja kodu — zachowanie
+    identyczne: tsc CLEAN, bench 307-325ms (baseline 320 = szum), smoke
+    108/108 OK, editor F OK, build index-CkTOzUyo.js, sync ✓.
 50h3. User (67th): "BARDZO POWOLI i DOKLADNIE... optymalizacja kodu pod
     wzgled wydajnosci/plynnosci - nie zmieniajac nic z wygladu i zachowania;
     refaktoryzacja, rozbicie listingow (>500 linii kodu bez komentarzy) i
