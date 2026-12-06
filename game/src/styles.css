@@ -170,14 +170,26 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bigmsg { text-align: center; }
 .bigmsg .score { font-size: 34px; color: var(--accent); margin: 8px 0; }
 
-/* EDITOR: original-style piece palette (C64/Amiga) — canvas + right column */
-.edWrap { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
-.edPal { display: flex; flex-direction: column; gap: 5px; flex: 0 0 170px; }
-.edPalTitle { font-size: 10.5px; letter-spacing: 0.12em; color: var(--dim); margin-top: 3px; }
-.edPalRow { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-.pbtn { padding: 3px; border: 2px solid #426c72; background: #050811; border-radius: 6px; cursor: pointer; line-height: 0; }
+/* EDITOR: original-style palette — a compact OVERLAY panel ON the board
+ * (like the C64/Amiga editor piece panel): visible while idle, hidden
+ * while painting, back on pointer release (KAFLE button re-opens it) */
+.edWrap { display: flex; justify-content: center; }
+.edBoard { position: relative; }
+.edPal {
+  position: absolute; top: 8px; left: 8px; z-index: 6;
+  display: flex; flex-direction: column; gap: 2px;
+  background: rgba(5, 8, 17, 0.93); border: 2px solid #426c72; border-radius: 8px; padding: 5px 6px;
+}
+.edPalTitle { font-size: 9px; letter-spacing: 0.1em; color: var(--dim); margin-top: 2px; }
+.edPalRow { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; }
+.pbtn { padding: 2px; border: 2px solid #426c72; background: #050811; border-radius: 5px; cursor: pointer; line-height: 0; }
 .pbtn.on { border-color: var(--accent); background: #0d1b24; }
-.pbtnErase { font-size: 16px; color: #ff8a7a; line-height: 30px; width: 34px; text-align: center; display: inline-block; }
+.pbtnErase { font-size: 13px; color: #ff8a7a; line-height: 20px; width: 24px; text-align: center; display: inline-block; }
+.edPalShow {
+  position: absolute; right: 8px; bottom: 8px; z-index: 6;
+  font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;
+  background: rgba(5, 8, 17, 0.93); border: 2px solid #426c72; color: var(--dim); border-radius: 6px; cursor: pointer;
+}
 
 /* game-over name entry (leaderboard join, like the password box) */
 .nameInput {

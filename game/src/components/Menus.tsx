@@ -46,7 +46,7 @@ function PieceIcon({ mask, station, iconKey }: { mask: number; station: boolean;
     ICON_ENGINE.level = g
     renderFrame(cv, ICON_ENGINE, 0, { scale: size / (3 * CELL), cursor: null, hoverJunction: -1, showTargets: false })
   }, [iconKey, mask, station])
-  return <canvas ref={ref} style={{ width: 34, height: 34, display: 'block' }} />
+  return <canvas ref={ref} style={{ width: 24, height: 24, display: 'block' }} />
 }
 
 /**
@@ -107,6 +107,9 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
   )
   const [stations, setStations] = useState<[number, number][]>(initial ? [...initial.stations] : [])
   const [piece, setPiece] = useState<string>('ns')
+  // the palette is an OVERLAY on the board (like the original editor):
+  // visible while idle, HIDDEN while actively painting, back on release
+  const [palOpen, setPalOpen] = useState(true)
   const [name, setName] = useState(initial ? initial.name.slice(2) : 'PLAN 1')
   const [version, setVersion] = useState(0)
   const drag = useRef<{ last: [number, number] } | null>(null)
@@ -133,11 +136,11 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     const availW = Math.max(160, parent?.clientWidth ?? 320)
     // availH CLAMPED: the palette column can make this container very tall
     // and an unclamped fit would blow the draft canvas up to page size
-    const availH = Math.min(480, Math.max(120, parent?.clientHeight ?? 220))
-    // hard cap at the CSS maxWidth (400px) — renderFrame writes
+    const availH = Math.min(320, Math.max(120, parent?.clientHeight ?? 220))
+    // hard cap at the CSS maxWidth (300px) — renderFrame writes
     // canvas.style.width INLINE, and an inline width beyond max-width made
     // the canvas overflow the card horizontally
-    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx, 400 / graph.widthPx)
+    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx, 300 / graph.widthPx)
     const engine = previewEngine.current!
     engine.level = graph
     renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
@@ -280,62 +283,77 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     )
   }
 
+  const sel = piece === PIECE_ERASE ? 'GUMKA' : EDITOR_PIECES.find((x) => x.id === piece)?.label ?? ''
+
   return (
     <div>
       <div className="edWrap">
-        <canvas
-          ref={ref}
-          style={{ touchAction: 'none', width: '100%', maxWidth: 400, display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
-          onPointerDown={(e) => {
-            const t = tileFromEvent(e)
-            if (!t) return
-            stamp(t)
-            drag.current = { last: t }
-          }}
-          onPointerMove={(e) => {
-            if (!drag.current) return
-            const t = tileFromEvent(e)
-            if (!t) return
-            if (t[0] !== drag.current.last[0] || t[1] !== drag.current.last[1]) {
+        <div className="edBoard">
+          <canvas
+            ref={ref}
+            style={{ touchAction: 'none', width: '100%', maxWidth: 300, display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
+            onPointerDown={(e) => {
+              const t = tileFromEvent(e)
+              if (!t) return
               stamp(t)
-              drag.current.last = t
-            }
-          }}
-          onPointerUp={() => (drag.current = null)}
-          onPointerLeave={() => (drag.current = null)}
-          onContextMenu={(e) => {
-            e.preventDefault()
-            const t = tileFromEvent(e)
-            if (t) eraseTile(t)
-          }}
-        />
-        <div className="edPal">
-          {groups.map((g) => (
-            <div key={g.title}>
-              <div className="edPalTitle">{g.title}</div>
-              <div className="edPalRow">{g.ids.map((id) => palBtn(id))}</div>
+              drag.current = { last: t }
+              setPalOpen(false) // painting: the palette steps aside (original editor)
+            }}
+            onPointerMove={(e) => {
+              if (!drag.current) return
+              const t = tileFromEvent(e)
+              if (!t) return
+              if (t[0] !== drag.current.last[0] || t[1] !== drag.current.last[1]) {
+                stamp(t)
+                drag.current.last = t
+              }
+            }}
+            onPointerUp={() => {
+              drag.current = null
+              setPalOpen(true)
+            }}
+            onPointerLeave={() => {
+              drag.current = null
+              setPalOpen(true)
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              const t = tileFromEvent(e)
+              if (t) eraseTile(t)
+            }}
+          />
+          {palOpen ? (
+            <div className="edPal">
+              {groups.map((g) => (
+                <div key={g.title}>
+                  <div className="edPalTitle">{g.title}</div>
+                  <div className="edPalRow">{g.ids.map((id) => palBtn(id))}</div>
+                </div>
+              ))}
+              <div className="edPalTitle">GUMKA</div>
+              <div className="edPalRow">
+                <button
+                  className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
+                  title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
+                  aria-label="Gumka"
+                  onClick={() => setPiece(PIECE_ERASE)}
+                >
+                  <span className="pbtnErase">✕</span>
+                </button>
+                <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
+              </div>
             </div>
-          ))}
-          <div className="edPalTitle">GUMKA</div>
-          <div className="edPalRow">
-            <button
-              className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
-              title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
-              aria-label="Gumka"
-              onClick={() => setPiece(PIECE_ERASE)}
-            >
-              <span className="pbtnErase">✕</span>
-            </button>
-            <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
-          </div>
+          ) : (
+            <button className="edPalShow" onClick={() => setPalOpen(true)} title="Pokaż paletę kafli">KAFLE</button>
+          )}
         </div>
       </div>
-      <div className="wrow" style={{ marginTop: 8 }}>
+      <div className="wrow" style={{ marginTop: 6 }}>
         <input className="winput" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
         <button className="wbtn" onClick={save}>ZAPISZ</button>
         <button className="wbtn on-green" onClick={play}>GRAJ</button>
       </div>
-      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? 'Wybierz kafel z palety i układaj — GRAJ albo ZAPISZ.'}</p>
+      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? `Wybrany: ${sel} — klikaj/draguj po planszy.`}</p>
     </div>
   )
 }

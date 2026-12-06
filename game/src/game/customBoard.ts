@@ -103,14 +103,38 @@ export function customRaw(b: { name: string; edges: number[][]; stations: [numbe
   return { name, W, H, tiles: [], edges: b.edges, junctions: deriveJunctions(b.edges, W, H), crossings: [], deadends: [], stations: st }
 }
 
-/** connection mask -> unit-segment polylines (E and S only; N/W come from the neighbour) */
+/** connection mask -> polylines. PIECE-STAMP model (the original editor):
+ *  a port renders EVEN WITHOUT a matching neighbour — matched pairs give one
+ *  centre-to-centre edge, every unmatched port gives a STUB to the shared
+ *  tile boundary (isolated pieces look exactly like their palette icons;
+ *  the old E/S-only emission made N/W pieces ('nw' arc, station-w) render
+ *  EMPTY = "arcs erase, straights paint half-arcs"). */
 export function edgesFromConns(conns: number[][]): number[][] {
   const out: number[][] = []
   for (let y = 0; y < EDITOR_H; y++) {
     for (let x = 0; x < EDITOR_W; x++) {
       const c = conns[y]?.[x] ?? 0
-      if (c & 2 && x + 1 < EDITOR_W) out.push([x + 0.5, y + 0.5, x + 1.5, y + 0.5])
-      if (c & 4 && y + 1 < EDITOR_H) out.push([x + 0.5, y + 0.5, x + 0.5, y + 1.5])
+      if (!c) continue
+      const n = conns[y - 1]?.[x] ?? 0
+      const s = conns[y + 1]?.[x] ?? 0
+      const w = conns[y]?.[x - 1] ?? 0
+      const e = conns[y]?.[x + 1] ?? 0
+      const cx = x + 0.5
+      const cy = y + 0.5
+      if (c & 2) {
+        // EAST: full centre-to-centre edge when the neighbour reciprocates
+        // (emitted by THIS tile only), otherwise a stub to the boundary
+        if (e & 8) out.push([cx, cy, x + 1.5, cy])
+        else out.push([cx, cy, x + 1.0, cy])
+      }
+      if (c & 4) {
+        if (s & 1) out.push([cx, cy, cx, y + 1.5])
+        else out.push([cx, cy, cx, y + 1.0])
+      }
+      // NORTH/WEST: the full edge is emitted by the neighbour's S/E case —
+      // here only the unmatched-port stub remains
+      if (c & 1 && !(n & 4)) out.push([cx, cy, cx, y])
+      if (c & 8 && !(w & 2)) out.push([cx, cy, x, cy])
     }
   }
   return out
@@ -139,8 +163,8 @@ export function connsFromEdges(edges: number[][]): number[][] {
 
 /** null = playable, otherwise a Polish error message for the toast */
 export function validateDraft(edges: number[][], stations: [number, number][]): string | null {
-  if (stations.length < 2) return 'Dodaj co najmniej 2 stacje (narzędzie STACJA).'
-  if (!edges.length) return 'Narysuj tory — przeciągnij między sąsiednimi kafelkami.'
+  if (stations.length < 2) return 'Dodaj co najmniej 2 stacje (kafel STACJA z palety).'
+  if (!edges.length) return 'Układaj tory — klikaj/draguj kafle z palety.'
   const st = stations.map(([x, y]) => [x + 0.5, y + 0.5] as [number, number])
   const g = buildGraph(-1, tmpRaw(edges, st))
   // the graph SNAPS stations to the nearest vertex — a station next to the

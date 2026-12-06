@@ -75,23 +75,37 @@ export class MusicEngine {
     return this.playing
   }
 
+  private baseGain = 0.5
+
   async start() {
     const ctx = this.ensure()
     if (!ctx) return
     if (ctx.state === 'suspended') await ctx.resume()
-    if (this.playing) return
+    if (this.master) this.master.gain.value = this.baseGain // un-mute (stop mutes physically)
+    if (this.playing) {
+      // loop resilience: an interrupted/throttled context must never leave
+      // the music dead — resync the scheduler and keep the chain alive
+      if (this.nextTime < ctx.currentTime + 0.05) this.nextTime = ctx.currentTime + 0.08
+      return
+    }
     this.playing = true
-    this.step = 0
+    this.step = 0 // ALWAYS from the top: re-enabling restarts the loop
     this.nextTime = ctx.currentTime + 0.08
     const tick = () => {
       if (!this.playing) return
       const ctx2 = this.ctx!
       if (!ctx2) return
+      if (ctx2.state === 'suspended') void ctx2.resume()
       const spb = 60 / this.bpm / 2 // eighth note
-      while (this.nextTime < ctx2.currentTime + 0.25) {
-        this.scheduleStep(this.step, this.nextTime)
-        this.step = (this.step + 1) % (64 * 8)
-        this.nextTime += spb
+      try {
+        if (this.nextTime < ctx2.currentTime - 0.5) this.nextTime = ctx2.currentTime + 0.05 // skip the backlog
+        while (this.nextTime < ctx2.currentTime + 0.25) {
+          this.scheduleStep(this.step, this.nextTime)
+          this.step = (this.step + 1) % (64 * 8)
+          this.nextTime += spb
+        }
+      } catch {
+        /* a bad step must NEVER kill the scheduler chain */
       }
       this.timer = window.setTimeout(tick, 60) as unknown as number
     }
@@ -104,9 +118,13 @@ export class MusicEngine {
       clearTimeout(this.timer)
       this.timer = null
     }
+    // PHYSICAL off: master gain to zero mutes even the already-scheduled
+    // note tails; re-enabling starts from the beginning (see start())
+    if (this.master) this.master.gain.value = 0
   }
 
   setVolume(v: number) {
+    this.baseGain = v
     if (this.master) this.master.gain.value = v
   }
 

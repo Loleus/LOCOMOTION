@@ -1936,6 +1936,38 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ek. User (12th): "wszystkie kwadraciki w edytorze musza sie miescic
+    na jednym ekranie, bez scrollbara i bezposrednio na ekranie edytora
+    jak w oryginale; ma sie pojawiac i znalezc w momencie pracy na
+    planszy; sa pomylone, luki kasuja, proste maluja luki; muzyka
+    powinna grac w petli, teraz sie konczy; wylaczenie muzyki ma
+    fizycznie wylaczyc muzyke/petle a ponowne wlacza od poczatku":
+    ZNALAZIONY ROOT CAUSE "pomyłek": edgesFromConns (model drag-carve)
+    emitowal TYLKO segmenty E/S (N/W "przychodzily" od sasiada) - przy
+    STAMPIE kafla: 'nw' luk bez sasiada = ZERO krawedzi = wygladal jak
+    WYMAZANY ("luki kasuja"), 'ns' prosty pokazywal tylko polowe
+    ("proste maluja luki" - pol-railu wygladal jak krzywka). Oryginal
+    rysowal PORTY KAFLA ZAWSZE (art kafla, nawet odizolowanego - C64
+    builder: dangling port = warning, nie brak krawedzi). FIX = STUB
+    MODEL: para portow z dopasowaniem = jedna krawedz
+    centrum-centrum (emitowana raz), KAZDY niedopasowany port = stub do
+    granicy kafla (izolowany kafel wyglada DOKLADNIE jak ikona; robot
+    wjezdzajacy w stub = deadend reverse jak w oryginale; junction
+    nadal tylko deg-3 na CENTRACH, boundary stuby = deg-1). Probe
+    mapping: 15/15 kafli + ikon zgodnych z maskami (kierunki N/E/S/W).
+    EDYTOR UKLAD: paleta = KOMPAKTOWA NAKLADKA NA PLANSZY (absolute,
+    top-left, polprzezroczysta, ikony 24px) jak panel kafli w oryginale;
+    ZNIKA przy pointerdown (malowanie), WRACA po pointerup/leave
+    (user: "pojawiac i znika w momencie pracy"); KAFLE button
+    przywraca; canvas draft max 300px inline (scale cap) = caly edytor
+    JEDEN EKRAN bez scrollbara; wybrany kafel pokazany w notce.
+    MUZYKA: (1) fizyczne OFF = stop() ustawia master gain 0 (wycisza
+    tez ogony zaplanowanych nut), ON = start() odtwarza baseGain;
+    (2) start() ZAWSZE od poczatku (step=0); (3) petla ODPORNA: start()
+    gdy playing tylko resyncuje nextTime (throttled tab nie zabija
+    petli), tick() resume suspended ctx + try/catch wokol scheduleStep
+    (wyjatek nigdy nie zabija lancucha setTimeout) + skip backlogu >
+    0.5s. tsc CLEAN, build index-BGIzOZnZ.js, smoke 108/108, sync ✓.
 50ej. User (11th) + screenshot: "co to za tasma przez kilka ekranow
     z jakims ramkami z kreskami?" (editor screen, Firefox, vite dev
     :5173): DWA BUGI MOJEGO LAYOUTU z 50ei, oba potwierdzone w kodzie:
