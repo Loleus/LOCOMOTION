@@ -1936,6 +1936,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gv. User (59th): "TERAZ PRACUJESZ NAD LOGIKA TESTOWANIA POZIOMU Z
+    EDYTORA. po zagraniu w utworzony poziom po wyjsciu do menu kasuje ten
+    poziom z edytora, edytor ma caly czas pamietac stan, nie mozna wrocic
+    do edytora; nie dziala zapis levelu; w poziomy zrobione samemu mozna
+    grac tylko w edytorze; zapis do jsona wszystkich poziomow jak w
+    wozzle; opcja przywrocenia wszystkich ORYGINALNYCH poziomow; wszystkie
+    operacje z poziomu edytora": EDYTOR-WORKBENCH: (1) DRAFT AUTO-PERSIST
+    (storage.ts: locobots-editor-draft, save/load/clear) - BoardEditor
+    zapisuje szkic przy KAZDEJ zmianie i przywraca go przy montowaniu
+    (gra/nawigacja/reload niczego nie kasuja); (2) GRAJ = AUTO-ZAPIS
+    (plan trafia do listy PRZED startem gry); (3) W EDYTORZE: lista
+    planow GRAJ/EDYTUJ/KASUJ (EDYTUJ laduje plan do warsztatu), EKSPORT
+    JSON (download locobots-plany.json {v:1,boards}), IMPORT JSON
+    (file input, walidacja U:-nazw, merge dedup, cap 40), PRZYWROC
+    ORYGINALNE (resetLevels + toast, confirm); (4) onExit -> 'menu';
+    App: onImportBoards prop (merge+persist). Build index-DoVMxJNi.js,
+    sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
 50gu. User (58th) + screenshot 60: "juz jest ok, tylko SKRZYŻOWANIA
     maja podklady w jednej plaszczyznie, pionowe w poprzek poziomych
     torow a pionowe tory nie maja poziomych podkladow, jest pusto, zle

@@ -127,6 +127,41 @@ function wipeJunkScoresOnce(data: SaveData): void {
   }
 }
 
+/** EDITOR DRAFT: the editor board lives in ITS OWN storage key and is
+ *  rewritten on every change — the editor ALWAYS restores its last state
+ *  (even unsaved work) after playing, navigating or a full page reload. */
+const DRAFT_KEY = 'locobots-editor-draft'
+export interface EditorDraft {
+  name: string
+  edges: number[][]
+  stations: [number, number][]
+}
+export function saveEditorDraft(d: EditorDraft) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d))
+  } catch {
+    /* ignore */
+  }
+}
+export function loadEditorDraft(): EditorDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const j = JSON.parse(raw) as EditorDraft
+    if (!Array.isArray(j.edges) || !Array.isArray(j.stations) || typeof j.name !== 'string') return null
+    return j
+  } catch {
+    return null
+  }
+}
+export function clearEditorDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 export function persist(data: SaveData) {
   try {
     localStorage.setItem(KEY, JSON.stringify(data))

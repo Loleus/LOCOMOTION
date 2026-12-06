@@ -292,6 +292,10 @@ button:disabled { opacity: 0.4; cursor: default; }
  * the same explicit row height as the menu row, so the button is IDENTICAL */
 /* build stamp: the LAST line of the menu card — proof of which version runs */
 .buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: rgba(197, 206, 220, 0.55); text-align: center; padding-top: 2px; user-select: none; }
+/* editor plan library + JSON transfer bar (under edOps) */
+.edLib { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-width: 40%; }
+.edLib .wrow { display: flex; align-items: center; gap: 4px; }
+.edLib .planName { font-family: var(--mono); font-size: 11px; color: #c5cedc; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codeSel { height: 28px; }
 .codeSel .wlist { max-height: none; }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { renderFrame, gfxUrl } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 import { BUILD_ID } from '../game/build'
@@ -22,6 +23,7 @@ interface Props {
   onUnlockAll: () => void
   onSaveBoard: (b: CustomBoard) => void
   onDeleteBoard: (name: string) => void
+  onImportBoards: (bs: CustomBoard[]) => void
   showToast: (msg: string) => void
 }
 
@@ -77,18 +79,28 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
+function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
   initial: CustomBoard | null
   onPlay: (idx: number) => void
   onSave: (b: CustomBoard) => void
   onExit: () => void
   showToast: (m: string) => void
+  boards: CustomBoard[]
+  onPlayCustom: (b: CustomBoard) => void
+  onDeleteBoard: (nm: string) => void
+  onImportBoards: (bs: CustomBoard[]) => void
+  onResetLevels: () => void
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
-  const [conns, setConns] = useState<number[][]>(() =>
-    initial ? connsFromEdges(initial.edges) : Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0)),
-  )
-  const [stations, setStations] = useState<[number, number][]>(initial ? [...initial.stations] : [])
+  const fileRef = useRef<HTMLInputElement | null>(null)
+  // the editor is a WORKBENCH that never forgets: explicit EDYTUJ loads that
+  // plan; otherwise the last draft (auto-persisted on every change) comes
+  // back — even after playing, navigating or a full page reload
+  const [conns, setConns] = useState<number[][]>(() => {
+    const src = initial ?? loadEditorDraft()
+    return src ? connsFromEdges(src.edges) : Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0))
+  })
+  const [stations, setStations] = useState<[number, number][]>(() => [...(initial ?? loadEditorDraft())?.stations ?? []])
   const [piece, setPiece] = useState<string>('ns')
   // ORIGINAL mechanic (machine.js): a pick ARMS one placement; the placement
   // consumes it (selected=null) and the palette comes back — no free copying
@@ -96,11 +108,17 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
   // the palette is an OVERLAY on the board (like the original editor):
   // visible while idle, HIDDEN while actively painting, back on release
   const [palOpen, setPalOpen] = useState(true)
-  const [name, setName] = useState(initial ? initial.name.slice(2) : 'PLAN 1')
+  const [name, setName] = useState(initial ? initial.name.slice(2) : (loadEditorDraft()?.name ?? 'PLAN 1'))
   const [version, setVersion] = useState(0)
 
   const edges = edgesFromConns(conns, stations)
   const error = validateDraft(edges, stations)
+
+  // AUTO-PERSIST the draft on every change: the workbench state survives
+  // playing, navigation and reloads — the user never loses an unfinished plan
+  useEffect(() => {
+    saveEditorDraft({ name, edges, stations })
+  }, [name, edges, stations])
 
   // preview = the REAL renderer (static layer + junction tiles from the
   // Y-atlas) over the DRAFT graph; every edit bumps version -> fresh cache
@@ -232,6 +250,9 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
       showToast(error)
       return
     }
+    // GRAJ = AUTO-ZAPIS: the plan lands in the saved list BEFORE the run —
+    // exiting the game can never "lose" the level; it is always re-editable
+    onSave({ name: boardName(), edges, stations })
     onPlay(registerCustomLevel(customRaw({ name: boardName(), edges, stations })))
   }
 
@@ -247,6 +268,42 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
     setConns(Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0)))
     setStations([])
     setVersion((v) => v + 1)
+    clearEditorDraft()
+  }
+
+  // ===== plan library + JSON transfer + originals — ALL inside the editor =====
+  const exportJson = () => {
+    const data = JSON.stringify({ v: 1, boards }, null, 2)
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'locobots-plany.json'
+    a.click()
+    URL.revokeObjectURL(url)
+    showToast(`Wyeksportowano ${boards.length} plan(ów) do JSON.`)
+  }
+  const importJson = (file: File) => {
+    const rd = new FileReader()
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(String(rd.result)) as { boards?: unknown } | unknown[]
+        const list = Array.isArray(j) ? j : Array.isArray(j.boards) ? j.boards : null
+        if (!list) throw new Error('no boards')
+        const valid: CustomBoard[] = []
+        for (const it of list as unknown[]) {
+          const b = it as { name?: unknown; edges?: unknown; stations?: unknown }
+          if (typeof b.name !== 'string' || !b.name.startsWith('U:')) continue
+          if (!Array.isArray(b.edges) || !Array.isArray(b.stations)) continue
+          valid.push({ name: b.name, edges: b.edges as number[][], stations: b.stations as [number, number][] })
+        }
+        if (!valid.length) throw new Error('empty')
+        onImportBoards(valid)
+        showToast(`Zaimportowano ${valid.length} plan(ów).`)
+      } catch {
+        showToast('Błędny plik JSON — planów nie zmieniono.')
+      }
+    }
+    rd.readAsText(file)
   }
 
   // PALETTE: the original's piece list — groups + the eraser
@@ -347,12 +404,62 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
         <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
         {error && <p className="wnote edOpsErr">{error}</p>}
       </div>
+      {/* PLAN LIBRARY + JSON transfer + originals — all editor-level ops */}
+      <div className="edLib">
+        {boards.map((b) => (
+          <div key={b.name} className="wrow">
+            <span className="planName">{b.name.slice(2)}</span>
+            <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
+            <button
+              className="wbtn small"
+              onClick={() => {
+                // load the plan INTO the workbench (edit + re-save)
+                setConns(connsFromEdges(b.edges))
+                setStations([...b.stations])
+                setName(b.name.slice(2))
+                setVersion((v) => v + 1)
+                showToast(`${b.name.slice(2)} wczytany do edycji.`)
+              }}
+            >
+              EDYTUJ
+            </button>
+            <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
+          </div>
+        ))}
+        <div className="wgrid2">
+          <button className="wbtn small" onClick={exportJson}>EKSPORT JSON</button>
+          <button className="wbtn small" onClick={() => fileRef.current?.click()}>IMPORT JSON</button>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          style={{ display: 'none' }}
+          aria-hidden="true"
+          onChange={(e) => {
+            const f = e.target.files?.[0]
+            if (f) importJson(f)
+            e.target.value = ''
+          }}
+        />
+        <button
+          className="wbtn small"
+          onClick={() => {
+            if (window.confirm('Przywrócić wszystkie ORYGINALNE poziomy? (Progres od A1)')) {
+              onResetLevels()
+              showToast('Poziomy oryginalne przywrócone — kampania od A1.')
+            }
+          }}
+        >
+          PRZYWRÓĆ ORYGINALNE
+        </button>
+      </div>
       <button className="wbtn small edExit" onClick={onExit}>MENU</button>
     </div>
   )
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -681,15 +788,25 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   if (screen === 'editor') {
     return (
       <BoardEditor
-        key={editBoard?.name ?? 'new'}
+        key={editBoard?.name ?? 'draft'}
         initial={editBoard}
         onPlay={(idx) => onStart(idx)}
         onSave={(b) => {
           onSaveBoard(b)
-          showToast('Plan zapisany — GRAJ / EDYTUJ w USTAWIENIACH.')
+          showToast('Plan zapisany.')
         }}
-        onExit={() => setScreen('settings')}
+        onExit={() => setScreen('menu')}
         showToast={showToast}
+        boards={save.customBoards}
+        onPlayCustom={(b) => {
+          setEditBoard(b)
+          onPlayCustom(b)
+        }}
+        onDeleteBoard={onDeleteBoard}
+        onImportBoards={(bs) => {
+          for (const b of bs) onSaveBoard(b)
+        }}
+        onResetLevels={onResetLevels}
       />
     )
   }

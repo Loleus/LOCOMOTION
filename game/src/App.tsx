@@ -529,6 +529,14 @@ export default function App() {
             return next
           })
         }}
+        onImportBoards={(bs) => {
+          setSave((prev) => {
+            const merged = [...prev.customBoards.filter((x) => !bs.some((b) => b.name === x.name)), ...bs]
+            const next = { ...prev, customBoards: merged.slice(0, 40) }
+            persist(next)
+            return next
+          })
+        }}
         onUnlockAll={() => {
           setSave((prev) => {
             const next = { ...prev, maxLevel: LEVEL_COUNT }
