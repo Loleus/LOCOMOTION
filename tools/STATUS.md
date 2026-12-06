@@ -1936,6 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gx. User (61st, screenshot image-62): "napraw to ze zdjecia, napisy sie
+    nie miesza w okienku" + "w ustawieniach znowu wstawiles patologie,
+    plan 1 graj edytuj kasuj, przeciez to samo jest w edytorze, grzejesz
+    znowu tokeny 0 patologia": (1) USTAWIENIA: blok save.customBoards.map
+    (GRAJ/EDYTUJ/KASUJ) USUNIETY - plan library ZYJE TYLKO w edytorze
+    (jedno miejsce, zero duplikatow); onPlayCustom (Menus :557) zostaje
+    (uzywane przez call site edytora); (2) OKIENKO edOps: width 190->216px,
+    max-height calc(100vh-24px)+overflow-y auto+scrollbar-width thin
+    (Firefox user) + webkit 6px thumb; .edOps .wbtn.small 13.5->11.5px
+    (PRZYWROC ORYGINALNE miesci sie w ramce), .planBtns .wbtn 11px
+    padding 2/4 + min-width 0 + overflow hidden (KASUJ nie ucina sie
+    w gridzie 3kol), gap 3px; (3) BUILD_ID+build.json -> '50gx'.
+    Build index-z_Qb828S.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
 50gw. User (60th, screenshot image-61): "to jest slabe, te exporty daj do
     okienka na dole po lewej, gdzie reszta, tu jest zazwyczaj paleta,
     paleta powinna sie dac przestawic zeby gracz decydowal gdzie ma sie

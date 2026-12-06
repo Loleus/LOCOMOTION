@@ -805,14 +805,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           )}
         </div>
         <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
-        {save.customBoards.map((b) => (
-          <div key={b.name} className="wrow">
-            <span className="planName">{b.name.slice(2)}</span>
-            <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
-            <button className="wbtn small" onClick={() => { setEditBoard(b); setScreen('editor') }}>EDYTUJ</button>
-            <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
-          </div>
-        ))}
+        {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
           <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
           <button className="wbtn" onClick={onResetProgress}>RESET PROGRESU</button>
