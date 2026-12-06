@@ -1950,5 +1950,5 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pikseli DEKODOWANYCH per klatke - Chrome nie cacheuje wyniku przy
     canvas drawImage). FIX: PRE-SCALED GROUND - kafelek pieczony RAZ do
     canvasa cellDev=CELL*scale*dpr (klucz set@cellDev), klatka = blit 1:1
-    (12 malych blitow zamiast 12 resamplerow). Build index-E62rGqjs.js?,
+    (12 malych blitow zamiast 12 resamplerow). Build index-CjKX6RmU.js,
     smoke 108/108, sync ✓.
