@@ -1936,6 +1936,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ex. User (25th): "nazwa gry to LOCOBOTS - pisane razem; to jest
+    czcionka do logo - Palette Mosaic (css2 link), daj w menu cala
+    szerokosc modala; naloz gradient jak na przycisk START w wozzle ale
+    w odcieniach czerwono-metalicznych; wyrodkuj, pod spodem Lukami...
+    tez wyrodkuj": index.html + Palette Mosaic link; card(+centerHead):
+    menu head = .wheadCenter (text-align center, full width), title =
+    .wlogo (Palette Mosaic, clamp 30-44px, chrome gradient 180deg RED
+    metaliczny #fff5f3->#a92614->#ffecea + drop-shadow #2a0503, bg-clip
+    text - jak --start-chrome w wozzle, czerwony); sub = LUKAMI (link)
+    wycentrowany pod logo; LOCO BOTS -> LOCOBOTS. Build index-DrYvmzfR.js,
+    sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
 50ew. User (24th): "wymien glowny kroj czcionki na Chelsea Market
     (link fonts.googleapis css2) lub sans-serif/Arial": index.html
     + preconnect fonts.googleapis/gstatic + css2?family=Chelsea+Market;

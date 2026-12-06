@@ -381,7 +381,41 @@ button:disabled { opacity: 0.4; cursor: default; }
 .wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .whead { display: flex; align-items: flex-start; gap: 10px; }
 .wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
+/* the LOCOBOTS LOGO: Palette Mosaic, centered, full modal width, metal-RED
+ * chrome text (the revolve START gradient rotated to red shades) */
+.wlogo {
+  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
+  font-weight: 400;
+  width: 100%;
+  text-align: center;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  font-size: clamp(30px, 7vw, 44px);
+  background-image: linear-gradient(
+    180deg,
+    #fff5f3 0%,
+    #f7c4bc 16%,
+    #e88a7d 38%,
+    #d5533f 52%,
+    #a92614 60%,
+    #d5533f 76%,
+    #ffecea 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter:
+    drop-shadow(0 2px 2px #2a0503)
+    drop-shadow(0 0 6px rgba(255, 90, 60, 0.35))
+    drop-shadow(0 0 10px rgba(150, 30, 15, 0.4));
+}
 .wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
+.wsubLink { color: inherit; text-decoration: none; }
+/* the menu head is CENTERED: logo + the LUKAMI credit under it */
+.whead.wheadCenter { justify-content: center; text-align: center; }
+.whead.wheadCenter > div { width: 100%; }
 .wheadBtns { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 /* the ORIGINAL button proportion (revolve .btn/.menuitem): the LABEL fills
  * the button — font dominates, tight padding (height ~ 1.5 x font-size) */

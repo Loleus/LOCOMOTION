@@ -448,13 +448,13 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   // positioned inset:0 with NO max-width — spilled past the narrow editor
   // card as full-width dirt strips ("the tape"); the editor has its own
   // draft canvas and needs no campaign preview behind it
-  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
+  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, centerHead = false) => (
     <div className="wwrap" ref={wrapRef}>
       {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} />}
       <div className="wcard">
-        <div className="whead">
+        <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
           <div>
-            <div className="wtitle">{title}</div>
+            <div className={`wtitle ${centerHead ? 'wlogo' : ''}`}>{title}</div>
             {sub ? <div className="wsub">{sub}</div> : null}
           </div>
           {close && (
@@ -470,7 +470,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCO BOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PORTED BY LUKAMI (c)2026</a>, null, (
+    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">LUKAMI</a>, null, (
       <>
         <div className="nickRow">
           <label htmlFor="nickInput">NICK</label>
@@ -560,7 +560,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ))
+    ), false, true)
   }
 
   if (screen === 'settings') {
