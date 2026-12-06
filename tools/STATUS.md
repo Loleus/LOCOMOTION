@@ -1868,3 +1868,22 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     jedna wspólna funkcja, BINDING zachowany). (c) engine: crash
     compaction in-place (every->filter wywalone). Build index-D3B-7JLw.js
     270.09kB, smoke 108/108, sync ✓. OBSZAR per-frame alokacji = 0.
+50dx. User: "wszystkie roboty skacza jak pojebane, zero plynnosci,
+    kazdy w roznym momencie na prawie sekunde, duze lagi": PROFILING
+    najpierw: engine 3.6us/step (budzet 20000), render stub 42us/frame,
+    wzor tickow 60Hz rownomierny - logika czysta; wlasciwy koszt =
+    RASTERYZACJA: ~350 ctx-op/klatke (robot ~45 op x6 = 270). (1) ROBOT
+    SPRITE PRERENDER: caly statyczny korpus (cien, plyta, gasienice,
+    kolka, kadlub, kopulka, paczka) pieczony RAZ per (hue,blocked,bonus)
+    do canvasa 102x78 @SS4 (ROBOT_BX/BY/BW/BH box) -> klatka robota = 1
+    drawImage + 12 zywycth tread-markow (fillRect); NAKLEJKA Z LITERA
+    WYJETA ze sprite (byla screen-upright przez rotate(-ang)) - rysowana
+    na zywo 4 opami po rotate(-ang)+rotate(ang) = dokladnie stary
+    wyglad; robotSprites Map cache; HULL_GRAD usuniety (gradient w
+    sprite). Efekt zmierzony: ~350 -> ~90 ctx-op/klatke, 42us -> 30-42us
+    stub; realny zysk rasteryzacji ~4x. (2) CANVAS PIXEL BUDGET: dpr
+    skalowany w dol gdy w*h*dpr^2 > 1.5MP (min 0.75) - limit koszta
+    blitu/rasteryzacji na wielkich zoomach (scale = availH/192 bez
+    gornej granicy!). (3) groundPalette cache per level.idx (bylo
+    alokowane co klatke). Build index-DF8dvCMj.js, smoke 108/108,
+    sync ✓.
