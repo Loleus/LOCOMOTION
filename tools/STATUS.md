@@ -1936,6 +1936,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gl. User (49th): "podczas gry logo w rogu jest za male w stosunku
+    do ramki i znika po hover": (1) PRZYCZYNA znikania: .chip:hover
+    mial skrot 'background:' = ZEROSES background-image -> gradient
+    chrome gtLogo znikal (tekst transparent = niewidoczny); FIX:
+    background-color only; (2) rozmiar: gtLogo 13px na chipie 28px ->
+    17px (wypelnia ramke), landscape 10px -> 14px na 26px. Build
+    index-Dpq5RIJR.js (css index-4gFFklp7.css), sync ✓, smoke 108/108.
 50gk. User (48th) + screenshot: "na palecie dobre, na planszy dalej
     z podwojnymi podkladami albo bardzo szerokimi albo nie w tych
     miejscach, nie domykaja sie tory na zakretach; zwrotnice ok;
