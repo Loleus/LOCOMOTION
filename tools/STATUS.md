@@ -1936,6 +1936,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gt. User (57th) + screenshots 58/59: "dalej wystaja za kafel; kafle
+    na palecie nie dzialaja, co innego pokazuje na edytorze": (1)
+    probe po 50gs: snap dwustronny ZNIÓSL izolowany kafel (stuby ->
+    samopetle -> deg 0 -> brak rysowania) - REVERT 50gs snap z level.ts
+    (graf jak przed 50gs, pociagi bez zmian); (2) WLASCIWY FIX w
+    buildStatic: TILES ONLY AT TILE CENTRES - przebieg kafli pomija
+    wierzcholki NA GRANICY (kx/ky parzyste): nie rysuja kafli w ogole
+    (graf zostaje; stub jest i tak widoczny jako szyny wlasnego kafla -
+    kafel 24px siega krawedzi komorki); probe: izolowany EW = rails
+    24..47.7 (w obrebie kafla 24..48!), 5 podkladek pitch 4.8, ZERO
+    wystawania; polaczone kafle = pelna krawedz bez granicznego vertu
+    (reciprocated full edge). Crossing z 4 stubami = cross tile w
+    srodku, w obrebie kafla. Smoke 108/108, editor F OK, build
+    index-DQ4362VG.js, sync ✓.
 50gs. User (56th) + screenshot 58: "od gj zadnych nowych plikow z
     kaflami, a to zdjecie wyglada jak skrzyzowanie do ktorego dolaczasz
     POMIEDZY kaflami z czterech stron po jednym prostym torze, dlatego

@@ -124,30 +124,6 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     }
   }
 
-  // GRID SNAP: polyline STUBS end on tile BOUNDARIES (kx or ky even) — a
-  // vertex there makes the tile pass draw TWO 24px straights centred 12px
-  // apart (the stub vert + the real tile centre), phase-shifting every tie
-  // ladder by half a pitch = the merged dark bars from the screenshots.
-  // Boundary-only verts collapse onto the adjacent tile-centre vertex.
-  for (const v of [...vertexMap.values()]) {
-    if (v.kx % 2 === 1 && v.ky % 2 === 1) continue // already a tile centre
-    const cx = v.kx % 2 === 0 ? (v.kx === 0 ? v.kx : v.kx - 1) : v.kx
-    const cy = v.ky % 2 === 0 ? (v.ky === 0 ? v.ky : v.ky - 1) : v.ky
-    const target = vertexMap.get(keyOf(cx, cy))
-    if (!target || target === v) continue
-    // rewire every edge of the boundary vert onto the centre vert
-    for (const e of [...v.edges]) {
-      const o = e.a === v ? e.b : e.a
-      addEdge(target, o)
-    }
-    for (const e of [...v.edges]) {
-      const o = e.a === v ? e.b : e.a
-      o.edges = o.edges.filter((x) => x !== e)
-      const i = edges.indexOf(e)
-      if (i >= 0) edges.splice(i, 1)
-    }
-    vertexMap.delete(keyOf(v.kx, v.ky))
-  }
   const vertices = [...vertexMap.values()]
   for (const v of vertices) {
     v.deg = v.edges.length

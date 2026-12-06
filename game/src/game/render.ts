@@ -264,6 +264,14 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
   }
   for (const v of level.vertices) {
+    // TILES ONLY AT TILE CENTRES: editor polyline STUBS end on tile
+    // BOUNDARIES — those graph vertices are real (trains traverse them,
+    // exactly as before) but must NOT draw tiles: a 24px tile centred on
+    // a boundary overlays the neighbouring tile phase-shifted by half a
+    // pitch = the merged double-ladder bars. An unmatched port's stub is
+    // already VISIBLE as its own tile's rails (a 24px tile spans the full
+    // cell, rails reaching every open port's edge).
+    if (v.kx % 2 === 0 || v.ky % 2 === 0) continue
     const arms = v.edges.map((e) => nrmKey((e.a === v ? e.b : e.a).px - v.px, (e.a === v ? e.b : e.a).py - v.py))
     let id = -1
     if (v.deg >= 4) id = 6
