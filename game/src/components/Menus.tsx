@@ -25,29 +25,9 @@ interface Props {
 
 const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLevelClear: () => {}, onGameOver: () => {}, onTick: () => {} }
 
-// palette icons share ONE never-stepped engine: each icon is a 3x3 mini
-// board rendered by the REAL renderer, so the palette looks exactly like
-// the tiles the game will draw
-const ICON_ENGINE = new Engine(1, 0, NOOP_EVENTS, Math.random, { infiniteTime: true, scoring: false })
-
-/** palette icon: the piece stamped on a 3x3 board, rendered in-game-identically */
-function PieceIcon({ mask, station, iconKey }: { mask: number; station: boolean; iconKey: string }) {
-  const ref = useRef<HTMLCanvasElement | null>(null)
-  useEffect(() => {
-    const cv = ref.current
-    if (!cv) return
-    const size = 44
-    if (cv.width !== size) {
-      cv.width = size
-      cv.height = size
-    }
-    const raw = customRaw({ name: 'U:icon', edges: iconEdges(mask), stations: station ? [[1, 1]] : [], w: 3, h: 3 })
-    const g: LevelGraph = buildGraph(30000 + mask * 2 + (station ? 1 : 0), raw)
-    ICON_ENGINE.level = g
-    renderFrame(cv, ICON_ENGINE, 0, { scale: size / (3 * CELL), cursor: null, hoverJunction: -1, showTargets: false })
-  }, [iconKey, mask, station])
-  return <canvas ref={ref} style={{ width: 24, height: 24, display: 'block' }} />
-}
+// palette icons = the PHYSICAL tile FILES (gfx/tiles/tile-*.png, rendered by
+// tools/export_assets.ts with the game's own bake code) — plain <img> tags,
+// exactly the art the board shows
 
 /**
  * Board PREVIEW under the menu: the selected board is built and rendered
@@ -278,11 +258,29 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
         aria-label={p.label}
         onClick={() => setPiece(id)}
       >
-        <PieceIcon mask={p.mask} station={p.station} iconKey={id} />
+        <img src={`gfx/tiles/${PIECE_IMG[id]}.png`} alt={p.label} draggable={false} />
       </button>
     )
   }
 
+  // piece id -> exported REAL tile file (tools/export_assets.ts)
+  const PIECE_IMG: Record<string, string> = {
+    ns: 'tile-p-ns',
+    ew: 'tile-p-ew',
+    ne: 'tile-p-ne',
+    nw: 'tile-p-wn',
+    se: 'tile-p-es',
+    sw: 'tile-p-sw',
+    't-nes': 'tile-p-sw-nes',
+    't-new': 'tile-p-sw-new',
+    't-nsw': 'tile-p-sw-nsw',
+    't-esw': 'tile-p-sw-esw',
+    cross: 'tile-p-cross',
+    'st-n': 'tile-p-st-ns',
+    'st-s': 'tile-p-st-ns',
+    'st-e': 'tile-p-st-ew',
+    'st-w': 'tile-p-st-ew',
+  }
   const sel = piece === PIECE_ERASE ? 'GUMKA' : EDITOR_PIECES.find((x) => x.id === piece)?.label ?? ''
 
   return (
@@ -324,24 +322,28 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
           />
           {palOpen ? (
             <div className="edPal">
-              {groups.map((g) => (
-                <div key={g.title}>
-                  <div className="edPalTitle">{g.title}</div>
-                  <div className="edPalRow">{g.ids.map((id) => palBtn(id))}</div>
+              <div className="edPalGrid">
+                {groups.map((g) => (
+                  <div key={g.title} className="edPalGroup">
+                    <div className="edPalTitle">{g.title}</div>
+                    <div className="edPalRow">{g.ids.map((id) => palBtn(id))}</div>
+                  </div>
+                ))}
+                <div className="edPalGroup">
+                  <div className="edPalTitle">GUMKA</div>
+                  <div className="edPalRow">
+                    <button
+                      className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
+                      title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
+                      aria-label="Gumka"
+                      onClick={() => setPiece(PIECE_ERASE)}
+                    >
+                      <span className="pbtnErase">✕</span>
+                    </button>
+                  </div>
                 </div>
-              ))}
-              <div className="edPalTitle">GUMKA</div>
-              <div className="edPalRow">
-                <button
-                  className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
-                  title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
-                  aria-label="Gumka"
-                  onClick={() => setPiece(PIECE_ERASE)}
-                >
-                  <span className="pbtnErase">✕</span>
-                </button>
-                <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
               </div>
+              <button className="wbtn small muted edPalClear" onClick={clear}>WYCZYŚĆ</button>
             </div>
           ) : (
             <button className="edPalShow" onClick={() => setPalOpen(true)} title="Pokaż paletę kafli">KAFLE</button>

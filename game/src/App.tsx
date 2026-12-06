@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, TICK_MS, type EngineEvents, type Phase } from './game/engine'
-import { renderFrame, invalidateStatic } from './game/render'
+import { renderFrame, invalidateStatic, preloadTileFiles } from './game/render'
 import { music } from './game/audio'
 import { loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
@@ -18,6 +18,10 @@ interface RunState {
   /** false = replay of a cleared level: no campaign scoring, level-best only */
   scoring: boolean
 }
+
+// physical tile/robot FILES start loading immediately (the renderer overlays
+// them once ready and re-bakes the static layer)
+preloadTileFiles()
 
 export default function App() {
   const [save, setSave] = useState<SaveData>(() => loadSave())

@@ -1936,6 +1936,32 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50el. User (13th) + screenshot: "takie cos jest od razu i nie dzialaja
+    zadne przyciski; wygeneruj kafelki z prawdziwej gry, nie rob takich
+    koslawych ikonek; texture robota tez FIZYCZNIE jako plik wyrenderuj
+    i animuj tweenem a nie robisz animacje textury; wszystko co mozna,
+    tory, zwrotnice, wszystko wygeneruj jako pliki-kafle do nakladania
+    na kafle tla": TRZY FRONTY. (1) FIZYCZNE PLIKI-KAFLI: nowy
+    game/tools/export_assets.ts (@napi-rs/canvas, DOM shims) renderuje
+    DOKLADNIE ten sam bake-code co gra (bakeTileset/buildYAtlas/
+    robotSprite) do PNG: public/gfx/tiles/ = tileset.png (13x240 strip:
+    proste/luki/skrzyzowanie/stacje) + tile-p-*.png (9 ikon palety) +
+    yatlas.png (12x240 strip zwroznic) + tile-p-sw-*.png (4 ikony) = 40
+    plikow 256K; public/gfx/robots/ = 48 tekstur r-<A-L><b><p>.png
+    (12 liter x blocked x bonus, 388K). render.ts: preloadTileFiles()
+    (img.onload -> staticDirty = re-bake statyki z PLIKOW), buildStatic/
+    Y_ATLAS/drawRobot preferuja pliki (fallback = runtime bake az dojdą);
+    tread-marks (per-frame animacja tekstury) WYWALONE - robot = plik +
+    TWEEN pozycji/kata, zero animacji tekstury. (2) Ikony palety = PLIKI
+    <img src=gfx/tiles/tile-p-*.png> (PIECE_IMG map) - koniec koslawych
+    kanw (PieceIcon/ICON_ENGINE/usuniete); paleta = siatka 2-kolumnowa
+    max 284px, WYSOKOSC < plansza = nie zaslania ZAPISZ/GRAJ (screenshot:
+    nakladka 760px wysokosci pokrywala wiersz przyciskow i blokowala
+    kliki). (3) weryfikacja: eksport 40+48 OK (oglądane PNG: autentyczny
+    luk NE z podkladami, tekstura robota A bez litery - naklejka live
+    screen-upright nietknieta); smoke 108/108; mapping 15/15; editor
+    pipeline A/B nienaruszone; tsc CLEAN; build index-BkDTjCvd.js,
+    sync ✓ (root gfx/ = grounds + tiles + robots).
 50ek. User (12th): "wszystkie kwadraciki w edytorze musza sie miescic
     na jednym ekranie, bez scrollbara i bezposrednio na ekranie edytora
     jak w oryginale; ma sie pojawiac i znalezc w momencie pracy na

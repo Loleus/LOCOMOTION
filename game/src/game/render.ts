@@ -165,7 +165,7 @@ function groundSheet(level: LevelGraph): HTMLImageElement | null {
 let staticLayer: HTMLCanvasElement | null = null
 let staticLevelIdx = -1
 let staticScale = -1
-let staticDirty = true
+let staticDirty = true // used by preloadTileFiles onload (runtime) — declaration order is safe
 
 export function invalidateStatic() {
   staticDirty = true
@@ -250,7 +250,8 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   //   CROSS       two straights overlaid ('#')
   //   *_s         station variants (rails stop 10px from centre; depot covers)
   //   junctions   dynamic Y-atlas layer (owns the tile interior)
-  if (!TILESET) TILESET = bakeTileset()
+  if (fileReady(ASSETS.tileset)) TILESET = ASSETS.tileset
+  else if (!TILESET) TILESET = bakeTileset()
   // EAGER ROBOT SPRITES: bake every (letter hue, blocked, bonus) variant
   // NOW — at level build — so the first frame a new robot materialises never
   // bakes a canvas or uploads a fresh GPU texture (the observed spawn-day
@@ -296,7 +297,7 @@ const ROBOT_BW = 25.5
 const ROBOT_BH = 19.5
 const robotSprites = new Map<string, HTMLCanvasElement>()
 
-function robotSprite(hue: number, blocked: boolean, bonus: boolean, destLetter: string): HTMLCanvasElement {
+export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destLetter: string): HTMLCanvasElement {
   const key = `${hue}|${blocked ? 1 : 0}|${bonus ? 1 : 0}|${destLetter}`
   let cv = robotSprites.get(key)
   if (cv) return cv
@@ -398,9 +399,14 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
 
   const bodyHue = 210
 
-  // STATIC BODY = one sprite blit (baked per hue/blocked/bonus)
+  // STATIC BODY = ONE FILE TEXTURE (gfx/robots/r-<letter><b><p>.png, rendered
+  // by tools/export_assets.ts from the same bake code) — the animation is the
+  // TWEEN of position/angle above, NOTHING redraws the texture per frame
+  // (the per-frame tread marks are gone: no texture animation, ever)
+  const li = 'ABCDEFGHIJKL'.indexOf(r.destLetter ?? 'A')
+  const fileIdx = li * 4 + (r.state === 'blocked' ? 2 : 0) + (r.bonus ? 1 : 0)
   const hue = stationHue(r.dest)
-  const sprite = robotSprite(hue, r.state === 'blocked', r.bonus, r.destLetter ?? '?')
+  const sprite = fileReady(ASSETS.robots[fileIdx]) ? ASSETS.robots[fileIdx] : robotSprite(hue, r.state === 'blocked', r.bonus, r.destLetter ?? '?')
   ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
 
   // destination letter — small corner sticker, UPRIGHT (screen-aligned, as
@@ -420,20 +426,46 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
   ctx.rotate(ang)
 
-  // rolling tread marks (move with wobble — the crawler turns, not jumps);
-  // the ONLY live robot pixels — everything else is baked in the sprite
-  ctx.fillStyle = 'rgba(255,178,130,0.35)'
-  const off = (r.wobble * 1.6) % 3.5
-  for (const ty of [-6.2, 6.2]) {
-    for (let k = 0; k < 6; k++) {
-      const tx = -9.5 + ((k * 3.5 + off) % 18)
-      ctx.fillRect(tx, ty - 0.6, 1.4, 1.2)
-    }
-  }
-
   // exhaust smoke puffs
   ctx.restore()
 }
+
+// ---- PHYSICAL ASSET FILES (the tiles/robots are REAL PNG files on disk,
+// rendered once by tools/export_assets.ts from THE SAME bake code — overlaid
+// on the background tiles like the original's tileset; the runtime bake is
+// only the fallback until/unless the files load) ----
+export interface AssetImages {
+  tileset?: HTMLImageElement
+  yatlas?: HTMLImageElement
+  robots: HTMLImageElement[] // index = letter*4 + blocked*2 + bonus
+}
+const ASSETS: AssetImages = { robots: [] }
+export function preloadTileFiles(): void {
+  if (typeof document === 'undefined') return
+  const mk = (src: string): HTMLImageElement => {
+    const im = new Image()
+    im.src = src
+    // files finish loading AFTER the first (fallback-baked) static layer:
+    // dirty it so the next frame re-bakes from the REAL tile files
+    im.onload = () => {
+      staticDirty = true
+    }
+    return im
+  }
+  if (!ASSETS.tileset) ASSETS.tileset = mk('gfx/tiles/tileset.png')
+  if (!ASSETS.yatlas) ASSETS.yatlas = mk('gfx/tiles/yatlas.png')
+  if (ASSETS.robots.length === 0) {
+    const letters = 'ABCDEFGHIJKL'
+    for (let li = 0; li < 12; li++) {
+      for (const b of [0, 1]) {
+        for (const p of [0, 1]) {
+          ASSETS.robots[li * 4 + b * 2 + p] = mk(`gfx/robots/r-${letters[li]}${b ? 'b' : ''}${p ? 'p' : ''}.png`)
+        }
+      }
+    }
+  }
+}
+const fileReady = (im?: HTMLImageElement | null): im is HTMLImageElement => !!im && im.complete && im.naturalWidth > 0
 
 export interface RenderOpts {
   scale: number
@@ -448,8 +480,8 @@ export interface RenderOpts {
 // All tiles are 24x24 board px, baked at TILE_K resolution. Connections at
 // FIXED offsets (centre ±1.7 on each tile edge) => adjacent tiles always
 // connect. Sleepers at 4/12/20 => uniform 8px rhythm forever (24 % 8 == 0).
-const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the screen
-let TILESET: HTMLCanvasElement | null = null
+export const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the screen
+let TILESET: CanvasImageSource | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
@@ -546,7 +578,7 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   ctx.stroke()
 }
 
-function bakeTileset(): HTMLCanvasElement {
+export function bakeTileset(): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = 13 * 24 * TILE_K
   cv.height = 24 * TILE_K
@@ -757,7 +789,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   }
 }
 
-let Y_ATLAS: HTMLCanvasElement | null = null
+let Y_ATLAS: CanvasImageSource | null = null
 // per-junction cached geometry (arm keys + Y class) — computed once
 const JGEO = new Map<Junction, { arms: string[]; cls: number | undefined; distinct: boolean }>()
 // reusable fallback-entry pool (fallbacks should never fire on real boards;
@@ -772,7 +804,7 @@ function pushFallback(j: Junction, p0: number, p1: number) {
   if (fallbackN < FALLBACK_POOL.length) fallbackN++
 }
 
-function buildYAtlas(): HTMLCanvasElement {
+export function buildYAtlas(): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = 12 * 24 * TILE_K
   cv.height = 24 * TILE_K
@@ -992,7 +1024,8 @@ export function renderFrame(
       pushFallback(j, a0, a1)
       continue
     }
-    if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
+    if (fileReady(ASSETS.yatlas)) Y_ATLAS = ASSETS.yatlas
+    else if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
