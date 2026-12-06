@@ -182,49 +182,6 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 /** Draw the static board (rails, ties, stations, grid) into an offscreen layer. */
-// ---- SCALED TILE STRIPS (mipmap chain) ----
-// 240px bakes down to ~34 device px in ONE bilinear step aliases in Firefox
-// (no mipmaps on canvas drawImage): ties landed between samples — shifted,
-// merged, vanishing — "double / wide / misplaced sleepers" that differed
-// per tile. Stepwise 2:1 halving (240->120->60->...) is EXACT box filtering;
-// the last step is a small ratio, safe on every sampler. Cached per device
-// tile size; the geometry is untouched, only the sampler quality.
-const scaledStrips = new Map<string, HTMLCanvasElement>()
-export function scaledStrip(src: HTMLCanvasElement | HTMLImageElement, tiles: number, dev: number, key: string): HTMLCanvasElement {
-  const ck = key + dev
-  const hit = scaledStrips.get(ck)
-  if (hit) return hit
-  const W0 = tiles * 24 * TILE_K
-  const H0 = 24 * TILE_K
-  let cur: HTMLCanvasElement | HTMLImageElement = src
-  let w = W0
-  let h = H0 // track BOTH dims — the previous canvas shrinks in height too
-  while (w > dev * 2) {
-    const nw = Math.max(dev, Math.floor(w / 2))
-    const nh = Math.max(1, Math.round((h * nw) / w))
-    const cv = document.createElement('canvas')
-    cv.width = nw
-    cv.height = nh
-    const g = cv.getContext('2d')!
-    g.imageSmoothingEnabled = true
-    g.imageSmoothingQuality = 'high'
-    g.drawImage(cur as HTMLCanvasElement, 0, 0, w, h, 0, 0, nw, nh)
-    cur = cv
-    w = nw
-    h = nh
-  }
-  const cv = document.createElement('canvas')
-  cv.width = tiles * dev
-  cv.height = dev
-  const g = cv.getContext('2d')!
-  g.imageSmoothingEnabled = true
-  g.imageSmoothingQuality = 'high'
-  g.drawImage(cur as HTMLCanvasElement, 0, 0, w, h, 0, 0, cv.width, cv.height)
-  scaledStrips.set(ck, cv)
-  return cv
-}
-
-
 export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = Math.ceil(level.widthPx * scale)
@@ -318,11 +275,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
     if (id < 0) continue // junctions = dynamic Y layer
     if (v.stationIdx >= 0) id = id === 6 ? 6 : id + 7 // station variants 7..12
-    // draw from the SCALED strip (mipmap chain): the raw 240px bake aliases
-    // in Firefox when slammed to the device tile size in one step
-    const dev = Math.max(1, Math.round(24 * scale))
-    const strip = scaledStrip(TILESET, 13, dev, 't')
-    ctx.drawImage(strip, id * dev, 0, dev, dev, v.px - 12, v.py - 12, 24, 24)
+    ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
 
     // NO DEPOT BLOCK: the brown 16x16 building was the "brown blocks" the
@@ -590,7 +543,7 @@ export interface RenderOpts {
 // FIXED offsets (centre ±1.7 on each tile edge) => adjacent tiles always
 // connect. Sleepers at 4/12/20 => uniform 8px rhythm forever (24 % 8 == 0).
 export const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the screen
-let TILESET: HTMLCanvasElement | HTMLImageElement | null = null
+let TILESET: CanvasImageSource | null = null
 
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean, railsOnly = false) {
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
@@ -928,7 +881,7 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   }
 }
 
-let Y_ATLAS: HTMLCanvasElement | HTMLImageElement | null = null
+let Y_ATLAS: CanvasImageSource | null = null
 // per-junction cached geometry (arm keys + Y class) — computed once
 const JGEO = new Map<Junction, { arms: string[]; cls: number | undefined; distinct: boolean }>()
 // reusable fallback-entry pool (fallbacks should never fire on real boards;
@@ -1165,9 +1118,7 @@ export function renderFrame(
     }
     if (fileReady(ASSETS.yatlas)) Y_ATLAS = ASSETS.yatlas
     else if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
-    const devY = Math.max(1, Math.round(24 * scale * dpr))
-    const stripY = scaledStrip(Y_ATLAS, 12, devY, 'y')
-    ctx.drawImage(stripY, idx * devY, 0, devY, devY, v.px - 12, v.py - 12, 24, 24)
+    ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
   for (let fi = 0; fi < fallbackN; fi++) {
