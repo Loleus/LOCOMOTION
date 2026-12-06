@@ -1936,6 +1936,25 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gz. User (63rd, 3 punkty): (1) "TLO W MODALACH/MENU mialo byc jasne, a
+    nie tlo documentu HTML" + "TO MA BYC CIEMNE, Z PALETY CO DALEM, ALE
+    NIE CZARNE" - ODWROCILEM poziomy: body/stage/edScreen = CIEMNY
+    MARON Z PALETY radial #7d2206 -> #6d1703 -> #521002 (NIE czarny),
+    modal/karty/okienka = JASNE cream #ffd297 (bylo: wszystko jasne);
+    credits/loadbar-track na ciemnej stronie -> cream (#ffd297 /
+    rgba(255,210,151,.22)); wcard shadow mocniejszy rgba(41,8,1,.6);
+    edSlot na ciemnym tle = cream dashed; (2) "LOCOBOTS uciete na T, nie
+    miesci sie w oknie menu" - LOGO WYNIESIONE POZA KARTE (wozzle: tytul
+    na stronie NAD karta): card() ma logoOut -> .wwrapLogo (flex-column)
+    + .logoOut (.wlogo clamp(40px,11vw,92px) na pelnej szerokosci
+    viewportu = sie miesci; portrait clamp(28px,9vw,46px) + wcard
+    max-height calc(100dvh - 96px); short calc(100dvh - 72px)); karta
+    menu bez head (czysta zawartosc); (3) "POPRZECZNA KRESKA pod logo,
+    ktos kurwa prosil?" - USUNIETA border-bottom z .wheadCenter (moja
+    patologia; separacja = margines/whitespace, nie linia);
+    wsubLink na ciemnej stronie -> cream #ffd297 hover #e79041.
+    Build index-CDjiPQF5.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
+    BUILD_ID+build.json -> '50gz'.
 50gy. User (62nd, 5 punktów + paleta image-63 warm-pastels): (1) "kara za
     zderzenia caly czas minus nawet jak jest [0]" - App.tsx:615 drukowal
     '-{crashPenalty}' zawsze (wyswietlal -0); teraz minus TYLKO gdy >0;

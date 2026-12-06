@@ -1,7 +1,7 @@
 :root {
   /* WARM PASTELS (user palette): cream paper, orange accents, dark red-brown
    * ink, purple-grey secondary — LIGHT backgrounds, DARK text (inverted) */
-  --bg: #ffd297;
+  --bg: #6d1703;
   --panel: #ffe3bf;
   --panel2: #e79041;
   --ink: #6d1703;
@@ -16,7 +16,10 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
-  background: var(--bg);
+  /* the PAGE behind the modals: dark maroon straight from the user palette
+   * (6D1703 family — dark but never black); the modals themselves stay light */
+  background: radial-gradient(1400px 900px at 50% 28%, #7d2206 0%, #6d1703 55%, #521002 100%);
+  background-color: #6d1703;
   color: var(--ink);
   /* the MAIN typeface: Chelsea Market (Google Fonts), Arial/sans fallback */
   font-family: 'Chelsea Market', Arial, sans-serif;
@@ -191,7 +194,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   pointer-events: none;
 }
 #credits a {
-  color: #6d1703;
+  color: #ffd297;
   text-shadow: 0 0 0.24em #e79041, 0 0 0.4em #e79041, 0 0 1.2em #e79041, 0 0 1.5em #e79041;
   font-family: Yarin, ui-serif, Georgia, serif;
   font-size: clamp(0.7rem, 3vmin, 1.3rem);
@@ -210,7 +213,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   z-index: 91;
   width: 40vmin;
   height: 10px;
-  background: rgba(109, 23, 3, 0.25);
+  background: rgba(255, 210, 151, 0.22);
   border-radius: 4px;
   overflow: hidden;
   pointer-events: none;
@@ -329,7 +332,7 @@ button:disabled { opacity: 0.4; cursor: default; }
  * fills the viewport (fitViewport), the palette floats on the side edge */
 .edScreen {
   position: fixed; inset: 0; overflow: hidden;
-  background: radial-gradient(1200px 900px at 50% 40%, #ffd297 0%, #ffd297 55%, rgba(231, 144, 65, 0.55) 100%);
+  background: radial-gradient(1400px 900px at 50% 40%, #7d2206 0%, #6d1703 55%, #521002 100%);
 }
 .edStage {
   position: absolute; inset: 0;
@@ -357,9 +360,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .edSlot {
   position: absolute; top: 12px; left: 12px; z-index: 6;
   width: 48px; height: 48px; border-radius: 8px; cursor: pointer;
-  border: 2px dashed rgba(198, 90, 17, 0.85); background: rgba(255, 210, 151, 0.6);
+  border: 2px dashed rgba(255, 210, 151, 0.8); background: rgba(109, 23, 3, 0.35);
 }
-.edSlot:hover { border-color: var(--accent); background: rgba(231, 144, 65, 0.5); }
+.edSlot:hover { border-color: #ffd297; background: rgba(231, 144, 65, 0.5); }
 
 /* the ops bar: SEPARATE from the palette, VERTICAL, bottom-left, narrow */
 .edOps {
@@ -433,7 +436,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: center; padding: 12px; overflow-y: auto; }
 /* campaign preview behind the menu card: never wider than the viewport */
 .menuBoard { max-width: 100%; }
-.wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #c65a11; background: #ffd297; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 12px 34px rgba(109, 23, 3, 0.35); }
+.wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #c65a11; background: #ffd297; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 40px rgba(41, 8, 1, 0.6); }
 /* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
  * logo on short screens so everything fits without the card spilling */
 /* PORTRAIT: the card NEVER exceeds the viewport — min-width: 0 (the flex
@@ -446,7 +449,9 @@ button:disabled { opacity: 0.4; cursor: default; }
     max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
     overflow-y: auto; padding: 8px; gap: 5px;
   }
-  .wlogo { font-size: clamp(30px, 8.5vw, 46px); }
+  .logoOut .wlogo { font-size: clamp(28px, 9vw, 46px); }
+  .wwrapLogo { gap: 8px; }
+  .wwrapLogo .wcard { max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); }
   .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
   .wbtn.big { font-size: 14px; }
   .wgrid3 { gap: 4px; }
@@ -461,7 +466,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* very short phones: even tighter */
 @media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
   .wcard { padding: 6px; gap: 4px; }
-  .wlogo { font-size: clamp(24px, 6.5vw, 34px); }
+  .logoOut .wlogo { font-size: clamp(22px, 7vw, 34px); }
+  .wwrapLogo .wcard { max-height: calc(100dvh - 72px); }
   .wbtn { font-size: 11.5px; }
   .wbtn.big { font-size: 13px; }
   .nickInput, .menuSel .wselBtn { font-size: 10.5px; }
@@ -504,8 +510,15 @@ button:disabled { opacity: 0.4; cursor: default; }
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
 .wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
+/* LOGO OUT OF THE CARD (wozzle): the title + credit sit ON THE PAGE above
+ * the menu card — full viewport width so LOCOBOTS never clips, and the
+ * separation is real whitespace (NO rule/line under the logo) */
+.wwrapLogo { flex-direction: column; gap: 14px; justify-content: center; }
+.logoOut { text-align: center; user-select: none; flex: 0 0 auto; }
+.logoOut .wlogo { font-size: clamp(40px, 11vw, 92px); }
+.logoOut .wsub { color: rgba(255, 210, 151, 0.75); }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
-.whead.wheadCenter { justify-content: center; text-align: center; padding-bottom: 10px; border-bottom: 2px solid rgba(198, 90, 17, 0.55); }
+.whead.wheadCenter { justify-content: center; text-align: center; }
 .whead.wheadCenter > div { width: 100%; }
 .wheadBtns { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 /* the ORIGINAL button proportion (revolve .btn/.menuitem): the LABEL fills
@@ -623,5 +636,5 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gameSide .stat b { color: #6d1703; }
 
 /* credit link under the logo (PORTED BY LUKAMI) */
-.wsubLink { color: #c65a11; text-decoration: none; letter-spacing: 1px; }
-.wsubLink:hover { text-decoration: underline; color: #6d1703; }
+.wsubLink { color: #ffd297; text-decoration: none; letter-spacing: 1px; }
+.wsubLink:hover { text-decoration: underline; color: #e79041; }
