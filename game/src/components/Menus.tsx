@@ -75,10 +75,11 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-function BoardEditor({ initial, onPlay, onSave, showToast }: {
+function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
   initial: CustomBoard | null
   onPlay: (idx: number) => void
   onSave: (b: CustomBoard) => void
+  onExit: () => void
   showToast: (m: string) => void
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -115,9 +116,11 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     // GAME-SCREEN SIZE (the same sizing rule the game uses): the board spans
     // the available height, clamped only by width — NO artificial small cap
     // (the old 300px limit shrank the editor every layout change)
-    const availW = Math.max(200, window.innerWidth - 64)
-    const availH = Math.max(200, window.innerHeight - 240)
-    const scale = Math.max(0.35, Math.min(availH / graph.heightPx, availW / graph.widthPx))
+    // the ORIGINAL fitViewport (init.js): the scene fills the viewport —
+    // the editor board is EXACTLY the game view, full screen height
+    const availW = Math.max(200, window.innerWidth)
+    const availH = Math.max(200, window.innerHeight)
+    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx)
     const engine = previewEngine.current!
     engine.level = graph
     renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
@@ -257,7 +260,10 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
         className={`pbtn ${piece === id ? 'on' : ''}`}
         title={p.label}
         aria-label={p.label}
-        onClick={() => setPiece(id)}
+        onClick={() => {
+          setPiece(id)
+          setPalOpen(false) // revolve place(): pick → the palette steps aside
+        }}
       >
         <img src={`gfx/tiles/${PIECE_IMG[id]}.png`} alt={p.label} draggable={false} />
       </button>
@@ -284,21 +290,19 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     'st-e': 'tile-i-st-ew',
     'st-w': 'tile-i-st-ew',
   }
-  const sel = piece === PIECE_ERASE ? 'GUMKA' : EDITOR_PIECES.find((x) => x.id === piece)?.label ?? ''
-
   return (
-    <div>
-      <div className="edWrap">
-        <div className="edBoard">
-          <canvas
-            ref={ref}
-            style={{ touchAction: 'none', display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
+    // the ORIGINAL editor screen: the scene IS the screen (fitViewport),
+    // the palette panel floats on the side edge — nothing else
+    <div className="edScreen">
+      <div className="edStage">
+        <canvas
+          ref={ref}
+          style={{ touchAction: 'none', display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
             onPointerDown={(e) => {
               const t = tileFromEvent(e)
               if (!t) return
               stamp(t)
               drag.current = { last: t }
-              setPalOpen(false) // painting: the palette steps aside (original editor)
             }}
             onPointerMove={(e) => {
               if (!drag.current) return
@@ -311,11 +315,9 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
             }}
             onPointerUp={() => {
               drag.current = null
-              setPalOpen(true)
             }}
             onPointerLeave={() => {
               drag.current = null
-              setPalOpen(true)
             }}
             onContextMenu={(e) => {
               e.preventDefault()
@@ -330,23 +332,29 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
                 className={`pbtn ${piece === PIECE_ERASE ? 'on' : ''}`}
                 title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
                 aria-label="Gumka"
-                onClick={() => setPiece(PIECE_ERASE)}
+                onClick={() => {
+                  setPiece(PIECE_ERASE)
+                  setPalOpen(false)
+                }}
               >
                 <span className="pbtnErase">✕</span>
               </button>
               <button className="wbtn small muted edPalClear" onClick={clear}>WYCZYŚĆ</button>
+              <input className="winput edPalName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="Nazwa planu" />
+              <div className="edPalRow2">
+                <button className="wbtn" onClick={save}>ZAPISZ</button>
+                <button className="wbtn on-green" onClick={play}>GRAJ</button>
+              </div>
+              {error && <p className="wnote edPalErr">{error}</p>}
             </div>
-          ) : (
-            <button className="edPalShow" onClick={() => setPalOpen(true)} title="Pokaż paletę kafli">KAFLE</button>
-          )}
-        </div>
+          ) : null}
       </div>
-      <div className="wrow" style={{ marginTop: 6 }}>
-        <input className="winput" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} />
-        <button className="wbtn" onClick={save}>ZAPISZ</button>
-        <button className="wbtn on-green" onClick={play}>GRAJ</button>
+      <div className="edChips">
+        <button className="wbtn small edChip" onClick={() => setPalOpen((v) => !v)}>
+          {palOpen ? 'UKRYJ' : 'KAFLE'}
+        </button>
+        <button className="wbtn small edChip" onClick={onExit}>MENU</button>
       </div>
-      <p className="wnote" style={{ color: error ? '#ff6363' : '#788398' }}>{error ?? `Wybrany: ${sel} — klikaj/draguj po planszy.`}</p>
     </div>
   )
 }
@@ -669,7 +677,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'editor') {
-    return card('EDYTOR PLANÓW', 'UKŁADAJ · ZAPISZ · GRAJ', () => setScreen('settings'), (
+    return (
       <BoardEditor
         key={editBoard?.name ?? 'new'}
         initial={editBoard}
@@ -678,9 +686,10 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
           onSaveBoard(b)
           showToast('Plan zapisany — GRAJ / EDYTUJ w USTAWIENIACH.')
         }}
+        onExit={() => setScreen('settings')}
         showToast={showToast}
       />
-    ), false)
+    )
   }
 
   return null

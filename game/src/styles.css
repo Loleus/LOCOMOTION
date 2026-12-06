@@ -261,20 +261,36 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* EDITOR: original-style palette — a compact OVERLAY panel ON the board
  * (like the C64/Amiga editor piece panel): visible while idle, hidden
  * while painting, back on pointer release (KAFLE button re-opens it) */
-.edWrap { display: flex; justify-content: center; }
-.edBoard { position: relative; }
-/* revolve editor pattern: the palette is a flat grid of REAL object tiles
- * (baked piece-on-ground files) floating over the board — no dark panel */
+/* ORIGINAL editor screen (revolve): the scene IS the screen — the board
+ * fills the viewport (fitViewport), the palette floats on the side edge */
+.edScreen {
+  position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(1200px 800px at 50% 40%, #0a1128 0%, #04070f 70%);
+}
+.edStage {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.edChips { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; z-index: 8; }
+.edChip { min-width: 0; }
+/* the palette = a side strip (the original #edt panel): flat grid of REAL
+ * object tiles (baked piece-on-ground files) + the essentials at the bottom */
 .edPal {
-  position: absolute; top: 8px; left: 8px; z-index: 6;
+  position: absolute; top: 12px; left: 12px; bottom: auto; z-index: 6;
   display: grid; grid-template-columns: repeat(6, 40px); gap: 5px;
-  background: rgba(5, 8, 17, 0.35); border-radius: 8px; padding: 6px;
+  background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
+  padding: 8px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  max-height: calc(100vh - 24px); overflow-y: auto;
 }
 .pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
 .pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pbtn img { width: 40px; height: 40px; display: block; border-radius: 3px; }
 .pbtnErase { font-size: 20px; color: #ff8a7a; line-height: 40px; width: 40px; height: 40px; text-align: center; display: inline-block; }
 .edPalClear { grid-column: span 6; }
+.edPalName { grid-column: span 6; width: 100%; box-sizing: border-box; }
+.edPalRow2 { grid-column: span 6; display: flex; gap: 6px; }
+.edPalRow2 .wbtn { flex: 1; }
+.edPalErr { grid-column: span 6; margin: 0; font-size: 10px; color: #ff6363; }
 .edPalShow {
   position: absolute; right: 8px; bottom: 8px; z-index: 6;
   font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;

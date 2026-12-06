@@ -1936,6 +1936,26 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50eo. User (16th) + screenshot: "MA ZAJMOWAC CALY EKRAN; co to za
+    gorniane paski (PLAN 1/ZAPISZ/GRAJ/hint na dole); nie mozna zamknac
+    okienka z kaflami ani go przestawic; DOKLADNIE SPRAWDZ ile miejsca
+    zajmuje plansza edytora w revolve - widok planszy gry i edytora jest
+    DOKLADNIE TAKI SAM i zajmuje cala wysokosc ekranu; NIEZBEDNE rzeczy
+    na pasek Z BOKU EKRANU": PRZECZYTALEM init.js fitViewport - scena
+    revolve = STALY ROZMIAR fitted do viewportu scale=min(vw/w, vh/h)
+    centered, TA SAMA scena w grze i edytorze; editor.js: #edt = panel
+    na krawedzi, place() = hideEdit po WYBRANIU kafla, sav/tst WEWNATRZ
+    panelu (5% / 30% left, y=offset+4*size). FIX (BoardEditor):
+    (1) bez card() - edytor = pelnoekranowy .edScreen (fixed inset 0),
+    canvas fit = min(innerW/240, innerH/192) centered (.edStage flex) =
+    PELNA WYSOKOSC EKRANU jak gra; (2) WSZYSTKO NIEZBEDNE na PASKU
+    LEWYM .edPal: 16 kafli (15 + gumka) + WYCZYSC + nazwa + ZAPISZ/GRAJ
+    + error line tylko gdy blad; (3) zamkniecie: wybrany kafel ZAMYKA
+    pasek (place()), chip UKRYJ/KAFLE (prawy gorny rog) + MENU (wyjscie
+    z edytora); auto-reopen po pointerup USUNIETY (to przez niego
+    nie dalo sie zamknac); (4) usuniete: EDYTOR PLANOW header, dolny
+    wiersz, "Wybrany: ..." tekst. Build index-CyaXRG6G.js, sync ✓,
+    smoke 108/108, editor probe E/F OK, tsc CLEAN.
 50en. User (15th) + screenshot: "TO NIE JEST KOPIA EDYTORA Z REVOLVE
     TYLKO JAKIES WIELKIE G; gdzie sa wypieczone do pliku ikony -
     prawdziwe obiektow, caly czas mnie oklamujesz": RACJA - ikony palety
