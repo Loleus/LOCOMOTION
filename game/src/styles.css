@@ -560,12 +560,17 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gameSide { position: absolute; left: 10px; top: 42px; z-index: 8; display: flex; flex-direction: column; gap: 5px; padding: 4px 6px; pointer-events: none; background: transparent; }
 /* LANDSCAPE game: the LEFT info strip and the TOP chips cover the board —
  * shrink both (smaller text, tighter spacing) */
-@media (orientation: landscape) and (max-height: 500px) {
-  .gameSide { left: 6px; top: 34px; gap: 2px; padding: 2px 4px; }
-  .gameSide .stat { font-size: 9.5px; gap: 4px; }
-  .gameTop { padding: 2px 6px; }
-  .chip { height: 22px; min-width: 22px; font-size: 11px; padding: 0 6px; }
-  .gtLogo { font-size: 10.5px; }
+@media (orientation: landscape) and (max-height: 620px) {
+  .gameSide { left: 4px; top: 34px; gap: 1px; padding: 1px 3px; }
+  .gameSide .stat { font-size: 9px; gap: 3px; letter-spacing: 0.02em; }
+  .gameSide .stat b { font-weight: 700; }
+  .gameTop { padding: 2px 4px; }
+  /* the control chips sit in ONE vertical column under the logo chip */
+  .gameTop .gtRight { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+  .gameTop .gtLeft { align-self: flex-start; }
+  .chip { height: 22px; min-width: 22px; font-size: 11px; padding: 0 5px; }
+  .gtRight .chip, .gtRight .fsInline { width: 26px; height: 26px; font-size: 12px; padding: 0; }
+  .gtLogo { font-size: 10px; height: 26px; }
 }
 .gameSide .stat { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #9fb0c8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 .gameSide .stat b { color: var(--ink); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }

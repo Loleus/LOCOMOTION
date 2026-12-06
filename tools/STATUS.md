@@ -1936,6 +1936,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ga. User (38th) + screenshot: "przyciski po prawej PIONOWO (kazdy
+    inny row), a info po lewej MNIEJSZE": (1) gtRight = flex-direction
+    COLUMN (⏸ ↻ ⛶ ⚙ jeden pod drugim pod logo, gap 3) - przestaje
+    zaslaniaac plansze w poziomie; (2) media prog podniesiony 500->620px
+    (laptop landscape tez lapie); (3) info strip MNIEJSZE: stat 9px,
+    gap 1, padding 1px 3px, left 4px; (4) chips 26x26 (gtRight .chip +
+    fsInline width/height/font explicit - base .gtRight .chip 28px
+    wczesniej w pliku potrzebował override), gtLogo 26px/10px. Build
+    index-DXaBc4AR.js, sync ✓, smoke 108/108.
 50f9. User (37th) + screenshot: "pionowy mobile menu zjebane, wystaje,
     miales przeskalowac PRZYCISKI a nie powiekszyc okno": 2 bugi mojego
     50f7: (1) align-items: stretch rozciagnal karte na pelna wysokosc
