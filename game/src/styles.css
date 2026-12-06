@@ -282,13 +282,12 @@ button:disabled { opacity: 0.4; cursor: default; }
 .menuTopRow .nickInput { flex: 1.2; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border-radius: 6px; min-width: 0; height: 100%; }
 .menuTopRow .menuSel { flex: 2; min-width: 0; height: 100%; }
 .menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
-/* the dropdown rows: TIGHT (no huge paddings) */
+/* the dropdown rows: TIGHT (no huge paddings) — IDENTICAL for both dropdowns */
 .menuSel .wlist { max-height: 240px; padding: 2px; }
 .menuSel .wopt { padding: 2px 8px; font-size: 12.5px; border-radius: 5px; }
-/* the PASSWORD dropdown: 11 entries — the list shows ALL of them at once
- * (same height as the levels list, no giant scroll box) */
+/* the PASSWORD dropdown: SAME rows as the levels one — only the list height
+ * differs (11 entries visible at once, no giant scroll box) */
 .codeSel .wlist { max-height: none; }
-.codeSel .wopt { padding: 2px 8px; font-size: 12.5px; }
 
 /* the SCOREBOARD: the display face (Chelsea Market), bigger rows */
 .scoreboard-row { font-size: 15px; }

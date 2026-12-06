@@ -1936,6 +1936,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f5. User (33rd): "kod wybierz gre mial byc taki jak wybor levelu
+    w menu, a teraz to sledz bez paddingow": moj 50f4 override
+    .codeSel .wopt nadpisal paddings - FIX: .codeSel .wopt USUNIETY,
+    odziedzicza IDENTYCZNE .menuSel .wopt (2px 8px, 12.5px, radius);
+    roznica TYLKO .wlist max-height none (11 widocznych). Build
+    index-CXLo--VK.js, sync ✓, smoke 108/108.
 50f4. User (32nd): "dropdown hasla ma byc tak wysoki jak leveli -
     teraz OGROMNY; usun napisy HASLO i EDYTOR PLANOW; na przycisku
     EDYTOR POZIOMOW zamiast OTWORZ EDYTOR; wyniki wieksza czcionka i
