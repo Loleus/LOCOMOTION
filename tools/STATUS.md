@@ -1936,6 +1936,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gr. User (55th) + screenshot 57 (cross): "poprzesuwane dalej, jakby
+    z czterech stron osobno bylo nakladane to samo": POMIAR: rytm
+    podkladow = okres ~8px SWIATA = geometria SPRZED 50gg (3 podkladki
+    4/12/20) - karta usera wykonuje JS sprzed dwoch wersji; ZADEN commit
+    nie potrafi zmienic DZIALAJACEJ karty (Firefox revival/bfcache).
+    FIX OSTATECZNY: CONTENT VERIFICATION w mk() - po wczytaniu tileset/
+    yatlas silnik probkuje GEOMETRIE pliku (stripMatchesCode: 5 podkladek
+    ~110 kol vs stary 3 ~66; yatlasMatchesCode: 2 podkladki na ramie vs
+    solidny kanal) - STARY PLIK = ODRZUCONY, silnik wypieka DYNAMICZNIE
+    z aktualnego kodu (fileReady=False -> bake). Niezalezne od cache/
+    SW/HTTP. PROBE: real tileset true, real yatlas true, sim 3-tie
+    false. BUGFIX checkera: crop tile 0 (nie caly strip), orientacja
+    EW ties = pionowe slupki (liczenie KOLUMN w pasie y 88..152).
+    Build index-BgXpLC89.js, sync ✓, smoke 108/108, editor F OK.
 50gq. User (54th) + screenshot 56: "to nie pochodzi z plikow tylko
     z silnika, bo takich kafli nigdzie nie ma": POMIAR pikselowy: zlane
     pasy = 23px ciaglosci = DWA KOMPLETY podkladow 4.8 przesuniete o
