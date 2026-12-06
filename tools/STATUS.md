@@ -1920,3 +1920,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     - staticLayer to pelny, nieprzezroczysty obraz = pokrywa 100% pikseli
     (clear to byly pelny zapis bufora na darmo). Kolejna runda jesli
     trzeba. Build index-Dln01t1u.js, smoke 108/108, sync ✓.
+50ea. User (4th time): "w jednym i tym samym miejscu ciagle skacze,
+    nakladaja sie clampy albo detekcje kolizji" (screenshot = zwrotnica
+    W-E-N z robotem w dojazdzie): SNAP DETECTOR w engine (regresja t na
+    tej samej krawedzi + edge-change z daleka) + stress 60k tickow, 834
+    toggle celowane w podejscia robotow: ZLAPANY snap #5 = t 0.278 ->
+    0.083 state=blocked = BOUNDARY-READ REWIND: gdy gracz zamyka
+    zwrotnice, a robot jest juz w strefie (blockT=0.083..commitT=0.5),
+    stary kod robil r.t = min(r.t, blockT) -> teleport DO TYLU ~5px,
+    ZAWSZE na tej samej zwrotnicy. FIX = FREEZE-IN-PLACE w 4 miejscach:
+    (1) boundary read: r.t = blockT tylko gdy r.t < blockT (nadybicie),
+    w przeciwnym razie stop bez zmiany t; (2) queue-keep: wait=true bez
+    r.t = max(0, q.t-0.5); (3) junction-proximity clamp: wait bez
+    min(0.85); (4) safety net w arriveVertex: blocked bez rewindu
+    t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
+    detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
+    60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.

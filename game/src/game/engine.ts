@@ -424,7 +424,8 @@ export class Engine {
       for (const q of live) {
         if (q === r || q.dead || q.edge !== r.edge || q.from !== r.from || q.t <= r.t) continue
         if ((q.state === 'blocked' || (q.holdT ?? 0) > 0) && q.t - r.t < 0.5) {
-          r.t = Math.max(0, q.t - 0.5)
+          // FREEZE IN PLACE (no rewind): the old r.t = max(0, q.t - 0.5)
+          // snapped the follower backward up to a couple of px
           wait = true
           break
         }
@@ -434,7 +435,7 @@ export class Engine {
         for (const q of live) {
           if (q === r || q.dead || q.state !== 'blocked' || q.to !== r.to) continue
           if (q.t >= 0.95) {
-            r.t = Math.min(r.t, 0.85)
+            // FREEZE IN PLACE (no rewind)
             wait = true
             break
           }
@@ -462,7 +463,12 @@ export class Engine {
           const entryIdx = r.to.edges.indexOf(r.edge)
           if (!jj.pairings[jj.state].includes(entryIdx)) {
             if (r.t + stepLen >= blockT) {
-              r.t = Math.min(r.t, blockT)
+              // FREEZE IN PLACE: the old code rewound r.t to blockT, which
+              // TELEPORTED the robot backward (~5px) whenever the player
+              // closed the switch while the robot was already in the
+              // approach zone (0.083..0.5) — a visible jump at the same
+              // junction every time. The robot stops exactly where it is.
+              if (r.t < blockT) r.t = blockT
               r.state = 'blocked'
               continue
             }
@@ -675,9 +681,10 @@ export class Engine {
       } else if (!r.committed && !pairing.includes(entryIdx)) {
         // safety net: closed against us and never committed — halt before
         // the closed road (the boundary read normally handles this earlier)
-        const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
+        // FREEZE IN PLACE: the old rewind placed the robot 22px back on the
+        // edge it had just crossed — a 20px teleport. It stands ON the
+        // vertex instead (this path is a rare fallback anyway).
         r.state = 'blocked'
-        r.t = Math.max(0, 1 - Math.min(CELL / 2 + 10, blen - 2) / blen)
         return
       }
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
