@@ -95,6 +95,9 @@ export interface EngineOptions {
   infiniteTime?: boolean
   /** replay of a cleared level: no campaign scoring (per-level best only) */
   scoring?: boolean
+  /** PROF ONLY: no queueing, no junction blocking, no crashes — the
+    * pure-timing ceiling used by the campaign feasibility sweep. */
+  ghost?: boolean
 }
 
 export interface EngineEvents {
@@ -140,6 +143,7 @@ export class Engine {
   private events: EngineEvents
   private rnd: () => number
   private infiniteTime: boolean
+  private ghost: boolean
   /** false = training replay: score stays 0 (level-best recorded by the app) */
   scoring = true
   /** SFX master switch (App mirrors the EFEKTY setting here): the ENGINE owns
@@ -157,6 +161,7 @@ export class Engine {
     this.events = events
     this.rnd = rnd
     this.infiniteTime = !!opts.infiniteTime
+    this.ghost = !!opts.ghost
     this.scoring = opts.scoring !== false
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
     // board starts EMPTY (C64 $6C24=0); first announcement after ~2 s
@@ -421,7 +426,7 @@ export class Engine {
       // crash instead — the contact pass below; the original has no
       // graceful braking for moving trains.
       let wait = false
-      for (const q of live) {
+      if (!this.ghost) for (const q of live) {
         if (q === r || q.dead || q.edge !== r.edge || q.from !== r.from || q.t <= r.t) continue
         if ((q.state === 'blocked' || (q.holdT ?? 0) > 0) && q.t - r.t < 0.5) {
           // FREEZE IN PLACE (no rewind): the old r.t = max(0, q.t - 0.5)
@@ -431,7 +436,7 @@ export class Engine {
         }
       }
       // stop just before a junction where another robot is stuck
-      if (!wait && r.t > 0.85) {
+      if (!wait && !this.ghost && r.t > 0.85) {
         for (const q of live) {
           if (q === r || q.dead || q.state !== 'blocked' || q.to !== r.to) continue
           if (q.t >= 0.95) {
@@ -453,7 +458,7 @@ export class Engine {
       // the previous tile's centre — never inside the closed tile. Open at
       // the tile boundary -> committed: the exit branch is chosen THEN and
       // frozen (mid-tile toggles cannot reroute or snap the robot back).
-      if (r.to.junctionIdx >= 0 && r.to.deg === 3 && !r.committed) {
+      if (r.to.junctionIdx >= 0 && r.to.deg === 3 && !r.committed && !this.ghost) {
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
         const blockDist = Math.min(CELL / 2 + 10, blen - 2) // nose at/just past the tile boundary, never on the previous vertex
         const blockT = Math.max(0, 1 - blockDist / blen)
@@ -505,7 +510,7 @@ export class Engine {
     // crash (head-on, rear-end, merged convoys), trains with a visible gap
     // ride safely. The rover body is ~14.25px long on a 24px edge, so
     // contact = centres closer than ~0.5 of the edge.
-    for (let i = 0; i < live.length; i++) {
+    for (let i = 0; this.ghost ? false : i < live.length; i++) {
       const a = live[i]
       if (a.dead) continue
       for (let j = i + 1; j < live.length; j++) {
@@ -528,6 +533,7 @@ export class Engine {
     {
       const appr = this.apprList
       appr.length = 0
+      if (this.ghost) appr.length = 0
       for (const q of live) {
         if (!q.dead && q.state !== 'blocked' && (1 - q.t) / q.speed < 0.25) appr.push(q)
       }
@@ -671,7 +677,7 @@ export class Engine {
     let exitEdge: Edge | null = null
     const entryEdge = r.edge
 
-    if (v.junctionIdx >= 0 && v.deg === 3) {
+    if (v.junctionIdx >= 0 && v.deg === 3 && !this.ghost) {
       const j = this.level.junctions[v.junctionIdx]
       const pairing = j.pairings[j.state]
       const entryIdx = v.edges.indexOf(entryEdge)
@@ -689,8 +695,9 @@ export class Engine {
       }
       const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
       exitEdge = v.edges[exitIdx]
-    } else if (v.crossing) {
+    } else if (v.crossing || (v.junctionIdx >= 0 && this.ghost)) {
       // 4-way crossing: the robot CLOSES its route — it takes the branch
+      // (PROF ghost mode: junctions too — BFS-optimal exit, no switch read)
       // that leads to its destination station (BFS distances), preferring
       // straight through when straight is at least as good (original
       // pass-through behaviour for crossings on the way)

@@ -1936,6 +1936,31 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ec. User: "B17/108 czas sie konczy mimo PERFECT gry (100% robotow
+    prosto na stacje, zero czekania). Sprawdz ORYGINAL C64+AMIGA: moze
+    roboty za wolne albo pierwszy start za pozno": ZNALEZIONO HARD BUG
+    W DANYCH. B17/108 = idx 17 (gameLetterOf 1-based) = B8, board B2,
+    orders 20, time 140s = 7 s/dostawe (sasiad B7=300s, B9=280s przy
+    tych samych 20 dostawach -> rampa 14-15 s/dostawe; 7 = outlier 2x).
+    DOWOD NIEWYKONALNOSCI: nowy tryb ghost w Engine (opts.ghost = bez
+    kolejek, bez kolizji, routing BFS-optymalny na kazdym rozjezdzie,
+    wylaczony domyslnie) = sufity idealnej gry: B8 = 144-163s / 5 seedow
+    WSZYSTKIE > 140s -> slack -3..-16%, matematycznie nie do skonczenia.
+    Sweep 108 poziomow ghost: JEDEN failure = B8 (18/20 w 140s); po
+    fixie time 140->280: 108/108 clear, zero poziomow >85% budzetu.
+    Real-mode (kolejki+kolizje ON) z prostym presetem BFS co 0.25s:
+    B8 20/20 CLEARED at 151.4s / 280s (54% budzetu). Regresja default
+    path: OLD (ec1b22e) vs NEW engine, 4 seedowane runy A1: identyczne
+    (1/5, 3/5, 0/5, 5/5) = patch ghost bit-w-bit neutralny. Timing
+    robotow/zegara ZGODNY z oryginalem (C64-Wiki): ZEIT/AUFTRAG x
+    AUFTRAGE = czas calkowity (nasze time = orders x s/order, tak jak
+    oryginal), GESCHWINDIGKEIT skaluje m.in. zegar+fahregeschwindigkeit
+    (nasze speed 0.6 jednolite, nie zmieniane - travel nie byl
+    waskim gardlem), blink 2-2.8s + hold 0.7s = pierwszy start ~3s po
+    ogloszeniu (komentarze C64 $6C6A/$6C24 w kodzie), pierwsza dostawa
+    B8 = 14.5s. Fix = JEDNA wartosc w levels.json (B8 time 140->280,
+    interpolacja z wlasnej rampy gry, zero zmyslonych stalych). Build
+    index-YrDxQ6Zm.js, smoke 108/108, sync ✓.
 50eb. User (5th): "ciagle to samo, zatrzymuja sie okresowo ~1s, kazdy
     w innym momencie, to 100% gc, moze filtr z reacta": WYCZERPujaca
     diagnoza: (1) profil alokacji z --expose-gc: heap growth 0 KB po 20s
