@@ -1936,6 +1936,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gj. User (47th): "COFNIJ TO! ROZJEBALES MI KAFLIE NA GRZE! NIE
+    RUSZAJ KAFLI Z GRY! do tego rozwiales tez kafle na palecie, a w
+    edytorze dalej podklady sa podwojne": (1) REVERT 50gi calkowity
+    (git revert 3d647e5; ten wpis bo STATUS tez revertowany) - kafle
+    gry (Y bed kanal) i palety wrociely do stanu 50gh; Y-tiles NIE
+    ruszam juz; (2) JEDYNA zmiana ktora zostaje: SKRZYZOWANIA single-
+    ladder - drawStraightTile(railsOnly) dla N-S w tile 6: jeden zestaw
+    podkladow E-W + szyny obu kierunkow (podwojna drabina = czarna
+    gruda = to bylo 'podwojne podklady w edytorze'). Build
+    index-BxbQewNr.js, sync ✓, assets re-export, smoke 108/108,
+    editor F OK. Commity: revert 3d647e5, 50gj 80c03cd.
 50gh. User (45th) + screenshot: "nic nie zrobiles" (zakrety nadal
     gruda - 50gg elbow zostal za duzy) + "zamiast locked w dropdown daj
     ikone klocki": (1) probe ITERACJE (zoom 3x na corner): elbow 0.2-3.7
