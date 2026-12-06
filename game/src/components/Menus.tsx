@@ -4,6 +4,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
+import { BUILD_ID } from '../game/build'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
 
@@ -638,6 +639,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         >
           {confirmLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'RESET LEVELI — DO PIERWSZEGO'}
         </button>
+        <div className="buildStamp">BUILD {BUILD_ID}</div>
       </>
     ))
   }

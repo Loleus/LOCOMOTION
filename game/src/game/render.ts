@@ -496,7 +496,7 @@ let assetDone = false
 /** gfx URL with a content-version query — bump GFXV whenever the exported
  *  textures change. A NEW URL cannot be served stale by ANY cache layer
  *  (SW cache-first, browser HTTP cache): the browser had never seen it. */
-export const GFXV = '50gp'
+export const GFXV = '50gq'
 export const gfxUrl = (p: string) => `${p}?v=${GFXV}`
 
 export function preloadTileFiles(onPct?: (pct: number) => void): Promise<void> {

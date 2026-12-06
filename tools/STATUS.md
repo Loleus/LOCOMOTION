@@ -1936,6 +1936,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gq. User (54th) + screenshot 56: "to nie pochodzi z plikow tylko
+    z silnika, bo takich kafli nigdzie nie ma": POMIAR pikselowy: zlane
+    pasy = 23px ciaglosci = DWA KOMPLETY podkladow 4.8 przesuniete o
+    pol okresu (union [0,2.2]+[2.4,4.6]=4.6 solid) = zestaw z 50gi-epoki
+    + nowy - to KARTA Z STARYM BUNDLE JS (otwarta karta trzyma stary JS;
+    czyszczenie cache w Firefox NIE usuwa SW i NIE przeladowuje karty;
+    versioning gfx dziala dopiero gdy NOWY JS sie załaduje). FIX
+    SELF-HEAL: (1) game/src/game/build.ts BUILD_ID='50gq' + public/
+    build.json {v}; boot w main.tsx: fetch('build.json', no-store) ->
+    mismatch = sessionStorage guard + location.reload() JEDNORAZOWO -
+    stara karta sama sie przeladowuje po updacie; (2) menu footer:
+    .buildStamp "BUILD 50gq" (widoczny dowod wersji); (3) GFXV->50gq,
+    SW cache v6. Build index-Cj5Rn9Ec.js, sync ✓, smoke 108/108,
+    editor F OK.
 50gp. User (53rd): "ostatnie commity w ogole nie dodaja nowych kafli,
     nic nie jest wypiekane, wszystko stare od 50gi coraz gorzej": (1)
     FAKT: od 50gj tileset.png nie zmienil zawartosci (blob ee0ca6ee) bo

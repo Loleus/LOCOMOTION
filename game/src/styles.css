@@ -290,6 +290,8 @@ button:disabled { opacity: 0.4; cursor: default; }
  * differs (11 entries visible at once, no giant scroll box) */
 /* in USTAWIENIA the code select stands ALONE (no .menuTopRow parent): give it
  * the same explicit row height as the menu row, so the button is IDENTICAL */
+/* build stamp: the LAST line of the menu card — proof of which version runs */
+.buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: rgba(197, 206, 220, 0.55); text-align: center; padding-top: 2px; user-select: none; }
 .codeSel { height: 28px; }
 .codeSel .wlist { max-height: none; }
 
