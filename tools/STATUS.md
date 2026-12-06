@@ -1904,3 +1904,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     React = TYLKO faza (hudPhase, push przez phaseRef - bez starego
     zamkniecia); przycisk pauzy/overlaye z hudPhase. Build
     index-E1z65f0V.js, smoke 108/108, sync ✓.
+50dz. User: "nie bylo tego przed zmianami wygladu stacji i nowa
+    detekcja kolizji; pixel perfect nigdy nie uzywaj, smazy procesor;
+    skacza wszystkie tak samo jak przedtem": BISEKT + POMIARY: engine
+    stary vs nowy (60k stepow): 69ms vs 60ms - nowy SZYBSZY; wzor tickow
+    rownomierny; interpolacja 0 przeskokow w 36k klatek. ZNALAZLEM
+    TWARDY BUG: pixel-budget z 50dx liczony od w*h w PX PLANSZY
+    (240x192) zamiast SCREEN px (x scale) -> sqrt(1.5e6/(240*192))=5.7 >
+    dpr=2 -> cap NIGDY nie odpalal; canvas = 240*4.7*2 x 192*4.7*2 =
+    4.05 MP kasowany i blitowany CALY co klatke (clearRect + drawImage +
+    setTransform). NAPRAWA: (a) budzet od SCREEN px: need =
+    w*scale*dpr*(h*scale*dpr); cap dpr tak, ze 1.45MP -> canvas 1346x1077
+    (2.8x mniej pikseli do kasowania/blitu/rasteryzacji; komisarnie
+    "pixel perfect nigdy" - bezposrednio zgodne); (b) clearRect WYWALONY
+    - staticLayer to pelny, nieprzezroczysty obraz = pokrywa 100% pikseli
+    (clear to byly pelny zapis bufora na darmo). Kolejna runda jesli
+    trzeba. Build index-Dln01t1u.js, smoke 108/108, sync ✓.

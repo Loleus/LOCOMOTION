@@ -780,16 +780,19 @@ export function renderFrame(
   // operation is a downscale on any realistic device (24 x scale x dpr)
   // dpr<=2: with 224px photo tiles and 240px vector tiles every raster
   // operation is a downscale on any realistic device (24 x scale x dpr).
-  // PIXEL BUDGET: cap the backing store at ~1.5MP — on huge zooms the extra
-  // pixels only cost raster time (the static layer already carries detail)
+  // PIXEL BUDGET: the BACKING STORE (board px x scale x dpr, squared) is
+  // capped at ~1.45MP — the old formula measured the board in board px and
+  // NEVER fired, leaving a 4MP canvas that was cleared and blitted in full
+  // every frame (the no-pixel-perfect rule: the eye cannot use the extra
+  // pixels, the CPU/GPU pays for all of them)
   let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
   const w = Math.ceil(level.widthPx * scale)
   const h = Math.ceil(level.heightPx * scale)
   {
-    const budget = 1.5e6
-    const need = w * h * dpr * dpr
-    if (need > budget) dpr = Math.max(0.75, Math.sqrt(budget / (w * h)))
+    const budget = 1.45e6
+    const need = w * scale * dpr * (h * scale * dpr)
+    if (need > budget) dpr = Math.max(0.75, Math.sqrt(budget / (w * scale * h * scale)))
   }
   if (canvas.width !== Math.ceil(w * dpr) || canvas.height !== Math.ceil(h * dpr)) {
     canvas.width = Math.ceil(w * dpr)
@@ -809,7 +812,8 @@ export function renderFrame(
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  // NO clearRect: the static layer is an opaque full-size image and covers
+  // every canvas pixel — the clear was a redundant full-buffer write
   ctx.drawImage(staticLayer, 0, 0)
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
