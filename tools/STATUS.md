@@ -1936,6 +1936,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gb. User (39th): "kafle stacji w palecie sa takie same jak proste
+    tory - nie ma stacji, tylko napis; stacje maja CZTERY KIERUNKI
+    wjazdu": (1) render.ts bakeStationIcon(entry N/E/S/W): martwy tor z
+    JEDNYM wjazdem (szyny od krawedzi do srodka, podkladki jak w torach)
+    + chipka stacji (chipIdle 210, roundRect 7.6) w srodku - czytelne
+    GDZIE jest wjazd; (2) export v3: 4 pliki tile-i-st-n/e/s/w.png
+    (240px na gruncie ground-B), stare i-st-ew/ns USUNIETE (55 plikow
+    tiles); (3) Menus PIECE_IMG: st-n/e/s/w -> wlasne ikony. Wizualna
+    weryfikacja tile-i-st-n.png: szyny z N + plytka - czytelna stacja.
+    Build index-1PosxMwm.js, sync ✓, smoke 108/108, editor F OK,
+    tsc CLEAN.
 50ga. User (38th) + screenshot: "przyciski po prawej PIONOWO (kazdy
     inny row), a info po lewej MNIEJSZE": (1) gtRight = flex-direction
     COLUMN (⏸ ↻ ⛶ ⚙ jeden pod drugim pod logo, gap 3) - przestaje

@@ -634,6 +634,51 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   ctx.stroke()
 }
 
+/** STATION palette icon: a dead-end arm entering from one side (the station
+ *  tile in-game has ONE entry) + the station chip plate at the rail end.
+ *  Four icons (N/E/S/W) — each visibly shows WHERE the entry is, unlike the
+ *  full straight rails that read as plain track. */
+export function bakeStationIcon(entry: 'N' | 'E' | 'S' | 'W'): HTMLCanvasElement {
+  const d: Pt = entry === 'N' ? DIRS.N : entry === 'E' ? DIRS.E : entry === 'S' ? DIRS.S : DIRS.W
+  const cv = document.createElement('canvas')
+  cv.width = 24 * TILE_K
+  cv.height = 24 * TILE_K
+  const ctx = cv.getContext('2d')!
+  ctx.setTransform(TILE_K, 0, 0, TILE_K, 0, 0)
+  // ties along the arm (same switch-tie geometry as the track tiles)
+  ctx.strokeStyle = '#241407'
+  ctx.lineWidth = 2.2
+  ctx.lineCap = 'butt'
+  for (const dist of [5.2, 9.8]) {
+    const tx = 12 + d.x * dist
+    const ty = 12 + d.y * dist
+    ctx.beginPath()
+    if (d.y !== 0) { ctx.moveTo(tx - 3.4, ty); ctx.lineTo(tx + 3.4, ty) } else { ctx.moveTo(tx, ty - 3.4); ctx.lineTo(tx, ty + 3.4) }
+    ctx.stroke()
+  }
+  // two rails from the edge midpoint to the centre (DEAD END — the rails
+  // stop at the chip plate, exactly the in-game single-port station)
+  ctx.strokeStyle = THEME.rail
+  ctx.lineWidth = 1.1
+  for (const side of [-1.7, 1.7]) {
+    const px = d.y !== 0 ? side : 0
+    const py = d.y !== 0 ? 0 : side
+    ctx.beginPath()
+    ctx.moveTo(12 + d.x * 12 + px, 12 + d.y * 12 + py)
+    ctx.lineTo(12, 12) // dead end at the chip plate
+    ctx.stroke()
+  }
+  // the station CHIP plate (the live nameplate in-game; idle hue here) —
+  // a neutral station tile, the letter comes from the engine when placed
+  ctx.fillStyle = chipIdle(210)
+  roundRect(ctx, 12 - 3.8, 12 - 3.8, 7.6, 7.6, 2)
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(10,6,3,0.75)'
+  ctx.lineWidth = 1
+  ctx.stroke()
+  return cv
+}
+
 export function bakeTileset(): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = 13 * 24 * TILE_K

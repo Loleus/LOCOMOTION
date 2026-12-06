@@ -73,11 +73,21 @@ async function main() {
   // palette ICONS (switches) in their initial state (real Y tiles)
   const iconFiles: [string, AnyCanvas, number][] = [
     ['i-ew', strip, 0], ['i-ns', strip, 1], ['i-ne', strip, 2], ['i-es', strip, 3], ['i-sw', strip, 4], ['i-wn', strip, 5],
-    ['i-cross', strip, 6], ['i-st-ew', strip, 7], ['i-st-ns', strip, 8],
+    ['i-cross', strip, 6],
     ['i-t-new', ystrip, 0], ['i-t-nes', ystrip, 3], ['i-t-nsw', ystrip, 6], ['i-t-esw', ystrip, 9],
   ]
   for (const [name, src, i] of iconFiles) {
     fs.writeFileSync(path.join(tilesDir, `tile-${name}.png`), iconOf(src, i))
+  }
+  // STATION icons: a dead-end arm + the chip plate, one per ENTRY direction —
+  // the old full-straight icons were indistinguishable from plain track
+  for (const dir of ['N', 'E', 'S', 'W'] as const) {
+    const icon = R.bakeStationIcon(dir) as AnyCanvas
+    const cv = createCanvas(T, T) as AnyCanvas
+    const g = cv.getContext('2d') as AnyCtx
+    g.drawImage(ground, 0, 0, ground.width, ground.height, 0, 0, T, T)
+    g.drawImage(icon, 0, 0, icon.width, icon.height, 0, 0, T, T)
+    fs.writeFileSync(path.join(tilesDir, `tile-i-st-${dir.toLowerCase()}.png`), cv.toBuffer('image/png'))
   }
 
 

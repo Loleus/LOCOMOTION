@@ -289,10 +289,10 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
     't-nsw': 'tile-i-t-nsw',
     't-esw': 'tile-i-t-esw',
     cross: 'tile-i-cross',
-    'st-n': 'tile-i-st-ns',
-    'st-s': 'tile-i-st-ns',
-    'st-e': 'tile-i-st-ew',
-    'st-w': 'tile-i-st-ew',
+    'st-n': 'tile-i-st-n',
+    'st-e': 'tile-i-st-e',
+    'st-s': 'tile-i-st-s',
+    'st-w': 'tile-i-st-w',
   }
   return (
     // the ORIGINAL editor screen: the scene IS the screen (fitViewport),
