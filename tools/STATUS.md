@@ -1936,6 +1936,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f9. User (37th) + screenshot: "pionowy mobile menu zjebane, wystaje,
+    miales przeskalowac PRZYCISKI a nie powiekszyc okno": 2 bugi mojego
+    50f7: (1) align-items: stretch rozciagnal karte na pelna wysokosc
+    (puste pole pod contentem); (2) BRAK min-width:0 na wcard - flex
+    min-width:auto = min-content wierszy wydmuchal karte SZERZEJ niz
+    viewport (WYNIKI ucięte, justify-center klipuje obie strony). FIX:
+    wcard min-width 0 + max-height 100dvh-12 + overflow-y auto (wewn.
+    scroll) + align-items center; PRZYCISKI skalowane W DOL: wbtn 12.5px
+    (grid 2px 4px padding), big 14px, logo clamp 24-38, top row 26px,
+    wselBtn span nowrap+ellipsis (nie zawija '5 dostaw'); krotkie telefony
+    (<=640h): wbtn 11.5, big 13, row 22, logo 20-30. Build index-
+    oENgMJ6z.js, sync ✓, smoke 108/108.
 50f8. User (36th): "menu i wszystkie modale wycentruj na ekranie":
     .wwrap align-items flex-start -> CENTER (menu/ustawienia/wyniki/
     instrukcja/kod - wszystkie modale na srodku ekranu; scroll zostaje

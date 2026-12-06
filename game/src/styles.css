@@ -413,25 +413,38 @@ button:disabled { opacity: 0.4; cursor: default; }
 .wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 /* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
  * logo on short screens so everything fits without the card spilling */
+/* PORTRAIT: the card NEVER exceeds the viewport — min-width: 0 (the flex
+ * min-content blowout made the card wider than the screen and clipped the
+ * third button), height capped with an INNER scroll; buttons scale DOWN */
 @media (max-width: 700px) and (orientation: portrait) {
-  .wwrap { padding: 6px; align-items: stretch; }
-  .wcard { padding: 10px; gap: 6px; max-width: none; }
-  .wlogo { font-size: clamp(28px, 9vw, 44px); }
-  .wbtn { font-size: 14px; padding: 2px 8px; }
-  .wbtn.big { font-size: 16px; }
+  .wwrap { padding: 6px; align-items: center; }
+  .wcard {
+    min-width: 0; max-width: none; width: 100%;
+    max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
+    overflow-y: auto; padding: 8px; gap: 5px;
+  }
+  .wlogo { font-size: clamp(24px, 7vw, 38px); }
+  .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
+  .wbtn.big { font-size: 14px; }
+  .wgrid3 { gap: 4px; }
+  .wgrid3 .wbtn { padding: 2px 4px; }
+  .wbar { padding: 3px; gap: 4px; }
   .menuTopRow { height: 26px; }
   .scoreboard-row { font-size: 13px; }
-  .wselBtn { padding: 2px 8px; }
+  .wselBtn { padding: 2px 7px; }
+  /* the long level label never wraps the select into two lines */
+  .wselBtn span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 }
 /* very short phones: even tighter */
-@media (max-height: 640px) and (orientation: portrait) {
-  .wcard { padding: 8px; gap: 4px; }
-  .wlogo { font-size: clamp(24px, 8vw, 36px); }
-  .wbtn { font-size: 12.5px; }
-  .wbtn.big { font-size: 14px; }
-  .nickInput, .menuSel .wselBtn { font-size: 11px; }
-  .menuTopRow { height: 24px; }
-  .wbar .wbtn { font-size: 11px; }
+@media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
+  .wcard { padding: 6px; gap: 4px; }
+  .wlogo { font-size: clamp(20px, 6vw, 30px); }
+  .wbtn { font-size: 11.5px; }
+  .wbtn.big { font-size: 13px; }
+  .nickInput, .menuSel .wselBtn { font-size: 10.5px; }
+  .menuTopRow { height: 22px; }
+  .wbar .wbtn { font-size: 10.5px; }
+  .scoreboard-row { font-size: 12px; }
 }
 .whead { display: flex; align-items: flex-start; gap: 10px; }
 .wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
