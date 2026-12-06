@@ -455,7 +455,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         <div className="whead">
           <div>
             <div className="wtitle">{title}</div>
-            <div className="wsub">{sub}</div>
+            {sub ? <div className="wsub">{sub}</div> : null}
           </div>
           {close && (
             <div className="wheadBtns">
@@ -569,7 +569,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         {label} {save.settings[key] ? 'ON' : 'OFF'}
       </button>
     )
-    return card('USTAWIENIA', 'DŹWIĘK · TRAINER · KOD · PLANY', onCloseSettings, (
+    return card('USTAWIENIA', null, onCloseSettings, (
       <>
         <div className="wgrid2">
           {t('musicOn', 'MUZYKA')}
@@ -645,7 +645,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   }
 
   if (screen === 'help') {
-    return card('INSTRUKCJA', 'RESZTA PRZYCHODZI W GRZE', () => setScreen('menu'), (
+    return card('INSTRUKCJA', null, () => setScreen('menu'), (
       <>
         <ul className="whelp">
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
@@ -659,7 +659,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   }
 
   if (screen === 'scores') {
-    return card('WYNIKI', 'TOP 10 · RANKING POZIOMÓW', () => setScreen('menu'), (
+    return card('WYNIKI', null, () => setScreen('menu'), (
       <>
         <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {

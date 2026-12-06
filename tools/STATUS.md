@@ -1936,6 +1936,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50et. User (21st): "skasuj tekst DZWIEK TRAINER KOD PLANY pod
+    ustawieniami; reszta przychodzi w grze pod instrukcja; tekst pod
+    lista wyniki TOP 10 ranking; te teksty to patologia grzania
+    tokenow NIGDY nie wsadzaj tekstow ktore nie maja realnej wartosci":
+    BINDING ZASADA: ZERO wypelniaczy-tekstow. card() renderuje wsub
+    TYLKO gdy sub niepusty; usuniete 3 napisy: USTAWIENIA, INSTRUKCJA,
+    WYNIKI (menu zostaje PORTED BY LUKAMI = kredyt). Build
+    index-43vXZhNe.js, sync ✓, tsc CLEAN.
 50es. User (20th): "tablica wynikow pokazuje jakies smieci; zrob liste
     jak w wozzle; w menu okno do wpisania nicku, defaultowo Player; musi
     byc mozliwosc PRZEGRANIA - teraz caly czas mozna zaczac jeszcze raz
