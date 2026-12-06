@@ -1,0 +1,621 @@
+:root {
+  --bg: #12101c;
+  --panel: #1b1830;
+  --panel2: #241f3d;
+  --ink: #e8e4ff;
+  --dim: #8d84ad;
+  --accent: #ffd34d;
+  --good: #7dff9a;
+  --bad: #ff5d5d;
+  /* every face is the display face — nothing system / monospace */
+  --mono: 'Chelsea Market', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  /* the MAIN typeface: Chelsea Market (Google Fonts), Arial/sans fallback */
+  font-family: 'Chelsea Market', Arial, sans-serif;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.app { height: 100%; display: flex; flex-direction: column; align-items: stretch; }
+
+.topbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, #1e1a34, #191530);
+  border-bottom: 1px solid #2e2750;
+  flex-wrap: wrap;
+}
+.topbar .title { font-weight: bold; letter-spacing: 2px; color: var(--accent); }
+.topbar .stat { font-size: 13px; color: var(--dim); }
+.topbar .stat b { color: var(--ink); }
+.topbar .spacer { flex: 1; }
+/* PLAIN, like the original: flat text buttons — no frames, no hover glows */
+button {
+  font-family: var(--mono);
+  background: transparent;
+  color: var(--ink);
+  border: none;
+  border-radius: 0;
+  padding: 5px 8px;
+  font-size: 15px;
+  cursor: pointer;
+  text-align: left;
+}
+button.primary { color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+
+.stage { min-height: 0; flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; background: var(--bg); }
+.stage canvas { image-rendering: auto; display: block; }
+
+/* menu layout mirrors the game: left bar, center, right bar */
+.menuLayout { display: flex; flex-direction: row; width: 100%; height: 100%; }
+.menuCenter { flex: 1; display: flex; min-height: 0; min-width: 0; position: relative; }
+@media (max-width: 700px) {
+  .menuLayout { flex-direction: column; }
+  .menuLayout .sidepanel.left { width: 100%; flex-direction: row; align-items: center; }
+  .menuLayout .sidebar { width: 100%; }
+}
+/* mobile portrait: HUD strip goes ABOVE the board, controls BELOW */
+.layout-row { display: flex; flex-direction: row; width: 100%; height: 100%; }
+.layout-col-mobile { display: flex; flex-direction: column; width: 100%; height: 100%; }
+.panel-top {
+  background: transparent;
+  padding: 8px 10px; flex: 0 0 auto;
+}
+.sidepanel {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 12px; background: var(--panel);
+  width: 210px; flex: 0 0 auto; overflow-y: auto;
+}
+.sidepanel button, .sidebar .btnrow button { white-space: nowrap; flex: 0 0 auto; }
+.statgrid .stat { white-space: nowrap; }
+.levelinfo span { overflow-wrap: anywhere; }
+.sidepanel.left { border-right: 1px solid #2e2750; }
+.sideTitle { font-weight: bold; letter-spacing: 2px; color: var(--accent); font-size: 15px; }
+.levelinfo { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.levelinfo .liGame { color: var(--accent); letter-spacing: 1px; }
+.levelinfo .liLevel { color: var(--ink); }
+.levelinfo .liTrain { color: var(--bad); font-size: 10.5px; }
+.statgrid { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.statgrid .stat { color: var(--dim); display: flex; justify-content: space-between; }
+.statgrid .stat b { color: var(--ink); }
+.fpsline { font-size: 11px; color: #5eff9a; opacity: 0.8; }
+/* contextual tutorial chip — rendered ON the board at the spot it concerns */
+.boardhint {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: rgba(0, 0, 0, 0.72);
+  border: none;
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.35;
+  max-width: 250px;
+  padding: 5px 8px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 6;
+}
+/* mobile portrait: stage hugs the canvas so no letterbox bars show */
+.stage-hug { flex: 0 0 auto !important; height: auto; width: 100%; background: var(--bg); }
+.stage-hug canvas { margin: 0 auto; }
+.sidebar {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px;
+  background: transparent;
+  width: 200px;
+  justify-content: flex-start;
+}
+.sidebar.mobile-bottom {
+  border: none;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sidebar .btnrow { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+}
+.dpad button { padding: 0; font-size: 16px; }
+.dpad .empty { visibility: hidden; }
+
+.overlay {
+  position: absolute; inset: 0;
+  background: rgba(10, 8, 18, 0.82);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+}
+.panelbox {
+  background: rgba(12, 9, 20, 0.96);
+  border: none;
+  border-radius: 0;
+  padding: 18px 22px;
+  max-width: 440px;
+  width: min(92vw, 440px);
+  max-height: 86vh;
+  overflow: auto;
+}
+.panelbox h1 { color: var(--accent); letter-spacing: 3px; margin: 0 0 6px; font-size: 22px; }
+.panelbox h2 { color: var(--accent); margin: 14px 0 6px; font-size: 17px; }
+.panelbox p, .panelbox li { color: var(--dim); font-size: 14.5px; line-height: 1.5; }
+.panelbox .row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; gap: 10px; }
+.toggle { display: flex; gap: 6px; }
+.toggle button.on { background: #2f4a2b; border-color: #4f7a44; color: var(--good); }
+.scores { width: 100%; font-size: 14px; border-collapse: collapse; }
+.scores td, .scores th { padding: 4px 6px; text-align: left; color: var(--dim); border-bottom: 1px solid #2a2447; }
+.scores td:first-child { color: var(--accent); }
+.scores td:nth-child(2) { color: var(--ink); }
+
+.passinput {
+  background: #0d0b14; border: 1px solid #3c3363; color: var(--accent);
+  font-family: var(--mono); font-size: 18px; letter-spacing: 6px;
+  padding: 8px; border-radius: 6px; width: 10ch; text-transform: uppercase;
+  text-align: center;
+}
+.keyrow { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0; }
+.keyrow button { min-width: 40px; }
+
+.bigmsg { text-align: center; }
+.bigmsg .score { font-size: 34px; color: var(--accent); margin: 8px 0; }
+
+/* ---- LOADING SCREEN (copied from REVOLVE: 3D SVG spinner + LUKAMI credit
+ * + script/asset loading bar) ---- */
+@font-face {
+  font-family: "Yarin";
+  src: url("/fonts/Yarin-Regular.woff2") format("woff2");
+}
+#credits {
+  position: fixed;
+  right: 0;
+  bottom: clamp(20px, 3vmin, 20px);
+  left: 0;
+  z-index: 100;
+  text-align: center;
+  line-height: 1;
+  pointer-events: none;
+}
+#credits a {
+  color: #c3cff5;
+  text-shadow: 0 0 0.24em #8bf, 0 0 0.4em #8bf, 0 0 1.2em #8bf, 0 0 1.5em #8bf;
+  font-family: Yarin, ui-serif, Georgia, serif;
+  font-size: clamp(0.7rem, 3vmin, 1.3rem);
+  cursor: pointer;
+  line-height: 1;
+  text-decoration: none;
+  transition: opacity 150ms;
+  pointer-events: auto;
+}
+#credits a:hover { opacity: 0.8; }
+#loadbar {
+  position: fixed;
+  top: calc(50% + 5.5em);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 91;
+  width: 40vmin;
+  height: 10px;
+  background: #062a53;
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: none;
+}
+#loadbar-fill {
+  height: 100%;
+  width: 0%;
+  background: #0e49be;
+  border-radius: 3px;
+}
+.spinner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 90;
+  font-size: clamp(6px, 2vmin, 16px);
+  width: 6em;
+  height: 6em;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.spinner::before,
+.spinner::after {
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  content: "";
+  position: absolute;
+  margin-top: -3em;
+  margin-left: -3em;
+  width: 6em;
+  height: 6em;
+  background-size: 6em 6em;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg width='266px' height='297px' viewBox='0 0 266 297' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M171.507813,3.25000038 C226.208183,12.8577111 297.112722,71.4912823 250.895599,108.410155 C216.582024,135.82031 186.528405,97.0624964 156.800774,85.7734346 C127.073143,74.4843721 76.8884632,84.2161462 60.1289065,108.410153 C-15.9804685,218.281247 145.277344,296.667968 145.277344,296.667968 C145.277344,296.667968 -25.4492187,257.242198 3.3984375,108.410155 C16.3070661,41.8114174 84.7275829,-11.9922985 171.507813,3.25000038 Z' fill='%2380b0f0'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 0 0.3125em #8bf) drop-shadow(0 0 0.625em #8bf) drop-shadow(0 0 0.9375em #8bf) drop-shadow(0 0 1.25em #8bf);
+}
+.spinner::before {
+  transform: rotateX(60deg) rotateY(45deg) rotateZ(0deg);
+  animation: 1.36s rotateBefore infinite linear;
+}
+.spinner::after {
+  transform: rotateX(240deg) rotateY(45deg) rotateZ(0deg);
+  animation: 1.36s rotateAfter infinite linear;
+}
+@keyframes rotateBefore {
+  to { transform: rotateX(60deg) rotateY(45deg) rotateZ(360deg); }
+}
+@keyframes rotateAfter {
+  to { transform: rotateX(240deg) rotateY(45deg) rotateZ(360deg); }
+}
+
+/* EDITOR: original-style palette — a compact OVERLAY panel ON the board
+ * (like the C64/Amiga editor piece panel): visible while idle, hidden
+ * while painting, back on pointer release (KAFLE button re-opens it) */
+/* all component styles live HERE — no inline styles in components */
+.menuBoard { position: absolute; inset: 0; margin: auto; z-index: 0; pointer-events: none; }
+.edCanvas { touch-action: none; display: block; border: 2px solid #426c72; border-radius: 6px; }
+.menuMusic { flex: 1; }
+.menuSfx { flex: 1.35; }
+.wnoteCenter { text-align: center; }
+.planName { flex: 1; min-width: 0; font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statTimeInf { color: var(--accent); }
+.statTrain { opacity: 0.45; }
+.gameCanvas { touch-action: none; }
+
+/* the MENU nick field (default Player) — the leaderboard uses it */
+/* NICK + level select = ONE row; both COMPACT (the smallest, least visible
+ * controls on the screen — below the audio row in importance) */
+/* the whole top row shares ONE height: both controls fill it exactly */
+.menuTopRow { display: flex; gap: 6px; align-items: stretch; height: 28px; }
+/* (0,2,0) specificity — beats the base .winput defined later in this file */
+.menuTopRow .nickInput { flex: 1.2; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border-radius: 6px; min-width: 0; height: 100%; }
+.menuTopRow .menuSel { flex: 2; min-width: 0; height: 100%; }
+.menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
+/* the dropdown rows: TIGHT (no huge paddings) — IDENTICAL for both dropdowns */
+.menuSel .wlist { max-height: 240px; padding: 2px; }
+.menuSel .wopt { padding: 2px 8px; font-size: 12.5px; border-radius: 5px; }
+/* the PASSWORD dropdown: SAME rows as the levels one — only the list height
+ * differs (11 entries visible at once, no giant scroll box) */
+/* in USTAWIENIA the code select stands ALONE (no .menuTopRow parent): give it
+ * the same explicit row height as the menu row, so the button is IDENTICAL */
+/* build stamp: the LAST line of the menu card — proof of which version runs */
+.buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: rgba(197, 206, 220, 0.55); text-align: center; padding-top: 2px; user-select: none; }
+/* plan library + JSON transfer live INSIDE the bottom-left ops window */
+.edPlans { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; border-top: 1px solid rgba(66, 108, 114, 0.45); padding-top: 6px; }
+.planItem { display: flex; flex-direction: column; gap: 3px; }
+.planName { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: #c5cedc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planBtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.planBtns .wbtn { font-size: 11px; padding: 2px 4px; min-width: 0; overflow: hidden; }
+.hiddenFile { display: none; }
+/* draggable palette window: the grip moves the whole panel, the position
+ * persists (localStorage) — the player decides where the palette shows */
+.edPalHead { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 1px 2px 3px; cursor: grab; touch-action: none; user-select: none; }
+.edPalHead:active { cursor: grabbing; }
+.edPalGrip { color: #6f8fa0; font-size: 12px; line-height: 1; letter-spacing: 2px; }
+.edPalTitle { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
+.codeSel { height: 28px; }
+.codeSel .wlist { max-height: none; }
+
+/* the SCOREBOARD: the display face (Chelsea Market), bigger rows */
+.scoreboard-row { font-size: 15px; }
+.scoreboard-row .name { font-size: 15px; }
+.scoreboard-row .value { font-size: 15px; }
+
+/* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
+ * empty rows show --- — ONE best entry per nick */
+.scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
+.scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: #e6ecff; }
+.scoreboard-row .rank { min-width: 2em; color: var(--dim); }
+.scoreboard-row .name { flex: 1; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scoreboard-row .value { font-variant-numeric: tabular-nums; color: #9fd8ff; }
+.scoreboard-row .lvl { color: var(--dim); font-size: 10.5px; }
+.scoreboard-row.empty { opacity: 0.4; }
+
+/* ORIGINAL editor screen (revolve): the scene IS the screen — the board
+ * fills the viewport (fitViewport), the palette floats on the side edge */
+.edScreen {
+  position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(1200px 800px at 50% 40%, #0a1128 0%, #04070f 70%);
+}
+.edStage {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* the palette = a side strip (the original #edt panel): flat grid of REAL
+ * object tiles (baked piece-on-ground files) + the essentials at the bottom */
+/* the palette = BIG tiles ONLY (icons); pick one and it disappears */
+/* the palette = a VERTICAL strip on the left edge: 4 tiles per row */
+.edPal {
+  position: absolute; top: 12px; left: 12px; bottom: auto; z-index: 6;
+  display: grid; grid-template-columns: repeat(4, 64px); grid-auto-rows: 64px; gap: 6px;
+  background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
+  padding: 9px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  max-height: calc(100vh - 250px); overflow-y: auto;
+}
+.edPalClear { grid-column: span 4; }
+.pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
+.pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }
+.pbtnErase { font-size: 30px; color: #ff8a7a; line-height: 62px; width: 64px; height: 64px; text-align: center; display: inline-block; }
+
+/* the "empty slot" left where the palette sat — press to bring it back */
+.edSlot {
+  position: absolute; top: 12px; left: 12px; z-index: 6;
+  width: 48px; height: 48px; border-radius: 8px; cursor: pointer;
+  border: 2px dashed rgba(66, 108, 114, 0.85); background: rgba(4, 9, 20, 0.55);
+}
+.edSlot:hover { border-color: var(--accent); background: rgba(13, 27, 36, 0.8); }
+
+/* the ops bar: SEPARATE from the palette, VERTICAL, bottom-left, narrow */
+.edOps {
+  position: absolute; left: 12px; bottom: 12px; z-index: 7;
+  display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+  background: rgba(4, 9, 20, 0.92); border: 2px solid #426c72; border-radius: 12px;
+  padding: 8px; width: 216px; box-sizing: border-box;
+  max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin;
+}
+.edOpsName { width: 100%; box-sizing: border-box; }
+.edOps .wbtn { width: 100%; white-space: nowrap; }
+/* the small buttons in this window run at 11.5px so even
+ * PRZYWROC ORYGINALNE stays inside the frame */
+.edOps .wbtn.small { font-size: 11.5px; padding: 2px 6px; }
+.edOps::-webkit-scrollbar, .edPlans::-webkit-scrollbar { width: 6px; }
+.edOps::-webkit-scrollbar-thumb, .edPlans::-webkit-scrollbar-thumb { background: rgba(66, 108, 114, 0.5); border-radius: 3px; }
+.edOpsErr { margin: 0; font-size: 10px; color: #ff6363; }
+
+/* exit: bottom-right (top-right belongs to the game's fullscreen chip) */
+.edExit { position: absolute; right: 12px; bottom: 12px; z-index: 7; }
+.edPalShow {
+  position: absolute; right: 8px; bottom: 8px; z-index: 6;
+  font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;
+  background: rgba(5, 8, 17, 0.93); border: 2px solid #426c72; color: var(--dim); border-radius: 6px; cursor: pointer;
+}
+
+/* game-over name entry (leaderboard join, like the password box) */
+.nameInput {
+  background: #0d0b14; border: 1px solid #3c3363; color: var(--accent);
+  font-family: var(--mono); font-size: 16px; letter-spacing: 3px;
+  padding: 8px; border-radius: 6px; width: 14ch; text-transform: uppercase;
+  text-align: center;
+}
+
+.fps { position: absolute; top: 4px; right: 8px; font-size: 11px; color: #5eff9a; opacity: 0.8; pointer-events: none; }
+
+.toast {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,0.72); border: none; border-radius: 0;
+  padding: 6px 14px; font-size: 14px; color: var(--dim); pointer-events: none;
+}
+
+.levelbanner {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  color: var(--accent); font-size: 14px; letter-spacing: 2px;
+  background: rgba(20,16,34,0.8); padding: 4px 14px; border-radius: 6px;
+  border: 1px solid #3c3363;
+}
+
+.tutbar {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  max-width: min(92%, 640px);
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(20,16,34,0.94); border: 1px solid var(--accent); border-radius: 10px;
+  padding: 8px 12px; font-size: 12.5px; color: var(--ink);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+  z-index: 5;
+}
+.tutbar .tuttext { flex: 1; line-height: 1.45; }
+.tutbar .tuttext b { color: var(--accent); }
+.tutbar .tutbtns { display: flex; gap: 6px; }
+.tutbar button { font-size: 11px; padding: 4px 10px; }
+
+/* settings: password list (click = play) + custom boards */
+.passlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.passlist button { text-align: left; letter-spacing: 1px; }
+.boardrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+
+/* ===== WOZZLE-STYLE MENU UI (normal fonts, generous weights, minimal text) ===== */
+/* every modal is CENTERED on the screen (menu, settings, scores, help) */
+.wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: center; padding: 12px; overflow-y: auto; }
+/* campaign preview behind the menu card: never wider than the viewport */
+.menuBoard { max-width: 100%; }
+.wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+/* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
+ * logo on short screens so everything fits without the card spilling */
+/* PORTRAIT: the card NEVER exceeds the viewport — min-width: 0 (the flex
+ * min-content blowout made the card wider than the screen and clipped the
+ * third button), height capped with an INNER scroll; buttons scale DOWN */
+@media (max-width: 700px) and (orientation: portrait) {
+  .wwrap { padding: 6px; align-items: center; }
+  .wcard {
+    min-width: 0; max-width: none; width: 100%;
+    max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
+    overflow-y: auto; padding: 8px; gap: 5px;
+  }
+  .wlogo { font-size: clamp(24px, 7vw, 38px); }
+  .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
+  .wbtn.big { font-size: 14px; }
+  .wgrid3 { gap: 4px; }
+  .wgrid3 .wbtn { padding: 2px 4px; }
+  .wbar { padding: 3px; gap: 4px; }
+  .menuTopRow { height: 26px; }
+  .scoreboard-row { font-size: 13px; }
+  .wselBtn { padding: 2px 7px; }
+  /* the long level label never wraps the select into two lines */
+  .wselBtn span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+/* very short phones: even tighter */
+@media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
+  .wcard { padding: 6px; gap: 4px; }
+  .wlogo { font-size: clamp(20px, 6vw, 30px); }
+  .wbtn { font-size: 11.5px; }
+  .wbtn.big { font-size: 13px; }
+  .nickInput, .menuSel .wselBtn { font-size: 10.5px; }
+  .menuTopRow { height: 22px; }
+  .wbar .wbtn { font-size: 10.5px; }
+  .scoreboard-row { font-size: 12px; }
+}
+.whead { display: flex; align-items: flex-start; gap: 10px; }
+.wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
+/* the LOCOBOTS LOGO: Palette Mosaic, centered, full modal width, metal-RED
+ * chrome text (the revolve START gradient rotated to red shades) */
+.wlogo {
+  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
+  font-weight: 400;
+  width: 100%;
+  text-align: center;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  font-size: clamp(42px, 10vw, 72px);
+  /* the EXACT revolve --start-chrome banding, rotated to RED; the bloom is
+   * the EXACT --start-bloom structure (huge halo + hard 2px black rims) */
+  background-image: linear-gradient(
+    180deg,
+    #f7f8fb 0%,
+    #f0a68f 30%,
+    #d84a30 42%,
+    #a92614 52%,
+    #3f0a04 60%,
+    #d84a30 66%,
+    #ecf4ff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter:
+    drop-shadow(0 0 90px #db7d46)
+    drop-shadow(2px 2px 1px rgb(0, 0, 0))
+    drop-shadow(-2px -2px 2px rgb(0, 0, 0));
+}
+.wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
+/* the menu head is CENTERED: logo + the LUKAMI credit under it */
+.whead.wheadCenter { justify-content: center; text-align: center; }
+.whead.wheadCenter > div { width: 100%; }
+.wheadBtns { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+/* the ORIGINAL button proportion (revolve .btn/.menuitem): the LABEL fills
+ * the button — font dominates, tight padding (height ~ 1.5 x font-size) */
+.wbtn { display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid #426c72; background: #101e2a; color: #c5cedc; border-radius: 8px; padding: 3px 10px; font-weight: 800; font-size: 17px; line-height: 1.2; letter-spacing: 0.07em; cursor: pointer; transition: background 0.15s, border-color 0.15s; font-family: inherit; }
+.wbtn:hover { background: #172c38; }
+.wbtn:active { transform: scale(0.98); }
+.wbtn.big { padding: 4px 10px; font-size: 21px; letter-spacing: 0.09em; }
+.wbtn.small { padding: 2px 8px; font-size: 13.5px; line-height: 1.2; border-radius: 6px; }
+.wbtn.on-cyan { border-color: #75cec8; background: #163644; color: #a2d0ce; }
+.wbtn.on-cyan:hover { background: #1d4658; }
+.wbtn.on-green { border-color: #89e581; background: #143020; color: #89e581; }
+.wbtn.on-green:hover { background: #193d28; }
+.wbtn.muted { border-color: #343e50; background: #0a0f1c; color: #919caf; }
+.wgrid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.wgrid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* the audio row: the LEAST important controls — small text, tight box */
+.wbar { display: flex; align-items: stretch; gap: 6px; border: 2px solid #222b3a; background: #060a14; border-radius: 8px; padding: 3px; }
+.wbar .wbtn { font-size: 12.5px; padding: 2px 6px; letter-spacing: 0.05em; }
+.wsep { width: 2px; background: #2a3548; border-radius: 1px; }
+.wsel { position: relative; }
+.wselBtn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid #426c72; background: #050811; color: #c5cedc; border-radius: 10px; padding: 12px; font-weight: 800; font-size: 16px; letter-spacing: 0.06em; cursor: pointer; font-family: inherit; }
+.wselBtn.open { border-color: #75cec8; }
+.wlist { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 50; max-height: 240px; overflow-y: auto; border: 2px solid #706deb; background: #070b18; border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.88); scrollbar-color: #2e2c9b #0b1021; scrollbar-width: thin; }
+.wopt { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid transparent; background: transparent; color: #c5cedc; border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.05em; cursor: pointer; text-align: left; font-family: inherit; }
+.wopt:hover { background: #161c36; }
+.wopt.sel { background: #2e2c9b; border-color: rgba(117, 206, 200, 0.6); }
+.wopt.lock { color: #5a6478; cursor: not-allowed; opacity: 0.6; }
+.wbanner { display: flex; justify-content: center; border: 2px solid rgba(245, 158, 11, 0.4); background: rgba(69, 26, 3, 0.3); color: #fbbf24; border-radius: 10px; padding: 8px; font-weight: 800; font-size: 13px; letter-spacing: 0.08em; }
+.wrow { display: flex; gap: 6px; align-items: center; }
+.wrows { display: flex; flex-direction: column; gap: 6px; }
+.wnote { font-size: 13px; font-weight: 600; color: #788398; margin: 0; }
+.wh2 { font-size: 15px; font-weight: 900; letter-spacing: 0.12em; color: #83bfbd; margin-top: 6px; }
+.winput { flex: 1; min-width: 0; border: 2px solid #426c72; background: #050811; color: #c5cedc; border-radius: 10px; padding: 10px 12px; font-weight: 800; font-size: 15px; letter-spacing: 0.07em; font-family: inherit; }
+.whelp { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #c5cedc; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.wtable { width: 100%; border-collapse: collapse; }
+.wtable th, .wtable td { padding: 6px 8px; font-size: 14px; font-weight: 700; border-bottom: 1px solid #1c2438; text-align: left; color: #c5cedc; }
+
+/* preview badge: explains the plan reuse and the mission parameters */
+
+/* wozzle corner fullscreen: small square glyph, screen corner, always on top */
+.fsCorner { position: fixed; top: 10px; right: 10px; z-index: 100; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #426c72; background: rgba(16, 30, 42, 0.95); color: #c5cedc; border-radius: 6px; font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+.fsCorner:hover { background: #172c38; }
+
+/* fullscreen inside the sidebar button row: same square shape as fsCorner,
+   but a normal flow item - never floats over the board */
+/* in-game control row: square ICON buttons (pause / sound / fullscreen / menu) */
+.iconBtn { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 17px; line-height: 1; }
+.iconBtn.soundOn { color: var(--accent); }
+.iconBtn.soundOff { color: var(--dim); }
+.fsInline { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 15px; line-height: 1; }
+
+/* D-pad overlay (only when DPAD is enabled in USTAWIENIA and the game runs) */
+.dpadWrap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 9; background: rgba(10, 8, 18, 0.55); border-radius: 12px; padding: 6px; }
+
+/* WOZZLE GAME CHROME: a FIXED, TRANSPARENT top strip (takes NO layout
+   space) - logo chip left, control chips RIGHT (wozzle h-7 w-7 chips);
+   a transparent results strip sits under the logo. The board fills the
+   whole screen underneath. */
+.appGame { position: relative; }
+.gameTop { position: absolute; top: 0; left: 0; right: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; pointer-events: none; background: transparent; }
+.gameTop button { pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid #426c72; background: rgba(16, 30, 42, 0.92); color: #c5cedc; border-radius: 6px; font-family: var(--mono); font-size: 13px; line-height: 1; cursor: pointer; }
+.chip:hover { background-color: rgba(23, 44, 56, 0.95); }
+.gtRight { display: flex; align-items: center; gap: 5px; }
+.gtRight .chip { width: 28px; padding: 0; font-size: 14px; }
+.gtRight .fsInline { width: 28px; height: 28px; padding: 0; border: 1px solid #426c72; background: rgba(16, 30, 42, 0.92); border-radius: 6px; font-size: 14px; }
+/* the HUD logo chip: the LOGO typeface (Palette Mosaic) + the SAME chrome
+ * gradient + bloom as the menu logo — the game title is the title everywhere */
+.gtLogo {
+  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
+  font-weight: 400;
+  letter-spacing: 2px;
+  font-size: 17px;
+  line-height: 1;
+  background-image: linear-gradient(
+    180deg,
+    #f7f8fb 0%,
+    #f0a68f 30%,
+    #d84a30 42%,
+    #a92614 52%,
+    #3f0a04 60%,
+    #d84a30 66%,
+    #ecf4ff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter:
+    drop-shadow(2px 2px 1px rgb(0, 0, 0))
+    drop-shadow(-2px -2px 2px rgb(0, 0, 0));
+}
+.gameSide { position: absolute; left: 10px; top: 42px; z-index: 8; display: flex; flex-direction: column; gap: 5px; padding: 4px 6px; pointer-events: none; background: transparent; }
+/* LANDSCAPE game: the LEFT info strip and the TOP chips cover the board —
+ * shrink both (smaller text, tighter spacing) */
+@media (orientation: landscape) and (max-height: 620px) {
+  .gameSide { left: 4px; top: 34px; gap: 1px; padding: 1px 3px; }
+  .gameSide .stat { font-size: 9px; gap: 3px; letter-spacing: 0.02em; }
+  .gameSide .stat b { font-weight: 700; }
+  .gameTop { padding: 2px 4px; }
+  /* the control chips sit in ONE vertical column under the logo chip */
+  .gameTop .gtRight { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+  .gameTop .gtLeft { align-self: flex-start; }
+  .chip { height: 22px; min-width: 22px; font-size: 11px; padding: 0 5px; }
+  .gtRight .chip, .gtRight .fsInline { width: 26px; height: 26px; font-size: 12px; padding: 0; }
+  .gtLogo { font-size: 14px; height: 26px; }
+}
+.gameSide .stat { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #9fb0c8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.gameSide .stat b { color: var(--ink); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+
+/* credit link under the logo (PORTED BY LUKAMI) */
+.wsubLink { color: #a2d0ce; text-decoration: none; letter-spacing: 1px; }
+.wsubLink:hover { text-decoration: underline; color: #c5e6e2; }

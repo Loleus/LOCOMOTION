@@ -1,0 +1,32 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import App from './App'
+import { BUILD_ID } from './game/build'
+import './styles.css'
+
+// BOOT SELF-HEAL: fetch the server's build identity (no-store = always
+// fresh). A mismatch means THIS TAB runs a stale bundle (an old tab keeps
+// its old JS no matter how often caches are cleared) — force ONE reload;
+// the sessionStorage flag guards against reload loops.
+fetch('build.json?nocache=' + Date.now(), { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((j: { v?: string } | null) => {
+    if (!j || !j.v || j.v === BUILD_ID) return
+    if (sessionStorage.getItem('lb-heal') === j.v) return
+    sessionStorage.setItem('lb-heal', j.v)
+    location.reload()
+  })
+  .catch(() => {})
+
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>,
+)
+
+// PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {})
+  })
+}

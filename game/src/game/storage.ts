@@ -1,0 +1,222 @@
+export interface Settings {
+  musicOn: boolean
+  sfxOn: boolean
+  showFps: boolean
+  showDpad: boolean
+  trainerTime: boolean // TRAINER: timer frozen
+  trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
+}
+
+export interface ScoreEntry {
+  score: number
+  level: number
+  date: number
+  name: string
+}
+
+/** Campaign frontier: the newest level being played and the carried score. */
+export interface Progress {
+  level: number // 1-based
+  score: number
+}
+
+/** a user-made board from the plan editor (minimal editor state) */
+export interface CustomBoard {
+  name: string
+  edges: number[][] // polylines in tile-center coords, same units as RawLevel.edges
+  stations: [number, number][]
+}
+
+export interface SaveData {
+  playerName: string // the nick typed on the menu screen (default Player)
+  settings: Settings
+  maxLevel: number // highest unlocked level (1-based)
+  progress: Progress // campaign frontier (level + carried score)
+  levelBest: Record<string, number> // per-level best score — ranking (key = 1-based level)
+  scores: ScoreEntry[]
+  lastScore: number
+  customBoards: CustomBoard[] // editor plans (played as U:... levels, no campaign scoring)
+}
+
+const KEY = 'locobots-save-v2'
+
+const DEFAULTS: SaveData = {
+  playerName: 'Player',
+  settings: { musicOn: false, sfxOn: true, showFps: false, showDpad: false, trainerTime: false, trainerShowTargets: false },
+  maxLevel: 1,
+  progress: { level: 1, score: 0 },
+  levelBest: {},
+  scores: [],
+  lastScore: 0,
+  customBoards: [],
+}
+
+/** total levels — keep in sync with LEVEL_COUNT (engine data) */
+const MAX_LEVELS = 108
+
+export function loadSave(): SaveData {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) {
+      const fresh = structuredClone(DEFAULTS)
+      wipeJunkScoresOnce(fresh)
+      return fresh
+    }
+    const parsed = JSON.parse(raw) as Partial<SaveData>
+    // migrate v1 (no progress/levelBest)
+    const legacyKey = 'locobots-save-v1'
+    let legacy: Partial<SaveData> | null = null
+    try {
+      const raw1 = localStorage.getItem(legacyKey)
+      if (raw1 && (!parsed.progress || !parsed.progress.level)) legacy = JSON.parse(raw1)
+    } catch {
+      /* ignore */
+    }
+    const src = { ...legacy, ...parsed }
+    return {
+      settings: { ...DEFAULTS.settings, ...(src.settings ?? {}) },
+      maxLevel: Math.max(1, Math.min(MAX_LEVELS, (src as { maxLevel?: number }).maxLevel ?? 1)),
+      progress: {
+        level: Math.max(1, Math.min(MAX_LEVELS, src.progress?.level ?? 1)),
+        score: Math.max(0, src.progress?.score ?? 0),
+      },
+      levelBest: src.levelBest && typeof src.levelBest === 'object' ? src.levelBest : {},
+      scores: sanitizeScores(src.scores),
+      lastScore: src.lastScore ?? 0,
+      customBoards: Array.isArray(src.customBoards) ? src.customBoards.slice(0, 20) : [],
+      playerName: typeof src.playerName === 'string' && src.playerName.trim() ? src.playerName.trim().slice(0, 12) : 'Player',
+    }
+  } catch {
+    return structuredClone(DEFAULTS)
+  }
+}
+
+export function loadSaveChecked(): SaveData {
+  const data = loadSave()
+  wipeJunkScoresOnce(data)
+  return data
+}
+
+/** valid entries only (positive score), ONE best entry per nick — the old
+ *  retry-exploit spammed duplicates/junk; the list stays clean */
+function sanitizeScores(raw: unknown): ScoreEntry[] {
+  if (!Array.isArray(raw)) return []
+  const byName = new Map<string, ScoreEntry>()
+  for (const e of raw as ScoreEntry[]) {
+    if (!e || typeof e.score !== 'number' || e.score <= 0) continue
+    const name = String(e.name ?? '').slice(0, 12)
+    const prev = byName.get(name)
+    if (!prev || e.score > prev.score) byName.set(name, { ...e, name })
+  }
+  return [...byName.values()].sort((a, b) => b.score - a.score).slice(0, 10)
+}
+
+/** ONE-TIME wipe of the junk leaderboard (retry-exploit garbage + bot rows);
+ *  the fresh list is rebuilt by submitScore from real runs */
+const SCORES_WIPE_KEY = 'locobots-scores-wipe-50es'
+function wipeJunkScoresOnce(data: SaveData): void {
+  try {
+    if (localStorage.getItem(SCORES_WIPE_KEY)) return
+    localStorage.setItem(SCORES_WIPE_KEY, '1')
+    if (data.scores.length) {
+      data.scores = []
+      persist(data)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+/** EDITOR DRAFT: the editor board lives in ITS OWN storage key and is
+ *  rewritten on every change — the editor ALWAYS restores its last state
+ *  (even unsaved work) after playing, navigating or a full page reload. */
+const DRAFT_KEY = 'locobots-editor-draft'
+export interface EditorDraft {
+  name: string
+  edges: number[][]
+  stations: [number, number][]
+}
+export function saveEditorDraft(d: EditorDraft) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d))
+  } catch {
+    /* ignore */
+  }
+}
+export function loadEditorDraft(): EditorDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const j = JSON.parse(raw) as EditorDraft
+    if (!Array.isArray(j.edges) || !Array.isArray(j.stations) || typeof j.name !== 'string') return null
+    return j
+  } catch {
+    return null
+  }
+}
+export function clearEditorDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+export function persist(data: SaveData) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data))
+  } catch {
+    /* storage full/blocked — ignore */
+  }
+}
+
+export function submitScore(data: SaveData, score: number, level: number, name: string): SaveData {
+  data.lastScore = score
+  if (score <= 0) {
+    persist(data)
+    return data
+  }
+  // the nick comes from the MENU field (default Player): ONE best entry per
+  // nick — a beaten record REPLACES the old one, never appends junk
+  const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+  const existing = data.scores.find((e) => e.name === nick)
+  if (existing) {
+    if (score > existing.score) {
+      existing.score = score
+      existing.level = level
+      existing.date = Date.now()
+    }
+  } else {
+    data.scores.push({ score, level, date: Date.now(), name: nick })
+  }
+  data.scores.sort((a, b) => b.score - a.score)
+  data.scores = data.scores.slice(0, 10)
+  persist(data)
+  return data
+}
+
+/** record the per-level best (ranking) — returns updated save (does not persist) */
+export function recordLevelBest(data: SaveData, levelIdx1: number, score: number): SaveData {
+  const key = String(levelIdx1)
+  if (score > (data.levelBest[key] ?? 0)) {
+    data.levelBest[key] = score
+  }
+  return data
+}
+
+/** SOFT player-progress reset: points + campaign position back to the start;
+ *  unlocked LEVELS, best scores, settings and editor plans STAY */
+export function resetProgress(): SaveData {
+  const fresh: SaveData = structuredClone(loadSave())
+  fresh.progress = { level: 1, score: 0 }
+  persist(fresh)
+  return fresh
+}
+
+/** FULL levels reset: everything back to the FIRST level (wozzle RESET ALL):
+ *  points, unlocks, bests — the campaign starts from zero */
+export function resetLevels(): SaveData {
+  const fresh: SaveData = structuredClone(DEFAULTS)
+  persist(fresh)
+  return fresh
+}
