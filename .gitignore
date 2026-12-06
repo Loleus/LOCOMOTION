@@ -22,3 +22,6 @@ tools/charset_*.png
 google_drive/
 tools/*.bin
 tools/*.png
+# perf/verification probes (local only, never tracked)
+game/tools/prof_*
+game/tools/export_assets.tmp.cjs
