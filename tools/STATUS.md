@@ -2917,3 +2917,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     cream rgba(255,227,191,.94) na karcie #ffd297 = obce tlo - usuniete).
     Desktop 64px: border ~3.8px, radius ~22, pad ~30/20. Build
     index-D4ao0hyW.js, sync ✓, tsc CLEAN, smoke 108/108. BUILD_ID '50h10'.
+
+50h11. User: ramka menu-logo MIALA byc taka sama jak chip gry, a chip gry ma
+    proporcjonalnie grubsza krawedz i CIEN POD RAMKA (w menu cien tylko pod
+    literami). Przyczyna: .gtLogo filter drop-shadow stoi na BUTTONIE - czarne
+    hard rimy (2px 2px 1px + -2px -2px 2px) obemuja caly element (ramka+tlo),
+    nie tylko litery; krawedz chipa = 1px orange + 2px rim = 3/17px fontu.
+    FIX: .logoChip = PELNY przepis chipa skalowany em: + background #ffd297
+    (kremowa rola chipa, niewidoczna na karcie = brak plamy z 50h9) + filter
+    drop-shadow(.1176em .1176em .0588em #000) drop-shadow(-.1176em -.1176em
+    .1176em #000) na ramce (rimy skalowane z logo: krawedz 3.84+7.5=11.3/64px
+    = 17.7% = taka sama proporcja jak chip 3/17 = 17.6%). Build
+    index-pUssvgec.js, sync ✓. BUILD_ID '50h11' (+build.json dodany
+    EXPLICITE - lesson z 50h10: nie zbierac calego game/src na slepo).
