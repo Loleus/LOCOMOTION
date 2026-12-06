@@ -27,6 +27,33 @@ const chipLetter = (hue: number) => {
   }
   return v
 }
+// per-level STATIC station entrance axes (px, py + unit vector AWAY from the
+// entrance): the parked-robot pull needs them for every robot every frame —
+// the old code re-hypot'd every station's static geometry per robot per frame
+const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
+function stationAxes(level: LevelGraph) {
+  let ax = stationAxesCache.get(level.idx)
+  if (!ax) {
+    ax = level.stations
+      .filter((st) => st.vertex.edges.length === 1)
+      .map((st) => {
+        const e0 = st.vertex.edges[0]
+        const o = e0.a === st.vertex ? e0.b : e0.a
+        const ex = o.px - st.px
+        const ey = o.py - st.py
+        const l = Math.hypot(ex, ey) || 1
+        return { x: st.px, y: st.py, ux: ex / l, uy: ey / l }
+      })
+    stationAxesCache.set(level.idx, ax)
+  }
+  return ax
+}
+
+// committed robots per vertex for THIS frame: ONE pass over the (short)
+// robot list replaces the old per-junction scan over robots (O(j x r) ->
+// O(r + j)); array-order "first match" semantics preserved via !has()
+const committedAt = new Map<Vertex, Robot>()
+
 const CHIP_GREEN = Array.from({ length: 11 }, (_, q) => {
   const g = q / 10
   return `rgb(${Math.round(38 + 50 * g)}, ${Math.round(160 + 60 * g)}, ${Math.round(66 + 44 * g)})`
@@ -1064,10 +1091,16 @@ export function renderFrame(
   // beyond the robot's footprint, so it is ALWAYS visible (a parked robot
   // can no longer hide the station's letter). Carries the letter (small,
   // upright) and the station's state:
-  const Ps = groundPalette(level)
   //   blink RED    — a robot is about to materialise here (pending entry)
   //   pulse GREEN  — a robot COMPLETED a delivery here moments ago
   //   set accent   — idle
+  // text state for the chip letters: hoisted OUT of the loop (the values are
+  // identical for every station — setting canvas font per station per frame
+  // re-validated the state for nothing)
+  ctx.font = 'bold 6.5px monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const axes = stationAxes(level)
   for (const st of level.stations) {
     if (st.vertex.edges.length !== 1) continue
     const e0 = st.vertex.edges[0]
@@ -1104,12 +1137,10 @@ export function renderFrame(
     // the exact colour of the matching robot's destination letter) sits on
     // a dark 24% background of its own hue = strong contrast.
     const hue = stationHue(st.idx)
-    let letterLight = false
     let fill: string
     if (pending) {
       const ph = Math.sin(engine.time * 9)
       fill = ph > 0 ? 'rgb(255, 72, 48)' : 'rgb(150, 26, 18)' // hard blink
-      letterLight = true
     } else if (arrived) {
       // the pulse quantised to 11 cached shades — no rgb() string per frame
       const g = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(engine.time * 7))
@@ -1117,7 +1148,6 @@ export function renderFrame(
       if (q < 0) q = 0
       else if (q > 10) q = 10
       fill = CHIP_GREEN[q]
-      letterLight = true
     } else {
       fill = chipIdle(hue)
     }
@@ -1131,9 +1161,6 @@ export function renderFrame(
     // matches the destination letter of every robot heading here (same
     // hue family as the chip, pale on deep = strong contrast)
     ctx.fillStyle = chipLetter(hue)
-    ctx.font = 'bold 6.5px monospace'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
     if (pending) ctx.globalAlpha = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(engine.time * 9))
     ctx.fillText(st.letter, kx, ky + 0.3)
     if (pending) ctx.globalAlpha = 1
@@ -1145,6 +1172,10 @@ export function renderFrame(
   // INTERIOR normals). The tile interior owns the junction; static rails
   // stop at the boundary. A committed robot renders its frozen pair.
   fallbackN = 0
+  committedAt.clear()
+  for (const q of engine.robots) {
+    if (!q.dead && q.committed && !committedAt.has(q.to)) committedAt.set(q.to, q)
+  }
   // junctions: the arm geometry NEVER changes per junction, so the arm keys
   // and the Y class are computed once and cached (the old code mapped/sorted/
   // joined arrays and built a Set PER JUNCTION PER FRAME — GC fodder). The
@@ -1155,13 +1186,7 @@ export function renderFrame(
     const pairing = j.pairings[j.state]
     let a0 = pairing[0]
     let a1 = pairing[1]
-    let trav: Robot | null = null
-    for (const q of engine.robots) {
-      if (!q.dead && q.committed && q.to === j.vertex) {
-        trav = q
-        break
-      }
-    }
+    const trav = committedAt.get(j.vertex) ?? null
     const fex = trav?.forcedExit
     if (trav && fex) {
       const inIdx = v.edges.indexOf(trav.edge)
@@ -1305,27 +1330,19 @@ export function renderFrame(
     // departure starts from the parked spot with no 4px snap-back (the old
     // binary pull vanished on the first moving frame and the rover visibly
     // reversed before moving off).
-    for (const q of level.stations) {
-      if (q.vertex.edges.length !== 1) continue
-      const e0 = q.vertex.edges[0]
-      const o = e0.a === q.vertex ? e0.b : e0.a
-      const ex2 = o.px - q.px
-      const ey2 = o.py - q.py
-      const l2 = Math.hypot(ex2, ey2) || 1
-      const ux2 = ex2 / l2
-      const uy2 = ey2 / l2
-      const d = (x - q.px) * ux2 + (y - q.py) * uy2 // signed distance along the entrance axis
+    for (const q of axes) {
+      const d = (x - q.x) * q.ux + (y - q.y) * q.uy // signed distance along the entrance axis
       // PERPENDICULAR GATE: the projection alone also matches robots on ANY
       // other track that merely passes over the station axis window (e.g. a
       // parallel row) — each of them got yanked 4px sideways every time they
       // crossed that window (the constant stutter, render-space only: no sim
       // detector could see it). Only robots actually ON the entrance axis
       // (perp < 2px) may be pulled.
-      const perp = Math.abs((x - q.px) * -uy2 + (y - q.py) * ux2)
+      const perp = Math.abs((x - q.x) * -q.uy + (y - q.y) * q.ux)
       if (d > -2 && d < 4.2 && perp < 2) {
         const pull = 4 * Math.max(0, 1 - Math.max(d, 0) / 4)
-        x += ux2 * pull
-        y += uy2 * pull
+        x += q.ux * pull
+        y += q.uy * pull
         break
       }
     }

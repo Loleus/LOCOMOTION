@@ -1936,6 +1936,27 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h3. User (67th): "BARDZO POWOLI i DOKLADNIE... optymalizacja kodu pod
+    wzgled wydajnosci/plynnosci - nie zmieniajac nic z wygladu i zachowania;
+    refaktoryzacja, rozbicie listingow (>500 linii kodu bez komentarzy) i
+    modularyzacja, osobne katalogi, zgodnie ze sztuka gamedev": ETAP 1 =
+    PERF (surgical): (1) render.ts: USUNIETA martwa per-frame wywolanie
+    `const Ps = groundPalette(level)` (+ martwa local letterLight) -
+    groundPalette robila Map lookup per frame dla niczego; (2) render.ts:
+    STATION AXES CACHE (stationAxesCache per level.idx; ux/uy = static
+    geometry) - robot parked-pull scan NIE robi juz hypot per stacja per
+    robot per frame (O(r*s) hypot -> O(r) scalar); (3) render.ts:
+    committedAt Map (persistent, clear+1 pass over robots) zamiast
+    per-junction scanu po robots (O(j*r) -> O(r+j), "first in array order"
+    zachowany przez !has); (4) render.ts: ctx.font/textAlign/textBaseline
+    wyciagniete z petli stacji (identyczne wartosci; font per stacja per
+    frame re-validowal stan canvas); (5) engine.ts: junctionFlash decay
+    pod size guardem (iterator+destrukturyzacja Map = alloc, czeste empty).
+    BASELINE bench node (108 lv x 1800 ticks): 330.3ms -> 320.6ms (engine);
+    render wins poza benchem (mniej pracy per frame). A/B smoke vs HEAD:
+    IDENTYCZNY output (A1 gameover line = stan wczesniejszy, nie moj
+    patch - false alarm zweryfikowany stashem). tsc CLEAN, smoke 108/108,
+    editor F OK. BUILD_ID+build.json -> '50h3'.
 50h2. User (66th): "wyskakujace modale np. poziom zaliczony, te co maja
     layer na caly ekran, daj go calkiem przezroczysty, teraz jest z alfa":
     .overlay background rgba(109,23,3,0.55) -> transparent (PAUZA /

@@ -303,11 +303,14 @@ export class Engine {
 
   step(dt: number) {
     this.time += dt
-    // flashes & particles decay
-    for (const [k, v] of this.junctionFlash) {
-      const nv = v - dt
-      if (nv <= 0) this.junctionFlash.delete(k)
-      else this.junctionFlash.set(k, nv)
+    // flashes & particles decay (size guard: the Map iterator + destructuring
+    // allocate — skip the whole block on the common empty-map tick)
+    if (this.junctionFlash.size > 0) {
+      for (const [k, v] of this.junctionFlash) {
+        const nv = v - dt
+        if (nv <= 0) this.junctionFlash.delete(k)
+        else this.junctionFlash.set(k, nv)
+      }
     }
     {
       // in-place compaction — filter() allocated two arrays EVERY tick
