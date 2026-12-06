@@ -24,6 +24,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('menu')
   const [run, setRun] = useState<RunState | null>(null)
   const [hud, setHud] = useState({ score: 0, time: 0, delivered: 0, orders: 0, robots: 0, fps: 0, phase: 'ready' as Phase })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -209,6 +210,7 @@ export default function App() {
     if (screen !== 'game' || !run) return
     let last = performance.now()
     let acc = 0
+    let lastHudPush = 0
     const frame = (now: number) => {
       rafRef.current = requestAnimationFrame(frame)
       const engine = engineRef.current
@@ -234,28 +236,36 @@ export default function App() {
         f.last = now
       }
 
-      renderFrame(canvas, engine, alpha, {
-        scale: scaleRef.current,
-        cursor: cursorRef.current,
-        hoverJunction: hoverRef.current,
-        showTargets: saveRef.current.settings.trainerShowTargets,
-      })
+      // PERSISTENT opts object — a fresh literal per frame was GC fodder
+      const o = optsRef.current
+      o.scale = scaleRef.current
+      o.cursor = cursorRef.current
+      o.hoverJunction = hoverRef.current
+      o.showTargets = saveRef.current.settings.trainerShowTargets
+      renderFrame(canvas, engine, alpha, o)
 
-      const hudNow = {
-        score: engine.score,
-        time: Math.ceil(engine.timeLeft),
-        delivered: engine.delivered,
-        orders: engine.params.orders,
-        robots: engine.robots.filter((r) => !r.dead).length,
-        fps: f.value,
-        phase: engine.phase,
-      }
-      setHud((prev) => {
-        if (prev.score !== hudNow.score || prev.time !== hudNow.time || prev.delivered !== hudNow.delivered || prev.phase !== hudNow.phase || prev.fps !== hudNow.fps || prev.robots !== hudNow.robots) {
-          return hudNow
+      // HUD THROTTLED to 5 pushes/s: the robots count changes EXACTLY when a
+      // robot spawns or delivers, and a setHud() on that very frame forced a
+      // React re-render mid-game — the visible hitch ("przystaje, jak nowy
+      // się pokazuje"). Live count via engine.liveCount() (no filter array).
+      if (now - lastHudPush > 250) {
+        lastHudPush = now
+        const hudNow = {
+          score: engine.score,
+          time: Math.ceil(engine.timeLeft),
+          delivered: engine.delivered,
+          orders: engine.params.orders,
+          robots: engine.liveCount(),
+          fps: f.value,
+          phase: engine.phase,
         }
-        return prev
-      })
+        setHud((prev) => {
+          if (prev.score !== hudNow.score || prev.time !== hudNow.time || prev.delivered !== hudNow.delivered || prev.phase !== hudNow.phase || prev.fps !== hudNow.fps || prev.robots !== hudNow.robots) {
+            return hudNow
+          }
+          return prev
+        })
+      }
     }
     rafRef.current = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(rafRef.current)

@@ -1,5 +1,6 @@
 import { buildLevel, CELL, levelMeta, type Edge, type LevelGraph, type Vertex } from './level'
 import { music } from './audio'
+import { stationHue } from './render'
 
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
@@ -25,7 +26,11 @@ export interface Robot {
   angle?: number // displayed heading (radians) — lerped for smooth turns
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
-  lastRoute?: { v: Vertex; inE: Edge; outE: Edge } // the junction route this robot just traversed (for the tile render until it clears)
+  // baked paint strings (the identity hue never changes per robot): the
+  // renderer must not build hsl() strings every frame
+  paintDome: string
+  paintBorder: string
+  paintLetter: string
   routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
@@ -129,7 +134,8 @@ export class Engine {
   time = 0 // total simulated seconds
   junctionFlash = new Map<number, number>()
   /** recent pass-throughs per vertex — junction pass-through conflicts (b) */
-  private vertexPass = new Map<Vertex, { id: number; time: number }>()
+  // packed (id, timeMs) as ONE number — crossing records allocate nothing
+  private vertexPass = new Map<Vertex, number>()
   private stationCooldown: number[] = []
   private events: EngineEvents
   private rnd: () => number
@@ -276,6 +282,9 @@ export class Engine {
       b1y: 0,
       b2x: 0,
       b2y: 0,
+      paintDome: `hsl(${stationHue(dest)},90%,62%)`,
+      paintBorder: `hsl(${stationHue(dest)},85%,62%)`,
+      paintLetter: `hsl(${stationHue(dest)},95%,80%)`,
     })
     return true
   }
@@ -532,7 +541,14 @@ export class Engine {
       }
     }
 
-    this.robots = this.robots.filter((r) => !r.dead || false)
+    {
+      let w = 0
+      for (let i = 0; i < this.robots.length; i++) {
+        const r = this.robots[i]
+        if (!r.dead) this.robots[w++] = r
+      }
+      this.robots.length = w
+    }
     this.events.onTick()
   }
 
@@ -568,8 +584,15 @@ export class Engine {
     if (!this.scoring) return // training replay: spectacle, no score change
     this.score = Math.max(0, this.score - 50)
     this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
-    if (this.robots.every((r) => r.dead)) this.robots = []
-    else this.robots = this.robots.filter((r) => !r.dead)
+    {
+      // in-place compaction — the old filter() allocated an array per crash
+      let w = 0
+      for (let i = 0; i < this.robots.length; i++) {
+        const r = this.robots[i]
+        if (!r.dead) this.robots[w++] = r
+      }
+      this.robots.length = w
+    }
   }
 
   private arriveVertex(r: Robot) {
@@ -577,8 +600,15 @@ export class Engine {
     // junction pass-through conflict: another robot crossed this vertex a
     // moment ago — never for robots under entry protection (either side)
     const pass = this.vertexPass.get(v)
-    if (pass && pass.id !== r.id && this.time - pass.time < 0.15) {
-      const other = this.robots.find((q) => q.id === pass.id && !q.dead)
+    const passId = pass === undefined ? -1 : Math.floor(pass / 1e7)
+    if (pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
+      let other: Robot | undefined
+      for (const q of this.robots) {
+        if (q.id === passId && !q.dead) {
+          other = q
+          break
+        }
+      }
       if (other && r.spawnGrace <= 0 && other.spawnGrace <= 0) {
         this.crash(r, other)
         return
@@ -610,7 +640,7 @@ export class Engine {
       if (r.justSpawned) {
         r.justSpawned = false
       } else {
-        this.vertexPass.set(v, { id: r.id, time: this.time })
+        this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
         const back = r.from
         r.from = v
         r.to = back
@@ -622,7 +652,7 @@ export class Engine {
 
     // dead end — reverse
     if (v.deg <= 1) {
-      this.vertexPass.set(v, { id: r.id, time: this.time })
+      this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
       const back = r.from
       r.from = v
       r.to = back
@@ -694,8 +724,7 @@ export class Engine {
       return
     }
 
-    this.vertexPass.set(v, { id: r.id, time: this.time })
-    if (v.junctionIdx >= 0) r.lastRoute = { v, inE: entryEdge, outE: exitEdge }
+    this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
     r.from = v
     r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
     r.edge = exitEdge
@@ -758,7 +787,8 @@ export class Engine {
   private liveList: Robot[] = []
   private apprList: Robot[] = []
 
-  private liveCount(): number {
+  /** live robot count without allocating (the HUD polls it every frame) */
+  liveCount(): number {
     let n = 0
     for (const r of this.robots) if (!r.dead) n++
     return n

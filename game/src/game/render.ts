@@ -1,11 +1,36 @@
-import { CELL, type Edge, type LevelGraph, type Vertex } from './level'
+import { CELL, type Edge, type Junction, type LevelGraph, type Vertex } from './level'
 import type { Engine, Robot } from './engine'
 
 /** station identity hue: GOLDEN-ANGLE spacing (137.5 deg) — consecutive
  *  stations (A, B, C...) always land in clearly different colour bands
  *  (the old 47 deg step put C=94 and D=141, both greens). One source of
  *  truth for the robot's destination letter AND the station chip. */
-const stationHue = (idx: number) => Math.round((idx * 137.508) % 360)
+export const stationHue = (idx: number) => Math.round((idx * 137.508) % 360)
+
+// per-frame chip paints are CACHED (the hues are a fixed set) — the old code
+// built hsl()/rgb() strings for every station on every frame
+const chipIdleCache = new Map<number, string>()
+const chipLetterCache = new Map<number, string>()
+const chipIdle = (hue: number) => {
+  let v = chipIdleCache.get(hue)
+  if (!v) {
+    v = `hsl(${hue}, 65%, 24%)`
+    chipIdleCache.set(hue, v)
+  }
+  return v
+}
+const chipLetter = (hue: number) => {
+  let v = chipLetterCache.get(hue)
+  if (!v) {
+    v = `hsl(${hue}, 95%, 80%)`
+    chipLetterCache.set(hue, v)
+  }
+  return v
+}
+const CHIP_GREEN = Array.from({ length: 11 }, (_, q) => {
+  const g = q / 10
+  return `rgb(${Math.round(38 + 50 * g)}, ${Math.round(160 + 60 * g)}, ${Math.round(66 + 44 * g)})`
+})
 
 export interface ViewTheme {
   rail: string
@@ -214,6 +239,10 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   return cv
 }
 
+// the hull gradient is built once against the live context and reused by
+// every robot on every frame (CanvasGradient reuse is valid on one context)
+let HULL_GRAD: CanvasGradient | null = null
+
 /** Draw one derelict robot. */
 function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
   const ang = r.angle ?? Math.atan2(uy, ux)
@@ -225,7 +254,6 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.rotate(ang)
   ctx.scale(0.75, 0.75) // compact rover: no longer fills the tile like a fat donut
 
-  const hue = stationHue(r.dest)
   const bodyHue = 210
 
   // shadow — cast to the SOUTH-EAST, consistent with the NW sun
@@ -266,12 +294,16 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
     }
   }
 
-  // hull between the tracks — low profile, dust-caked, NW-lit
-  const grad = ctx.createLinearGradient(-9, -8, 9, 8)
-  grad.addColorStop(0, `hsl(${bodyHue},30%,36%)`) // sunlit face
-  grad.addColorStop(0.55, `hsl(${bodyHue},20%,22%)`)
-  grad.addColorStop(1, `hsl(${bodyHue},26%,12%)`) // shadowed face
-  ctx.fillStyle = grad
+  // hull between the tracks — low profile, dust-caked, NW-lit.
+  // The gradient object is created ONCE and reused every frame (creating a
+  // CanvasGradient + three hsl() strings per robot per frame was GC fodder).
+  if (!HULL_GRAD) {
+    HULL_GRAD = ctx.createLinearGradient(-9, -8, 9, 8)
+    HULL_GRAD.addColorStop(0, 'hsl(210,30%,36%)') // sunlit face
+    HULL_GRAD.addColorStop(0.55, 'hsl(210,20%,22%)')
+    HULL_GRAD.addColorStop(1, 'hsl(210,26%,12%)') // shadowed face
+  }
+  ctx.fillStyle = HULL_GRAD
   roundRect(ctx, -8.5, -4.2, 17, 8.4, 2.5)
   ctx.fill()
   // sun rim along the NW edge
@@ -294,7 +326,7 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.stroke()
 
   // sensor dome (no antenna mast) — small, on the front deck
-  ctx.fillStyle = r.state === 'blocked' ? '#ff5d4d' : `hsl(${hue},90%,62%)`
+  ctx.fillStyle = r.state === 'blocked' ? '#ff5d4d' : r.paintDome
   ctx.beginPath()
   ctx.arc(5, -0.4, 2.1, 0, Math.PI * 2)
   ctx.fill()
@@ -310,10 +342,10 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
   ctx.fillStyle = 'rgba(10,6,3,0.94)'
   roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
   ctx.fill()
-  ctx.strokeStyle = `hsl(${hue},85%,62%)`
+  ctx.strokeStyle = r.paintBorder
   ctx.lineWidth = 1
   ctx.stroke()
-  ctx.fillStyle = `hsl(${hue},95%,80%)`
+  ctx.fillStyle = r.paintLetter
   ctx.font = 'bold 9px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -661,6 +693,20 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
 }
 
 let Y_ATLAS: HTMLCanvasElement | null = null
+// per-junction cached geometry (arm keys + Y class) — computed once
+const JGEO = new Map<Junction, { arms: string[]; cls: number | undefined; distinct: boolean }>()
+// reusable fallback-entry pool (fallbacks should never fire on real boards;
+// four slots are ample and the objects are never reallocated)
+const FALLBACK_POOL: { j: Junction; pair: [number, number] }[] = Array.from({ length: 4 }, () => ({ j: null as unknown as Junction, pair: [0, 0] as [number, number] }))
+let fallbackN = 0
+function pushFallback(j: Junction, p0: number, p1: number) {
+  const e = FALLBACK_POOL[fallbackN] ?? FALLBACK_POOL[FALLBACK_POOL.length - 1]
+  e.j = j
+  e.pair[0] = p0
+  e.pair[1] = p1
+  if (fallbackN < FALLBACK_POOL.length) fallbackN++
+}
+
 function buildYAtlas(): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = 12 * 24 * TILE_K
@@ -742,8 +788,21 @@ export function renderFrame(
     const off = 8.4
     const kx = st.px + (ex / l) * off * -1
     const ky = st.py + (ey / l) * off * -1
-    const pending = engine.pendingEntries.some((p) => p.station === st.idx)
-    const arrived = engine.recentArrivals.some((a) => a.station === st.idx)
+    // plain loops — .some() allocated two closures per station per frame
+    let pending = false
+    for (let i = 0; i < engine.pendingEntries.length; i++) {
+      if (engine.pendingEntries[i].station === st.idx) {
+        pending = true
+        break
+      }
+    }
+    let arrived = false
+    for (let i = 0; i < engine.recentArrivals.length; i++) {
+      if (engine.recentArrivals[i].station === st.idx) {
+        arrived = true
+        break
+      }
+    }
     // EVERY station gets its OWN chip colour — a DEEP tone of the same hue
     // family as its letters (hue = idx*47): stations visibly differ from
     // each other (no more one accent for all), and the pale letter (80% L,
@@ -757,11 +816,15 @@ export function renderFrame(
       fill = ph > 0 ? 'rgb(255, 72, 48)' : 'rgb(150, 26, 18)' // hard blink
       letterLight = true
     } else if (arrived) {
+      // the pulse quantised to 11 cached shades — no rgb() string per frame
       const g = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(engine.time * 7))
-      fill = `rgb(${Math.round(38 + 50 * g)}, ${Math.round(160 + 60 * g)}, ${Math.round(66 + 44 * g)})`
+      let q = Math.round(g * 10)
+      if (q < 0) q = 0
+      else if (q > 10) q = 10
+      fill = CHIP_GREEN[q]
       letterLight = true
     } else {
-      fill = `hsl(${hue}, 65%, 24%)`
+      fill = chipIdle(hue)
     }
     ctx.fillStyle = fill
     roundRect(ctx, kx - 3.8, ky - 3.8, 7.6, 7.6, 2)
@@ -772,7 +835,7 @@ export function renderFrame(
     // the letter ON the chip — always upright, always visible; its colour
     // matches the destination letter of every robot heading here (same
     // hue family as the chip, pale on deep = strong contrast)
-    ctx.fillStyle = `hsl(${hue}, 95%, 80%)`
+    ctx.fillStyle = chipLetter(hue)
     ctx.font = 'bold 6.5px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -786,50 +849,77 @@ export function renderFrame(
   // tile CENTRE to the edge midpoints, joint mitered at the centre with
   // INTERIOR normals). The tile interior owns the junction; static rails
   // stop at the boundary. A committed robot renders its frozen pair.
-  const yFallbacks: { j: (typeof level.junctions)[number]; pair: [number, number] }[] = []
+  fallbackN = 0
+  // junctions: the arm geometry NEVER changes per junction, so the arm keys
+  // and the Y class are computed once and cached (the old code mapped/sorted/
+  // joined arrays and built a Set PER JUNCTION PER FRAME — GC fodder). The
+  // active pair rides in two plain indices; fallback entries reuse pooled
+  // objects.
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
-    let active = new Set(pairing)
-    const trav = engine.robots.find((q) => !q.dead && q.committed && q.to === j.vertex)
+    let a0 = pairing[0]
+    let a1 = pairing[1]
+    let trav: Robot | null = null
+    for (const q of engine.robots) {
+      if (!q.dead && q.committed && q.to === j.vertex) {
+        trav = q
+        break
+      }
+    }
     const fex = trav?.forcedExit
     if (trav && fex) {
       const inIdx = v.edges.indexOf(trav.edge)
       const outIdx = v.edges.indexOf(fex)
-      if (inIdx >= 0 && outIdx >= 0) active = new Set([inIdx, outIdx])
+      if (inIdx >= 0 && outIdx >= 0) {
+        a0 = inIdx
+        a1 = outIdx
+      }
     }
-    const arms = v.edges.map((e) => {
-      const o = e.a === v ? e.b : e.a
-      return nrmKey(o.px - v.px, o.py - v.py)
-    })
-    const cls = Y_CLASS[[...arms].sort().join('')]
-    if (cls === undefined || new Set(arms).size !== 3) {
-      yFallbacks.push({ j, pair: [...active] as [number, number] })
+    let geo = JGEO.get(j)
+    if (geo === undefined) {
+      const arms = v.edges.map((e) => {
+        const o = e.a === v ? e.b : e.a
+        return nrmKey(o.px - v.px, o.py - v.py)
+      })
+      const cls0: number | undefined = Y_CLASS[[...arms].sort().join('')]
+      const distinct = arms.length === 3 && arms[0] !== arms[1] && arms[0] !== arms[2] && arms[1] !== arms[2]
+      geo = { arms, cls: cls0, distinct }
+      JGEO.set(j, geo)
+    }
+    const cls = geo!.cls
+    if (cls === undefined || !geo!.distinct) {
+      pushFallback(j, a0, a1)
       continue
     }
-    // closed arm = the present arm NOT in the active pair
-    const closedArm = arms.find((d) => ![...active].some((i) => v.edges[i] && nrmKey(
-      (v.edges[i].a === v ? v.edges[i].b : v.edges[i].a).px - v.px,
-      (v.edges[i].a === v ? v.edges[i].b : v.edges[i].a).py - v.py,
-    ) === d))
-    if (!closedArm) {
-      yFallbacks.push({ j, pair: [...active] as [number, number] })
+    // closed arm = the present arm NOT in the active pair (plain scan)
+    let closedArm: string | undefined
+    for (let i = 0; i < 3; i++) {
+      if (i !== a0 && i !== a1) {
+        closedArm = geo.arms[i]
+        break
+      }
+    }
+    if (closedArm === undefined) {
+      pushFallback(j, a0, a1)
       continue
     }
     // Y_INDEX is keyed by the closed arm's POSITION within the class string
     // (tiles were baked with closed = arms[k]); a letter key here used to
     // yield undefined -> drawImage(NaN) -> the tile silently never drew.
-    const closedIdx = Y_CLASSES[cls].indexOf(closedArm)
-    const idx = closedIdx < 0 ? undefined : Y_INDEX[Y_CLASSES[cls] + closedIdx]
+    const clsArr = Y_CLASSES[cls]
+    const closedIdx = clsArr.indexOf(closedArm)
+    const idx = closedIdx < 0 ? undefined : Y_INDEX[clsArr + closedIdx]
     if (idx === undefined) {
-      yFallbacks.push({ j, pair: [...active] as [number, number] })
+      pushFallback(j, a0, a1)
       continue
     }
     if (!Y_ATLAS) Y_ATLAS = buildYAtlas()
     ctx.drawImage(Y_ATLAS, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, v.px - 12, v.py - 12, 24, 24)
   }
   // non-canonical junctions (should be none on the 108 boards): inline Y
-  for (const { j, pair } of yFallbacks) {
+  for (let fi = 0; fi < fallbackN; fi++) {
+    const { j, pair } = FALLBACK_POOL[fi]
     const v = j.vertex
     const ea = v.edges[pair[0]]
     const eb = v.edges[pair[1]]

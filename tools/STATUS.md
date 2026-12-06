@@ -1843,3 +1843,28 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     template hsla() string PER SPARK PER FRAME -> style:string pieczone
     przy spawn + globalAlpha fade. Wszystkie per-frame alokacje = 0.
     Smoke 108/108, build index-DEm9yJ4K.js, sync ✓.
+50dw. User: "skandal ze w tak prostej grze nie potrafisz ogarnac
+    wydajnosci gier z 1992... to samo, robot przystaje jak nowy sie
+    pokazuje": DRUGA fala zero-allocation + HLAVNI FIX: setHud() odpalany
+    DOKLADNIE przy spawnie/dostawie (robots count change) -> React
+    re-render w polowie gry = widoczne przystanie. (a) App.tsx: HUD
+    THROTTLE 250ms (lastHudPush) - re-render max 5/s, nigdy zsynchroni-
+    zowany ze spawnem; hudNow budowany tylko przy pushu; robots liczone
+    engine.liveCount() (public, bez filter); opts PERSISTENT (optsRef,
+    mutowany pola - literał obiektu per klatka wywalony). (b) render:
+    HULL_GRAD - JEDEN CanvasGradient cache (createLinearGradient + 3
+    hsl() PER ROBOT PER FRAME -> raz); robot paint DOPYCZONY przy spawn
+    (paintDome/Border/Letter - zero hsl() per klatka); chipy: chipIdle/
+    chipLetter cache Map<hue> + CHIP_GREEN 11 kwantowanych odcieni
+    (rgb() string per przyjazd per klatka wywalony); .some() x2 per
+    stacja per klatka -> plain loops; JGEO Map<Junction,geo> - arm keys
+    + Y class liczone RAZ na zwrotnice (bylo map/sort/join + new Set PER
+    JUNCTION PER FRAME); robots.find closure -> plain loop; new Set
+    para -> indeksy a0/a1; yFallbacks -> FALLBACK_POOL 4 obiekty reuse;
+    lastRoute obiekt per przejazd -> DEAD FIELD USUNIETY (render nigdy
+    nie czytal); vertexPass {id,time} obiekt per przejazd -> packed
+    number (id*1e7+tms); robots.filter per tick (x2) -> kompakcja
+    in-place; stationHue EXPORTED (engine piecze paint przy spawnie -
+    jedna wspólna funkcja, BINDING zachowany). (c) engine: crash
+    compaction in-place (every->filter wywalone). Build index-D3B-7JLw.js
+    270.09kB, smoke 108/108, sync ✓. OBSZAR per-frame alokacji = 0.
