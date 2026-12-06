@@ -297,8 +297,8 @@ const ROBOT_BW = 25.5
 const ROBOT_BH = 19.5
 const robotSprites = new Map<string, HTMLCanvasElement>()
 
-export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destLetter: string): HTMLCanvasElement {
-  const key = `${hue}|${blocked ? 1 : 0}|${bonus ? 1 : 0}|${destLetter}`
+export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destLetter: string, treadPhase = 0): HTMLCanvasElement {
+  const key = `${hue}|${blocked ? 1 : 0}|${bonus ? 1 : 0}|${destLetter}|${treadPhase}`
   let cv = robotSprites.get(key)
   if (cv) return cv
   cv = document.createElement('canvas')
@@ -382,6 +382,18 @@ export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destL
     g.fillStyle = 'rgba(255,255,255,0.75)' // NW glint
     g.fillRect(-2.6, -2.6, 1.2, 1.2)
   }
+  // rolling tread marks — BAKED at the given phase (the spritesheet exporter
+  // renders 8 phases; in-game the frame index tweens through them)
+  {
+    const off = (treadPhase * 3.5) % 3.5
+    g.fillStyle = 'rgba(255,178,130,0.35)'
+    for (const ty of [-6.2, 6.2]) {
+      for (let k = 0; k < 6; k++) {
+        const tx = -9.5 + ((k * 3.5 + off) % 18)
+        g.fillRect(tx, ty - 0.6, 1.4, 1.2)
+      }
+    }
+  }
   robotSprites.set(key, cv)
   return cv
 }
@@ -399,15 +411,43 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
 
   const bodyHue = 210
 
-  // STATIC BODY = ONE FILE TEXTURE (gfx/robots/r-<letter><b><p>.png, rendered
-  // by tools/export_assets.ts from the same bake code) — the animation is the
-  // TWEEN of position/angle above, NOTHING redraws the texture per frame
-  // (the per-frame tread marks are gone: no texture animation, ever)
-  const li = 'ABCDEFGHIJKL'.indexOf(r.destLetter ?? 'A')
-  const fileIdx = li * 4 + (r.state === 'blocked' ? 2 : 0) + (r.bonus ? 1 : 0)
+  // STATIC BODY + CATERPILLAR ANIMATION = ONE SPRITESHEET FILE
+  // (gfx/robots/robot-frames.png: 8 rolling frames of ONE letterless robot,
+  // rendered by tools/export_assets.ts from the same bake code). The tread
+  // animation is a SPRITE-FRAME TWEEN (frame index from wobble) — the letter
+  // hue dome and the bonus parcel are drawn LIVE on top (static shapes), so
+  // ONE sheet serves all 12 letters.
   const hue = stationHue(r.dest)
-  const sprite = fileReady(ASSETS.robots[fileIdx]) ? ASSETS.robots[fileIdx] : robotSprite(hue, r.state === 'blocked', r.bonus, r.destLetter ?? '?')
-  ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
+  const sheet = fileReady(ASSETS.robotFrames) ? ASSETS.robotFrames : null
+  if (sheet) {
+    const fw = sheet.naturalWidth / ROBOT_FRAMES
+    const fh = sheet.naturalHeight
+    const frame = Math.floor(r.wobble * 6.4) % ROBOT_FRAMES
+    ctx.drawImage(sheet, frame * fw, 0, fw, fh, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
+    // dome (destination hue / blocked red) — static shape over the sheet
+    ctx.fillStyle = r.state === 'blocked' ? '#ff5d4d' : `hsl(${hue},90%,62%)`
+    ctx.beginPath()
+    ctx.arc(5, -0.4, 2.1, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = 'rgba(255,214,160,0.85)'
+    ctx.beginPath()
+    ctx.arc(4.3, -1.1, 0.8, 0, Math.PI * 2)
+    ctx.fill()
+    if (r.bonus) {
+      ctx.fillStyle = '#ffd34d'
+      ctx.fillRect(-3.5, -3.5, 7, 7)
+      ctx.strokeStyle = '#8a6a1c'
+      ctx.lineWidth = 1
+      ctx.strokeRect(-3.5, -3.5, 7, 7)
+      ctx.fillStyle = '#8a6a1c'
+      ctx.fillRect(-0.7, -3.5, 1.4, 7)
+      ctx.fillRect(-3.5, -0.7, 7, 1.4)
+    }
+  } else {
+    // fallback until the sheet file arrives (runtime bake, same art)
+    const sprite = robotSprite(hue, r.state === 'blocked', r.bonus, r.destLetter ?? '?')
+    ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
+  }
 
   // destination letter — small corner sticker, UPRIGHT (screen-aligned, as
   // before): drawn live on top of the sprite, un-rotated; robots are NOT
@@ -437,34 +477,50 @@ function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number
 export interface AssetImages {
   tileset?: HTMLImageElement
   yatlas?: HTMLImageElement
-  robots: HTMLImageElement[] // index = letter*4 + blocked*2 + bonus
+  robotFrames?: HTMLImageElement // SPRITESHEET: 8 caterpillar frames of ONE letterless robot
 }
-const ASSETS: AssetImages = { robots: [] }
-export function preloadTileFiles(): void {
-  if (typeof document === 'undefined') return
-  const mk = (src: string): HTMLImageElement => {
-    const im = new Image()
-    im.src = src
-    // files finish loading AFTER the first (fallback-baked) static layer:
-    // dirty it so the next frame re-bakes from the REAL tile files
-    im.onload = () => {
-      staticDirty = true
-    }
-    return im
-  }
-  if (!ASSETS.tileset) ASSETS.tileset = mk('gfx/tiles/tileset.png')
-  if (!ASSETS.yatlas) ASSETS.yatlas = mk('gfx/tiles/yatlas.png')
-  if (ASSETS.robots.length === 0) {
-    const letters = 'ABCDEFGHIJKL'
-    for (let li = 0; li < 12; li++) {
-      for (const b of [0, 1]) {
-        for (const p of [0, 1]) {
-          ASSETS.robots[li * 4 + b * 2 + p] = mk(`gfx/robots/r-${letters[li]}${b ? 'b' : ''}${p ? 'p' : ''}.png`)
-        }
+export const ROBOT_FRAMES = 8
+const ASSETS: AssetImages = {}
+let assetDone = false
+/** preload the physical asset files; onPct(0..1) drives the loading bar;
+ *  resolves when every file is in (or after a 4 s fallback timeout) */
+export function preloadTileFiles(onPct?: (pct: number) => void): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve()
+  const list: string[] = ['gfx/tiles/tileset.png', 'gfx/tiles/yatlas.png', 'gfx/robots/robot-frames.png']
+  let loaded = 0
+  return new Promise<void>((resolve) => {
+    const fin = () => {
+      loaded++
+      onPct?.(Math.min(1, loaded / list.length))
+      if (loaded >= list.length) {
+        assetDone = true
+        staticDirty = true
+        resolve()
       }
     }
-  }
+    const mk = (src: string, key: 'tileset' | 'yatlas' | 'robotFrames'): HTMLImageElement => {
+      const im = new Image()
+      im.src = src
+      // files finish loading AFTER the first (fallback-baked) static layer:
+      // dirty it so the next frame re-bakes from the REAL tile files
+      im.onload = fin
+      im.onerror = fin
+      ;(ASSETS as unknown as Record<string, HTMLImageElement | undefined>)[key] = im
+      return im
+    }
+    if (!ASSETS.tileset) mk(list[0], 'tileset')
+    else fin()
+    if (!ASSETS.yatlas) mk(list[1], 'yatlas')
+    else fin()
+    if (!ASSETS.robotFrames) mk(list[2], 'robotFrames')
+    else fin()
+    setTimeout(() => {
+      assetDone = true
+      resolve()
+    }, 4000)
+  })
 }
+export const assetsDone = () => assetDone
 const fileReady = (im?: HTMLImageElement | null): im is HTMLImageElement => !!im && im.complete && im.naturalWidth > 0
 
 export interface RenderOpts {

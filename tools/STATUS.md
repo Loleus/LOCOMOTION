@@ -1936,6 +1936,35 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50em. User (14th) + screenshot: "edytor ma miec wielkosc ekranu gry,
+    czemu to coraz mniejsze; sprawdz system edytora w revolve, tam jest
+    idealnie; ladowanie skryptow i ekran poczatkowy SKOPIUJ z revolve
+    (pasek ladowania, animowane svg swiper na srodku, na dole info o
+    LUKAMI); animowane gasienice miales zostawic - wszystko sie animuje
+    tak samo ale TWEENAMI i z tekstur: z tekstury 0 zrob spritesheet
+    samych gasienic albo robotow; po co jest tyle tekstur robotow jak
+    wszystkie takie same?": CZTERY FRONTY. (1) LOADING SCREEN = KOPIA
+    Z REVOLVE (/tmp/revolve_dev): index.html: #loadbar + #loading-
+    spinner (klasa .spinner) + #credits (visibility hidden); styles.css:
+    .spinner 3D SVG swiper (2 pseudo-elementy, rotateX/Y/Z 1.36s linear,
+    glow #8bf) + #credits (Yarin, glow #c3cff5/#8bf, loleus.github.io
+    link) + #loadbar (#062a53/#0e49be, 40vmin pod spinnerem) + @font-face
+    Yarin (fonts/Yarin-Regular.woff2 z revolve assets, 36KB). App.tsx:
+    preloadTileFiles(onPct) -> pasek width %, po ostatnim pliku spinner+
+    bar display:none; kredyty VISIBLE tylko na ekranie menu (revolve
+    menu.js pattern). (2) EDYTOR = WIELKOSC EKRANU GRY: BoardEditor
+    scale = max(0.35, min(availH/192, availW/240)) bez capow (stary cap
+    300px = "coraz mniejsze"), availW/H z okna minus chrome, resize
+    listener; canvas bez maxWidth. (3) GASIENICE = SPRITESHEET TWEEN:
+    robotSprite(+treadPhase) - rolling marks PIECZONE w fazie (cache key
+    +treadPhase! pierwszy eksport mial 8 identycznych klatek przez cache);
+    export_assets v2: robot-frames.png = 8 klatek 102x78 (816x78), 48
+    plikow r-* USUNIETE; drawRobot: blit klatki (frame = floor(wobble*6.4)
+    %8 - tween indeksu, stara predkosc rollowania 0.8 petli/s) + LIVE
+    dome (hue/red) + parcel + naklejka; 1 tekstura serwuje 12 liter.
+    Weryfikacja px-diff klatek: f0vsf1=360, f0vsf3=720 (>0 = rolluje);
+    (4) sweep 108/108, smoke 108/108, mapping 15/15, editor pipeline OK;
+    tsc CLEAN; build index-osuX6Ypw.js, sync ✓ (+fonts/ do roota).
 50el. User (13th) + screenshot: "takie cos jest od razu i nie dzialaja
     zadne przyciski; wygeneruj kafelki z prawdziwej gry, nie rob takich
     koslawych ikonek; texture robota tez FIZYCZNIE jako plik wyrenderuj

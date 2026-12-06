@@ -112,15 +112,12 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     if (!canvas) return
     const raw = customRaw({ name: 'U:draft' + version, edges, stations })
     const graph: LevelGraph = buildGraph(10000 + version, raw)
-    const parent = canvas.parentElement
-    const availW = Math.max(160, parent?.clientWidth ?? 320)
-    // availH CLAMPED: the palette column can make this container very tall
-    // and an unclamped fit would blow the draft canvas up to page size
-    const availH = Math.min(320, Math.max(120, parent?.clientHeight ?? 220))
-    // hard cap at the CSS maxWidth (300px) — renderFrame writes
-    // canvas.style.width INLINE, and an inline width beyond max-width made
-    // the canvas overflow the card horizontally
-    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx, 300 / graph.widthPx)
+    // GAME-SCREEN SIZE (the same sizing rule the game uses): the board spans
+    // the available height, clamped only by width — NO artificial small cap
+    // (the old 300px limit shrank the editor every layout change)
+    const availW = Math.max(200, window.innerWidth - 64)
+    const availH = Math.max(200, window.innerHeight - 240)
+    const scale = Math.max(0.35, Math.min(availH / graph.heightPx, availW / graph.widthPx))
     const engine = previewEngine.current!
     engine.level = graph
     renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
@@ -159,6 +156,10 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
       ctx.textAlign = 'center'
       ctx.fillText(letters[li] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
     })
+    // the draft follows the window like the game board does
+    const onResize = () => setVersion((v) => v + 1)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
   })
 
   const tileFromEvent = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }): [number, number] | null => {
@@ -289,7 +290,7 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
         <div className="edBoard">
           <canvas
             ref={ref}
-            style={{ touchAction: 'none', width: '100%', maxWidth: 300, display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
+            style={{ touchAction: 'none', display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
             onPointerDown={(e) => {
               const t = tileFromEvent(e)
               if (!t) return

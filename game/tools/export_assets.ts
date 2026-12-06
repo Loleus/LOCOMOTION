@@ -80,20 +80,26 @@ async function main() {
     fs.writeFileSync(path.join(tilesDir, `tile-${name}.png`), cv.toBuffer('image/png'))
   }
 
-  // 3) ROBOT textures: 12 letters x blocked x bonus (48 files, 102x78)
-  const letters = 'ABCDEFGHIJKL'
-  for (let li = 0; li < 12; li++) {
-    for (const b of [0, 1]) {
-      for (const p of [0, 1]) {
-        const hue = Math.round((li * 137.508) % 360)
-        const cv = R.robotSprite(hue, b === 1, p === 1, letters[li])
-        fs.writeFileSync(path.join(robotsDir, `r-${letters[li]}${b ? 'b' : ''}${p ? 'p' : ''}.png`), cv.toBuffer('image/png'))
-      }
-    }
+  // 3) ROBOT SPRITESHEET: 8 rolling caterpillar frames of ONE letterless
+  // robot (the dome hue + the bonus parcel + the letter sticker are drawn
+  // LIVE in-game, so ONE sheet serves all 12 letters — no texture zoo)
+  const FW = 102
+  const FH = 78
+  const sheet = createCanvas(FW * 8, FH) as AnyCanvas
+  const sg = sheet.getContext('2d') as AnyCtx
+  for (let k = 0; k < 8; k++) {
+    const cv = R.robotSprite(210, false, false, 'A', k / 8)
+    sg.drawImage(cv, k * FW, 0)
+  }
+  fs.writeFileSync(path.join(robotsDir, 'robot-frames.png'), sheet.toBuffer('image/png'))
+
+  // drop the old per-letter textures (superseded by the sheet)
+  for (const f of fs.readdirSync(robotsDir)) {
+    if (f.startsWith('r-')) fs.unlinkSync(path.join(robotsDir, f))
   }
 
   const count = (d: string) => fs.readdirSync(d).length
-  console.log(`exported: ${count(tilesDir)} tile files (incl. tileset.png 13x240 + yatlas.png 12x240), ${count(robotsDir)} robot textures`)
+  console.log(`exported: ${count(tilesDir)} tile files (incl. tileset.png 13x240 + yatlas.png 12x240), ${count(robotsDir)} robot file(s): robot-frames.png 8x102x78`)
 }
 main().catch((e) => {
   console.error('EXPORT FAILED:', e)

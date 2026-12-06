@@ -19,13 +19,28 @@ interface RunState {
   scoring: boolean
 }
 
-// physical tile/robot FILES start loading immediately (the renderer overlays
-// them once ready and re-bakes the static layer)
-preloadTileFiles()
+// physical tile/robot FILES start loading immediately — the progress drives
+// the REVOLVE-style loading bar; when done the spinner+bar hide
+void preloadTileFiles((pct) => {
+  const bar = document.getElementById('loadbar-fill')
+  if (bar) bar.style.width = `${Math.round(pct * 100)}%`
+  if (pct >= 1) {
+    const sp = document.getElementById('loading-spinner')
+    if (sp) sp.style.display = 'none'
+    const lb = document.getElementById('loadbar')
+    if (lb) lb.style.display = 'none'
+  }
+})
 
 export default function App() {
   const [save, setSave] = useState<SaveData>(() => loadSave())
   const [screen, setScreen] = useState<Screen>('menu')
+
+  // the LUKAMI credit shows on the MENU only (revolve pattern)
+  useEffect(() => {
+    const c = document.getElementById('credits')
+    if (c) c.style.visibility = screen === 'menu' ? 'visible' : 'hidden'
+  }, [screen])
   const [run, setRun] = useState<RunState | null>(null)
   // HUD during play = DIRECT DOM WRITES (refs) — React state only carries
   // the PHASE (paused/clear/over: rare, and the game is stopped then). The
