@@ -1936,6 +1936,29 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ej. User (11th) + screenshot: "co to za tasma przez kilka ekranow
+    z jakims ramkami z kreskami?" (editor screen, Firefox, vite dev
+    :5173): DWA BUGI MOJEGO LAYOUTU z 50ei, oba potwierdzone w kodzie:
+    (1) TA SMA = MenuBoard (podglad planszy kampanii, canvas position
+    absolute inset:0 margin:auto zIndex:0, BEZ max-width) renderowany
+    przez card() na KAZDYM ekranie menu WLACZYCIEL EDYTORA; gigantyczna
+    paleta (bug 2) wydlozyla .wwrap (fixed inset:0, overflow-y:auto) ->
+    availH = wysokosc strony ~2000px -> scale = min(availW/240, availH/
+    192) = 4.58 -> kanwa ~1100x880 px BRUDU planszy A ZA karta edytora
+    (530px) = dwa pasy brudu po bokach, ciekle przez scroll = "tasma
+    przez kilka ekranow"; (2) "ramki z kreskami" = przyciski palety:
+    PieceIcon构建owal ikone na planszy 10x8 (customRaw HARDCODE
+    EDITOR_W/H zamiast 3x3) -> kanwa 147x118 z szynami w rogu (1/3
+    rozmiaru). FIXY: (a) customRaw/deriveJunctions/tmpRaw przyjmja
+    opcjonalne w/h (default 10/8) -> PieceIcon pasa w:3,h:3 -> ikona =
+    PRAWDZIWY mini-board 3x3, kanwa DOKLADNIE 44x44; (b) card() dostal
+    parametr showBoard (default true), editor = FALSE -> ZADEN podglad
+    kampanii za edytorem; (c) MenuBoard: availH clamp 1000 + scale cap 6;
+    (d) BoardEditor: availH clamp 480 + scale cap 400/widthPx = inline
+    style.width NIGDY nie przekroczy CSS max-width (overflow niemozliwy);
+    (e) CSS: nowa regula .menuBoard { max-width: 100% }. WERYFIKACJA:
+    probe 15/15 ikon = grafy 72x72 (44px canvas); smoke 108/108; tsc
+    CLEAN; build index-4cVFHhp9.js, sync ✓.
 50ei. User (10th) + 2 screeny z ORYGINALU (C64 editor + Amiga):
     "w edytorze pusto, nie ma co ukladac, tak to w oryginale z amigi i
     c64 wyglada": NASZ edytor = 3 przyciski (TOR/WYMAZ/STACJA) + rysuj

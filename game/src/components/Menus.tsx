@@ -41,7 +41,7 @@ function PieceIcon({ mask, station, iconKey }: { mask: number; station: boolean;
       cv.width = size
       cv.height = size
     }
-    const raw = customRaw({ name: 'U:icon', edges: iconEdges(mask), stations: station ? [[1, 1]] : [] })
+    const raw = customRaw({ name: 'U:icon', edges: iconEdges(mask), stations: station ? [[1, 1]] : [], w: 3, h: 3 })
     const g: LevelGraph = buildGraph(30000 + mask * 2 + (station ? 1 : 0), raw)
     ICON_ENGINE.level = g
     renderFrame(cv, ICON_ENGINE, 0, { scale: size / (3 * CELL), cursor: null, hoverJunction: -1, showTargets: false })
@@ -70,8 +70,10 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
       const parent = canvas.parentElement
       if (!parent) return
       const availW = Math.max(200, parent.clientWidth)
-      const availH = Math.max(200, parent.clientHeight)
-      const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx)
+      const availH = Math.min(1000, Math.max(200, parent.clientHeight))
+      // cap: the preview canvas is absolutely positioned WITHOUT max-width —
+      // an unclamped scale on a tall page made it wider than the card
+      const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 6)
       try {
         renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
       } catch (err) {
@@ -129,8 +131,13 @@ function BoardEditor({ initial, onPlay, onSave, showToast }: {
     const graph: LevelGraph = buildGraph(10000 + version, raw)
     const parent = canvas.parentElement
     const availW = Math.max(160, parent?.clientWidth ?? 320)
-    const availH = Math.max(120, parent?.clientHeight ?? 220)
-    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx)
+    // availH CLAMPED: the palette column can make this container very tall
+    // and an unclamped fit would blow the draft canvas up to page size
+    const availH = Math.min(480, Math.max(120, parent?.clientHeight ?? 220))
+    // hard cap at the CSS maxWidth (400px) — renderFrame writes
+    // canvas.style.width INLINE, and an inline width beyond max-width made
+    // the canvas overflow the card horizontally
+    const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx, 400 / graph.widthPx)
     const engine = previewEngine.current!
     engine.level = graph
     renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
@@ -426,10 +433,15 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
     else onStart(levelSel)
   }
 
-  // the wozzle-style card: menu at the TOP, board preview behind
-  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode) => (
+  // the wozzle-style card: menu at the TOP, board preview behind.
+  // showBoard=false for the EDITOR: the preview engine re-fit itself to the
+  // (much taller) editor page every render and its canvas — absolutely
+  // positioned inset:0 with NO max-width — spilled past the narrow editor
+  // card as full-width dirt strips ("the tape"); the editor has its own
+  // draft canvas and needs no campaign preview behind it
+  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
     <div className="wwrap" ref={wrapRef}>
-      <MenuBoard key={levelSel} levelIdx1={levelSel} />
+      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} />}
       <div className="wcard">
         <div className="whead">
           <div>
@@ -646,7 +658,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
   }
 
   if (screen === 'editor') {
-    return card('EDYTOR PLANÓW', 'RYSUJ · ZAPISZ · GRAJ', () => setScreen('settings'), (
+    return card('EDYTOR PLANÓW', 'UKŁADAJ · ZAPISZ · GRAJ', () => setScreen('settings'), (
       <BoardEditor
         key={editBoard?.name ?? 'new'}
         initial={editBoard}
@@ -657,7 +669,7 @@ export function Menus({ screen, setScreen, save, setSettings, onStart, onContinu
         }}
         showToast={showToast}
       />
-    ))
+    ), false)
   }
 
   return null

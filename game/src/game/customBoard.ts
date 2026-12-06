@@ -69,10 +69,10 @@ export function iconEdges(mask: number): number[][] {
   return out
 }
 
-const tmpRaw = (edges: number[][], stations: [number, number][]): RawLevel => ({
+const tmpRaw = (edges: number[][], stations: [number, number][], w = EDITOR_W, h = EDITOR_H): RawLevel => ({
   name: 'U:tmp',
-  W: EDITOR_W,
-  H: EDITOR_H,
+  W: w,
+  H: h,
   tiles: [],
   edges,
   junctions: [],
@@ -82,14 +82,17 @@ const tmpRaw = (edges: number[][], stations: [number, number][]): RawLevel => ({
 })
 
 /** every degree-3 vertex becomes a switch tile, in tile coords (t+0.5 units) */
-export function deriveJunctions(edges: number[][]): [number, number][] {
-  const g = buildGraph(-1, tmpRaw(edges, []))
+export function deriveJunctions(edges: number[][], w = EDITOR_W, h = EDITOR_H): [number, number][] {
+  const g = buildGraph(-1, tmpRaw(edges, [], w, h))
   return g.vertices.filter((v) => v.deg === 3).map((v) => [v.kx / 2, v.ky / 2])
 }
 
-/** editor connection mask -> RawLevel ready for registerCustomLevel() */
-export function customRaw(b: { name: string; edges: number[][]; stations: [number, number][] }): RawLevel {
+/** editor connection mask -> RawLevel ready for registerCustomLevel();
+ *  w/h override lets callers build smaller boards (palette icons = 3x3) */
+export function customRaw(b: { name: string; edges: number[][]; stations: [number, number][]; w?: number; h?: number }): RawLevel {
   const name = b.name.startsWith('U:') ? b.name : 'U:' + b.name
+  const W = b.w ?? EDITOR_W
+  const H = b.h ?? EDITOR_H
   // editor stations are INT tile coords; the graph wants tile-centre (t+0.5).
   // SCAN ORDER (row-major) — the engine letters stations in list order and
   // the original assigned letters in scan order ($7321), so the editor
@@ -97,7 +100,7 @@ export function customRaw(b: { name: string; edges: number[][]; stations: [numbe
   const st = b.stations
     .map(([x, y]) => [x + 0.5, y + 0.5] as [number, number])
     .sort((p, q) => p[1] - q[1] || p[0] - q[0])
-  return { name, W: EDITOR_W, H: EDITOR_H, tiles: [], edges: b.edges, junctions: deriveJunctions(b.edges), crossings: [], deadends: [], stations: st }
+  return { name, W, H, tiles: [], edges: b.edges, junctions: deriveJunctions(b.edges, W, H), crossings: [], deadends: [], stations: st }
 }
 
 /** connection mask -> unit-segment polylines (E and S only; N/W come from the neighbour) */

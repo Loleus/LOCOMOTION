@@ -223,6 +223,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* ===== WOZZLE-STYLE MENU UI (normal fonts, generous weights, minimal text) ===== */
 .wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-start; padding: 12px; overflow-y: auto; }
+/* campaign preview behind the menu card: never wider than the viewport */
+.menuBoard { max-width: 100%; }
 .wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .whead { display: flex; align-items: flex-start; gap: 10px; }
 .wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
