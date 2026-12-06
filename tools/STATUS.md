@@ -1936,6 +1936,32 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50eh. User (9th): "fps nie spada, a przycina caly czas tak samo; mam
+    firefoxa, w firefoxie moge wymusic uzywanie GPU dodatkowego" +
+    odpowiedzi: dump POWSTAL przy WIDOCZNEJ grze, po twardym reload
+    NADAL skoki przy widocznej grze, PC/zasilanie. Nowa hipoteza: nie
+    throttling, tylko DYSKRETNE SKOKI POZYCJI przy dobrym kadansie =
+    nieciaglosc INTERPOLACJI RENDERU, niewidoczna dla detektorow
+    sim-space. NOWY DETECTOR: RENDER-SPACE CONTINUITY - replikuje
+    DOKLADNIE matematyke pozycji renderFrame (bend walk + station pull +
+    alpha) na realnym silniku, kadanse 60/144/165Hz + nieregularny
+    25/8/16ms + bursty 3x8+33ms, metryka: delta miedzy kolejnymi
+    klatkami vs cap = (ticks+1)*speed*TICK*CELL. ZLAPANE: 4.1-4.5px
+    nielegalne delta (cap 0.28-0.81px) na poziomach #1 i #46, WSZYSTKIE
+    kadanse = STATION PULL bez bramki prostopadlej: pętla pulla liczyla
+    TYLKO projekcje na os wjazdu (d = (x-q.px)*ux + (y-q.py)*uy) -
+    robot na INNYM torze (rownolegly rząd nad/pod stacją, przelot przy
+    x stacji) wpadal w okno projekcji (-2, 4.2) i dostawal 4px
+    szarpniecie w BOK; na planszach 10x8 z 4-7 stacjami = CIAGLE
+    szarpie, sim-space detektory slepe (czysty render-space). FIX =
+    PERPENDICULAR GATE: perp = |(x-q.px)*-uy + (y-q.py)*ux| < 2px -
+    pull tylko dla robotow FAKTYCZNIE na osi wjazdu. WERYFIKACJA:
+    detector PO fixie: 0.00px nielegalnych delta na 15/15 scenariuszach
+    (3 poziomy x 5 kadansow); parking pull nietkniety (parked robot
+    drawn 4.00px od stacji, perp=0); snap detector 0/834; smoke 108/108;
+    tsc CLEAN; build index-KH32oy6w.js, sync ✓. Firefox GPU note dla
+    usera: Windows Ustawienia -> Grafika -> firefox.exe -> Wysoka
+    wydajnosc (Quadro), zamiast auto Optimus.
 50eg. User (8th): wkleja dump locoJank() z WLASNEJ maszyny: 11 klatek,
     gap 1000-2000ms (DOKLADNIE 1s/2s), step=0ms, draw=0-1ms, ticks=4,
     live=1, phase=running. CZYTANIE: (a) nasz kod = ZERO kosztu nawet na

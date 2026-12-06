@@ -1092,7 +1092,14 @@ export function renderFrame(
       const ux2 = ex2 / l2
       const uy2 = ey2 / l2
       const d = (x - q.px) * ux2 + (y - q.py) * uy2 // signed distance along the entrance axis
-      if (d > -2 && d < 4.2) {
+      // PERPENDICULAR GATE: the projection alone also matches robots on ANY
+      // other track that merely passes over the station axis window (e.g. a
+      // parallel row) — each of them got yanked 4px sideways every time they
+      // crossed that window (the constant stutter, render-space only: no sim
+      // detector could see it). Only robots actually ON the entrance axis
+      // (perp < 2px) may be pulled.
+      const perp = Math.abs((x - q.px) * -uy2 + (y - q.py) * ux2)
+      if (d > -2 && d < 4.2 && perp < 2) {
         const pull = 4 * Math.max(0, 1 - Math.max(d, 0) / 4)
         x += ux2 * pull
         y += uy2 * pull
