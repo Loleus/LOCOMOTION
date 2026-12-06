@@ -558,7 +558,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ), false, true)
+    ), true, true)
   }
 
   if (screen === 'settings') {

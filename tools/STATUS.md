@@ -1936,6 +1936,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f2. User (30th): "gdzie zniknela gra pod menu": ROOT CAUSE - w 50ex
+    patch dopisal ', false, true' do wywolania card() MENU; drugi arg
+    to showBoard=false -> MenuBoard (podglad poziomu za menu) nie
+    renderowal sie w ogole (centerHead=true dzialal, board zniknal).
+    FIX: showBoard=true (', true, true') - tylko edytor ma false.
+    Build index-D0HPf9Np.js, sync ✓, smoke 108/108, tsc CLEAN.
 50f1. User (29th, dwa messy): "czemu dwie wysokosci w jednym wierszu
     (nick vs dropdown); NICK dalej za duzy": (1) caly .menuTopRow = JEDNA
     wysokosc 28px, oba controlki height 100%; (2) ROOT CAUSE drugiego:
