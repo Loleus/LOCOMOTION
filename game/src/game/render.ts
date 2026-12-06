@@ -504,7 +504,7 @@ let assetDone = false
 /** gfx URL with a content-version query — bump GFXV whenever the exported
  *  textures change. A NEW URL cannot be served stale by ANY cache layer
  *  (SW cache-first, browser HTTP cache): the browser had never seen it. */
-export const GFXV = '50gq'
+export const GFXV = '50gu'
 export const gfxUrl = (p: string) => `${p}?v=${GFXV}`
 
 /** CONTENT CHECK on a loaded strip: sample the straight-EW tile's centre
@@ -780,8 +780,12 @@ export function bakeTileset(): HTMLCanvasElement {
   ]
   corners.forEach(([d1, d2], k) => at(2 + k, () => drawCornerTile(ctx, d1, d2, false)))
   at(6, () => {
+    // BOTH tie ladders: E-W vertical ties + N-S horizontal ties — the C64
+    // '#' look. (The 50gj railsOnly experiment fought the boundary-vert
+    // bug, fixed properly in 50gt; the perpendicular set is what the
+    // vertical track needs — without it the N-S rails run bare.)
     drawStraightTile(ctx, false, false)
-    drawStraightTile(ctx, true, false, true) // N-S rails only — ONE tie set
+    drawStraightTile(ctx, true, false)
   })
   at(7, () => drawStraightTile(ctx, false, true))
   at(8, () => drawStraightTile(ctx, true, true))

@@ -1936,6 +1936,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gu. User (58th) + screenshot 60: "juz jest ok, tylko SKRZYŻOWANIA
+    maja podklady w jednej plaszczyznie, pionowe w poprzek poziomych
+    torow a pionowe tory nie maja poziomych podkladow, jest pusto, zle
+    wypieczony kafel": SLUSZNE - 50gj usunelo drabine N-S z crossa (walka
+    z blobem, ktorego PRAWDZIWA przyczyna = graniczne verts, naprawione
+    50gt). FIX: tile 6 = OBIE drabiny (drawStraightTile(false,false) +
+    (true,false) BEZ railsOnly) = C64 '#': podkladki E-W PIONOWE +
+    podkladki N-S POZIOME. Wypiek zweryfikowany wizualnie (obie drabiny,
+    '#' kompletne). GFXV->50gu, re-export 55 plikow. Build
+    index-C2ua8U5p.js, sync ✓, smoke 108/108.
 50gt. User (57th) + screenshots 58/59: "dalej wystaja za kafel; kafle
     na palecie nie dzialaja, co innego pokazuje na edytorze": (1)
     probe po 50gs: snap dwustronny ZNIÓSL izolowany kafel (stuby ->
