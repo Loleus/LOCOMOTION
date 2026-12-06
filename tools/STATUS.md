@@ -1936,17 +1936,6 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
-50gi. User (46th) + screenshot: "nie robisz nic z tymi podkladami,
-    caly czas tak samo zle, calkiem nie tam szukasz" - PRAWDA: szukalem
-    w prostych/lukach, a gruda siedziala w (1) Y-ATLAS: gruby SOLIDNY
-    kanal #4a331d lw4.8 wzdloz ramion zwrotnicy (brown BAR, zero
-    podkladow) -> REAL TIES: kazde ramię 2 podkladki 4.8/9.6 od srodka,
-    pol 3.4, #241407 lw2.2 (zamknieta galaz tez - cue trasy); (2)
-    SKRZYŻOWANIA: dwa nałozone proste = DPODWOJONA drabina (czarna
-    gruda) -> drawStraightTile(railsOnly) dla N-S w cross tile (tile 6):
-    JEDEN zestaw podkladow E-W + szyny obu kierunkow. Probe potwierdzil:
-    cross = jedna drabina, zwrotnice = podkladki + hub. Build
-    index-D1xcHmom.js, sync ✓, smoke 108/108, editor F OK.
 50gh. User (45th) + screenshot: "nic nie zrobiles" (zakrety nadal
     gruda - 50gg elbow zostal za duzy) + "zamiast locked w dropdown daj
     ikone klocki": (1) probe ITERACJE (zoom 3x na corner): elbow 0.2-3.7

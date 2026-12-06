@@ -539,7 +539,7 @@ export interface RenderOpts {
 export const TILE_K = 10 // vector tiles baked at 240px: always downsampled to the screen
 let TILESET: CanvasImageSource | null = null
 
-function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean, railsOnly = false) {
+function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean) {
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
   // same colour) at 12±5.2 and 12±9.8 PLUS one on the tile centre (12):
   // every track gets ties, INCLUDING the station rails (the user reminded
@@ -550,9 +550,7 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
   // EVEN 4.8px pitch: gaps identical WITHIN the tile (4.8) and ACROSS the
   // seam ((24-21.6)+2.4 = 4.8) — the old 2.2/6.8/12/17.2/21.8 had 4.6/5.2/
   // 5.2/4.6 gaps + a 4.4 seam gap = every tile boundary read as a jog
-  // (railsOnly skips ties: the CROSS tile draws one tie set, not two —
-  // the overlaid second set turned crossings into a solid dark blob)
-  if (!railsOnly) for (const c of [2.4, 7.2, 12, 16.8, 21.6]) {
+  for (const c of [2.4, 7.2, 12, 16.8, 21.6]) {
     ctx.beginPath()
     if (vertical) { ctx.moveTo(12 - 3.4, c); ctx.lineTo(12 + 3.4, c) } else { ctx.moveTo(c, 12 - 3.4); ctx.lineTo(c, 12 + 3.4) }
     ctx.stroke()
@@ -686,7 +684,7 @@ export function bakeTileset(): HTMLCanvasElement {
   corners.forEach(([d1, d2], k) => at(2 + k, () => drawCornerTile(ctx, d1, d2, false)))
   at(6, () => {
     drawStraightTile(ctx, false, false)
-    drawStraightTile(ctx, true, false, true) // N-S RAILS only — one tie set
+    drawStraightTile(ctx, true, false)
   })
   at(7, () => drawStraightTile(ctx, false, true))
   at(8, () => drawStraightTile(ctx, true, true))
@@ -747,26 +745,20 @@ function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: 
   // blobs). A filled disc at the centre rounds the joint. Width 6.4px:
   // the soil rim shows LESS past the rails than the tie ends do (ties
   // reach ±3.4), per the user.
-  // SLEEPERS, not a bed: every arm gets ties at the corner arms' rhythm
-  // (4.8 and 9.6 from the tile centre, perpendicular, half 3.4) — the SAME
-  // dashed ladder as plain track. The fat solid #4a331d channel read as a
-  // brown BAR glued to the switch (nothing like the rest of the network).
-  // The closed arm keeps its ties: the "route continues here once the
-  // switch is thrown" cue (the old bed did that job, worse).
-  ctx.strokeStyle = '#241407'
-  ctx.lineWidth = 2.2
+  ctx.strokeStyle = '#4a331d'
+  ctx.fillStyle = '#4a331d'
+  ctx.lineWidth = 4.8
   ctx.lineCap = 'butt'
   for (const o of [oA, oB, oC] as const) {
     if (!o) continue
-    for (const dist of [9.6, 4.8]) {
-      const tx = cx + o.x * dist
-      const ty = cy + o.y * dist
-      ctx.beginPath()
-      ctx.moveTo(tx - o.y * 3.4, ty + o.x * 3.4)
-      ctx.lineTo(tx + o.y * 3.4, ty - o.x * 3.4)
-      ctx.stroke()
-    }
+    ctx.beginPath()
+    ctx.moveTo(cx, cy)
+    ctx.lineTo(cx + o.x * 12, cy + o.y * 12)
+    ctx.stroke()
   }
+  ctx.beginPath()
+  ctx.arc(cx, cy, 2.4, 0, Math.PI * 2)
+  ctx.fill()
 
   // ROTATOR HUB (the revolve turntable cue): a round plate centred on the
   // switch's centre point — flat disc, two-tone NW-lit rim, four lug bolts
