@@ -1827,3 +1827,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     DOKLADNIE po torze: do wierzcholka, potem wyjsciem; zero cieciwy,
     odpornie na skoki dt (takze 2 wierzcholki w jednym ticku). Smoke
     108/108, build index-l_4ATcsI.js, sync ✓.
+50dv. User: "skacze, to gc, cos napierdalasz co klatke niepotrzebnie":
+    ZERO-ALLOCATION pass po hot pathach (tick 50/s + render 60/s):
+    (a) Robot: renderPrev:{x,y} + renderPath:[] (3 obiekty + tablica PER
+    TICK PER ROBOT!) -> SKALARY rpX/rpY/bendN/b1x/b1y/b2x/b2y; spawn
+    inicjuje; hold/blocked/run sciezki ustawiaja skalary inline;
+    bend push = if-chain max 2 przeciecia; (b) engine tick: sparks+
+    floats filter -> in-place kompakcja (advance w tym samym przebiegu);
+    pendingEntries 2x filter + robots.filter count 2x + recentArrivals
+    filter -> jeden pass z kompakcja + liveCount() petla; live list ->
+    this.liveList scratch (length=0, capacity trwala); appr filter ->
+    this.apprList scratch; (c) render: robotPixel() 2 obiekty/frame/
+    robot + pts=[...spread]+segs arrays -> skalarne chodzenie po lamanej
+    (ax/ay,bx/by, bendN/1/2, heading z aktualnego segmentu); sparks
+    template hsla() string PER SPARK PER FRAME -> style:string pieczone
+    przy spawn + globalAlpha fade. Wszystkie per-frame alokacje = 0.
+    Smoke 108/108, build index-DEm9yJ4K.js, sync ✓.

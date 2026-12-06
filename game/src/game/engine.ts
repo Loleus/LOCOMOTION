@@ -29,8 +29,17 @@ export interface Robot {
   routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
-  renderPrev?: { x: number; y: number }
-  renderPath?: { x: number; y: number }[] // vertices crossed during the current tick (render walks the polyline)
+  // render state, ALL SCALARS (the old per-tick objects/arrays fed the GC
+  // and hitched the frame rate): previous tick position + up to 2 crossed
+  // vertices, so the renderer can walk the track polyline without
+  // allocating anything
+  rpX: number
+  rpY: number
+  bendN: number
+  b1x: number
+  b1y: number
+  b2x: number
+  b2y: number
 }
 
 export interface Spark {
@@ -42,6 +51,7 @@ export interface Spark {
   maxLife: number
   hue: number
   size: number
+  style: string // precomputed fillStyle — the renderer must not build strings per frame
 }
 
 export interface FloatText {
@@ -259,6 +269,13 @@ export class Engine {
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
       justSpawned: true,
+      rpX: v.px,
+      rpY: v.py,
+      bendN: 0,
+      b1x: 0,
+      b1y: 0,
+      b2x: 0,
+      b2y: 0,
     })
     return true
   }
@@ -271,15 +288,26 @@ export class Engine {
       if (nv <= 0) this.junctionFlash.delete(k)
       else this.junctionFlash.set(k, nv)
     }
-    for (const s of this.sparks) {
-      s.x += s.vx * dt
-      s.y += s.vy * dt
-      s.vy += 220 * dt
-      s.life -= dt
+    {
+      // in-place compaction — filter() allocated two arrays EVERY tick
+      let w = 0
+      for (let i = 0; i < this.sparks.length; i++) {
+        const sp = this.sparks[i]
+        sp.x += sp.vx * dt
+        sp.y += sp.vy * dt
+        sp.vy += 220 * dt
+        sp.life -= dt
+        if (sp.life > 0) this.sparks[w++] = sp
+      }
+      this.sparks.length = w
+      w = 0
+      for (let i = 0; i < this.floats.length; i++) {
+        const f = this.floats[i]
+        f.life -= dt
+        if (f.life > 0) this.floats[w++] = f
+      }
+      this.floats.length = w
     }
-    this.sparks = this.sparks.filter((s) => s.life > 0)
-    for (const f of this.floats) f.life -= dt
-    this.floats = this.floats.filter((f) => f.life > 0)
 
     if (this.phase !== 'running') {
       this.events.onTick()
@@ -300,32 +328,46 @@ export class Engine {
     // the station BLINKS for a few seconds (slot countdown $6C7E/$6C6A), then
     // the train appears ON the station, stands ~1 s and departs. Max one train
     // in the entry pipeline at a time — the board fills up gradually.
-    for (const p of this.pendingEntries) p.remaining -= dt
-    if (this.recentArrivals.length > 0) {
-      this.recentArrivals = this.recentArrivals.filter((a) => this.time - a.t < 2.4)
-    }
-    const ready = this.pendingEntries.filter((p) => p.remaining <= 0)
-    this.pendingEntries = this.pendingEntries.filter((p) => p.remaining > 0)
-    for (const p of ready) {
-      if (this.robots.filter((r) => !r.dead).length < this.params.maxRobots) {
-        this.spawnRobotAt(p.station)
-        // C64: each slot gets a RANDOM countdown ($80-$FF game ticks) —
-        // the next announcement only starts well after this one materialized
-        // C64: each slot gets a random countdown $80-$FF game ticks
-        // (~2.6-5.1 s); traffic nudges it, never doubles it
-        this.spawnTimer = 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
+    {
+      // allocation-free entry pipeline: single pass decrements, spawns
+      // ready entries and compacts the arrays in place (filter() allocated
+      // several arrays every tick; robots were re-counted with filter too)
+      let w = 0
+      for (let i = 0; i < this.pendingEntries.length; i++) {
+        const pe = this.pendingEntries[i]
+        pe.remaining -= dt
+        if (pe.remaining <= 0) {
+          if (this.liveCount() < this.params.maxRobots) {
+            this.spawnRobotAt(pe.station)
+            // C64: each slot gets a random countdown $80-$FF game ticks
+            // (~2.6-5.1 s); traffic nudges it, never doubles it
+            this.spawnTimer = 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
+          }
+        } else {
+          this.pendingEntries[w++] = pe
+        }
       }
+      this.pendingEntries.length = w
+      w = 0
+      for (let i = 0; i < this.recentArrivals.length; i++) {
+        const a = this.recentArrivals[i]
+        if (this.time - a.t < 2.4) this.recentArrivals[w++] = a
+      }
+      this.recentArrivals.length = w
     }
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0) {
-      const used = this.robots.filter((r) => !r.dead).length + this.pendingEntries.length
+      const used = this.liveCount() + this.pendingEntries.length
       if (used < this.params.maxRobots && this.pendingEntries.length === 0) {
         this.queueStationEntry()
       }
     }
 
-    // robots
-    const live = this.robots.filter((r) => !r.dead)
+    // robots — REUSED scratch list (length reset, capacity persists): the
+    // per-tick filter() array was GC fodder
+    const live = this.liveList
+    live.length = 0
+    for (const r of this.robots) if (!r.dead) live.push(r)
     for (const r of live) {
       r.wobble += dt * 9
       if (r.spawnGrace > 0) r.spawnGrace -= dt
@@ -333,19 +375,22 @@ export class Engine {
       if ((r.holdT ?? 0) > 0) {
         // standing at the station before departing
         r.holdT = (r.holdT ?? 0) - dt
-        r.renderPrev = this.robotPixel(r)
+        r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
+        r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
         r.wobble += dt * 3
         continue
       }
 
       if (r.state === 'blocked') {
-        r.renderPrev = this.robotPixel(r)
+        r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
+        r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
         r.waitT += dt
         continue
       }
 
-      r.renderPrev = this.robotPixel(r)
-      r.renderPath = []
+      r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
+      r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
+      r.bendN = 0
 
       // smooth turning: chase the current segment heading (max ~8.6 rad/s)
       {
@@ -427,9 +472,17 @@ export class Engine {
         if (r.dead || (r.state as string) === 'blocked') break
         // the crossed vertex becomes a polyline bend for the renderer —
         // the sprite interpolates ALONG the track (into the vertex, out on
-        // the exit branch), never across the corner chord (the old chord
-        // lerp teleported the rover across the switch hub on long frames)
-        r.renderPath!.push({ x: r.from.px, y: r.from.py })
+        // the exit branch), never across the corner chord; scalars only,
+        // two crossings per tick cover any frame length
+        if (r.bendN === 0) {
+          r.b1x = r.from.px
+          r.b1y = r.from.py
+          r.bendN = 1
+        } else if (r.bendN === 1) {
+          r.b2x = r.from.px
+          r.b2y = r.from.py
+          r.bendN = 2
+        }
       }
     }
 
@@ -458,7 +511,11 @@ export class Engine {
     //  (b) junction conflicts — two robots arriving at the same vertex from
     //      different edges at (nearly) the same moment; pass-throughs are fatal
     {
-      const appr = live.filter((q) => !q.dead && q.state !== 'blocked' && (1 - q.t) / q.speed < 0.25)
+      const appr = this.apprList
+      appr.length = 0
+      for (const q of live) {
+        if (!q.dead && q.state !== 'blocked' && (1 - q.t) / q.speed < 0.25) appr.push(q)
+      }
       for (let i = 0; i < appr.length; i++) {
         const a = appr[i]
         if (a.dead) continue
@@ -492,6 +549,7 @@ export class Engine {
     for (let k = 0; k < 26; k++) {
       const ang = this.rnd() * Math.PI * 2
       const spd = 60 + this.rnd() * 220
+      const shue = Math.round(20 + this.rnd() * 40)
       this.sparks.push({
         x: ax,
         y: ay,
@@ -499,8 +557,9 @@ export class Engine {
         vy: Math.sin(ang) * spd - 60,
         life: 0.5 + this.rnd() * 0.7,
         maxLife: 1.2,
-        hue: 20 + this.rnd() * 40,
+        hue: shue,
         size: 2 + this.rnd() * 3,
+        style: `hsl(${shue},95%,60%)`,
       })
     }
     this.crashPenalty += 50 // real stat in EVERY mode (shown on the summary)
@@ -694,6 +753,15 @@ export class Engine {
     }
     r.routeMap = dist
     return dist
+  }
+
+  private liveList: Robot[] = []
+  private apprList: Robot[] = []
+
+  private liveCount(): number {
+    let n = 0
+    for (const r of this.robots) if (!r.dead) n++
+    return n
   }
 
   robotPixel(r: Robot): { x: number; y: number; dx: number; dy: number } {

@@ -849,41 +849,64 @@ export function renderFrame(
   // robots (interpolated positions)
   for (const r of engine.robots) {
     if (r.dead) continue
-    // interpolate from previous tick position — ALONG THE TRACK: the robot
-    // may have crossed a vertex (or two) this tick, so the render walks the
-    // polyline prev -> crossed vertices -> cur by arc length; the old
-    // straight lerp cut the corner chord and teleported the sprite across
-    // the switch hub on long frames (GC hitches)
-    const p = r.renderPrev ?? engine.robotPixel(r)
-    const cur = engine.robotPixel(r)
+    // interpolate from previous tick position — ALONG THE TRACK, ZERO
+    // ALLOCATIONS: scalars from the engine (rpX/rpY, up to 2 bend
+    // vertices); the old straight lerp cut the corner chord and teleported
+    // the sprite across the switch hub on long frames (GC hitches)
+    const ax = r.rpX
+    const ay = r.rpY
+    const bx = r.from.px + (r.to.px - r.from.px) * r.t
+    const by = r.from.py + (r.to.py - r.from.py) * r.t
     let x: number
     let y: number
-    const bends = r.renderPath ?? []
-    if (bends.length > 0) {
-      const pts: { x: number; y: number }[] = [p, ...bends, cur]
-      let total = 0
-      const segs: number[] = []
-      for (let i = 1; i < pts.length; i++) {
-        const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
-        segs.push(l)
-        total += l
-      }
-      let d = alpha * total
-      let i = 0
-      while (i < segs.length - 1 && d > segs[i]) {
-        d -= segs[i]
-        i++
-      }
-      const f = segs[i] > 0 ? Math.min(1, d / segs[i]) : 1
-      x = pts[i].x + (pts[i + 1].x - pts[i].x) * f
-      y = pts[i].y + (pts[i + 1].y - pts[i].y) * f
+    let hdx: number
+    let hdy: number // heading of the segment the sprite is on
+    if (r.bendN === 0) {
+      x = ax + (bx - ax) * alpha
+      y = ay + (by - ay) * alpha
+      hdx = bx - ax
+      hdy = by - ay
     } else {
-      x = p.x + (cur.x - p.x) * alpha
-      y = p.y + (cur.y - p.y) * alpha
+      // segments: a->b1, b1->(b2|cur); walk by arc length with scalars
+      const c1x = r.b1x
+      const c1y = r.b1y
+      const l1 = Math.hypot(c1x - ax, c1y - ay)
+      const e2x = r.bendN === 2 ? r.b2x : bx
+      const e2y = r.bendN === 2 ? r.b2y : by
+      const l2 = Math.hypot(e2x - c1x, e2y - c1y)
+      let l3 = 0
+      if (r.bendN === 2) l3 = Math.hypot(bx - r.b2x, by - r.b2y)
+      let d = alpha * (l1 + l2 + l3)
+      let pxs = ax
+      let pys = ay
+      let qxs = c1x
+      let qys = c1y
+      let seg = l1
+      if (d > seg) {
+        d -= seg
+        pxs = c1x
+        pys = c1y
+        qxs = e2x
+        qys = e2y
+        seg = l2
+        if (d > seg) {
+          d -= seg
+          pxs = e2x
+          pys = e2y
+          qxs = bx
+          qys = by
+          seg = l3
+        }
+      }
+      const f = seg > 0 ? Math.min(1, d / seg) : 1
+      x = pxs + (qxs - pxs) * f
+      y = pys + (qys - pys) * f
+      hdx = qxs - pxs
+      hdy = qys - pys
     }
-    const dx = cur.x - p.x
-    const dy = cur.y - p.y
-    const len = Math.hypot(dx, dy) || 1
+    const len = Math.hypot(hdx, hdy) || 1
+    const dx = hdx
+    const dy = hdy
     // parked AT a station: the sprite holds 4px toward the ENTRANCE (short
     // of the platform, uniform for every orientation). The pull is a
     // CONTINUOUS ramp over the first 4px of travel — sprite position =
@@ -911,11 +934,15 @@ export function renderFrame(
     drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time)
   }
 
-  // sparks
+  // sparks — NO per-frame strings: base fillStyle baked at spawn, the
+  // fade goes through globalAlpha (template hsla() per spark per frame
+  // was GC fodder)
   for (const s of engine.sparks) {
     const a = Math.max(0, s.life / s.maxLife)
-    ctx.fillStyle = `hsla(${s.hue},95%,${55 + 20 * a}%,${a})`
+    ctx.fillStyle = s.style
+    ctx.globalAlpha = a
     ctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size)
+    ctx.globalAlpha = 1
   }
 
   // floating texts
