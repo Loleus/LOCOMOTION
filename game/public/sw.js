@@ -3,7 +3,7 @@
    policy served a stale index.html forever, so every refresh loaded the
    previous build (the game always looked one round behind). Immutable
    hashed assets stay cache-first. */
-const CACHE = 'locobots-v3';
+const CACHE = 'locobots-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

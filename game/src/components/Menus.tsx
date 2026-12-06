@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { renderFrame } from '../game/render'
+import { renderFrame, gfxUrl } from '../game/render'
 import { Engine, type EngineEvents } from '../game/engine'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
@@ -271,7 +271,7 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
           setPalOpen(false) // revolve place(): pick → the palette steps aside
         }}
       >
-        <img src={`gfx/tiles/${PIECE_IMG[id]}.png`} alt={p.label} draggable={false} />
+        <img src={gfxUrl(`gfx/tiles/${PIECE_IMG[id]}.png`)} alt={p.label} draggable={false} />
       </button>
     )
   }

@@ -1936,6 +1936,21 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gm. User (50th): "w atlasie kafle dobre w plikach tez, dopiero po
+    nalozieniu na plansze edytora sie rozwalaja, moze w ogole nie czyta
+    tych tekstur, wszystko wyczyszczone cache, dalej to samo": PROBY
+    dowod: (1) tileset.png vs dynamiczny bake = 0 diff px na WSZYSTKICH
+    13 kaflach; (2) pelny pipeline edytora (customRaw->buildGraph->
+    buildStatic) z realnym ground = CZYSTY (jedna drabina, rytm 4.8).
+    Kod i pliki NIE SA zepsute -> przegladarka dostaje STARE bajty gfx
+    mimo czyszczenia (SW aktualizuje sie ASYNCHRONICZNIE: pierwsze
+    wejscie po updacie SW wciaz kontrolowane przez stary SW cache-first
+    na gfx). FIX PEWNIEC: GFXV wersjonowanie URL-i gfx (?v=50gm) -
+    nowy URL = swieze bajty, ZADEN cache nie moze serwowac starych;
+    gfxUrl() na preloadTileFiles (tileset/yatlas/robot-frames),
+    groundSheet src, paleta <img> (Menus import gfxUrl); SW cache
+    v3->v4. Build index-CAyTR0Cs.js, sync ✓, smoke 108/108, editor
+    F OK.
 50gl. User (49th): "podczas gry logo w rogu jest za male w stosunku
     do ramki i znika po hover": (1) PRZYCZYNA znikania: .chip:hover
     mial skrot 'background:' = ZEROSES background-image -> gradient

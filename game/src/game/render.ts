@@ -156,7 +156,7 @@ function groundSheet(level: LevelGraph): HTMLImageElement | null {
       // previews (menu boards) draw once + on resize: rekick them all
       window.dispatchEvent(new Event('resize'))
     }
-    img.src = `gfx/ground-${key}.jpg`
+    img.src = gfxUrl(`gfx/ground-${key}.jpg`)
     groundTiles.set(key, img)
   }
   return img.complete && img.naturalWidth > 0 ? img : null
@@ -484,9 +484,15 @@ const ASSETS: AssetImages = {}
 let assetDone = false
 /** preload the physical asset files; onPct(0..1) drives the loading bar;
  *  resolves when every file is in (or after a 4 s fallback timeout) */
+/** gfx URL with a content-version query — bump GFXV whenever the exported
+ *  textures change. A NEW URL cannot be served stale by ANY cache layer
+ *  (SW cache-first, browser HTTP cache): the browser had never seen it. */
+export const GFXV = '50gm'
+export const gfxUrl = (p: string) => `${p}?v=${GFXV}`
+
 export function preloadTileFiles(onPct?: (pct: number) => void): Promise<void> {
   if (typeof document === 'undefined') return Promise.resolve()
-  const list: string[] = ['gfx/tiles/tileset.png', 'gfx/tiles/yatlas.png', 'gfx/robots/robot-frames.png']
+  const list: string[] = [gfxUrl('gfx/tiles/tileset.png'), gfxUrl('gfx/tiles/yatlas.png'), gfxUrl('gfx/robots/robot-frames.png')]
   let loaded = 0
   return new Promise<void>((resolve) => {
     const fin = () => {
