@@ -1936,6 +1936,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gs. User (56th) + screenshot 58: "od gj zadnych nowych plikow z
+    kaflami, a to zdjecie wyglada jak skrzyzowanie do ktorego dolaczasz
+    POMIEDZY kaflami z czterech stron po jednym prostym torze, dlatego
+    nie miesci sie w OBREBIE KAFLA tylko wystaje do polowy sasiednich":
+    TRAFIONY - UWIERZYTELNIONE probe'em: JEDEN kafel izolowany (2 porty
+    w pustke) = zlane pasy 4.6/2.6. MECHANIZM: stuby polilinei koncza
+    sie NA GRANICY kafla (kx parzyste) -> buildGraph tworzy VERTEX NA
+    GRANICY -> tile pass rysuje 24px prosty SRODKOWANY na granicy + na
+    srodku kafla = 2-3 nakladki przesuniete o 12px = pol pitchu (dokladnie
+    zmierzone pattern). FIX level.ts GRID SNAP: verts na granicach
+    (kx/ky parzyste) zgrane do sasiadujacego vertu-srodka kafla
+    (rewire edges, usuniecie duplikatow) - stub vert znika, zostaje
+    jeden kafel srodkowany; probe po snapie: rowne drabiny pitch 4.8
+    (8px pelne/4.8 przerwy), zero zlania. Dotyczy wszystkich krawedzi
+    prowadzonych MIEDZY kaflami (to co user nazwal dolaczaniem pomiedzy
+    kaflami). Smoke 108/108, editor F OK, build index-cmiir8Vy.js,
+    sync ✓.
 50gr. User (55th) + screenshot 57 (cross): "poprzesuwane dalej, jakby
     z czterech stron osobno bylo nakladane to samo": POMIAR: rytm
     podkladow = okres ~8px SWIATA = geometria SPRZED 50gg (3 podkladki
