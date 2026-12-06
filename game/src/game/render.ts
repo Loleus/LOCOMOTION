@@ -634,21 +634,23 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   ctx.stroke()
 }
 
-/** STATION palette icon: EXACTLY the in-game station tile — the FULL straight
- *  track through the tile (N/S entry = vertical rails, E/W = horizontal) with
- *  the station chip plate at the centre. In-game a station junction renders
- *  as the straight tile + the live chip, so the icon repeats that. */
+/** STATION palette icon: the in-game station tile (FULL straight track) with
+ *  the chip plate pushed TOWARD THE ENTRY EDGE — centred chip made all four
+ *  icons identical; the offset plate visibly shows which side the entry is. */
 export function bakeStationIcon(entry: 'N' | 'E' | 'S' | 'W'): HTMLCanvasElement {
+  const d: Pt = entry === 'N' ? DIRS.N : entry === 'E' ? DIRS.E : entry === 'S' ? DIRS.S : DIRS.W
   const cv = document.createElement('canvas')
   cv.width = 24 * TILE_K
   cv.height = 24 * TILE_K
   const ctx = cv.getContext('2d')!
   ctx.setTransform(TILE_K, 0, 0, TILE_K, 0, 0)
   drawStraightTile(ctx, entry === 'N' || entry === 'S', true)
-  // the station CHIP plate (the live nameplate in-game; idle hue here) —
-  // a neutral station tile, the letter comes from the engine when placed
+  // the chip plate sits in the entry HALF of the tile: the rails run through
+  // on the far side (in-game look), the plate marks the entry side
+  const cx = 12 + d.x * 5.5
+  const cy = 12 + d.y * 5.5
   ctx.fillStyle = chipIdle(210)
-  roundRect(ctx, 12 - 3.8, 12 - 3.8, 7.6, 7.6, 2)
+  roundRect(ctx, cx - 3.8, cy - 3.8, 7.6, 7.6, 2)
   ctx.fill()
   ctx.strokeStyle = 'rgba(10,6,3,0.75)'
   ctx.lineWidth = 1

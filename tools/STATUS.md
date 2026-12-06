@@ -1936,6 +1936,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ge. User (42nd) + screenshot: "nie wiadomo na palecie ktora stacja
+    w ktora strone, bo na srodku postawiles jakiegoss klocka": chipka na
+    srodku = 4 identyczne ikony. FIX: chip plate PRZESUNIETA W STRONE
+    WJAZDU (offset 5.5px ku krawedzi wjazdu: N->gora, S->dol, E->prawo,
+    W->lewo); pelny tor zostaje (in-game look); 4 rozroznialne ikony.
+    Wizualna weryfikacja: st-n chipka u gory, st-e chipka z prawej OK.
+    Build index-DNM3gvC6.js, sync ✓, smoke 108/108, editor F OK.
 50gd. User (41st) + screenshot: "co to jest, to stacja z tymi
     koslawkami? to ma wygladac jak w grze": moja bakeStationIcon rysowala
     szyny zbiezne do PUNKTU (V-koslaki) - w grze stacja = PELNY prosty
