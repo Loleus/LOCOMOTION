@@ -571,7 +571,7 @@ export default function App() {
       </div>
       <div className="gameSide">
         {run && <span className="stat">POZIOM <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${levelName(run.levelIdx1)} · ${run.levelIdx1}/${LEVEL_COUNT}`}</b></span>}
-        <span className="stat">WYNIK <b ref={scoreRef} style={run && !run.scoring ? { opacity: 0.45 } : undefined}>0</b></span>
+        <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
         <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
         <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>

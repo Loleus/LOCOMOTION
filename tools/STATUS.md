@@ -1936,6 +1936,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f7. User (35th): "mobile pionowe - menu wystaje, skaluj zeby
+    wlazlo wszystko; landscape podczas gry - przyciski PIONOWO (topbar
+    zaslania), info na lewym pasku mniejsze bo zaslania gre": (1)
+    PORTRAIT menu: @media 700px portrait - wwrap padding 6, wcard
+    padding 10/gap 6/max-width none, wlogo clamp 28-44, wbtn 14px,
+    top row 26px, scoreboard 13px; @media max-height 640 portrait -
+    jeszcze ciaśniej (8px/4px, logo 24-36, wbtn 12.5, top row 24);
+    (2) LANDSCAPE gra (max-height 500): gameSide left 6/top 34/gap 2/
+    stat 9.5px, gameTop padding 2, chip 22px/11px, gtLogo 10.5px;
+    (3) inline WYNIK opacity -> klasa .statTrain (zero inline rule).
+    Build index-BihRPWqH.js, sync ✓, smoke 108/108, tsc CLEAN.
 50f6. User (34th) + screenshot: "nic nie zrobiles" (KOD button dalej
     sledz): ROOT CAUSE - .menuSel .wselBtn height:100% dziala TYLKO w
     menu (parent .menuTopRow 28px); w USTAWIENIACH code select stoi

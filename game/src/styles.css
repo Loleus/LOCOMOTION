@@ -271,6 +271,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .wnoteCenter { text-align: center; }
 .planName { flex: 1; min-width: 0; font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .statTimeInf { color: var(--accent); }
+.statTrain { opacity: 0.45; }
 .gameCanvas { touch-action: none; }
 
 /* the MENU nick field (default Player) — the leaderboard uses it */
@@ -409,6 +410,28 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* campaign preview behind the menu card: never wider than the viewport */
 .menuBoard { max-width: 100%; }
 .wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+/* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
+ * logo on short screens so everything fits without the card spilling */
+@media (max-width: 700px) and (orientation: portrait) {
+  .wwrap { padding: 6px; align-items: stretch; }
+  .wcard { padding: 10px; gap: 6px; max-width: none; }
+  .wlogo { font-size: clamp(28px, 9vw, 44px); }
+  .wbtn { font-size: 14px; padding: 2px 8px; }
+  .wbtn.big { font-size: 16px; }
+  .menuTopRow { height: 26px; }
+  .scoreboard-row { font-size: 13px; }
+  .wselBtn { padding: 2px 8px; }
+}
+/* very short phones: even tighter */
+@media (max-height: 640px) and (orientation: portrait) {
+  .wcard { padding: 8px; gap: 4px; }
+  .wlogo { font-size: clamp(24px, 8vw, 36px); }
+  .wbtn { font-size: 12.5px; }
+  .wbtn.big { font-size: 14px; }
+  .nickInput, .menuSel .wselBtn { font-size: 11px; }
+  .menuTopRow { height: 24px; }
+  .wbar .wbtn { font-size: 11px; }
+}
 .whead { display: flex; align-items: flex-start; gap: 10px; }
 .wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #a2d0ce; line-height: 1.1; }
 /* the LOCOBOTS LOGO: Palette Mosaic, centered, full modal width, metal-RED
@@ -521,6 +544,15 @@ button:disabled { opacity: 0.4; cursor: default; }
  * like the menu logo — the game title stays the title everywhere */
 .gtLogo { font-family: 'Palette Mosaic', 'Chelsea Market', cursive; font-weight: 400; letter-spacing: 2px; color: var(--accent); font-size: 13px; line-height: 1; }
 .gameSide { position: absolute; left: 10px; top: 42px; z-index: 8; display: flex; flex-direction: column; gap: 5px; padding: 4px 6px; pointer-events: none; background: transparent; }
+/* LANDSCAPE game: the LEFT info strip and the TOP chips cover the board —
+ * shrink both (smaller text, tighter spacing) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .gameSide { left: 6px; top: 34px; gap: 2px; padding: 2px 4px; }
+  .gameSide .stat { font-size: 9.5px; gap: 4px; }
+  .gameTop { padding: 2px 6px; }
+  .chip { height: 22px; min-width: 22px; font-size: 11px; padding: 0 6px; }
+  .gtLogo { font-size: 10.5px; }
+}
 .gameSide .stat { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #9fb0c8; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 .gameSide .stat b { color: var(--ink); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
 
