@@ -1936,6 +1936,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f1. User (29th, dwa messy): "czemu dwie wysokosci w jednym wierszu
+    (nick vs dropdown); NICK dalej za duzy": (1) caly .menuTopRow = JEDNA
+    wysokosc 28px, oba controlki height 100%; (2) ROOT CAUSE drugiego:
+    .nickInput (0,1,0) byl w pliku PRZED .winput (0,1,0, linia 473) -
+    bazowy padding 10px 12px / font-weight 800 wygrywal kaskada;
+    FIX: selektory .menuTopRow .nickInput (0,2,0) + font 12px/700,
+    padding 0 8px; wselBtn tez 12px/700. Build index-BTtbxfXo.js,
+    sync ✓, smoke 108/108, tsc CLEAN.
 50f0. User (28th): "logo jest CALE CZERWONE - gdzie gradient
     metaliczno-czerwony, METALICZ": przyczyna: gradient mial ~70% wysokosci
     znaku w czerwieni (16% juz czerwone) - przy grubym kroju Palette Mosaic
