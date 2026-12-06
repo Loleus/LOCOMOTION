@@ -573,14 +573,15 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const p1 = perpToward(d1, d2)
   const p2 = perpToward(d2, d1)
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
-  // SLEEPERS under both arms — EXACTLY the switch layout: ties at 5.2 and
-  // 9.8 from the tile centre along each arm, half 3.4, same colour —
-  // station corners included (ties live under every track)
+  // SLEEPERS: both arms anchored FROM THEIR EDGE at the straights' seam
+  // rhythm (2.4 / 7.2 into the tile = pitch 4.8 across BOTH seams) + ONE
+  // radial tie in the bend between them. (A single path-parameterised run
+  // cannot match both seams: the corner cuts ~0.7px off the 24px path.)
+  // Station corners included (ties live under every track).
   ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   for (const d of [d1, d2]) {
-    // continue the straight tiles' 4.8 pitch: from-edge 2.4 and 7.2
     for (const dist of [9.6, 4.8]) {
       const tx = c.x + d.x * dist
       const ty = c.y + d.y * dist
@@ -590,25 +591,18 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
       ctx.stroke()
     }
   }
-  // the ELBOW tie: one radial sleeper under the quarter-arc joining the
-  // arms — centred midway between the inner point and the outer arc
-  // (IP + 1.7·u), perpendicular to the bisector, short (±2.6) so it fills
-  // the bend without reaching the arm ties
+  // ONE radial tie in the bend: sleepers on a curve run ALONG THE RADIUS
+  // from the arc centre IP — bisector direction between the two arms,
+  // spanning the track band (inner miter point .. just past the outer
+  // rail arc). Nothing pokes out; the bend reads as tied track.
   {
-    // THE ELBOW SLEEPER — RADIAL: sleepers on a curve run perpendicular to
-    // the track = along the radius from the arc centre IP. (The offset math
-    // (u.y, u.x) with the 45-degree bisector collapses to u itself — radial
-    // — which was right; the wedge was the SPAN poking past the rails.)
-    // The tie now spans exactly the track band: from just inside the inner
-    // corner point IP (r 0.2) to a hair past the outer arc (r 3.6) — fully
-    // under both rails, NOTHING sticks out of the bend.
     const sx = p1.x + p2.x
     const sy = p1.y + p2.y
     const l = Math.hypot(sx, sy) || 1
-    const u = { x: -sx / l, y: -sy / l } // arc-midpoint direction from IP
+    const u = { x: -sx / l, y: -sy / l }
     ctx.beginPath()
-    ctx.moveTo(IP.x + u.x * 0.2, IP.y + u.y * 0.2)
-    ctx.lineTo(IP.x + u.x * 3.6, IP.y + u.y * 3.6)
+    ctx.moveTo(IP.x + u.x * 1.0, IP.y + u.y * 1.0)
+    ctx.lineTo(IP.x + u.x * 3.2, IP.y + u.y * 3.2)
     ctx.stroke()
   }
   ctx.strokeStyle = THEME.rail

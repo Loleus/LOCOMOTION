@@ -515,7 +515,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
                     }}
                   >
                     <span>{fmt(idx)}</span>
-                    {!unlocked && <span>LOCKED</span>}
+                    {!unlocked && <span aria-hidden="true">🔒</span>}
                   </button>
                 )
               })}

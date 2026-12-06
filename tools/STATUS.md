@@ -1936,6 +1936,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gh. User (45th) + screenshot: "nic nie zrobiles" (zakrety nadal
+    gruda - 50gg elbow zostal za duzy) + "zamiast locked w dropdown daj
+    ikone klocki": (1) probe ITERACJE (zoom 3x na corner): elbow 0.2-3.7
+    wypelnial CALY zakret (plama) -> skrocony radialny r 1.0->3.2 od IP
+    (schowany w bandzie toru, nic nie wystaje); path-model odrzucony
+    (korner ucina 0.7px drogi = idealny pitch na OBU szwach niemozliwy,
+    analitycznie) -> tie NA KAZDEJ OSI krawedziowy 2.4/7.2 (rowny
+    pitch 4.8 na obu szwach) + 1 radialny elbow w zakrecie; pruba +d1
+    kierunek bug (podklady poza kafel) poprawiony w path-modelu przed
+    jego odrzuceniem; (2) dropdown poziomow: LOCKED -> ikona 🔒
+    (aria-hidden). Wizualna weryfikacja: corner clean, rytm rowny.
+    Build index-IpU08Zuj.js, sync ✓, smoke 108/108, editor F OK.
 50gg. User (44th) + screenshot: "czemu podklady takie koslawe, kazdy
     inny i tory na zakretach sie nie lacza - masz takie tory to czemu
     rysujesz ZLE nowe": (1) proste podklady 2.2/6.8/12/17.2/21.8 mialy
