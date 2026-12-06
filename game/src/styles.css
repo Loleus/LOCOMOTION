@@ -140,7 +140,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 .overlay {
   position: absolute; inset: 0;
-  background: rgba(109, 23, 3, 0.55);
+  /* the full-screen layer is FULLY TRANSPARENT — only the panel itself shows */
+  background: transparent;
   display: flex; align-items: center; justify-content: center;
   z-index: 10;
 }

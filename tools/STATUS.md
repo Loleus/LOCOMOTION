@@ -1936,6 +1936,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h2. User (66th): "wyskakujace modale np. poziom zaliczony, te co maja
+    layer na caly ekran, daj go calkiem przezroczysty, teraz jest z alfa":
+    .overlay background rgba(109,23,3,0.55) -> transparent (PAUZA /
+    POZIOM ZALICZONY / KONIEC GRY - pelnoekranowa warstwa NIE przyciemnia
+    planszy; sam panelbox zostaje cream). .wwrap (menu) juz byl
+    transparent. Build index-DabFVu3B.js, sync ✓, smoke 108/108,
+    editor F OK, tsc CLEAN. BUILD_ID+build.json -> '50h2'.
 50h1. User (65th): "MIALES ODSUNAC W PIONIE LOGO Z LINKIEM OD RESZTY
     PRZYCISKOW W MENU, jak w WOZZLE... miedzy ported by lukami a nickem
     i wyborem levelu ma byc PUSTA PRZESTRZEN/PRZERWA, MARGINES/ODSTEP"
