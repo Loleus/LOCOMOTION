@@ -2905,3 +2905,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     wiec ramka = obrys pomaranczowy, identyczny jak chip gry/edytora.
     Build index-BUljzYSm.js, sync ✓, smoke 108/108, editor F OK,
     tsc CLEAN. BUILD_ID+build.json -> '50h9'. PR 7465179077.
+
+50h10. User: menu logo frame WRONG (obce tlo / koslawa / za cienka) - ma byc
+    gruba PROPORCJONALNIE do chipa logo gry/edytora (.chip), ten sam ksztalt
+    i odstep krawedzi od loga. FIX: --logoSize custom property (jedno zrodlo
+    rozmiaru loga: desktop clamp(42,11vw,64) / portrait clamp(30,8.5vw,46) /
+    short clamp(24,6.5vw,34); .wlogo i .logoChip scaleduja z tej samej zmiennej).
+    .logoChip = RATIA chipa gry w em (font 17px = ref: border 1px -> 0.06em
+    [max(2px,.06em)], radius 6 -> 0.35em, padding 8/5.5 -> 0.47em/0.32em),
+    symmetric padding (nie 2/14/4 = koslawa), BEZ wlasnego wypelnienia (stare
+    cream rgba(255,227,191,.94) na karcie #ffd297 = obce tlo - usuniete).
+    Desktop 64px: border ~3.8px, radius ~22, pad ~30/20. Build
+    index-D4ao0hyW.js, sync ✓, tsc CLEAN, smoke 108/108. BUILD_ID '50h10'.

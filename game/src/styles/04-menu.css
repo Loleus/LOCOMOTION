@@ -3,7 +3,7 @@
 .wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: center; padding: 12px; overflow-y: auto; }
 /* campaign preview behind the menu card: never wider than the viewport */
 .menuBoard { max-width: 100%; }
-.wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #c65a11; background: #ffd297; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 40px rgba(41, 8, 1, 0.6); }
+.wcard { --logoSize: clamp(42px, 11vw, 64px); position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #c65a11; background: #ffd297; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 40px rgba(41, 8, 1, 0.6); }
 /* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
  * logo on short screens so everything fits without the card spilling */
 /* PORTRAIT: the card NEVER exceeds the viewport — min-width: 0 (the flex
@@ -16,7 +16,7 @@
     max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
     overflow-y: auto; padding: 8px; gap: 5px;
   }
-  .wlogo { font-size: clamp(30px, 8.5vw, 46px); }
+  .wcard { --logoSize: clamp(30px, 8.5vw, 46px); }
   .whead.wheadCenter { margin-bottom: 14px; }
   .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
   .wbtn.big { font-size: 14px; }
@@ -32,7 +32,7 @@
 /* very short phones: even tighter */
 @media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
   .wcard { padding: 6px; gap: 4px; }
-  .wlogo { font-size: clamp(24px, 6.5vw, 34px); }
+  .wcard { --logoSize: clamp(24px, 6.5vw, 34px); }
   .whead.wheadCenter { margin-bottom: 10px; }
   .wbtn { font-size: 11.5px; }
   .wbtn.big { font-size: 13px; }
@@ -52,7 +52,7 @@
   text-align: center;
   line-height: 1.05;
   letter-spacing: 0.06em;
-  font-size: clamp(42px, 11vw, 64px);
+  font-size: var(--logoSize);
   /* the EXACT revolve --start-chrome banding, rotated to RED; the bloom is
    * the EXACT --start-bloom structure (huge halo + hard 2px black rims) */
   background-image: linear-gradient(
@@ -76,10 +76,13 @@
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
 .wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
-/* the menu logo wrapped in THE SAME frame as the game/editor LOCOBOTS chip:
- * 1px orange border, cream fill, 6px radius (the .chip recipe verbatim) */
-.logoChip { display: inline-block; border: 1px solid #c65a11; background: rgba(255, 227, 191, 0.94); border-radius: 6px; padding: 2px 14px 4px; }
-.logoChip .wlogo { width: auto; }
+/* the menu logo wrapped in THE SAME chip frame as the game/editor top-left
+ * LOCOBOTS chip (.chip), PROPORTIONALLY SCALED to the big logo type: the game
+ * chip is 1px border / 6px radius / 8px edge gap on a 17px logo - the same
+ * RATIOS here in em (border 0.06, radius 0.35, pad 0.47/0.32). No fill of its
+ * own: the card already IS the warm cream, so the frame reads clean. */
+.logoChip { display: inline-block; font-size: var(--logoSize); border: max(2px, 0.06em) solid #c65a11; border-radius: 0.35em; padding: 0.32em 0.47em; }
+.logoChip .wlogo { width: auto; font-size: 1em; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }
 /* wozzle spacing: the logo block is pulled AWAY from the menu items by
