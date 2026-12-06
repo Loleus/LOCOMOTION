@@ -133,7 +133,13 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
       <div className="wcard">
         <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
           <div>
-            <div className={`wtitle ${centerHead ? 'wlogo' : ''}`}>{title}</div>
+            {centerHead ? (
+              // the menu logo wears THE SAME frame as the in-game/editor
+              // LOCOBOTS chip (1px orange border on cream, radius 6)
+              <div className="logoChip"><div className="wtitle wlogo">{title}</div></div>
+            ) : (
+              <div className="wtitle">{title}</div>
+            )}
             {sub ? <div className="wsub">{sub}</div> : null}
           </div>
           {close && (

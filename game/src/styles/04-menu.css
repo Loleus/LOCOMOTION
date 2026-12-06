@@ -76,6 +76,10 @@
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
 .wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
+/* the menu logo wrapped in THE SAME frame as the game/editor LOCOBOTS chip:
+ * 1px orange border, cream fill, 6px radius (the .chip recipe verbatim) */
+.logoChip { display: inline-block; border: 1px solid #c65a11; background: rgba(255, 227, 191, 0.94); border-radius: 6px; padding: 2px 14px 4px; }
+.logoChip .wlogo { width: auto; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }
 /* wozzle spacing: the logo block is pulled AWAY from the menu items by
