@@ -1936,6 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50gc. User (40th): "locobots logo podczas gry ma miec gradient jak w
+    menu; a to jest gradient i glow START z revolve i takie mialo byc,
+    a zrobiles dwie czerwone kreski" (+ wklejone --start-chrome i
+    --start-bloom): (1) menu logo gradient = DOKLADNIE mapa --start-
+    chrome (stopnie 0/30/42/52/60/66/100) w czerwieni: #f7f8fb ->
+    #f0a68f 30 -> #d84a30 42 -> #a92614 52 -> #3f0a04 60 (pgrabka) ->
+    #d84a30 66 -> #ecf4ff 100 - szerokie strefy, nie banding kreski;
+    (2) glow = DOKLADNIE --start-bloom struktura: drop-shadow(0 0 90px
+    #db7d46) + 2px 2px 1px #000 + -2px -2px 2px #000 (halo 90px +
+    twarde czarne obramowania); (3) HUD gtLogo = TA SAMA czcionka +
+    TEN SAM gradient + bloom (bez 90px halo, tylko obramowania) -
+    logo podczas gry = logo menu. Build index-DNM3gvC6.js, sync ✓,
+    smoke 108/108.
 50gb. User (39th): "kafle stacji w palecie sa takie same jak proste
     tory - nie ma stacji, tylko napis; stacje maja CZTERY KIERUNKI
     wjazdu": (1) render.ts bakeStationIcon(entry N/E/S/W): martwy tor z

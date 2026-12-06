@@ -458,21 +458,17 @@ button:disabled { opacity: 0.4; cursor: default; }
   line-height: 1.05;
   letter-spacing: 0.06em;
   font-size: clamp(42px, 10vw, 72px);
-  /* METAL-CHROME in red: WIDE silver zones top/bottom, banded red core with
-   * a bright reflection line (classic chrome-text banding) */
+  /* the EXACT revolve --start-chrome banding, rotated to RED; the bloom is
+   * the EXACT --start-bloom structure (huge halo + hard 2px black rims) */
   background-image: linear-gradient(
     180deg,
-    #f2f5f9 0%,
-    #b9c1ca 9%,
-    #fafcfe 18%,
-    #eda396 30%,
-    #d8442f 42%,
-    #7e130a 50%,
-    #ff9d8c 57%,
-    #cf3a26 64%,
-    #8f1a0c 73%,
-    #cdd4dc 86%,
-    #f7f8fb 100%
+    #f7f8fb 0%,
+    #f0a68f 30%,
+    #d84a30 42%,
+    #a92614 52%,
+    #3f0a04 60%,
+    #d84a30 66%,
+    #ecf4ff 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -480,9 +476,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
   filter:
-    drop-shadow(0 2px 2px #1a0806)
-    drop-shadow(0 0 4px rgba(255, 255, 255, 0.18))
-    drop-shadow(0 0 9px rgba(120, 30, 18, 0.3));
+    drop-shadow(0 0 90px #db7d46)
+    drop-shadow(2px 2px 1px rgb(0, 0, 0))
+    drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
 .wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
@@ -554,9 +550,33 @@ button:disabled { opacity: 0.4; cursor: default; }
 .gtRight { display: flex; align-items: center; gap: 5px; }
 .gtRight .chip { width: 28px; padding: 0; font-size: 14px; }
 .gtRight .fsInline { width: 28px; height: 28px; padding: 0; border: 1px solid #426c72; background: rgba(16, 30, 42, 0.92); border-radius: 6px; font-size: 14px; }
-/* the HUD logo chip: the LOGO typeface (Palette Mosaic) + chrome color,
- * like the menu logo — the game title stays the title everywhere */
-.gtLogo { font-family: 'Palette Mosaic', 'Chelsea Market', cursive; font-weight: 400; letter-spacing: 2px; color: var(--accent); font-size: 13px; line-height: 1; }
+/* the HUD logo chip: the LOGO typeface (Palette Mosaic) + the SAME chrome
+ * gradient + bloom as the menu logo — the game title is the title everywhere */
+.gtLogo {
+  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
+  font-weight: 400;
+  letter-spacing: 2px;
+  font-size: 13px;
+  line-height: 1;
+  background-image: linear-gradient(
+    180deg,
+    #f7f8fb 0%,
+    #f0a68f 30%,
+    #d84a30 42%,
+    #a92614 52%,
+    #3f0a04 60%,
+    #d84a30 66%,
+    #ecf4ff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter:
+    drop-shadow(2px 2px 1px rgb(0, 0, 0))
+    drop-shadow(-2px -2px 2px rgb(0, 0, 0));
+}
 .gameSide { position: absolute; left: 10px; top: 42px; z-index: 8; display: flex; flex-direction: column; gap: 5px; padding: 4px 6px; pointer-events: none; background: transparent; }
 /* LANDSCAPE game: the LEFT info strip and the TOP chips cover the board —
  * shrink both (smaller text, tighter spacing) */
