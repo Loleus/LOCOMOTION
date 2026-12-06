@@ -1936,6 +1936,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50eu. User (22nd): "na ekranie gry zostaje dolne LUKAMI z aktywnym
+    linkiem i zaslania gre, nie mozna krecic zwrotnicami; to ma byc
+    TYLKO podczas ladowania assetow": kredyt = TYLKO ekran ladowania.
+    App.tsx: usuniety effect screen==='menu' -> visible (to on trzymal
+    napis na menu/grze); hideLoadingScreen() = spinner+bar+credits
+    (visibility hidden + pointerEvents none) na pct>=1 + failsafe
+    setTimeout 6s. Menu NIE pokazuje kredytu. Build index-BuzbRS3p.js,
+    sync ✓, smoke 108/108, tsc CLEAN.
 50et. User (21st): "skasuj tekst DZWIEK TRAINER KOD PLANY pod
     ustawieniami; reszta przychodzi w grze pod instrukcja; tekst pod
     lista wyniki TOP 10 ranking; te teksty to patologia grzania

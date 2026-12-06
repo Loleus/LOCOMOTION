@@ -20,27 +20,29 @@ interface RunState {
 }
 
 // physical tile/robot FILES start loading immediately — the progress drives
-// the REVOLVE-style loading bar; when done the spinner+bar hide
+// the REVOLVE-style loading bar; when done the WHOLE loading screen hides
+// (spinner + bar + the LUKAMI credit — the credit lives ONLY on the loading
+// screen, never over the menu/board where its link would eat taps)
+function hideLoadingScreen() {
+  const sp = document.getElementById('loading-spinner')
+  if (sp) sp.style.display = 'none'
+  const lb = document.getElementById('loadbar')
+  if (lb) lb.style.display = 'none'
+  const c = document.getElementById('credits')
+  if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
+}
 void preloadTileFiles((pct) => {
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1) {
-    const sp = document.getElementById('loading-spinner')
-    if (sp) sp.style.display = 'none'
-    const lb = document.getElementById('loadbar')
-    if (lb) lb.style.display = 'none'
-  }
+  if (pct >= 1) hideLoadingScreen()
 })
+// failsafe: even if a file stalls, the loading chrome is gone after 6s
+setTimeout(hideLoadingScreen, 6000)
 
 export default function App() {
   const [save, setSave] = useState<SaveData>(() => loadSave())
   const [screen, setScreen] = useState<Screen>('menu')
 
-  // the LUKAMI credit shows on the MENU only (revolve pattern)
-  useEffect(() => {
-    const c = document.getElementById('credits')
-    if (c) c.style.visibility = screen === 'menu' ? 'visible' : 'hidden'
-  }, [screen])
   const [run, setRun] = useState<RunState | null>(null)
   // HUD during play = DIRECT DOM WRITES (refs) — React state only carries
   // the PHASE (paused/clear/over: rare, and the game is stopped then). The
