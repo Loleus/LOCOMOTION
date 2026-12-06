@@ -1936,6 +1936,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f8. User (36th): "menu i wszystkie modale wycentruj na ekranie":
+    .wwrap align-items flex-start -> CENTER (menu/ustawienia/wyniki/
+    instrukcja/kod - wszystkie modale na srodku ekranu; scroll zostaje
+    gdy karta wyzsza niz ekran). Build index-DZqHzTBJ.js, sync ✓,
+    smoke 108/108.
 50f7. User (35th): "mobile pionowe - menu wystaje, skaluj zeby
     wlazlo wszystko; landscape podczas gry - przyciski PIONOWO (topbar
     zaslania), info na lewym pasku mniejsze bo zaslania gre": (1)

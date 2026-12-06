@@ -406,7 +406,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .boardrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
 
 /* ===== WOZZLE-STYLE MENU UI (normal fonts, generous weights, minimal text) ===== */
-.wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: flex-start; padding: 12px; overflow-y: auto; }
+/* every modal is CENTERED on the screen (menu, settings, scores, help) */
+.wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: center; padding: 12px; overflow-y: auto; }
 /* campaign preview behind the menu card: never wider than the viewport */
 .menuBoard { max-width: 100%; }
 .wcard { position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #706deb; background: #0b1021; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
