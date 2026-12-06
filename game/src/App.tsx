@@ -34,6 +34,7 @@ export default function App() {
   const delRef = useRef<HTMLSpanElement | null>(null)
   const botsRef = useRef<HTMLSpanElement | null>(null)
   const kolRef = useRef<HTMLSpanElement | null>(null)
+  const jankRef = useRef<HTMLSpanElement | null>(null)
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
@@ -229,12 +230,26 @@ export default function App() {
     let last = performance.now()
     let acc = 0
     let lastHudPush = 0
+    // JANK BLACK-BOX: preallocated ring (ZERO per-frame allocations) — long
+    // frames (>60ms) are recorded with the cost SPLIT (rAF gap vs engine.step
+    // vs renderFrame) so a real machine can tell browser throttling from our
+    // compute. Console: locoJank() dumps the ring.
+    const JANK_N = 48
+    const jankRing: { t: number; gap: number; step: number; draw: number; ticks: number; live: number; phase: string }[] = Array.from(
+      { length: JANK_N },
+      () => ({ t: 0, gap: 0, step: 0, draw: 0, ticks: 0, live: 0, phase: '' }),
+    )
+    let jankI = 0
+    let worstGap = 0
+    let worstAt = 0
+    ;(window as unknown as { locoJank?: () => unknown }).locoJank = () => jankRing.filter((r) => r.t > 0).sort((a, b) => a.t - b.t)
     const frame = (now: number) => {
       rafRef.current = requestAnimationFrame(frame)
       const engine = engineRef.current
       const canvas = canvasRef.current
       if (!engine || !canvas) return
-      let dt = (now - last) / 1000
+      const rawMs = now - last // the REAL frame gap, before any clamp
+      let dt = rawMs / 1000
       last = now
       if (dt > 0.25) dt = 0.25 // tab-switch clamp
       // FRAME-LOCKED RECOVERY (like the original C64): a stalled/throttled
@@ -248,9 +263,12 @@ export default function App() {
       // it misses its 50 Hz frame), never a teleport.
       acc += dt
       let tickN = 0
+      let tStep = 0
       while (acc >= TICK_MS / 1000 && tickN < 4) {
         acc -= TICK_MS / 1000
+        const s0 = performance.now()
         engine.step(TICK_MS / 1000)
+        tStep += performance.now() - s0
         tickN++
       }
       if (acc > TICK_MS / 1000) acc = (TICK_MS / 1000) * 0.999 // drop the backlog
@@ -271,7 +289,24 @@ export default function App() {
       o.cursor = cursorRef.current
       o.hoverJunction = hoverRef.current
       o.showTargets = saveRef.current.settings.trainerShowTargets
+      const d0 = performance.now()
       renderFrame(canvas, engine, alpha, o)
+      const tDraw = performance.now() - d0
+      if (rawMs > 60) {
+        const jr = jankRing[jankI]
+        jankI = (jankI + 1) % JANK_N
+        jr.t = now
+        jr.gap = rawMs
+        jr.step = tStep
+        jr.draw = tDraw
+        jr.ticks = tickN
+        jr.live = engine.liveCount()
+        jr.phase = engine.phase
+        if (rawMs > worstGap) {
+          worstGap = rawMs
+          worstAt = now
+        }
+      }
 
       // HUD = direct DOM text writes, throttled to 4/s; NO React state in
       // the hot path (phase changes only)
@@ -285,6 +320,8 @@ export default function App() {
         if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())
         if (kolRef.current) kolRef.current.textContent = String(engine.crashesLeft)
+        if (now - worstAt > 60000) worstGap = 0
+        if (jankRef.current) jankRef.current.textContent = String(Math.round(worstGap))
         if (fpsRefEl.current) fpsRefEl.current.textContent = String(f.value)
       }
       if (engine.phase !== phaseRef.current) {
@@ -469,7 +506,11 @@ export default function App() {
         <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
-        {save.settings.showFps && <span className="stat"><b ref={fpsRefEl}>0</b> FPS</span>}
+        {save.settings.showFps && (
+          <span className="stat" title="najgorsza klatka w ostatnich 60 s">
+            <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms
+          </span>
+        )}
       </div>
       <div className="stage" ref={stageRef} style={{ flex: 1 }}>
           <canvas

@@ -1936,6 +1936,26 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ef. User (7th): "jak to mozliwe ze zrobilem gre 3d z tysiacami
+    trojkatow, pelny raycast, 60fps, a ty nie potrafisz 2d wydajnie
+    zrobic? mam 16 rdzeni i quadro": ODPOWEDZ TECHNICZNA + CZARNA
+    SKRZYNKA. (a) Wyjasnienie: gra 3D w WebGL nie MA catch-upu - stan
+    rysowany z biezacego stanu, zgubiona klatka = niewidoczny dip do
+    58fps; nasz sim deterministyczny mial ZLA POLITYKE odrabiania
+    zaleglosci (50ee) = ten sam dip robil 216px teleport. 16 rdzeni
+    bez znaczenia (JS single-threaded w obu grach); Quadro bez znaczenia
+    dla Canvas 2D (Skia/CPU raster + composite). Nasz budzet: engine
+    3.6us/step, render 35-42us/frame, canvas 1.45MP = ~0.3% klatki
+    16.7ms - moc sprzetu NIGDY nie byla watkiem. (b) JANK BLACK-BOX w
+    buildzie (bo sandbox nie repro'uje srzedow usera): ring 48 wpisow
+    preallokowany (zero alloc/frame), zapis klatek >60ms z PODZIALEM
+    kosztow: gap(rAF) vs step(engine.step) vs draw(renderFrame) +
+    ticks/live/phase; HUD przy POKAZ FPS: "<fps> FPS · <ms> ms"
+    (najgorsza klatka / 60s, decay); console: locoJank() dump ringu.
+    To rozstrzyga czarno na bialym: gap duzy + step/draw mikro =
+    throttling przegladarki (oszczedzanie baterii/Optimus), draw duzy =
+    raster, step duzy = sim. tsc CLEAN, build index-DVs2CB-f.js, smoke
+    108/108, sync ✓.
 50ee. User (6th): "po 3-4 minutach gry wszystkie roboty skacza po
     planszy, cos kumulujesz, cos z kafelkami, cos z filtrami": ZNALAZLEM
     PRAWDZIWA PRZYCZYNE - polityka odrabiania zaleglosci w petli rAF
