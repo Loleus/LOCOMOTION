@@ -1813,3 +1813,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     foto, ziarno 100% wszędzie (edge grain = centre grain). 12 kafli
     nadpisane czystym foto, build index-modVu9xK.js, smoke 108/108,
     sync ✓.
+50du. User: "przy przejezdzie przez zwrotnice ktora sie styka z inna
+    robot sie lekko teleportuje, jakby gubil klatki albo GC, ale to
+    chyba zepsuty clamp przciaga robota po skrzyzowaniu": DIAGNOZA:
+    interpolacja renderu laczyla renderPrev (stara krawedz) z cur (nowa
+    krawedz) PROSTA CIECIWA - na zwrotnicy ze skretem cieciwa przecina
+    narożnik po skosie; przy skoku dt (GC hitch) robot przelatuje przez
+    hub po prostej = teleport. NAPRAWA - interpolacja po LAMANEJ:
+    (a) engine.ts: Robot.renderPath?: {x,y}[]; resetowany co tick przed
+    ruchem; w while(r.t>=1) po arriveVertex push przecietego wierzcholka
+    (r.from.px/py); (b) render.ts: pts=[prev,...bends,cur], dlugosci
+    odcinkow, chodzenie po alpha*totalLen (arc length) - sprite jedzie
+    DOKLADNIE po torze: do wierzcholka, potem wyjsciem; zero cieciwy,
+    odpornie na skoki dt (takze 2 wierzcholki w jednym ticku). Smoke
+    108/108, build index-l_4ATcsI.js, sync ✓.

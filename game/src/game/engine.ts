@@ -30,6 +30,7 @@ export interface Robot {
   holdT?: number // standing at the station before departing (C64: ~1 s)
   justSpawned: boolean
   renderPrev?: { x: number; y: number }
+  renderPath?: { x: number; y: number }[] // vertices crossed during the current tick (render walks the polyline)
 }
 
 export interface Spark {
@@ -344,6 +345,7 @@ export class Engine {
       }
 
       r.renderPrev = this.robotPixel(r)
+      r.renderPath = []
 
       // smooth turning: chase the current segment heading (max ~8.6 rad/s)
       {
@@ -423,6 +425,11 @@ export class Engine {
         r.t -= 1
         this.arriveVertex(r)
         if (r.dead || (r.state as string) === 'blocked') break
+        // the crossed vertex becomes a polyline bend for the renderer —
+        // the sprite interpolates ALONG the track (into the vertex, out on
+        // the exit branch), never across the corner chord (the old chord
+        // lerp teleported the rover across the switch hub on long frames)
+        r.renderPath!.push({ x: r.from.px, y: r.from.py })
       }
     }
 

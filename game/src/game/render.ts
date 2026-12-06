@@ -849,11 +849,38 @@ export function renderFrame(
   // robots (interpolated positions)
   for (const r of engine.robots) {
     if (r.dead) continue
-    // interpolate from previous tick position
+    // interpolate from previous tick position — ALONG THE TRACK: the robot
+    // may have crossed a vertex (or two) this tick, so the render walks the
+    // polyline prev -> crossed vertices -> cur by arc length; the old
+    // straight lerp cut the corner chord and teleported the sprite across
+    // the switch hub on long frames (GC hitches)
     const p = r.renderPrev ?? engine.robotPixel(r)
     const cur = engine.robotPixel(r)
-    let x = p.x + (cur.x - p.x) * alpha
-    let y = p.y + (cur.y - p.y) * alpha
+    let x: number
+    let y: number
+    const bends = r.renderPath ?? []
+    if (bends.length > 0) {
+      const pts: { x: number; y: number }[] = [p, ...bends, cur]
+      let total = 0
+      const segs: number[] = []
+      for (let i = 1; i < pts.length; i++) {
+        const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
+        segs.push(l)
+        total += l
+      }
+      let d = alpha * total
+      let i = 0
+      while (i < segs.length - 1 && d > segs[i]) {
+        d -= segs[i]
+        i++
+      }
+      const f = segs[i] > 0 ? Math.min(1, d / segs[i]) : 1
+      x = pts[i].x + (pts[i + 1].x - pts[i].x) * f
+      y = pts[i].y + (pts[i + 1].y - pts[i].y) * f
+    } else {
+      x = p.x + (cur.x - p.x) * alpha
+      y = p.y + (cur.y - p.y) * alpha
+    }
     const dx = cur.x - p.x
     const dy = cur.y - p.y
     const len = Math.hypot(dx, dy) || 1
