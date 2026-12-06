@@ -1936,6 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ey. User (26th): "wywiales pod logo pelny napis z linku; logo za
+    male; ODWROCONY gradient - mial byc metaliczno-czerwony nie
+    czerwono-metaliczny; i czy WSZYSTKIE rzeczy wygladu UI sa w
+    styles.css a nie inline?": (1) BINDING: ZERO inline styles -
+    WYKAZANE grepem: wszystkie style={{}} z Menus.tsx + App.tsx
+    przeniesione do klas w styles.css (menuBoard, edCanvas, menuMusic,
+    menuSfx, wnoteCenter, planName, statTimeInf, gameCanvas, stage
+    flex); grep -c 'style={{' = 0; (2) link pod logo: pelny napis
+    PORTED BY LUKAMI (c)2026 z powrotem; (3) logo WIEKSZE: clamp
+    (42px,10vw,72px); (4) gradient METALLIC-RED: SREBRNE konce
+    (#f7f8fb/#ecf4ff jak START w wozzle) + czerwone jadro
+    (#e2594a/#c33422/#8f1a0c). Build index-CsXjsLr4.js, sync ✓,
+    smoke 108/108, editor F OK, tsc CLEAN.
 50ex. User (25th): "nazwa gry to LOCOBOTS - pisane razem; to jest
     czcionka do logo - Palette Mosaic (css2 link), daj w menu cala
     szerokosc modala; naloz gradient jak na przycisk START w wozzle ale

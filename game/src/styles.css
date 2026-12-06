@@ -52,7 +52,7 @@ button {
 button.primary { color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: default; }
 
-.stage { flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; background: var(--bg); }
+.stage { min-height: 0; flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; background: var(--bg); }
 .stage canvas { image-rendering: auto; display: block; }
 
 /* menu layout mirrors the game: left bar, center, right bar */
@@ -262,6 +262,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* EDITOR: original-style palette — a compact OVERLAY panel ON the board
  * (like the C64/Amiga editor piece panel): visible while idle, hidden
  * while painting, back on pointer release (KAFLE button re-opens it) */
+/* all component styles live HERE — no inline styles in components */
+.menuBoard { position: absolute; inset: 0; margin: auto; z-index: 0; pointer-events: none; }
+.edCanvas { touch-action: none; display: block; border: 2px solid #426c72; border-radius: 6px; }
+.menuMusic { flex: 1; }
+.menuSfx { flex: 1.35; }
+.wnoteCenter { text-align: center; }
+.planName { flex: 1; min-width: 0; font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statTimeInf { color: var(--accent); }
+.gameCanvas { touch-action: none; }
+
 /* the MENU nick field (default Player) — the leaderboard uses it */
 .nickRow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .nickRow label { font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
@@ -390,16 +400,17 @@ button:disabled { opacity: 0.4; cursor: default; }
   text-align: center;
   line-height: 1.05;
   letter-spacing: 0.06em;
-  font-size: clamp(30px, 7vw, 44px);
+  font-size: clamp(42px, 10vw, 72px);
+  /* METALLIC-RED chrome (the revolve START map in red): SILVER ends, red core */
   background-image: linear-gradient(
     180deg,
-    #fff5f3 0%,
-    #f7c4bc 16%,
-    #e88a7d 38%,
-    #d5533f 52%,
-    #a92614 60%,
-    #d5533f 76%,
-    #ffecea 100%
+    #f7f8fb 0%,
+    #f0b6ab 16%,
+    #e2594a 38%,
+    #c33422 52%,
+    #8f1a0c 60%,
+    #c33422 76%,
+    #ecf4ff 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -412,7 +423,6 @@ button:disabled { opacity: 0.4; cursor: default; }
     drop-shadow(0 0 10px rgba(150, 30, 15, 0.4));
 }
 .wsub { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; color: #788398; margin-top: 2px; }
-.wsubLink { color: inherit; text-decoration: none; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }
 .whead.wheadCenter > div { width: 100%; }

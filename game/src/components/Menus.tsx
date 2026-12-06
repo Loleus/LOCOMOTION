@@ -67,7 +67,7 @@ function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
   }, [levelIdx1])
   return (
     <>
-      <canvas ref={ref} className="menuBoard" style={{ position: 'absolute', inset: 0, margin: 'auto', zIndex: 0, pointerEvents: 'none' }} />
+      <canvas ref={ref} className="menuBoard" />
     </>
   )
 }
@@ -301,7 +301,7 @@ function BoardEditor({ initial, onPlay, onSave, onExit, showToast }: {
       <div className="edStage">
         <canvas
           ref={ref}
-          style={{ touchAction: 'none', display: 'block', border: '2px solid #426c72', borderRadius: 6 }}
+          className="edCanvas"
             onPointerDown={(e) => {
               // machine.js: ONLY an armed selection places a tile; ONE
               // placement consumes it and the palette comes back
@@ -470,7 +470,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">LUKAMI</a>, null, (
+    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PORTED BY LUKAMI (c)2026</a>, null, (
       <>
         <div className="nickRow">
           <label htmlFor="nickInput">NICK</label>
@@ -524,16 +524,14 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
 
         <div className="wbar">
           <button
-            className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'}`}
-            style={{ flex: 1 }}
+            className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'} menuMusic`}
             onClick={() => setSettings({ musicOn: !save.settings.musicOn })}
           >
             MUZYKA {save.settings.musicOn ? 'ON' : 'OFF'}
           </button>
           <div className="wsep" />
           <button
-            className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'}`}
-            style={{ flex: 1.35 }}
+            className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'} menuSfx`}
             onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}
           >
             EFEKTY {save.settings.sfxOn ? 'ON' : 'OFF'}
@@ -556,7 +554,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'} — {gameLetterOf(levelSel)} {String(levelSel).padStart(3, '0')}/{LEVEL_COUNT}
         </button>
 
-        <div className="wnote" style={{ textAlign: 'center' }}>
+        <div className="wnote wnoteCenter">
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
@@ -616,7 +614,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>
         {save.customBoards.map((b) => (
           <div key={b.name} className="wrow">
-            <span className="wnote" style={{ flex: 1 }}>{b.name.slice(2)}</span>
+            <span className="planName">{b.name.slice(2)}</span>
             <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
             <button className="wbtn small" onClick={() => { setEditBoard(b); setScreen('editor') }}>EDYTUJ</button>
             <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>

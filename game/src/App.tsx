@@ -572,7 +572,7 @@ export default function App() {
       <div className="gameSide">
         {run && <span className="stat">POZIOM <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${levelName(run.levelIdx1)} · ${run.levelIdx1}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} style={run && !run.scoring ? { opacity: 0.45 } : undefined}>0</b></span>
-        <span className="stat">CZAS <b ref={timeRef} style={{ color: save.settings.trainerTime ? 'var(--accent)' : 'var(--ink)' }}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
+        <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
         <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
@@ -582,12 +582,12 @@ export default function App() {
           </span>
         )}
       </div>
-      <div className="stage" ref={stageRef} style={{ flex: 1 }}>
-          <canvas
+      <div className="stage" ref={stageRef}>
+          <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
-            style={{ touchAction: 'none' }}
+
           />
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
