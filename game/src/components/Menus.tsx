@@ -581,8 +581,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           {t('showFps', 'FPS')}
           {t('showDpad', 'DPAD')}
         </div>
-        <div className="wh2">HASŁO</div>
-        <div className="wsel" ref={codeRef}>
+        <div className="wsel menuSel codeSel" ref={codeRef}>
           <button
             type="button"
             aria-haspopup="listbox"
@@ -610,8 +609,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
             </div>
           )}
         </div>
-        <div className="wh2">EDYTOR PLANÓW</div>
-        <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>OTWÓRZ EDYTOR</button>
+        <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
         {save.customBoards.map((b) => (
           <div key={b.name} className="wrow">
             <span className="planName">{b.name.slice(2)}</span>

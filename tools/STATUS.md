@@ -1936,6 +1936,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50f4. User (32nd): "dropdown hasla ma byc tak wysoki jak leveli -
+    teraz OGROMNY; usun napisy HASLO i EDYTOR PLANOW; na przycisku
+    EDYTOR POZIOMOW zamiast OTWORZ EDYTOR; wyniki wieksza czcionka i
+    MOJA nie systemowa - nigdzie systemowej, tylko podana": (1) haslo
+    dropdown = .codeSel .wlist max-height NONE (11 wierszy widocznych
+    calych, jak lista leveli) + wopt 2px/12.5px; (2) wh2 HASLO i EDYTOR
+    PLANOW USUNIETE (zero wypelniaczy); (3) przycisk = EDYTOR POZIOMOW;
+    (4) scoreboard font 15px; (5) NIGDZIE systemowej: --mono = 'Chelsea
+    Market', Arial (Courier New WYHLUSHONY) - HASLO/kod/chipy/HUD tez
+    Chelsea; zostaje Yarin (kredyt ladowania - tez podany). Build
+    index-BUCNu_fZ.js, sync ✓, smoke 108/108, tsc CLEAN.
 50f3. User (31st): "wszedzie LOCO BOTS zmien na LOCOBOTS i
     odpowiednia czcionka jak PISALEM Wcześniej": WSZEDZIE (grep clean):
     App.tsx HUD logo chip, FsButton alert, index.html title+meta,

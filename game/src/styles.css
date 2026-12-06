@@ -7,7 +7,8 @@
   --accent: #ffd34d;
   --good: #7dff9a;
   --bad: #ff5d5d;
-  --mono: 'Courier New', ui-monospace, monospace;
+  /* every face is the display face — nothing system / monospace */
+  --mono: 'Chelsea Market', Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -284,6 +285,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* the dropdown rows: TIGHT (no huge paddings) */
 .menuSel .wlist { max-height: 240px; padding: 2px; }
 .menuSel .wopt { padding: 2px 8px; font-size: 12.5px; border-radius: 5px; }
+/* the PASSWORD dropdown: 11 entries — the list shows ALL of them at once
+ * (same height as the levels list, no giant scroll box) */
+.codeSel .wlist { max-height: none; }
+.codeSel .wopt { padding: 2px 8px; font-size: 12.5px; }
+
+/* the SCOREBOARD: the display face (Chelsea Market), bigger rows */
+.scoreboard-row { font-size: 15px; }
+.scoreboard-row .name { font-size: 15px; }
+.scoreboard-row .value { font-size: 15px; }
 
 /* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
  * empty rows show --- — ONE best entry per nick */
