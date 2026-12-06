@@ -1936,3 +1936,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50eb. User (5th): "ciagle to samo, zatrzymuja sie okresowo ~1s, kazdy
+    w innym momencie, to 100% gc, moze filtr z reacta": WYCZERPujaca
+    diagnoza: (1) profil alokacji z --expose-gc: heap growth 0 KB po 20s
+    gry = ZERO smieci z engine+render; (2) GC-freeze sim: 120ms pauzy =>
+    akumulator lapie, render path 0 stalli w oknach pauz; (3) idle test
+    (bez inputu): tylko 3 stalle >=1s / 20 min (roboty czekajace przy
+    zamknietych zwrotnicach - legalne C64 queueing); (4) timeline
+    jednego robota: rowne 1.35-1.77s/krawedz, zero stopow; (5) schema
+    tickow rownomierna. WNIOSEK: sim czysty; jedyny pozostaly CYKLICZNY
+    koszt przegladarki = PER-FRAME RESAMPLE 12 foto-kafli 320x320 do 24px
+    (drawImage ze smoothing w innej skali = pelny resampler na 4.9MB
+    pikseli DEKODOWANYCH per klatke - Chrome nie cacheuje wyniku przy
+    canvas drawImage). FIX: PRE-SCALED GROUND - kafelek pieczony RAZ do
+    canvasa cellDev=CELL*scale*dpr (klucz set@cellDev), klatka = blit 1:1
+    (12 malych blitow zamiast 12 resamplerow). Build index-E62rGqjs.js?,
+    smoke 108/108, sync ✓.

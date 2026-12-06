@@ -124,6 +124,27 @@ const groundTiles = new Map<string, HTMLImageElement>()
  *  model is "one seamless tile per section, nothing else". Loads async;
  *  the static layer rebuilds when it arrives. Non A..L letters fall back
  *  to A. */
+// PRE-SCALED GROUND: the 320x320 photo tile is resampled by drawImage ON
+// EVERY FRAME at a different scale — a costly resampler pass over 4.9MB of
+// decoded pixels per cell per frame (12 cells x 60fps). Bake each set ONCE
+// per cell device size into a small canvas; the frame then blits 1:1.
+const groundScaled = new Map<string, HTMLCanvasElement>()
+
+function scaledGround(img: HTMLImageElement, key: string, cellDev: number): HTMLCanvasElement {
+  const ck = `${key}@${cellDev}`
+  let cv = groundScaled.get(ck)
+  if (cv) return cv
+  cv = document.createElement('canvas')
+  cv.width = cellDev
+  cv.height = cellDev
+  const g = cv.getContext('2d')!
+  g.imageSmoothingEnabled = true
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(img, 0, 0, cellDev, cellDev)
+  groundScaled.set(ck, cv)
+  return cv
+}
+
 function groundSheet(level: LevelGraph): HTMLImageElement | null {
   const letter = level.name?.[0] ?? 'A'
   const key = GAME_SETS[letter] ? letter : 'A'
@@ -181,18 +202,22 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     // crop (zero edge processing — no smeared bands, no erased grain);
     // each cell draws it normally or flipped by cell parity, so adjacent
     // cells are mirror images and every edge continues PIXEL-FOR-PIXEL
-    // into its neighbour — real continuity straight from the photo
+    // into its neighbour. The tile is PRE-SCALED once to the cell's device
+    // size — the frame does a 1:1 blit, never a per-frame resample of the
+    // 320px photo (that resample was a big recurring per-frame cost).
+    const cellDev = Math.max(1, Math.round(CELL * scale)) // scale here = boardScale * dpr
+    const GSs = scaledGround(GS, level.name?.[0] ?? 'A', cellDev)
     for (let ty = 0; ty < level.H; ty++) {
       for (let tx = 0; tx < level.W; tx++) {
         const fx = tx % 2 === 1
         const fy = ty % 2 === 1
         if (!fx && !fy) {
-          ctx.drawImage(GS, tx * CELL, ty * CELL, CELL, CELL)
+          ctx.drawImage(GSs, tx * CELL, ty * CELL, CELL, CELL)
         } else {
           ctx.save()
           ctx.translate(tx * CELL + (fx ? CELL : 0), ty * CELL + (fy ? CELL : 0))
           ctx.scale(fx ? -1 : 1, fy ? -1 : 1)
-          ctx.drawImage(GS, 0, 0, CELL, CELL)
+          ctx.drawImage(GSs, 0, 0, CELL, CELL)
           ctx.restore()
         }
       }
