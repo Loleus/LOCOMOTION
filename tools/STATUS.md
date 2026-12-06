@@ -1770,3 +1770,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     siegania do podkladow ramion 5.2/9.8, bez krzyzowania); ten sam
     kolor/szerokosc #241407/2.2. Zwrotnice bez zmian. Smoke 108/108,
     build index-osCMc_Kr.js, sync ✓.
+50dr. User: "przerabiamy tlo planszy na jeden seamless kafelek
+    powtarzany, na sekcje - 12 seamless kafelkow i nic poza tym":
+    NOWY MODEL GROUND (nadpisuje 4x2/8-wariantowy z 50cq): (a)
+    tools/generate_ground.py PRZEPISANY - na set A..L JEDEN crop 320x320
+    z foto (sector core + deterministyczny jitter 'seam-<L>'), tint
+    (hue+sat jak wczesniej), SEAMLESS przez offset trick: roll pol-pol
+    (ImageChops.offset 160,160) -> krzyz szwow w centrum -> feather
+    (F=56, smoothstep) w strony per-os lustrzanych kopii (mirror = te
+    same piksele NA linii szwu => C0); zapis ground-<L>.jpg q90; STARE
+    96 plikow ground-<L>0..7.jpg USUNIETE (public/gfx + root gfx);
+    weryfikacja bezszwowosci: avg |L-R| edge diff 6-9 RGB (szum). (b)
+    render.ts: groundTiles Map<string,HTMLImageElement[]->HTMLImageElement>,
+    groundSheet -> jeden img (gfx/ground-<key>.jpg), w buildStatic caa
+    mozaika/shuffle-bag/prevL/prevT WYWALONE -> podwojna petla
+    drawImage(GS, tx*CELL, ty*CELL, CELL, CELL) - ten sam kafelek na
+    kazda komorke. Bundle 268.01kB (mniejszy), smoke 108/108, sync ✓
+    (root gfx = 12 plikow).

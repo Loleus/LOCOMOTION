@@ -81,37 +81,30 @@ function marsRng(seed: number) {
  * sharp grain, micro-cracks with a lit companion edge, a few irregular
  * pebbles, a slightly darker rim so tiles read as tiles.
  */
-const G_VARIANTS = 8 // 8 tiles per game set (tools/generate_ground.py: one
-// 4x2 contiguous photo block per set, feathered edges, per-tile files)
-const G_TILE = 160 // tile source size ~= its on-screen device size: the
-// texture shows at NATURAL scale (neither shrunk nor magnified)
-const groundTiles = new Map<string, HTMLImageElement[]>()
+const groundTiles = new Map<string, HTMLImageElement>()
 
-/** The GENERATED ground tiles for the board's game: 8 per-tile JPEGs
- *  (game/public/gfx/ground-<L>0..7.jpg, committed to the repo) cut from
- *  one contiguous photo block with feathered edges, so they tile seamlessly
- *  and read at natural texture scale. Loads async; the static layer rebuilds
- *  as tiles arrive. Non A..L letters fall back to A. */
-function groundSheet(level: LevelGraph): HTMLImageElement[] | null {
+/** The GENERATED seamless ground tile for the board's game: ONE 320x320
+ *  JPEG per game set (game/public/gfx/ground-<L>.jpg, committed to the
+ *  repo; tools/generate_ground.py: photo crop, tinted, seamless via the
+ *  offset trick). The tile REPEATS across the whole board — the asset
+ *  model is "one seamless tile per section, nothing else". Loads async;
+ *  the static layer rebuilds when it arrives. Non A..L letters fall back
+ *  to A. */
+function groundSheet(level: LevelGraph): HTMLImageElement | null {
   const letter = level.name?.[0] ?? 'A'
   const key = GAME_SETS[letter] ? letter : 'A'
-  let imgs = groundTiles.get(key)
-  if (!imgs) {
-    imgs = []
-    groundTiles.set(key, imgs)
-    for (let k = 0; k < G_VARIANTS; k++) {
-      const img = new Image()
-      img.onload = () => {
-        invalidateStatic()
-        // previews (menu boards) draw once + on resize: rekick them all
-        window.dispatchEvent(new Event('resize'))
-      }
-      img.src = `gfx/ground-${key}${k}.jpg`
-      imgs.push(img)
+  let img = groundTiles.get(key)
+  if (!img) {
+    img = new Image()
+    img.onload = () => {
+      invalidateStatic()
+      // previews (menu boards) draw once + on resize: rekick them all
+      window.dispatchEvent(new Event('resize'))
     }
+    img.src = `gfx/ground-${key}.jpg`
+    groundTiles.set(key, img)
   }
-  const ready = imgs.filter((i) => i.complete && i.naturalWidth > 0)
-  return ready.length > 0 ? ready : null
+  return img.complete && img.naturalWidth > 0 ? img : null
 }
 
 let staticLayer: HTMLCanvasElement | null = null
@@ -150,50 +143,12 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.fillStyle = groundPalette(level).bg
     ctx.fillRect(0, 0, level.widthPx, level.heightPx)
   } else {
-    // LOCAL SHUFFLE-BAG MOSAIC (revolve): the whole board mixes ALL 39
-    // variants — no region, no dominant tile. Each row walks a
-    // deterministic shuffled bag of 0..38; a cell never shows the tile
-    // its left or top neighbour shows (so identical crops never sit
-    // side by side), and one of 4 rotations is applied per cell to break
-    // any remaining repetition.
-    const bag: number[] = []
-    let bagSeed = level.idx * 2654435761
-    const nxt = () => {
-      bagSeed = Math.imul(bagSeed ^ (bagSeed >>> 13), 1274126177)
-      return ((bagSeed ^ (bagSeed >>> 16)) >>> 0) / 4294967296
-    }
-    const refill = () => {
-      bag.length = 0
-      for (let i = 0; i < G_VARIANTS; i++) bag.push(i)
-      for (let i = bag.length - 1; i > 0; i--) {
-        const j = Math.floor(nxt() * (i + 1))
-        const t = bag[i]
-        bag[i] = bag[j]
-        bag[j] = t
-      }
-    }
-    let prevL = -1
-    let prevT = -1
+    // ONE SEAMLESS TILE REPEATED: the same texture fills every board cell
+    // edge to edge — seamless by construction, so the repetition reads as
+    // continuous terrain (revolve's ground model)
     for (let ty = 0; ty < level.H; ty++) {
       for (let tx = 0; tx < level.W; tx++) {
-        if (bag.length === 0) refill()
-        const v = bag.pop()!
-        if (v === prevL || v === prevT) {
-          if (bag.length === 0) refill()
-          const alt = bag.pop()!
-          bag.push(v)
-          prevL = prevT = alt
-          var kind = alt
-        } else {
-          prevL = prevT = v
-          var kind = v
-        }
-        // NO rotation: the feathered seamless edges are directional (each
-        // tile's border ramps to its own edge tone), so a rotated tile
-        // would break the seam continuity. 8 unrotated tiles from one
-        // contiguous block tile seamlessly.
-        const img = GS[kind % GS.length]
-        ctx.drawImage(img, tx * CELL, ty * CELL, CELL, CELL)
+        ctx.drawImage(GS, tx * CELL, ty * CELL, CELL, CELL)
       }
     }
   }
