@@ -235,9 +235,9 @@ export default function App() {
     // vs renderFrame) so a real machine can tell browser throttling from our
     // compute. Console: locoJank() dumps the ring.
     const JANK_N = 48
-    const jankRing: { t: number; gap: number; step: number; draw: number; ticks: number; live: number; phase: string }[] = Array.from(
+    const jankRing: { t: number; gap: number; step: number; draw: number; ticks: number; live: number; phase: string; vis: string }[] = Array.from(
       { length: JANK_N },
-      () => ({ t: 0, gap: 0, step: 0, draw: 0, ticks: 0, live: 0, phase: '' }),
+      () => ({ t: 0, gap: 0, step: 0, draw: 0, ticks: 0, live: 0, phase: '', vis: '' }),
     )
     let jankI = 0
     let worstGap = 0
@@ -302,6 +302,7 @@ export default function App() {
         jr.ticks = tickN
         jr.live = engine.liveCount()
         jr.phase = engine.phase
+        jr.vis = document.visibilityState
         if (rawMs > worstGap) {
           worstGap = rawMs
           worstAt = now
@@ -332,6 +333,29 @@ export default function App() {
     rafRef.current = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(rafRef.current)
   }, [screen, run])
+
+  // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
+  // seen; Chrome suspends rAF in occluded/hidden pages — without this the
+  // level clock would burn while the tab is in the background). Auto-resume
+  // on return, but only if WE paused it (a manual P-pause stays paused).
+  const visPausedRef = useRef(false)
+  useEffect(() => {
+    const onVis = () => {
+      const en = engineRef.current
+      if (!en) return
+      if (document.hidden) {
+        if (en.phase === 'running') {
+          en.setPhase('paused')
+          visPausedRef.current = true
+        }
+      } else if (visPausedRef.current) {
+        visPausedRef.current = false
+        if (en.phase === 'paused') en.setPhase('running')
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   // keyboard input
   useEffect(() => {

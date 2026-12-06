@@ -1936,6 +1936,22 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50eg. User (8th): wkleja dump locoJank() z WLASNEJ maszyny: 11 klatek,
+    gap 1000-2000ms (DOKLADNIE 1s/2s), step=0ms, draw=0-1ms, ticks=4,
+    live=1, phase=running. CZYTANIE: (a) nasz kod = ZERO kosztu nawet na
+    jego maszynie - hardware NIGDY nie byl watkiem; (b) przeglądarka
+    dostaje 1 begin-frame na 1-2 SEKUNDY = Chrome SUSPENDUJE rAF:
+    okno zakryte/zminimalizowane (Alt-Tab), Energy Saver, lub pad
+    prezentacji klatek na GPU (Optimus Quadro). Dokladne wielokrotnosci
+    1s = sygnatura throttlingu taba, nie GC ani raster. Z OLD buildem
+    kazdy taki gap = 15-tick catch-up = 216px teleport (jego "skoki");
+    z 50ee to juz slow-mo bez teleportu. FIXY: (1) ring zapisuje teraz
+    VIS (document.visibilityState w chwili zapisu) - nastepny locoJank()
+    rozstrzygnie visible/hidden czarno na bialym; (2) HIDDEN TAB =
+    AUTO-PAUZA (sim+zegar zamrozone gdy plansza niewidoczna; bez tego
+    zegar poziomu palil sie w tle), auto-resume na powrot TYLKO gdy
+    my ja zapauzowalismy (visPausedRef; reczna pauza P zostaje).
+    tsc CLEAN, build index-LR4dmRy9.js, smoke 108/108, sync ✓.
 50ef. User (7th): "jak to mozliwe ze zrobilem gre 3d z tysiacami
     trojkatow, pelny raycast, 60fps, a ty nie potrafisz 2d wydajnie
     zrobic? mam 16 rdzeni i quadro": ODPOWEDZ TECHNICZNA + CZARNA
