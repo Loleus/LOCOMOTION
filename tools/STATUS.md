@@ -1936,6 +1936,26 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50ee. User (6th): "po 3-4 minutach gry wszystkie roboty skacza po
+    planszy, cos kumulujesz, cos z kafelkami, cos z filtrami": ZNALAZLEM
+    PRAWDZIWA PRZYCZYNE - polityka odrabiania zaleglosci w petli rAF
+    (App.tsx): dt clamp 0.25s = AZ 15 tickow logicznych w JEDNEJ klatce;
+    kazdy duzy przypadek rAF (throttling baterii/thermal po 3-4 min gry,
+    GC, zakladka w tle) = engine nadrabia 15 tickow na raz = robot
+    przelot 15 x 0.6 komorki x 24px = ~216px w JEDNYM blit = WSZYSTKIE
+    roboty widocznie skacza po calej planszy. Nigdy nie bylo bugiem sim
+    (detektor snap: 0/60k tickow; audio: wezly one-shot; liveList/
+    vertexPass/caches: wszystkie ograniczone - sprawdzone po kolei).
+    FIX = FRAME-LOCKED RECOVERY jak w ORYGINALE: max 4 ticki (~66ms sim)
+    na klatke, nadmiar backlogu OPUSZCZONY; na wolnym/przegrzanym
+    urzadzeniu gra plynie w wolnym tempie (C64 dokladnie tak zniekszlaca
+    obraz gdy nie lapie 50Hz), NIGDY teleport. WERYFIKACJA (real engine,
+    pozycje renderowane, alpha wlacznie): smooth 60FPS 4min: worst jump
+    0.3px; 2s stall at 2min: 4 ticki max, 0.3px; throttle do 5FPS po 3
+    min (scenariusz usera): 4 ticki max, 0.3px; 300ms GC co 5s x240:
+    1.1px. (Stara polityka: ~216px na kazdy stall.) Snap detector po
+    fixie: 0/834 toggle. tsc CLEAN, build index-qYuuPXS-.js, smoke
+    108/108, sync ✓.
 50ed. User: "a jak mozna PRZEGRAC w te gre? roboty padaja, wszystko ok,
     ale gram dalej z licznikiem nie wyzerowanym; nie ma zyc/lives; w
     wozzle mam 3 zycia, trace 3, wpisuje sie na liste, tu lista sie

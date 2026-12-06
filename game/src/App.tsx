@@ -237,13 +237,24 @@ export default function App() {
       let dt = (now - last) / 1000
       last = now
       if (dt > 0.25) dt = 0.25 // tab-switch clamp
+      // FRAME-LOCKED RECOVERY (like the original C64): a stalled/throttled
+      // frame must NEVER teleport robots. The old loop caught up EVERYTHING
+      // per frame (clamp 0.25s = 15 ticks = ~216px of robot travel in ONE
+      // rendered frame) — every GC pause / battery-throttle hiccup made ALL
+      // robots visibly jump across the board after a few minutes of play.
+      // Now: at most 4 logic ticks (~66ms of sim) per rendered frame, the
+      // excess backlog is DROPPED — on a slow/throttled machine the game
+      // degrades into smooth slow-motion (exactly how the C64 behaves when
+      // it misses its 50 Hz frame), never a teleport.
       acc += dt
-      let alpha = 0
-      while (acc >= TICK_MS / 1000) {
+      let tickN = 0
+      while (acc >= TICK_MS / 1000 && tickN < 4) {
         acc -= TICK_MS / 1000
         engine.step(TICK_MS / 1000)
+        tickN++
       }
-      alpha = acc / (TICK_MS / 1000)
+      if (acc > TICK_MS / 1000) acc = (TICK_MS / 1000) * 0.999 // drop the backlog
+      const alpha = acc / (TICK_MS / 1000)
 
       // fps
       const f = fpsRef.current
