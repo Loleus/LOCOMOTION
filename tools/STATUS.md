@@ -2930,3 +2930,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     = 17.7% = taka sama proporcja jak chip 3/17 = 17.6%). Build
     index-pUssvgec.js, sync ✓. BUILD_ID '50h11' (+build.json dodany
     EXPLICITE - lesson z 50h10: nie zbierac calego game/src na slepo).
+
+50h12. User: w ramce menu-logo za duzo pustego, ramka za duza wzgledem loga
+    ALE za cienka -> "ramka grubsza ale bardziej przylegajaca do loga".
+    FIX: border 0.06em -> 0.09em (5.8px @64px), padding 0.32/0.47em ->
+    0.16/0.26em (10/17px @64px, polowa), radius 0.35em -> 0.2em (corners nie
+    zjadaja ciasnego paddingu); fill #ffd297 + rimy drop-shadow na ramce
+    zostaja (50h11). Build index-G6Qt9QbY.js, sync ✓. BUILD_ID '50h12'.

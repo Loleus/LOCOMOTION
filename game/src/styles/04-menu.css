@@ -76,15 +76,13 @@
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
 .wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
-/* the menu logo wrapped in THE SAME chip frame as the game/editor top-left
- * LOCOBOTS chip (.chip + .gtLogo), COMPLETE recipe scaled to the logo size
- * (em = fractions of the 17px game logo): 1px border -> 0.06em, 6px radius ->
- * 0.35em, 8/5.5px pad -> 0.47/0.32em, card-cream fill (invisible on #ffd297,
- * like the chip's cream on the game screen), and the chip-level hard black
- * drop-shadows AROUND THE FRAME (2px 2px 1px + -2px -2px 2px on 17px =
- * 0.1176/0.0588em) — the game chip's edge is border+rims, so the menu edge
- * must carry the same rims or it reads proportionally thinner. */
-.logoChip { display: inline-block; font-size: var(--logoSize); border: max(2px, 0.06em) solid #c65a11; border-radius: 0.35em; padding: 0.32em 0.47em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
+/* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
+ * THICKER edge than the pure-proportional 1px-ratio (0.09em = ~5.8px on the
+ * 64px logo) and MUCH TIGHTER to the glyphs (pad 0.16/0.26em = ~10/17px,
+ * radius 0.2em so the corners do not eat the tight padding) — "ramka grubsza
+ * ale bardziej przylegajaca do loga". Keeps the chip's full recipe parts:
+ * card-cream fill + hard black drop-shadow rims AROUND THE FRAME. */
+.logoChip { display: inline-block; font-size: var(--logoSize); border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
 .logoChip .wlogo { width: auto; font-size: 1em; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }
