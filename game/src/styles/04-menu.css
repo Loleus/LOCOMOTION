@@ -1,0 +1,230 @@
+/* ===== WOZZLE-STYLE MENU UI (normal fonts, generous weights, minimal text) ===== */
+/* every modal is CENTERED on the screen (menu, settings, scores, help) */
+.wwrap { position: fixed; inset: 0; z-index: 30; display: flex; justify-content: center; align-items: center; padding: 12px; overflow-y: auto; }
+/* campaign preview behind the menu card: never wider than the viewport */
+.menuBoard { max-width: 100%; }
+.wcard { --logoSize: clamp(42px, 11vw, 64px); position: relative; z-index: 1; width: 100%; max-width: 520px; border: 2px solid #c65a11; background: #ffd297; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 14px 40px rgba(41, 8, 1, 0.6); }
+/* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
+ * logo on short screens so everything fits without the card spilling */
+/* PORTRAIT: the card NEVER exceeds the viewport — min-width: 0 (the flex
+ * min-content blowout made the card wider than the screen and clipped the
+ * third button), height capped with an INNER scroll; buttons scale DOWN */
+@media (max-width: 700px) and (orientation: portrait) {
+  .wwrap { padding: 6px; align-items: center; }
+  .wcard {
+    min-width: 0; max-width: none; width: 100%;
+    max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
+    overflow-y: auto; padding: 8px; gap: 5px;
+  }
+  .wcard { --logoSize: clamp(30px, 8.5vw, 46px); }
+  .whead.wheadCenter { margin-bottom: 14px; }
+  .logoGap { margin-top: 24px; }
+  .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
+  .wbtn.big { font-size: 14px; }
+  .wgrid3 { gap: 4px; }
+  .wgrid3 .wbtn { padding: 2px 4px; }
+  .wbar { padding: 3px; gap: 4px; }
+  .menuTopRow { height: 26px; }
+  .scoreboard-row { font-size: 13px; }
+  .wselBtn { padding: 2px 7px; }
+  /* the long level label never wraps the select into two lines */
+  .wselBtn span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+/* very short phones: even tighter */
+@media (max-width: 700px) and (max-height: 640px) and (orientation: portrait) {
+  .wcard { padding: 6px; gap: 4px; }
+  .wcard { --logoSize: clamp(24px, 6.5vw, 34px); }
+  .whead.wheadCenter { margin-bottom: 10px; }
+  .logoGap { margin-top: 16px; }
+  .wbtn { font-size: 11.5px; }
+  .wbtn.big { font-size: 13px; }
+  .nickInput, .menuSel .wselBtn { font-size: 10.5px; }
+  .menuTopRow { height: 22px; }
+  .wbar .wbtn { font-size: 10.5px; }
+  .scoreboard-row { font-size: 12px; }
+}
+.whead { display: flex; align-items: flex-start; gap: 10px; }
+.wtitle { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #6d1703; line-height: 1.1; }
+/* the LOCOBOTS LOGO: Palette Mosaic, centered, full modal width, metal-RED
+ * chrome text (the revolve START gradient rotated to red shades) */
+.wlogo {
+  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
+  font-weight: 400;
+  width: 100%;
+  text-align: center;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  font-size: var(--logoSize);
+  /* the EXACT revolve --start-chrome banding, rotated to RED; the bloom is
+   * the EXACT --start-bloom structure (huge halo + hard 2px black rims) */
+  background-image: linear-gradient(
+    180deg,
+    #f7f8fb 0%,
+    #f0a68f 30%,
+    #d84a30 42%,
+    #a92614 52%,
+    #3f0a04 60%,
+    #d84a30 66%,
+    #ecf4ff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  /* NO 90px --start-bloom halo here: on the CREAM card it is the dirt the
+   * user keeps reporting (unclipped it washes the card, overflow-clipped it
+   * filled the frame interior). The chrome letters + hard black rims stay.
+   * The game chip (.gtLogo) keeps its bloom — the dark screen wants it. */
+  filter:
+    drop-shadow(2px 2px 1px rgb(0, 0, 0))
+    drop-shadow(-2px -2px 2px rgb(0, 0, 0));
+}
+.wsub { font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: #6d1703; margin-top: 16px; }
+/* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
+ * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
+ * card-cream fill + hard black drop-shadow rims AROUND THE FRAME.
+ * overflow: hidden clips the logo's 90px bloom to the frame interior — the
+ * bloom used to wash over the card (the "dirt" band under the frame) and
+ * paint OVER the orange border (a child's filter renders above the parent
+ * border), muddying it.
+ * the chip's hard black drop-shadow rims ARE the frame shadow (kept —
+ * "cień który był"); the DIRT was the logo's 90px bloom — REMOVED at the
+ * source (see .wlogo), so no clipping is needed and the frame prints whole.
+ * EQUAL THREE-SIDE GAPS (sides + top ONLY — the bottom edge was never part
+ * of the request; the spacing under the logo unit is the ORIGINAL one).
+ * LESSON (twice burned): offline font measures LIE, so no CSS constant or
+ * calc can be trusted to know the RENDERED chip width. The equality is now
+ * measured IN THE BROWSER by components/Menus.tsx EqualTopGap: it sets
+ * .logoGap's margin-top to (content width - chip width) / 2 = by definition
+ * the same cream distance the sides get, true at every viewport, zoom and
+ * font-load state. The 22px here is only the no-JS first-paint fallback.
+ * Portrait/short keep their fixed small top gaps (card fit constraint). */
+.logoGap { margin-top: 22px; }
+.logoChip { display: inline-block; font-size: var(--logoSize); border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(2px 2px 1px rgb(0, 0, 0)) drop-shadow(-2px -2px 2px rgb(0, 0, 0)); }
+.logoChip .wlogo { width: auto; font-size: 1em; }
+/* the menu head is CENTERED: logo + the LUKAMI credit under it */
+.whead.wheadCenter { justify-content: center; text-align: center; }
+/* wozzle spacing: the logo block is pulled AWAY from the menu items by
+ * EMPTY VERTICAL SPACE (margin, not a line, not a separate panel) */
+.whead.wheadCenter { margin-bottom: 26px; }
+.whead.wheadCenter > div { width: 100%; }
+.wheadBtns { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+/* the ORIGINAL button proportion (revolve .btn/.menuitem): the LABEL fills
+ * the button — font dominates, tight padding (height ~ 1.5 x font-size) */
+.wbtn { display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid #c65a11; background: #ffe3bf; color: #6d1703; border-radius: 8px; padding: 3px 10px; font-weight: 800; font-size: 17px; line-height: 1.2; letter-spacing: 0.07em; cursor: pointer; transition: background 0.15s, border-color 0.15s; font-family: inherit; }
+.wbtn:hover { background: #e79041; }
+.wbtn:active { transform: scale(0.98); }
+.wbtn.big { padding: 4px 10px; font-size: 21px; letter-spacing: 0.09em; }
+.wbtn.small { padding: 2px 8px; font-size: 13.5px; line-height: 1.2; border-radius: 6px; }
+.wbtn.on-cyan { border-color: #c65a11; background: #e79041; color: #6d1703; }
+.wbtn.on-cyan:hover { background: #efb06a; }
+.wbtn.on-green { border-color: #c65a11; background: #c65a11; color: #ffd297; }
+.wbtn.on-green:hover { background: #e79041; color: #6d1703; }
+.wbtn.muted { border-color: rgba(109, 23, 3, 0.35); background: transparent; color: #63405c; }
+.wgrid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.wgrid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+/* titled settings group (wozzle pattern): a bordered container with a small
+ * centered header so toggles NEVER float unexplained */
+.wgroup { display: flex; flex-direction: column; gap: 6px; border: 2px solid rgba(198, 90, 17, 0.6); background: rgba(109, 23, 3, 0.06); border-radius: 8px; padding: 8px; }
+.wgroupTitle { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: #63405c; }
+/* the audio row: the LEAST important controls — small text, tight box */
+.wbar { display: flex; align-items: stretch; gap: 6px; border: 2px solid rgba(198, 90, 17, 0.6); background: rgba(109, 23, 3, 0.06); border-radius: 8px; padding: 3px; }
+.wbar .wbtn { font-size: 12.5px; padding: 2px 6px; letter-spacing: 0.05em; }
+.wsep { width: 2px; background: #c65a11; border-radius: 1px; }
+.wsel { position: relative; }
+.wselBtn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid #c65a11; background: #ffe3bf; color: #6d1703; border-radius: 10px; padding: 12px; font-weight: 800; font-size: 16px; letter-spacing: 0.06em; cursor: pointer; font-family: inherit; }
+.wselBtn.open { border-color: #e79041; }
+.wlist { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; z-index: 50; max-height: 240px; overflow-y: auto; border: 2px solid #c65a11; background: #ffd297; border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(109, 23, 3, 0.5); scrollbar-color: #c65a11 #ffe3bf; scrollbar-width: thin; }
+.wopt { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 2px solid transparent; background: transparent; color: #6d1703; border-radius: 8px; padding: 8px 10px; font-weight: 700; font-size: 14px; letter-spacing: 0.05em; cursor: pointer; text-align: left; font-family: inherit; }
+.wopt:hover { background: #e79041; }
+.wopt.sel { background: #c65a11; border-color: rgba(255, 210, 151, 0.7); color: #ffd297; }
+.wopt.lock { color: #63405c; cursor: not-allowed; opacity: 0.6; }
+.wbanner { display: flex; justify-content: center; border: 2px solid rgba(198, 90, 17, 0.7); background: rgba(231, 144, 65, 0.3); color: #6d1703; border-radius: 10px; padding: 8px; font-weight: 800; font-size: 13px; letter-spacing: 0.08em; }
+.wrow { display: flex; gap: 6px; align-items: center; }
+.wrows { display: flex; flex-direction: column; gap: 6px; }
+.wnote { font-size: 13px; font-weight: 600; color: #63405c; margin: 0; }
+.wh2 { font-size: 15px; font-weight: 900; letter-spacing: 0.12em; color: #6d1703; margin-top: 6px; }
+.winput { flex: 1; min-width: 0; border: 2px solid #c65a11; background: #ffe3bf; color: #6d1703; border-radius: 10px; padding: 10px 12px; font-weight: 800; font-size: 15px; letter-spacing: 0.07em; font-family: inherit; }
+.whelp { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: #6d1703; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.wtable { width: 100%; border-collapse: collapse; }
+.wtable th, .wtable td { padding: 6px 8px; font-size: 14px; font-weight: 700; border-bottom: 1px solid rgba(109, 23, 3, 0.25); text-align: left; color: #6d1703; }
+
+/* preview badge: explains the plan reuse and the mission parameters */
+
+/* wozzle corner fullscreen: small square glyph, screen corner, always on top */
+.fsCorner { position: fixed; top: 10px; right: 10px; z-index: 100; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #c65a11; background: rgba(255, 227, 191, 0.94); color: #6d1703; border-radius: 6px; font-size: 13px; line-height: 1; cursor: pointer; box-shadow: 0 4px 12px rgba(109, 23, 3, 0.4); }
+.fsCorner:hover { background: #e79041; }
+
+/* fullscreen inside the sidebar button row: same square shape as fsCorner,
+   but a normal flow item - never floats over the board */
+/* in-game control row: square ICON buttons (pause / sound / fullscreen / menu) */
+.iconBtn { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 17px; line-height: 1; }
+.iconBtn.soundOn { color: var(--accent); }
+.iconBtn.soundOff { color: var(--dim); }
+.fsInline { width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 15px; line-height: 1; }
+
+/* D-pad overlay (only when DPAD is enabled in USTAWIENIA and the game runs) */
+.dpadWrap { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 9; background: rgba(255, 210, 151, 0.6); border-radius: 12px; padding: 6px; }
+
+/* WOZZLE GAME CHROME: a FIXED, TRANSPARENT top strip (takes NO layout
+   space) - logo chip left, control chips RIGHT (wozzle h-7 w-7 chips);
+   a transparent results strip sits under the logo. The board fills the
+   whole screen underneath. */
+.appGame { position: relative; }
+.gameTop { position: absolute; top: 0; left: 0; right: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; pointer-events: none; background: transparent; }
+.gameTop button { pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; justify-content: center; height: 28px; min-width: 28px; padding: 0 8px; border: 1px solid #c65a11; background: rgba(255, 227, 191, 0.94); color: #6d1703; border-radius: 6px; font-family: var(--mono); font-size: 13px; line-height: 1; cursor: pointer; }
+.chip:hover { background-color: rgba(231, 144, 65, 0.85); }
+.gtRight { display: flex; align-items: center; gap: 5px; }
+.gtRight .chip { width: 28px; padding: 0; font-size: 14px; }
+.gtRight .fsInline { width: 28px; height: 28px; padding: 0; border: 1px solid #c65a11; background: rgba(255, 227, 191, 0.94); border-radius: 6px; font-size: 14px; }
+/* the HUD logo chip: the LOGO typeface (Palette Mosaic) + the SAME chrome
+ * gradient + bloom as the menu logo — the game title is the title everywhere */
+.gtLogo {
+  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
+  font-weight: 400;
+  letter-spacing: 2px;
+  font-size: 17px;
+  line-height: 1;
+  background-image: linear-gradient(
+    180deg,
+    #f7f8fb 0%,
+    #f0a68f 30%,
+    #d84a30 42%,
+    #a92614 52%,
+    #3f0a04 60%,
+    #d84a30 66%,
+    #ecf4ff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  filter:
+    drop-shadow(2px 2px 1px rgb(0, 0, 0))
+    drop-shadow(-2px -2px 2px rgb(0, 0, 0));
+}
+.gameSide { position: absolute; left: 10px; top: 42px; z-index: 8; display: flex; flex-direction: column; gap: 5px; padding: 6px 9px; pointer-events: none; background: rgba(255, 210, 151, 0.94); border: 2px solid #c65a11; border-radius: 8px; }
+/* LANDSCAPE game: the LEFT info strip and the TOP chips cover the board —
+ * shrink both (smaller text, tighter spacing) */
+@media (orientation: landscape) and (max-height: 620px) {
+  .gameSide { left: 4px; top: 34px; gap: 1px; padding: 3px 5px; }
+  .gameSide .stat { font-size: 9px; gap: 3px; letter-spacing: 0.02em; }
+  .gameSide .stat b { font-weight: 700; }
+  .gameTop { padding: 2px 4px; }
+  /* the control chips sit in ONE vertical column under the logo chip */
+  .gameTop .gtRight { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+  .gameTop .gtLeft { align-self: flex-start; }
+  .chip { height: 22px; min-width: 22px; font-size: 11px; padding: 0 5px; }
+  .gtRight .chip, .gtRight .fsInline { width: 26px; height: 26px; font-size: 12px; padding: 0; }
+  .gtLogo { font-size: 14px; height: 26px; }
+}
+.gameSide .stat { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6d1703; }
+.gameSide .stat b { color: #6d1703; }
+
+/* credit link under the logo (©2026 LUKAMI) */
+.wsubLink { color: #c65a11; text-decoration: none; letter-spacing: 1px; }
+.wsubLink:hover { text-decoration: underline; color: #6d1703; }
+

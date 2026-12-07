@@ -1,0 +1,115 @@
+/** Engine DATA TYPES + per-level parameters — split out of engine.ts so the
+ *  simulation class stays under the 500-code-line listing limit (pure moves:
+ *  every interface and function here is copied verbatim from the original). */
+import { levelMeta, type Edge, type Vertex } from '../level'
+
+export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
+export const TICK_MS = 1000 / TICK_RATE
+
+export type Phase = 'ready' | 'running' | 'paused' | 'levelclear' | 'gameover'
+
+export interface Robot {
+  id: number
+  edge: Edge
+  from: Vertex
+  to: Vertex
+  t: number // progress along edge 0..1
+  speed: number // cells (vertex-to-vertex units) per second
+  dest: number // station idx destination
+  destLetter: string
+  home: number // station idx where spawned
+  state: 'run' | 'blocked' | 'reversing'
+  waitT: number
+  spawnGrace: number // ticks of spawn protection
+  bonus: boolean // EXTRA package
+  dead: boolean
+  wobble: number // animation phase
+  angle?: number // displayed heading (radians) — lerped for smooth turns
+  committed?: boolean // already inside the switch tile: its state was read at the boundary
+  forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
+  // baked paint strings (the identity hue never changes per robot): the
+  // renderer must not build hsl() strings every frame
+  paintDome: string
+  paintBorder: string
+  paintLetter: string
+  routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
+  holdT?: number // standing at the station before departing (C64: ~1 s)
+  justSpawned: boolean
+  // render state, ALL SCALARS (the old per-tick objects/arrays fed the GC
+  // and hitched the frame rate): previous tick position + up to 2 crossed
+  // vertices, so the renderer can walk the track polyline without
+  // allocating anything
+  rpX: number
+  rpY: number
+  bendN: number
+  b1x: number
+  b1y: number
+  b2x: number
+  b2y: number
+}
+
+
+export interface Spark {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  life: number
+  maxLife: number
+  hue: number
+  size: number
+  style: string // precomputed fillStyle — the renderer must not build strings per frame
+}
+
+export interface FloatText {
+  x: number
+  y: number
+  text: string
+  life: number
+  color: string
+}
+
+
+export interface LevelParams {
+  orders: number // deliveries required
+  time: number // seconds
+  traffic: number // spawn interval base (seconds)
+  maxRobots: number
+  speed: number // robot speed cells/s
+  /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
+  crashes: number
+  tick: number // C64 game-tick seconds ($6C11[w6]/100) — paces station announcements
+}
+
+export function paramsForLevel(levelIdx1: number): LevelParams {
+  // per-level parameters from the level data (12 games x 9 levels)
+  const meta = levelMeta(levelIdx1)
+  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0 }
+}
+
+
+/** A station blink: the C64 announces an incoming train (~3 s) before it
+ *  materialises ON the station, stands a beat, then departs. */
+export interface PendingEntry {
+  station: number
+  remaining: number
+  total: number
+}
+
+export interface EngineOptions {
+  /** TRAINER: freeze the countdown timer */
+  infiniteTime?: boolean
+  /** replay of a cleared level: no campaign scoring (per-level best only) */
+  scoring?: boolean
+  /** PROF ONLY: no queueing, no junction blocking, no crashes — the
+    * pure-timing ceiling used by the campaign feasibility sweep. */
+  ghost?: boolean
+}
+
+export interface EngineEvents {
+  onDeliver(points: number, extra: boolean): void
+  onCrash(penalty: number): void
+  onLevelClear(summary: { timeBonus: number; orderPoints: number; crashPenalty: number; total: number; extraPoints: number }): void
+  onGameOver(score: number): void
+  onTick(): void
+}

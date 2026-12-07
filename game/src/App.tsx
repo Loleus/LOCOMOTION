@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Engine, TICK_MS, type EngineEvents, type Phase } from './game/engine'
-import { renderFrame, invalidateStatic, preloadTileFiles } from './game/render'
+import { Engine, type EngineEvents, type Phase } from './game/engine'
+import { useGameLoop } from './game/useGameLoop'
+import { invalidateStatic, preloadTileFiles } from './game/render'
+import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
+import { platform } from './platform'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
 
@@ -24,6 +27,12 @@ interface RunState {
 // (spinner + bar + the LUKAMI credit — the credit lives ONLY on the loading
 // screen, never over the menu/board where its link would eat taps)
 function hideLoadingScreen() {
+  // the WHOLE boot layer (backdrop + spinner + bar + credit) disappears in
+  // one paint — the spinner can never linger over rendered content
+  const b = document.getElementById('boot')
+  if (b) b.style.display = 'none'
+  // a cached index.html without the #boot wrapper still carries the loose
+  // chrome — hide it too
   const sp = document.getElementById('loading-spinner')
   if (sp) sp.style.display = 'none'
   const lb = document.getElementById('loadbar')
@@ -31,11 +40,74 @@ function hideLoadingScreen() {
   const c = document.getElementById('credits')
   if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
 }
-void preloadTileFiles((pct) => {
+// BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
+// has loaded (the lukami-shown event from main.tsx) — and only THEN do the
+// asset preloads start: the tile/robot files and all 12 ground photo tiles
+// under the ONE loading bar (15 files total). The boot screen hides only
+// after the assets are complete AND the credit has held its minimum time.
+let tilePct = 0
+let groundPct = 0
+let fontPct = 0
+let revealed = false
+let logoShownAt = 0
+let preloadsStarted = false
+const applyBootPct = () => {
+  const pct = (tilePct + groundPct + fontPct) / 3
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1) hideLoadingScreen()
-})
+  if (pct >= 1 && logoShownAt > 0 && !revealed) {
+    revealed = true
+    platform.loadingFinished() // portal builds: the loading screen is done
+    // reveal one frame later: the last asset's arrival dispatched resize, so
+    // the atomic preview redraw has painted before the chrome hides
+    requestAnimationFrame(() => {
+      // the credit HOLDS: at least 400 ms visible, measured from its own
+      // appearance — never a one-frame flash
+      const wait = Math.max(0, 400 - (performance.now() - logoShownAt))
+      window.setTimeout(hideLoadingScreen, wait)
+    })
+  }
+}
+const startPreloads = () => {
+  void preloadTileFiles((pct) => {
+    tilePct = pct
+    applyBootPct()
+  })
+  void preloadGrounds((pct) => {
+    groundPct = pct
+    applyBootPct()
+  })
+  // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
+  // (Palette Mosaic) and the body face (Chelsea Market latin + latin-ext)
+  const fontLoads = [
+    document.fonts.load('1em "Palette Mosaic"'),
+    document.fonts.load('16px "Chelsea Market"', 'Aa'),
+    document.fonts.load('16px "Chelsea Market"', 'ąćęłńóśźż'),
+  ]
+  let done = 0
+  for (const p of fontLoads) {
+    p.then(() => {
+      done++
+      fontPct = done / fontLoads.length
+      applyBootPct()
+    }).catch(() => {
+      done++
+      fontPct = done / fontLoads.length
+      applyBootPct()
+    })
+  }
+}
+const onLogoShown = () => {
+  if (!logoShownAt) logoShownAt = performance.now()
+  if (!preloadsStarted) {
+    preloadsStarted = true
+    startPreloads()
+  }
+  applyBootPct()
+}
+window.addEventListener('lukami-shown', onLogoShown)
+// insurance if the flag was set before this listener attached
+if ((window as unknown as { __lukamiShown?: boolean }).__lukamiShown) onLogoShown()
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
 setTimeout(hideLoadingScreen, 6000)
 
@@ -88,24 +160,15 @@ export default function App() {
     window.setTimeout(() => setToast(null), 1600)
   }, [])
 
-  // settings sync — music plays wherever enabled (menu included, per wozzle)
+  // portal builds: gameplayStart/Stop + the SAFE-SCENE signal for the PWA
+  // update flow (<html data-screen> + locobots:screen — see pwa/register.ts;
+  // a pending update reloads the page ONLY when this is not 'game')
   useEffect(() => {
-    if (save.settings.musicOn) {
-      music.start().catch(() => {})
-    } else {
-      music.stop()
-    }
-  }, [save.settings.musicOn])
-
-  // autoplay policy: an AudioContext only starts after a user gesture — keep
-  // retrying on pointerdown (start() is idempotent) until it really runs
-  useEffect(() => {
-    const kick = () => {
-      if (saveRef.current.settings.musicOn) music.start().catch(() => {})
-    }
-    document.addEventListener('pointerdown', kick)
-    return () => document.removeEventListener('pointerdown', kick)
-  }, [])
+    document.documentElement.dataset.screen = screen
+    window.dispatchEvent(new Event('locobots:screen'))
+    if (screen === 'game') platform.gameplayStart()
+    else platform.gameplayStop()
+  }, [screen])
 
   // scale board to fit stage
   useEffect(() => {
@@ -198,7 +261,6 @@ export default function App() {
     hudOrders.current = engineRef.current?.params.orders ?? 1
     setScreen('game')
     invalidateStatic()
-    if (saveRef.current.settings.musicOn) music.start().catch(() => {})
   }, [makeEvents])
 
   const nextLevel = useCallback(() => {
@@ -263,115 +325,10 @@ export default function App() {
     }
   }
 
-  // ===== main loop: fixed 60Hz logic + interpolated render (60–240Hz displays) =====
-  useEffect(() => {
-    if (screen !== 'game' || !run) return
-    let last = performance.now()
-    let acc = 0
-    let lastHudPush = 0
-    // JANK BLACK-BOX: preallocated ring (ZERO per-frame allocations) — long
-    // frames (>60ms) are recorded with the cost SPLIT (rAF gap vs engine.step
-    // vs renderFrame) so a real machine can tell browser throttling from our
-    // compute. Console: locoJank() dumps the ring.
-    const JANK_N = 48
-    const jankRing: { t: number; gap: number; step: number; draw: number; ticks: number; live: number; phase: string; vis: string }[] = Array.from(
-      { length: JANK_N },
-      () => ({ t: 0, gap: 0, step: 0, draw: 0, ticks: 0, live: 0, phase: '', vis: '' }),
-    )
-    let jankI = 0
-    let worstGap = 0
-    let worstAt = 0
-    ;(window as unknown as { locoJank?: () => unknown }).locoJank = () => jankRing.filter((r) => r.t > 0).sort((a, b) => a.t - b.t)
-    const frame = (now: number) => {
-      rafRef.current = requestAnimationFrame(frame)
-      const engine = engineRef.current
-      const canvas = canvasRef.current
-      if (!engine || !canvas) return
-      const rawMs = now - last // the REAL frame gap, before any clamp
-      let dt = rawMs / 1000
-      last = now
-      if (dt > 0.25) dt = 0.25 // tab-switch clamp
-      // FRAME-LOCKED RECOVERY (like the original C64): a stalled/throttled
-      // frame must NEVER teleport robots. The old loop caught up EVERYTHING
-      // per frame (clamp 0.25s = 15 ticks = ~216px of robot travel in ONE
-      // rendered frame) — every GC pause / battery-throttle hiccup made ALL
-      // robots visibly jump across the board after a few minutes of play.
-      // Now: at most 4 logic ticks (~66ms of sim) per rendered frame, the
-      // excess backlog is DROPPED — on a slow/throttled machine the game
-      // degrades into smooth slow-motion (exactly how the C64 behaves when
-      // it misses its 50 Hz frame), never a teleport.
-      acc += dt
-      let tickN = 0
-      let tStep = 0
-      while (acc >= TICK_MS / 1000 && tickN < 4) {
-        acc -= TICK_MS / 1000
-        const s0 = performance.now()
-        engine.step(TICK_MS / 1000)
-        tStep += performance.now() - s0
-        tickN++
-      }
-      if (acc > TICK_MS / 1000) acc = (TICK_MS / 1000) * 0.999 // drop the backlog
-      const alpha = acc / (TICK_MS / 1000)
-
-      // fps
-      const f = fpsRef.current
-      f.frames++
-      if (now - f.last > 500) {
-        f.value = Math.round((f.frames * 1000) / (now - f.last))
-        f.frames = 0
-        f.last = now
-      }
-
-      // PERSISTENT opts object — a fresh literal per frame was GC fodder
-      const o = optsRef.current
-      o.scale = scaleRef.current
-      o.cursor = cursorRef.current
-      o.hoverJunction = hoverRef.current
-      o.showTargets = saveRef.current.settings.trainerShowTargets
-      const d0 = performance.now()
-      renderFrame(canvas, engine, alpha, o)
-      const tDraw = performance.now() - d0
-      if (rawMs > 60) {
-        const jr = jankRing[jankI]
-        jankI = (jankI + 1) % JANK_N
-        jr.t = now
-        jr.gap = rawMs
-        jr.step = tStep
-        jr.draw = tDraw
-        jr.ticks = tickN
-        jr.live = engine.liveCount()
-        jr.phase = engine.phase
-        jr.vis = document.visibilityState
-        if (rawMs > worstGap) {
-          worstGap = rawMs
-          worstAt = now
-        }
-      }
-
-      // HUD = direct DOM text writes, throttled to 4/s; NO React state in
-      // the hot path (phase changes only)
-      if (now - lastHudPush > 250) {
-        lastHudPush = now
-        if (scoreRef.current) scoreRef.current.textContent = String(engine.score)
-        if (timeRef.current) {
-          const tt = Math.ceil(engine.timeLeft)
-          timeRef.current.textContent = `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
-        }
-        if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
-        if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())
-        if (kolRef.current) kolRef.current.textContent = String(engine.crashesLeft)
-        if (now - worstAt > 60000) worstGap = 0
-        if (jankRef.current) jankRef.current.textContent = String(Math.round(worstGap))
-        if (fpsRefEl.current) fpsRefEl.current.textContent = String(f.value)
-      }
-      if (engine.phase !== phaseRef.current) {
-        phaseRef.current = engine.phase
-        setHudPhase(engine.phase)
-      }
-    }
-    rafRef.current = requestAnimationFrame(frame)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [screen, run])
+  // ===== main loop: fixed 60Hz logic + interpolated render (in
+  // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
+  // keeps zero state dependencies =====
+  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
   // seen; Chrome suspends rAF in occluded/hidden pages — without this the
@@ -478,6 +435,16 @@ export default function App() {
   }, [])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
+    // THE AUDIO PRESS — the only opener of the audio context. iOS keeps the
+    // context closed until a real gesture, so the toggle press IS the
+    // required unlock; it must run inside this click call stack (both sound
+    // UIs — the menu bar and USTAWIENIA — funnel through setSettings).
+    // Nothing plays on its own: every page open starts music OFF + fx OFF.
+    if (s.musicOn !== undefined) {
+      if (s.musicOn) music.start()
+      else music.stop()
+    }
+    if (s.sfxOn === true) music.unlockSfx()
     setSave((prev) => {
       const next = { ...prev, settings: { ...prev.settings, ...s } }
       persist(next)
@@ -612,7 +579,7 @@ export default function App() {
                   Punkty za dostawy: {summary.orderPoints}<br />
                   Punkty EXTRA: {summary.extraPoints}<br />
                   Bonus czasowy: {summary.timeBonus}<br />
-                  Kara za zderzenia: −{summary.crashPenalty}<br />
+                  Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}<br />
                   {run?.scoring ? 'Bonus za poziom: +500' : 'NO SCORING'}
                 </p>
                 <p>

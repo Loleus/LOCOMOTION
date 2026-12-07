@@ -1,0 +1,171 @@
+/* EDITOR: original-style palette — a compact OVERLAY panel ON the board
+ * (like the C64/Amiga editor piece panel): visible while idle, hidden
+ * while painting, back on pointer release (KAFLE button re-opens it) */
+/* all component styles live HERE — no inline styles in components */
+.menuBoard { position: absolute; inset: 0; margin: auto; z-index: 0; pointer-events: none; }
+.edCanvas { touch-action: none; display: block; border: 2px solid #c65a11; border-radius: 6px; }
+.menuMusic { flex: 1; }
+.menuSfx { flex: 1.35; }
+.wnoteCenter { text-align: center; }
+/* the progress note sits AT the bottom edge of the menu card — the flex
+ * gap (10px) and the card's bottom padding (16px) are both too much for
+ * the least important line: collapse them toward the edge */
+.wnote.wnoteCenter { margin-top: -6px; margin-bottom: -10px; }
+.planName { flex: 1; min-width: 0; font-size: 13px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statTimeInf { color: var(--accent); }
+.statTrain { opacity: 0.45; }
+.gameCanvas { touch-action: none; }
+
+/* the MENU nick field (default Player) — the leaderboard uses it */
+/* NICK + level select = ONE row; both COMPACT (the smallest, least visible
+ * controls on the screen — below the audio row in importance) */
+/* the whole top row shares ONE height: both controls fill it exactly */
+.menuTopRow { display: flex; gap: 6px; align-items: stretch; height: 28px; }
+/* (0,2,0) specificity — beats the base .winput defined later in this file */
+.menuTopRow .nickInput { flex: 1.2; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border-radius: 6px; min-width: 0; height: 100%; }
+.menuTopRow .menuSel { flex: 2; min-width: 0; height: 100%; }
+.menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
+/* the dropdown rows: TIGHT (no huge paddings) — IDENTICAL for both dropdowns */
+.menuSel .wlist { max-height: 240px; padding: 2px; }
+.menuSel .wopt { padding: 2px 8px; font-size: 12.5px; border-radius: 5px; }
+/* the PASSWORD dropdown: SAME rows as the levels one — only the list height
+ * differs (11 entries visible at once, no giant scroll box) */
+/* in USTAWIENIA the code select stands ALONE (no .menuTopRow parent): give it
+ * the same explicit row height as the menu row, so the button is IDENTICAL */
+/* build stamp: the LAST line of the menu card — proof of which version runs */
+.buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: rgba(109, 23, 3, 0.55); text-align: center; padding-top: 2px; user-select: none; }
+/* plan library + JSON transfer live INSIDE the bottom-left ops window */
+.edPlans { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; border-top: 1px solid rgba(198, 90, 17, 0.45); padding-top: 6px; }
+.planItem { display: flex; flex-direction: column; gap: 3px; }
+.planName { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: #6d1703; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planBtns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.planBtns .wbtn { font-size: 11px; padding: 2px 4px; min-width: 0; overflow: hidden; }
+.hiddenFile { display: none; }
+/* draggable palette window: the grip moves the whole panel, the position
+ * persists (localStorage) — the player decides where the palette shows */
+.edPalHead { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 1px 2px 3px; cursor: grab; touch-action: none; user-select: none; }
+.edPalHead:active { cursor: grabbing; }
+.edPalGrip { color: #63405c; font-size: 12px; line-height: 1; letter-spacing: 2px; }
+.edPalTitle { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: var(--dim); }
+.codeSel { height: 28px; }
+.codeSel .wlist { max-height: none; }
+
+/* the SCOREBOARD: the display face (Chelsea Market), bigger rows */
+.scoreboard-row { font-size: 15px; }
+.scoreboard-row .name { font-size: 15px; }
+.scoreboard-row .value { font-size: 15px; }
+
+/* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
+ * empty rows show --- — ONE best entry per nick */
+.scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
+.scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: #6d1703; }
+.scoreboard-row .rank { min-width: 2em; color: var(--dim); }
+.scoreboard-row .name { flex: 1; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scoreboard-row .value { font-variant-numeric: tabular-nums; color: #c65a11; }
+.scoreboard-row .lvl { color: var(--dim); font-size: 10.5px; }
+.scoreboard-row.empty { opacity: 0.4; }
+
+/* ORIGINAL editor screen (revolve): the scene IS the screen — the board
+ * fills the viewport (fitViewport), the palette floats on the side edge */
+.edScreen {
+  position: fixed; inset: 0; overflow: hidden;
+  background: radial-gradient(1400px 900px at 50% 40%, #7d2206 0%, #6d1703 55%, #521002 100%);
+}
+.edStage {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* the palette = a side strip (the original #edt panel): flat grid of REAL
+ * object tiles (baked piece-on-ground files) + the essentials at the bottom */
+/* the palette = BIG tiles ONLY (icons); pick one and it disappears */
+/* the palette = a VERTICAL strip on the left edge: 4 tiles per row */
+.edPal {
+  position: absolute; top: 52px; left: 12px; bottom: auto; z-index: 6;
+  display: grid; grid-template-columns: repeat(4, 64px); grid-auto-rows: 64px; gap: 6px;
+  background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; border-radius: 12px;
+  padding: 9px; box-shadow: 0 8px 28px rgba(109, 23, 3, 0.4);
+  max-height: calc(100vh - 250px); overflow-y: auto;
+}
+.edPalClear { grid-column: span 4; }
+.pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
+.pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }
+.pbtnErase { font-size: 30px; color: #6d1703; line-height: 62px; width: 64px; height: 64px; text-align: center; display: inline-block; }
+
+/* the "empty slot" left where the palette sat — press to bring it back */
+.edSlot {
+  position: absolute; top: 52px; left: 12px; z-index: 6;
+  width: 48px; height: 48px; border-radius: 8px; cursor: pointer;
+  border: 2px dashed rgba(255, 210, 151, 0.8); background: rgba(109, 23, 3, 0.35);
+}
+.edSlot:hover { border-color: #ffd297; background: rgba(231, 144, 65, 0.5); }
+
+/* the ops bar: SEPARATE from the palette, VERTICAL, bottom-left, narrow */
+.edOps {
+  position: absolute; left: 12px; bottom: 12px; z-index: 7;
+  display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+  background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; border-radius: 12px;
+  padding: 8px; width: 216px; box-sizing: border-box;
+  max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin;
+}
+.edOpsName { width: 100%; box-sizing: border-box; }
+.edOps .wbtn { width: 100%; white-space: nowrap; }
+/* the small buttons in this window run at 11.5px so even
+ * PRZYWROC ORYGINALNE stays inside the frame */
+.edOps .wbtn.small { font-size: 11.5px; padding: 2px 6px; }
+.edOps::-webkit-scrollbar, .edPlans::-webkit-scrollbar { width: 6px; }
+.edOps::-webkit-scrollbar-thumb, .edPlans::-webkit-scrollbar-thumb { background: rgba(198, 90, 17, 0.5); border-radius: 3px; }
+.edOpsErr { margin: 0; font-size: 10px; color: #6d1703; }
+
+/* exit = the LOCOBOTS logo chip, TOP-LEFT — identical to the game's chip
+ * (.chip + .gtLogo); the palette parks BELOW it (52px default) */
+.edLogo { position: absolute; top: 10px; left: 12px; z-index: 8; }
+.edPalShow {
+  position: absolute; right: 8px; bottom: 8px; z-index: 6;
+  font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;
+  background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; color: var(--dim); border-radius: 6px; cursor: pointer;
+}
+
+/* game-over name entry (leaderboard join, like the password box) */
+.nameInput {
+  background: #ffe3bf; border: 1px solid #c65a11; color: var(--accent);
+  font-family: var(--mono); font-size: 16px; letter-spacing: 3px;
+  padding: 8px; border-radius: 6px; width: 14ch; text-transform: uppercase;
+  text-align: center;
+}
+
+.fps { position: absolute; top: 4px; right: 8px; font-size: 11px; color: #6d1703; background: rgba(255, 210, 151, 0.85); border-radius: 4px; padding: 1px 5px; pointer-events: none; }
+
+.toast {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,210,151,0.95); border: none; border-radius: 0;
+  padding: 6px 14px; font-size: 14px; color: var(--dim); pointer-events: none;
+}
+
+.levelbanner {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  color: var(--accent); font-size: 14px; letter-spacing: 2px;
+  background: rgba(255,210,151,0.92); padding: 4px 14px; border-radius: 6px;
+  border: 1px solid #c65a11;
+}
+
+.tutbar {
+  position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  max-width: min(92%, 640px);
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,210,151,0.95); border: 1px solid var(--accent); border-radius: 10px;
+  padding: 8px 12px; font-size: 12.5px; color: var(--ink);
+  box-shadow: 0 4px 18px rgba(109,23,3,0.35);
+  z-index: 5;
+}
+.tutbar .tuttext { flex: 1; line-height: 1.45; }
+.tutbar .tuttext b { color: var(--accent); }
+.tutbar .tutbtns { display: flex; gap: 6px; }
+.tutbar button { font-size: 11px; padding: 4px 10px; }
+
+/* settings: password list (click = play) + custom boards */
+.passlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.passlist button { text-align: left; letter-spacing: 1px; }
+.boardrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+

@@ -1936,6 +1936,165 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     t=1-22/blen (bylby 20px teleport). Weryfikacja POPRAWIONYM
     detektorem (crossed = newFrom==prevTo): 0 snaps / 834 toggle /
     60k tickow. Build index-CwWvb72w.js, smoke 108/108, sync ✓.
+50h7. ETAP 5 = CSS split + Engine do progu: (a) styles.css (522 kod.
+    linii) -> src/styles/{01-base,02-loading,03-components,04-menu}.css,
+    main.tsx importuje w DOKLADNIE tej samej kolejnosci - zbudowany CSS
+    BYTE-IDENTYCZNY (diff dist css przed/po = pusty, hash ten sam);
+    (b) Engine.ts 518 -> 491 kod. linii: queueBlocked (verbatim scan
+    kolejki) -> collisions.ts, nearestJunction (verbatim scan z
+    toggleAt) -> routing.ts; robotPixel ZOSTAJE w klasie (uzywany przez
+    tools/smoke.ts). FINAL: ZERO plikow >500 linii kodu (max: App 492,
+    Engine 491, BoardEditor 405, frame 306); tsc CLEAN, bench 278ms,
+    smoke 108/108, editor F OK, build index-CUHVAhoG.js, sync ✓.
+50h6. ETAP 4 = MODULARIZACJA UI: (a) components/Menus.tsx (764 kod.
+    linii) -> Menus.tsx (336: Props + card fn + ekrany menu/settings/help/
+    scores) + components/menu/MenuBoard.tsx (34, podglad planszy) +
+    components/menu/BoardEditor.tsx (405, cale warsztatowe: draft/
+    plan library/JSON/przywroc/palette drag + loadPalPos + NOOP_EVENTS);
+    (b) App.tsx (578) -> App.tsx (492) + game/useGameLoop.ts (117):
+    caly efekt main loop (60Hz+interp, jank ring, HUD DOM writes)
+    jako hook useGameLoop(deps) - wzystko przez REFS (rAF closure
+    bez dependency na state), body verbatim; importy renderFrame/
+    TICK_MS przeniesione do hooka. Czysta permutacja: tsc CLEAN,
+    bench 268.6ms, smoke 108/108, editor F OK, build index-CUHVAhoG.js,
+    sync ✓. Zostaje: CSS 522 kod. linii > 500 (ETAP 5).
+50h5. ETAP 3 = MODULARIZACJA render: src/game/render.ts (1013 kod. linii)
+    -> src/game/render/ katalog (11 modulow, max 306 linii): palette.ts
+    (stationHue/chip caches/THEME/SUN/GAME_SETS/groundPalette), state.ts
+    (LEAF: staticLayer/staticLevelIdx/staticScale/staticDirty + accessory
+    invalidateStatic/staticLayerStale/commitStaticLayer/getStaticLayer -
+    zeruje cykl assets<->staticLayer), util.ts (Pt/DIRS/nrmKey/roundRect),
+    ground.ts (marsRng/groundTiles/scaledGround/groundSheet), assets.ts
+    (ASSETS/GFXV/gfxUrl/strip+yatlas content checks/preloadTileFiles/
+    fileReady/ROBOT_FRAMES), tiles.ts (TILE_K/drawStraightTile/
+    drawCornerTile/bakeStationIcon/bakeTileset + ensureTileset()),
+    robot.ts (ROBOT_SS/robotSprite/drawRobot), yatlas.ts (Y_CLASSES/
+    Y_CLASS/Y_INDEX/drawYMerged/JGEO/FALLBACK_POOL/pushFallback/
+    buildYAtlas + ensureYAtlas + resetFallbacks/fallbackCount/
+    fallbackAt), staticLayer.ts (roundRect->util, buildStatic z
+    ensureTileset()), frame.ts (stationAxes/committedAt/RenderOpts/
+    renderFrame z akcesorami stanu), index.ts (pelny re-export
+    publicznego API: renderFrame/stationHue/groundPalette/buildStatic/
+    robotSprite/GFXV/gfxUrl/content checks/preload/RenderOpts/TILE_K/
+    bakeStationIcon/bakeTileset/buildYAtlas). Importy '../game/render'
+    rozwiazywane do katalogu (App/Menus/engine/tools bez zmian).
+    Czysta permutacja: tsc CLEAN, bench 280ms (=baseline szum), smoke
+    108/108, editor F OK, build index-CPsuhuSV.js, sync ✓.
+50h4. ETAP 2 = MODULARIZACJA engine: src/game/engine.ts (670 kod. linii)
+    -> src/game/engine/ katalog: types.ts (Robot/Spark/FloatText/
+    LevelParams+paramsForLevel/PendingEntry/EngineOptions/EngineEvents/
+    Phase/TICK_RATE/TICK_MS), collisions.ts (contactPass + approachPass =
+    czyste funkcje, verbatim loop bodies, crash przez callback), routing.ts
+    (bfsDistances pure + chooseCrossingExit pure), Engine.ts (klasa,
+    512 kod. linii, routeMapFor deleguje do bfsDistances; step wywoluje
+    contactPass/approachPass; crossing branch = chooseCrossingExit),
+    index.ts (re-export). Importy './engine' rozwiązywane do katalogu
+    (zerowe zmiany w App/Menus/tools). Czysta permutacja kodu — zachowanie
+    identyczne: tsc CLEAN, bench 307-325ms (baseline 320 = szum), smoke
+    108/108 OK, editor F OK, build index-CkTOzUyo.js, sync ✓.
+50h3. User (67th): "BARDZO POWOLI i DOKLADNIE... optymalizacja kodu pod
+    wzgled wydajnosci/plynnosci - nie zmieniajac nic z wygladu i zachowania;
+    refaktoryzacja, rozbicie listingow (>500 linii kodu bez komentarzy) i
+    modularyzacja, osobne katalogi, zgodnie ze sztuka gamedev": ETAP 1 =
+    PERF (surgical): (1) render.ts: USUNIETA martwa per-frame wywolanie
+    `const Ps = groundPalette(level)` (+ martwa local letterLight) -
+    groundPalette robila Map lookup per frame dla niczego; (2) render.ts:
+    STATION AXES CACHE (stationAxesCache per level.idx; ux/uy = static
+    geometry) - robot parked-pull scan NIE robi juz hypot per stacja per
+    robot per frame (O(r*s) hypot -> O(r) scalar); (3) render.ts:
+    committedAt Map (persistent, clear+1 pass over robots) zamiast
+    per-junction scanu po robots (O(j*r) -> O(r+j), "first in array order"
+    zachowany przez !has); (4) render.ts: ctx.font/textAlign/textBaseline
+    wyciagniete z petli stacji (identyczne wartosci; font per stacja per
+    frame re-validowal stan canvas); (5) engine.ts: junctionFlash decay
+    pod size guardem (iterator+destrukturyzacja Map = alloc, czeste empty).
+    BASELINE bench node (108 lv x 1800 ticks): 330.3ms -> 320.6ms (engine);
+    render wins poza benchem (mniej pracy per frame). A/B smoke vs HEAD:
+    IDENTYCZNY output (A1 gameover line = stan wczesniejszy, nie moj
+    patch - false alarm zweryfikowany stashem). tsc CLEAN, smoke 108/108,
+    editor F OK. BUILD_ID+build.json -> '50h3'.
+50h2. User (66th): "wyskakujace modale np. poziom zaliczony, te co maja
+    layer na caly ekran, daj go calkiem przezroczysty, teraz jest z alfa":
+    .overlay background rgba(109,23,3,0.55) -> transparent (PAUZA /
+    POZIOM ZALICZONY / KONIEC GRY - pelnoekranowa warstwa NIE przyciemnia
+    planszy; sam panelbox zostaje cream). .wwrap (menu) juz byl
+    transparent. Build index-DabFVu3B.js, sync ✓, smoke 108/108,
+    editor F OK, tsc CLEAN. BUILD_ID+build.json -> '50h2'.
+50h1. User (65th): "MIALES ODSUNAC W PIONIE LOGO Z LINKIEM OD RESZTY
+    PRZYCISKOW W MENU, jak w WOZZLE... miedzy ported by lukami a nickem
+    i wyborem levelu ma byc PUSTA PRZESTRZEN/PRZERWA, MARGINES/ODSTEP"
+    + "napis na samym dole menu Postep: poziom ma za duzo miejsca z gory
+    i z dolu, ma byc przy samej krawedzi modala": (1) ODSTEP W PIONIE =
+    czysty margines: .whead.wheadCenter { margin-bottom: 26px } (portrait
+    14px, short 10px) - logo+link odsuniete PUSTA PRZESTRZENIA od nick/
+    level row (bez linii, bez wynoszzenia poza karte - te dwa pomyly
+    cofniete w 50gz/50h0); (2) notka Postep przy krawedzi: .wnote.
+    wnoteCenter { margin-top: -6px; margin-bottom: -10px } - kolapsuje
+    flex gap 10px (-> ~4px) i padding-bottom karty 16px (-> ~6px).
+    Build index-BfjRbgvS.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
+    BUILD_ID+build.json -> '50h1'.
+50h0. User (64th): "CO TO czemu wyciagnales logo z modala menu i skasowales
+    moj link, NIE ROB RZECZY O KTORE NIE PROSZE, cofnij to" + "z edytora
+    wyjscie do menu to tez ma byc logo LOCOBOTS w lewym gornym rogu, jak
+    w grze, przycisk menu w prawym dolnym wywal": (1) REVERT logoOut
+    (caly mechanizm .wwrapLogo/.logoOut USUNIETY) - logo + link LUKAMI
+    z powrotem W KARCIE menu (wheadCenter), wsubLink z powrotem orange
+    #c65a11; wielkosc logo tak by MIESCIL sie w karcie: clamp(42px,11vw,
+    64px) (50gy mial 12vw/88 = uciete; 50gv mial 42/10vw/72), portrait
+    30/8.5vw/46, short 24/6.5vw/34 (rule .wlogo przywrocone); (2) EDYTOR:
+    przycisk MENU (edExit, dol-prawa) USUNIETY; wyjscie = chip LOCOBOTS
+    top-left: <button className="chip gtLogo edLogo"> - IDENTYCZNY jak
+    w grze (App.tsx:564 chip gtLogo onClick backToMenu); .edLogo top:10
+    left:12 z-index 8; .edPal i .edSlot default top 12->52px (pod chipem);
+    pal-pos persisted usera moze kolidowac z chipem (drag = naprawa).
+    Build index-DBqCAk9o.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
+    BUILD_ID+build.json -> '50h0'.
+50gz. User (63rd, 3 punkty): (1) "TLO W MODALACH/MENU mialo byc jasne, a
+    nie tlo documentu HTML" + "TO MA BYC CIEMNE, Z PALETY CO DALEM, ALE
+    NIE CZARNE" - ODWROCILEM poziomy: body/stage/edScreen = CIEMNY
+    MARON Z PALETY radial #7d2206 -> #6d1703 -> #521002 (NIE czarny),
+    modal/karty/okienka = JASNE cream #ffd297 (bylo: wszystko jasne);
+    credits/loadbar-track na ciemnej stronie -> cream (#ffd297 /
+    rgba(255,210,151,.22)); wcard shadow mocniejszy rgba(41,8,1,.6);
+    edSlot na ciemnym tle = cream dashed; (2) "LOCOBOTS uciete na T, nie
+    miesci sie w oknie menu" - LOGO WYNIESIONE POZA KARTE (wozzle: tytul
+    na stronie NAD karta): card() ma logoOut -> .wwrapLogo (flex-column)
+    + .logoOut (.wlogo clamp(40px,11vw,92px) na pelnej szerokosci
+    viewportu = sie miesci; portrait clamp(28px,9vw,46px) + wcard
+    max-height calc(100dvh - 96px); short calc(100dvh - 72px)); karta
+    menu bez head (czysta zawartosc); (3) "POPRZECZNA KRESKA pod logo,
+    ktos kurwa prosil?" - USUNIETA border-bottom z .wheadCenter (moja
+    patologia; separacja = margines/whitespace, nie linia);
+    wsubLink na ciemnej stronie -> cream #ffd297 hover #e79041.
+    Build index-CDjiPQF5.js, sync ✓, smoke 108/108, editor F OK, tsc CLEAN.
+    BUILD_ID+build.json -> '50gz'.
+50gy. User (62nd, 5 punktów + paleta image-63 warm-pastels): (1) "kara za
+    zderzenia caly czas minus nawet jak jest [0]" - App.tsx:615 drukowal
+    '-{crashPenalty}' zawsze (wyswietlal -0); teraz minus TYLKO gdy >0;
+    (2) "muzyka nie gra w petli / wylacza sie z fx" - MECHANIZM: FX
+    (blip/crash) lecialy przez MUSIC master gain, a stop() fizycznie
+    mute'owal master (gain=0) => muzyka OFF + FX ON = fx gluche (i
+    odwrotnie konflikt); FIX audio.ts: FX NA WLASNYM BUSIE (this.fx gain
+    0.9 -> destination, blip/crash na fx), master = tylko muzyka; +
+    LOOP HARDENING: visibilitychange resume+resync nextTime, lookahead
+    0.25->0.3s; (3) "RESET LEVELI - DO PIERWSZEGO" -> "RESET LEVELI";
+    (4) logo/ported-by-lukami: wieksza czcionka (clamp 42/10vw/72 ->
+    48/12vw/88; portrait 24/7vw/38 -> 30/8.5vw/46; short 20/6vw/30 ->
+    24/6.5vw/34), .wsub 13->15px, separacja: wheadCenter padding-bottom
+    10px + border-bottom 2px rgba(198,90,17,.55) (wozzle: title = osobny
+    blok); (5) USTAWIENIA: MUZYKA/EFEKTY w GRUPIE .wgroup z tytulem
+    "DZWIEK" (wozzle .settings-group-title pattern);
+    (6) RETHEME CALEGO UI na palete usera: 63405C/FFD297/E79041/C65A11/
+    6D1703 - KONTRASTY ODWROCONE: body/stage/tlo menu = cream #FFD297,
+    napisy ciemne #6D1703, secondary #63405C, akcenty #C65A11, hover
+    #E79041; wcard/panelbox/edPal/edOps/chips/gameSide = cream + border
+    #c65a11; on-green (GRAJ) = bg #c65a11 + text #ffd297; big START to
+    samo; gameSide = JAWNIE BAR (cream panel) - "ui na paskach" wspoldzieli
+    palete w tych samych miejscach (menu=karta, game=chips+side bar,
+    editor=edPal/edOps); loading (spinner/credits/loadbar) tez na pomaranczo;
+    LOGO CHROME GRADIENT NIETYKANY (--start-chrome binding). Zero inline
+    styles; grep starych hexow = 0. Build index-WcWmrT7F.js, sync ✓,
+    smoke 108/108, editor F OK, tsc CLEAN. BUILD_ID+build.json -> '50gy'.
 50gx. User (61st, screenshot image-62): "napraw to ze zdjecia, napisy sie
     nie miesza w okienku" + "w ustawieniach znowu wstawiles patologie,
     plan 1 graj edytuj kasuj, przeciez to samo jest w edytorze, grzejesz
@@ -2731,3 +2890,681 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     canvasa cellDev=CELL*scale*dpr (klucz set@cellDev), klatka = blit 1:1
     (12 malych blitow zamiast 12 resamplerow). Build index-CjKX6RmU.js,
     smoke 108/108, sync ✓.
+
+50h8. BUILD_ID/build.json bump '50h8' dla pakietu refaktoryzacji 50h4-50h7
+    (stale-tab self-heal obejmuje przeniesione moduly).
+    Build index-AcKnXamU.js. PR 7465013798.
+
+50h9. User (68th): "naokolo napisu LOCOBOTS w menu daj taka sama ramke
+    jak w logo LOCOBOTS w lewym gornym rogu podczas gry i na edytorze":
+    card(): TYLKO centered logo (menu) owiniety .logoChip (ustawienia/
+    pomoc/wyniki bez ramki - .wtitle czysty); .logoChip = przepis RAMKI
+    .chip verbatim (border 1px #c65a11, bg rgba(255,227,191,0.94),
+    radius 6px) + padding 2/14/4 skalowany do duzej czcionki + .logoChip
+    .wlogo { width:auto } (chip shrink-wraps do tekstu). Karta = cream,
+    wiec ramka = obrys pomaranczowy, identyczny jak chip gry/edytora.
+    Build index-BUljzYSm.js, sync ✓, smoke 108/108, editor F OK,
+    tsc CLEAN. BUILD_ID+build.json -> '50h9'. PR 7465179077.
+
+50h10. User: menu logo frame WRONG (obce tlo / koslawa / za cienka) - ma byc
+    gruba PROPORCJONALNIE do chipa logo gry/edytora (.chip), ten sam ksztalt
+    i odstep krawedzi od loga. FIX: --logoSize custom property (jedno zrodlo
+    rozmiaru loga: desktop clamp(42,11vw,64) / portrait clamp(30,8.5vw,46) /
+    short clamp(24,6.5vw,34); .wlogo i .logoChip scaleduja z tej samej zmiennej).
+    .logoChip = RATIA chipa gry w em (font 17px = ref: border 1px -> 0.06em
+    [max(2px,.06em)], radius 6 -> 0.35em, padding 8/5.5 -> 0.47em/0.32em),
+    symmetric padding (nie 2/14/4 = koslawa), BEZ wlasnego wypelnienia (stare
+    cream rgba(255,227,191,.94) na karcie #ffd297 = obce tlo - usuniete).
+    Desktop 64px: border ~3.8px, radius ~22, pad ~30/20. Build
+    index-D4ao0hyW.js, sync ✓, tsc CLEAN, smoke 108/108. BUILD_ID '50h10'.
+
+50h11. User: ramka menu-logo MIALA byc taka sama jak chip gry, a chip gry ma
+    proporcjonalnie grubsza krawedz i CIEN POD RAMKA (w menu cien tylko pod
+    literami). Przyczyna: .gtLogo filter drop-shadow stoi na BUTTONIE - czarne
+    hard rimy (2px 2px 1px + -2px -2px 2px) obemuja caly element (ramka+tlo),
+    nie tylko litery; krawedz chipa = 1px orange + 2px rim = 3/17px fontu.
+    FIX: .logoChip = PELNY przepis chipa skalowany em: + background #ffd297
+    (kremowa rola chipa, niewidoczna na karcie = brak plamy z 50h9) + filter
+    drop-shadow(.1176em .1176em .0588em #000) drop-shadow(-.1176em -.1176em
+    .1176em #000) na ramce (rimy skalowane z logo: krawedz 3.84+7.5=11.3/64px
+    = 17.7% = taka sama proporcja jak chip 3/17 = 17.6%). Build
+    index-pUssvgec.js, sync ✓. BUILD_ID '50h11' (+build.json dodany
+    EXPLICITE - lesson z 50h10: nie zbierac calego game/src na slepo).
+
+50h12. User: w ramce menu-logo za duzo pustego, ramka za duza wzgledem loga
+    ALE za cienka -> "ramka grubsza ale bardziej przylegajaca do loga".
+    FIX: border 0.06em -> 0.09em (5.8px @64px), padding 0.32/0.47em ->
+    0.16/0.26em (10/17px @64px, polowa), radius 0.35em -> 0.2em (corners nie
+    zjadaja ciasnego paddingu); fill #ffd297 + rimy drop-shadow na ramce
+    zostaja (50h11). Build index-G6Qt9QbY.js, sync ✓. BUILD_ID '50h12'.
+
+50h13. User (screenshot): (1) "brud" pod ramka logo = 90px BLOOM logo
+    (drop-shadow(0 0 90px #db7d46)) przeciekal przez ramke na karte I malowal
+    NAD pomaranczowym borderem (filter dziecka renderuje sie nad borderem
+    rodzica) -> overflow: hidden na .logoChip przycina bloom do wnętrza
+    ramki (chrome litery + ich hard rimy nietknięte); (2) "logo z ramka za
+    duze" -> --logoSize 64 -> 54 (clamp(36,9.5vw,54); portrait
+    clamp(26,7vw,38); short clamp(22,6vw,30)); (3) ROWNE ODSTEPLY 3 STRON:
+    zmierzono Palette Mosaic "LOCOBOTS" = 5.975em (+0.7em pad+border = chip
+    6.675em) -> @54px chip 360px w tresci karty 488px -> side gap 64px =
+    margin-top: 64px (portrait 24px / short 16px - rowne wartosci ~90px
+    zlamalyby portrait-fit, STANDING ograniczenie wygrywa); (4) link
+    PORTED BY LUKAMI niewyrazny = siedzial w bloom-band + na hard rimie
+    ramki (shadow ~10px > margin-top 4px) -> margin-top 12px. Build
+    index-BSbYQRy2.js, sync ✓. BUILD_ID '50h13'.
+
+50h14. User: brud to CZARNY cień ramki (rimy drop-shadow z 50h11), nie
+    pomarancz bloomu - "brud z ramki, stary cien, w srodku ramki tego nie ma"
+    (drop-shadow maluje POZA boxem; na karcie cream czarny rim = brud, w grze
+    chip stoi na ciemnym maroon i tam rimy znikaja). FIX: filter USUNIETY z
+    .logoChip - ramka = border+fill ONLY. Bloom logo dalej przyciety
+    overflow:hidden (50h13). Build index-SUgsWNJN.js, sync ✓. BUILD_ID '50h14'.
+
+50h15. User (wsciekly): "cofnij wszystko i tylko brud usun; gdzie cien ramki,
+    nie brud, cien ktory byl; miales tylko odsunac od gornej ramki logo na
+    tyle na ile jest od bocznej modala A NIE ZMNIEJSZAC CALE LOGO". REVERT:
+    (1) --logoSize WRACA do oryginalnych clamp(42,11vw,64)/portrait
+    clamp(30,8.5vw,46)/short clamp(24,6.5vw,34) - zero zmniejszania;
+    (2) CIEN RAMKI PRZYWROCONY (drop-shadow 0.1176em rims z 50h11 - "cien
+    ktory byl"); brud to NIE rimy: to 90px BLOOM logo zmywajacy karte i
+    border - overflow:hidden (clip) ZOSTAJE = jedyny element "usun brud";
+    (3) margin-top = 46px = odleglosc ramki od KRAWEDZI MODALA przy 64px
+    logo (chip 6.675em*64=427px w tresci 488 -> 30px tresci + 16px padding
+    karty = 46px kremu do krawedzi karty) - rownowag gora=boki BEZ ruszania
+    rozmiaru; portret/short 24/16 zostaja. Build index-kQymEMsy.js, sync ✓.
+    BUILD_ID '50h15'.
+
+50h16. User: "ten brud jest w srodku okna logo" + (przerwana tura): "od gory
+    dalej wiekszy niz od boku", "logo od dolu mialo dobry odstep, czemu
+    zmieniales". PRZYCZYNA brudu w srodku: overflow:hidden (50h13) uwiezil
+    90px bloom WE WNETRZU ramki (mgla utnęta na wewnetrznych krawedziach)
+    - z bloomem clip nie wybiera brudu (karta vs srodek). FIX ZRODLOWY:
+    (1) drop-shadow(0 0 90px #db7d46) USUNIETY z .wlogo (menu) - litery
+    chrome + 2px rimy nietkniête, .gtLogo w grze zachowuje bloom; clip
+    niepotrzebny -> overflow:hidden usuniety (cien ramki pelny);
+    (2) margin-top 46 -> 30px - w 50h15 liczone od KRAWEDZI karty (62px vs
+    boczne 46px), teraz od TRESCI jak boki: (488-427)/2=30px content =
+    46px do krawedzi = RÓWNO; (3) .wsub margin-top 12 -> 4px (odstep
+    logo-link COFNIENTY). Build index-BkLRNitx.js, sync ✓. BUILD_ID '50h16'.
+
+50h17. User: "odstepy rowne z 3 stron, NIC O DOLNEJ KRAWEDZI nie pisalem,
+    tylko o bocznych i gornej". Potwierdzenie zakresu: rownosc = boki+gora
+    WYLACZNIE; spacing pod jednostka logo to ORYGINAL (whead margin-bottom
+    26px, .wsub 4px - netto nigdy nie zmienione w calym tym ciagu zmian).
+    Residual znaleziony: 30px z 50h16 liczone od 488px (zapomniane 2x2px
+    borderu karty; realna tresc = 484) -> gora o 1.6px wieksza od bokow
+    (widoczne w 300%). FIX KONSTRUKCYJNY: margin-top:
+    calc((100% - 6.675em)/2) - % margin liczy sie od szerokosci parenta
+    (.whead.wheadCenter > div = pelna szerokosc tresci karty), wiec gora =
+    (tresc - chip)/2 = DOKLADNIE odstep boczny, przy kazdym viewportzie,
+    zero stalych; portret/short 24/16 zostaja (fit karty). Build
+    index-zfPzm3At.js, sync ✓. BUILD_ID '50h17'.
+
+50h18. User (screenshot): "z gory za duzo miejsca, linku nie widac, menu za
+    duze / powiekszyles w pionie cala ramke menu". DIAGNOZA: pomiar fontu
+    napi-rs ZANIZYL szerokosc logo w Chrome - realny chip ~7.4em (nie
+    6.675em): calc((100%-6.675em)/2) dal gorze ~44px = 2x boki (~22px kremu
+    na screenie 300%). FIX: (1) margin-top: 22px (stala z pomiaru screena
+    uzytkownika; calc za dobry ile pomiary); (2) .wsub 16px/#6d1703/
+    margin-top 16px - link siedzial W PASIE CIENIA ramki (rims ~11px w dol
+    przy margin-top 4px = polowa litery w czerni = "nie widac"; przed
+    rama 4px bylo czytelne bo cienia nie bylo); (3) karta pionowo nizsza
+    (22px zamiast ~44px; whead margin-bottom 26px z 50h1 = separacja
+    user-approved - nietknieta). Build index-BUDDcojM.js, sync ✓.
+    BUILD_ID '50h18'.
+
+50h19. User: "pomiedzy ramka menu a ramka logo dalej z gory wiecej odstępu
+    jak z boku, cos masz zjebana miarke" - TRZECI RAZ top > boki. Koniec z
+    offline pomiarami: EqualTopGap w Menus.tsx mierzy w PRZEGLADARCE
+    (parent.clientWidth - chip.offsetWidth)/2 i ustawia margin-top .logoGap
+    = definicyjnie TEN SAM dystans co boki (prawdziwe przy kazdym zoomie/
+    viewport/font-load; ResizeObserver na parent+chip - refit po loadzie
+    fontu Palette Mosaic). .logoGap{margin-top:22px} = tylko first-paint
+    no-JS fallback; media 24/16 (portret/short) na .logoGap. .logoChip bez
+    margin-top. tsc CLEAN, build index-C4irIsox.js, sync ✓, smoke 108/108.
+    BUILD_ID '50h19'.
+
+50h20. ZATWIERDZONE przez usera (screeny tile_arc_porownanie.png +
+    tile_bend_zoom.png): naprawa zakretow. (a) GOLE KAFLE (tiles.ts
+    drawCornerTile, 8 sztuk: 2-5 + stacyjne 9-12) = elbow zachowany 1:1
+    (zewn. luk r=3.4 od IP oryginalny; diff vs PRZED 1.36% pikseli);
+    naprawione TYLKO zgloszone defekty: wewnetrzne zlacze miter 90 st. z
+    nisza butt-caps -> JEDEN ciagly path z filletem r=1.7 (arcTo; zero
+    kata, zero przerwy - ten sam zabieg co user zaakceptowal na
+    zwrotnicach); podklad zalomu 1.0-3.2 (niedosiegal obu szyn) -> pelna
+    dlugosc prostego podkladu 6.8 wzdluz dwusiecznej: IP-1.7u -> IP+5.1u
+    = pod OBIEMA szynami, wystaje 1.15px za kazda krawedz JAK NA
+    PROSTYCH; podklady ramion 2.4/7.2 od szwu oryginalne. (b)
+    ZWROTNICE (yatlas.ts drawYMerged turning branch) = fillet r=1.7 wew
+    + zew r=3.4 jeden path (geometria punktow stycznych identyczna);
+    bend zostaje CENTROWANY - hub rotatora i kanaly bedu #4a331d lw4.8
+    (REVERT-protected) zakotwione w centrum. (c) Assety REGENEROWANE z
+    nowego kodu: tileset.png + tile-2..5/9..12, yatlas.png + y-*,
+    ikony palety tile-i-*; tile-p-* (18 martwych duplikatow starego
+    formatu exportu) USUNIETE z public/gfx/tiles ORAZ root gfx/tiles
+    (cp nie usuwa starych - recznie). tsc CLEAN, smoke 108/108, build
+    index-Bxgidmng.js, sync ✓. BUILD_ID '50h20'. Probes/proby
+    (prob_tilearc/prob_tilecmp/prob_tilediff/prob_tilezoom, png)
+    UNTRACKED - poza commitem.
+
+50h21. Zgloszenie usera: "gra po fullscreen nie jest fullscreen tylko
+    fixed, edytor dobrze sie zachowuje, wypelnia cala wysokosc ekranu".
+    Diagnoza (delta sciezek sizingu): edytor = .edScreen position:fixed
+    inset:0 (ryglowany do viewportu) + scale z window.innerWidth/Height +
+    refit na resize ORAZ re-miar przy kazdym renderze (effect bez deps) -
+    3 niezalezne drogi. Gra = .app height:100% lancuch + scale z
+    stage.clientWidth/Height + JEDNA droga (ResizeObserver stage + window
+    resize); ZERO reakcji na fullscreenchange. Fix (JEDNA zmienna):
+    game fit-effect dokleja refitSoon (double-rAF + belt setTimeout 200
+    na osadzenie sie przejścia UA) na fullscreenchange +
+    webkitfullscreenchange - to samo zdarzenie, ktorym FsButton
+    synchronizuje glif. Nic wiecej bez zmian. tsc CLEAN, smoke 108/108,
+    build index-BXTXYQiC.js, sync ✓. BUILD_ID '50h21'. CZeka na
+    weryfikacje usera (fullscreen w grze = plansza wypelnia wysokosc).
+
+50h22. User: "nie dziala" + screen MENU po fullscreen (glif ⤢ aktywny,
+    podglad planszy zostal na rozmiarach okienkowych, duze pasy maroon) +
+    "na edytorze dziala, nie widac z gory i z dołu dokumentu html" (edytor
+    wypelnia calkowicie = dziala, NIE ruszac). 50h21 objal TYLKO ekran
+    gry - podglad menu to osobny komponent MenuBoard.tsx (parent .wwrap
+    position:fixed inset:0, pomiar parent.clientWidth/Height, draw() na
+    mount + window resize) - zero reakcji na fullscreenchange; przy
+    przejsciu fullscreen bez settled passu zostaje na starym scale (ta
+    sama klasa buga co gra). Fix (jedna zmienna, TEN SAM wzorzec co
+    50h21): MenuBoard effect dokleja refitSoon (double-rAF + belt 200 ms)
+    na fullscreenchange + webkitfullscreenchange. Edytor NIETYKNITY
+    (user potwierdzil ze dziala). Caps MenuBoard (availH 1000, scale 6)
+    nietkniete (poza zakresem zgloszenia; ekran usera 878 < 1000).
+    tsc CLEAN, smoke 108/108, build index-Dlbey6rG.js, sync ✓. BUILD_ID
+    '50h22'. Czeka na weryfikacje usera (menu po fullscreen = podglad
+    wypelnia wysokosc; gra - niezależnie potwierdzic).
+
+50h23. REVERT 50h21 + 50h22 na zyczenie usera ("cofnij to wszystko, bo
+    psujesz cos"). App.tsx + MenuBoard.tsx przywrocone 1:1 do stanu
+    50h20 (git checkout 9d8b567 --). Powod: dodatkowe wymuszone
+    przerysowania (double-rAF + belt 200 ms) lamaly kontrakt loadera -
+    canvas przy zmianie skali jest CZYSZCZONY i przepiekany, co widac
+    jako miganie czarnymi kaflami / dogrywanie kafli pod menu NA ZYWO;
+    "nie ma byc widocznych zadnych przeladowan podczas gry, po tym jest
+    loader, zeby juz wyrenderowane sie pokazalo" = STANDING RULE.
+    Fullscreen w grze/menu nadal nie dziala (wg usera) - NIE probowac
+    ponownie refit-na-zdarzenie; ewentualne przyszle podejscia musza
+    rysowac ZERO ekstra klatek (np. pomiar z viewportu zamiast
+    kontenera PRZED pierwszym renderem, bez pozniejszych re-fitow).
+    Zostaje: kafle 50h20 (zatwierdzone). tsc CLEAN, smoke 108/108,
+    build index-BWbJe2XW.js, sync ✓. BUILD_ID '50h23'.
+
+50h24. User: "napraw to tak, zeby plansza pod menu, po fullscreen tez
+    wypelniala cala wysokosc, JAK PODCZAS GRY" - gra jest wzorcem
+    (dziala bez zadnego fullscreenchange handlera, bo jej fit ma
+    ResizeObserver na kontenerze). Podglad menu nasluchiwwal tylko
+    window resize (przy fullscreen brak takiego zdarzenia) -> zostawal
+    na starych wymiarach. Fix MenuBoard.tsx (JEDNA zmienna, mechanizm
+    gry): ResizeObserver na .wwrap (fixed inset:0, rodzic canvasu) ->
+    draw(). ZABEZPIECZENIE ANTI-FLASH (lekcja 50h22): draw pomija
+    renderFrame gdy skala sie NIE zmienila (lastScale) - kazdy zmieniony
+    frame jest atomowy (resize backstore + rebuild static + blit w JEDNEJ
+    task, canvas nigdy nie pokazany w polowie); ZERO timerow, ZERO
+    fullscreenchange redraws, ZERO dodatkowych klatek. Caps MenuBoard
+    (availH 1000, scale 6) nietkniete. tsc CLEAN, smoke 108/108, build
+    index-B_4iad7c.js, sync ✓. BUILD_ID '50h24'. Czeka na weryfikacje
+    usera (menu po fullscreen = podglad wypelnia wysokosc + ZERO migania
+    czarnymi kaflami).
+
+50h25. REVERT 50h24 na zyczenie usera ("cofnij wszystko bo znowu
+    psujesz"). MenuBoard.tsx przywrocony 1:1 do stanu 50h20
+    (git checkout 9d8b567 --). Zgloszenia usera przy 50h24: (A)
+    fullscreen pod menu dalej nie dziala; (B) NOWY BUG - przy pierwszym
+    odpaleniu zamiast kafli brazowe tlo, po przeskalowaniu ok (podejrzenie:
+    inicjalny callback RO przy observe + guard lastScale; NIE
+    zweryfikowane - user zadac revert natychmiast, bez debugowania).
+    Rozkaz usera: "cos od poczatu robisz zle". Fullscreen planszy pod
+    menu = NIEROZWIAZANY; 3 podejscia zrefektowane i cofniete
+    (50h21/22/24). STANDING RULE: do tematu wrocic TYLKO z podejsciem
+    o zero dodatkowych klatek i zero nowych eventow renderujacych -
+    i to po decyzji usera. Zostaje: kafle 50h20. tsc CLEAN, smoke
+    108/108, build index-CuQFeW7H.js, sync ✓. BUILD_ID '50h25'.
+
+50h26. LOAD-ONCE architektura (rozkaz usera: "próbuj inaczej, jak
+    najlepiej i bez ponownych rysowań, wszystkie będą załadowane raz na
+    początku" + "nie pokazuje się ekran loadera"). KORZEŃ obu objawow
+    znaleziony w kodzie: GROUND-JPG-i NIE byly preloadowane (preload =
+    tileset/yatlas/robot tylko) - brazowe tlo zamiast kafli = ground-A
+    jeszcze nie dotarl (lazy groundSheet); loader znikal po 3 plikach
+    (szybki cache -> niewidoczny), a ground dogrywal sie NA ZYWO.
+    Zmiany: (1) ground.ts + preloadGrounds(): 12 ground-JPG do TEJ SAMEJ
+    mapy groundTiles (groundSheet od pierwszego draw ma zdjecie),
+    onload = invalidateStatic + resize dispatch (jak w groundSheet).
+    (2) App.tsx boot: wspolny pasek 15 plikow (srednia 2 progressow),
+    reveal = rAF PO skomponowaniu pelnej klatki + floor 400 ms (loader
+    PERCEPTYBILNY - jednoznacznie zgloszony przez usera; do usuniecia =
+    jedna linia wait), failsafe 6s zostaje. (3) MenuBoard: RO na .wwrap
+    (mechanizm GRY - user: "jak podczas gry") z guardem ROZMIARU BOXU
+    (nie skali! - blad 50h24: guard skali zabijal redraw po przyjsciu
+    grounda): initial callback RO = no-op, realna zmiana boxu (fullscreen)
+    = DOKLADNIE JEDEN atomowy renderFrame; assety gwarantowane przez
+    boot gate; zero timerow, zero fullscreenchange. tsc CLEAN, smoke
+    108/108, build index-DKSRx15B.js, sync ✓. BUILD_ID '50h26'.
+
+50h27. User: "od razu pokazuje gre, nie ma czarnej planszy loadera z
+    lukami i swiperem, a swiper pokazuje sie juz na wyrenderowanej grze".
+    KORZEN: loader NIGDY nie byl nieprzezroczystym ekranem - spinner (z90),
+    pasek (z91), LUKAMI (z100) to luzne elementy NAD strona; aplikacja
+    montuje sie natychmiast, a floor 400 ms z 50h26 kazy im wisiec nad
+    wyrenderowana gra. Fix: index.html - #boot (fixed inset:0, z200,
+    bg #12101c) zawiera loadbar+spinner+credits = PRAWDZIWY czarny ekran
+    bootowy zakrywajacy aplikacje do revealu; 02-loading.css + regula
+    #boot; App.tsx hideLoadingScreen = display:none na #boot (chrome
+    znika CALOSCIOWO w jednym paint) + legacy safety (stary index.html z
+    cache + nowy bundle). Gate bez zmian: 15 plikow + rAF po pelnej
+    klatce + floor 400 ms. Od teraz: loader WIDOCZNY zawsze (nawet na
+    szybkim cache), spinner NIGDY nie plywa nad gra, gra pokazuje sie
+    dopiero kompletna. tsc CLEAN, smoke 108/108, build index-B7PLibvt.js,
+    sync ✓. BUILD_ID '50h27'.
+
+50h28. User: "a gdzie logo lukami na dole? loader ma wygladac dokladnie
+    tak jak w REVOLVE". KORZEN: #credits mial inline visibility:hidden
+    (relikt starej architektury - chrome lezal luzem nad strona i kredyt
+    trzeba bylo chowac przed tapnieciami) i NIC go nigdy nie wlaczalo -
+    kredyt NIE istnial na loaderze. Fix: index.html - inline hidden
+    USUNIETY; kredyt widoczny od parse'a (siedzi wewnatrz
+    nieprzezroczystego #boot, wiec za nim tylko czarne tlo; przy reveal
+    znika z cala warstwa - link nie zyje nad menu/grą, stary powod
+    ukrycia obsolete). Wyglad bez zmian (REVOLVE copy: Yarin, glow
+    #e79041, bottom clamp(20px,3vmin,20px), center). tsc CLEAN, smoke
+    108/108, build index-BBk3d0MY.js, sync ✓. BUILD_ID '50h28'.
+
+50h29. User: "TERAZ NIE PSUJAC JUZ NICZEGO, napraw fullscreen na
+    ekranie menu". Zamiast czwartego wlasnego mechanizmu = KOPIA
+    mechanizmu EDYTORA 1:1 (BoardEditor.tsx - DWUKROTNIE potwierdzony
+    przez usera jako dzialajacy w fullscreen: "edytor dobrze sie
+    zachowuje po fullscreen, wypelnia cala wysokosc"). Mechanizm
+    edytora: window-resize listener podbija STAN (setVersion) ->
+    re-render/commit -> draw-effect liczy ponownie z VIEWPORTU
+    (window.innerWidth/innerHeight) w osadzonym tasku. MenuBoard: (1)
+    engine w ref, jeden na poziom (resize go NIE odtwarza - jak w
+    edytorze), (2) draw-effect deps [levelIdx1, fitTick] - po kazdym
+    commicie mierzy viewport i rysuje atomowo, (3) resize ->
+    setFitTick (stan), (4) pomiar window.innerWidth/innerHeight (dla
+    fixed inset:0 = te same wartosci co clientWidth/Height okienkowo ->
+    skala okienkowa IDENTYCZNA), caps 1000/6 zachowane, (5) ZERO RO,
+    ZERO fullscreenchange, ZERO timerow. Assety gwarantowane boot
+    gate (load-once) - redraw zawsze pelny. Loader/gra/edytor
+    NIETYKNITE. tsc CLEAN, smoke 108/108, build index-CwhnqCTq.js,
+    sync ✓. BUILD_ID '50h29'.
+
+50h30. User: "nie dziala, dodatkowo miga na poczatku nieostylowany ekran,
+    bialy z niebieskim linkiem lukami w lewym gornym rogu, nic bez styli
+    i fontow nie ma prawa sie pokazac, fullscreen pod menu dalej nie
+    dziala". Dwa fixy: (1) FOUC - #boot mial styl tylko w zewnetrznym CSS
+    (przed nim surowy bialy ekran + niebieski link). Teraz #boot ma
+    INLINE style (fixed inset:0 z200 #12101c) = czarny covering od
+    pierwszego painta parse'a, zanim cokolwiek dojdzie; kredyt LUKAMI
+    z powrotem inline visibility:hidden + reveal w main.tsx gated na
+    document.fonts.load('1em Yarin') (+ belt 1200 ms) - kredyt NIGDY
+    nie pokazuje sie surowy. (2) FULLSCREEN - KLUCZOWA OB~SERWACJA:
+    edytor "dziala po fullscreen" bo jest OTWIERANY PO fullscreen i
+    mierzy SWIEZO NA MONTAZU (zaden live-refit nie zostal u usera
+    udowodniony). Fix = udowodniony wzorzec: fullscreenchange (API, ten
+    sam event co glif FsButton - DZIALA u usera) -> setFsTick ->
+    key={fsTick} na canvasie = REMOUNT node -> useLayoutEffect mierzy
+    osadzony viewport i rysuje PRE-PAINT (jeden pelny frame, nigdy
+    pusty/polowy; assety z boot gate). Handler eventa NIC nie rysuje.
+    Resize (bez fullscreen) = setFitTick -> ten sam layout effect.
+    Engine w ref per poziom (useLayoutEffect, refit go nie odtwarza).
+    Zero timerow, zero RO. Loader, gra, edytor NIETYKNITE. tsc CLEAN,
+    smoke 108/108, build index-BREnzGiX.js, sync ✓. BUILD_ID '50h30'.
+
+50h31. User: "fullscreen cale czas taki sam, nawet po wyjsciu z edytora
+    lub gry wlasciwej do menu, tablica pod spodem sie kurczy do
+    pierwotnych rozmiarow sprzed fullscreen" - ZLOTA DIAGMA: EXIT
+    kurczy tablice (czyli refit po exit DZIALA), enter nigdy nie rosnie
+    => Firefox wysyla fullscreenchange ZANIM innerWidth/Height
+    przelacza sie na fullscreen - remount z 50h30 mierzyl STARE wymiary
+    (enter = rysowane okienkowe = "nic"; exit = wymiary juz osadzone =
+    kurczenie sie). Fixy w MenuBoard (TYLKO menu): (1) refit DEFEROWANY
+    2 klatki po eventcie API (double-rAF -> setFitTick): UA zdazyl
+    osadzic viewport, layout effect mierzy PRAWDE i rysuje jeden atomowy
+    pre-paint frame; handler niczego nie rysuje; remount/key usuniete
+    (niepotrzebne - commit i tak przerabia layout effect). (2) CAP
+    1000px USUNIETY -> availH = window.innerHeight: fixed inset:0 ma
+    wysokosc viewportu, fullscreen wypelnia DO KONCA jak edytor (edytor
+    capu nie ma - dlatego u niego wypelnia calkowicie); ekran okienkowy
+    881px < 1000 => skala okienkowa IDENTYCZNA (zero zmian poza
+    fullscreen). Canvas nigdy nie przekracza availH (min() z
+    availH/heightPx w skali) = zero scrollbars. Loader FOUC fix z 50h30
+    nietkniety. tsc CLEAN, smoke 108/108, build index-DHgw6xtE.js, sync
+    ✓. BUILD_ID '50h31'.
+
+50h32. User: fullscreen DZIALA ("dziala") + "wyczysc listingi ze smieci
+    i nieuzywanych regul, ostroznie, posprzataj po ostatnich naprawach,
+    usun wszystkie komentarze ktore opisuja zmiany, zostaw tylko pewne
+    komentarze opisujace stan". Sprzatanie KOMENTARZY ONLY (dowod:
+    bundle byte-identyczny przed bumpem - ten sam hash index-
+    DHgw6xtE.js): (1) MenuBoard.tsx - dwoch docblockow -> jeden, martwa
+    zmienna dpr USUNIETA, narracje (diagnostyka usera, "the editor's
+    measurement", "NO 1000px cap: old...") -> opis stanu (fullscreenchange
+    przychodzi PRZED osadzeniem viewportu - defer 2 klatki; pomiar
+    viewportu; pre-paint draw). (2) App.tsx boot - "user's contract",
+    "PERCEPTIBLE (the user...)" -> stan; legacy-safety komentarz
+    (stary cached index.html bez #boot) zostaje (realny stan obrony).
+    (3) main.tsx credits gate -> stan. (4) index.html + 02-loading.css
+    #boot -> krotkie state-only. (5) ground.ts preloadGrounds -> stan.
+    (6) tiles.ts drawCornerTile + drawStraightTile, yatlas.ts
+    drawYMerged/TURNING - narracje ("THE ORIGINAL ELBOW, kept (the
+    user...)", "FIXED (the user...)", "the old 2.2/6.8...", "per the
+    user.", "the old mixed into/out", "moved VERBATIM") -> opisy
+    stanu (geometria IP/arcTo/promienie/wystaje 1.15 zostaly w
+    komentarzach jako stan). Regula do zamiany komentarzy: BEZ "the
+    user", BEZ historii, BEZ wersji 50h*; liczbowe fakty geometrii
+    zostaja. Badanie nieuzywanych regul CSS: .menuBoard{max-width:100%}
+    (04-menu) NIE jest martwa (edge scrollbar przy overflow-y:auto w
+    .wwrap portrait) - zostaje. tsc CLEAN, smoke 108/108, build po
+    bumpie, sync ✓. BUILD_ID '50h32'.
+
+50h33. User: "przywroc oryginalne kolory na loaderze z revolve
+    (swipera, paska i logo, teraz sa pomaranczowe); ekran loadera moze
+    zniknac dopiero po tym jak pojawi sie logo lukami na dole, teraz
+    znika zanim sie pojawi; logo ma sie utrzymywac, najpierw zgrac
+    czcionki loga i logo, potem swiper, ma dzialac, a na koncu loader
+    wczytuje assety". Zrodlo PRAWDZIWYCH wartosci odzyskane z repo
+    Loleus/revolve_dev (gh api; index.css + loader.js + index.html -
+    /tmp z referencja nie persistuje): spinner fill #80b0f0 + glow #8bf
+    x4 (bylo #e79041), credits color #c3cff5 + glow #8bf x4 (bylo
+    #ffd297/#e79041), backdrop html/body REVOLVE = #000 czyste (boot
+    bylo #12101c), pasek NIE istnieje w REVOLVE (loader.js = sam
+    preloader tekstur; bar to nasz dodatek) -> bar rekolorowany w te
+    sama niebieska rodzine: bg rgba(136,187,255,.22) (#8bf), fill
+    #80b0f0. Sekwencja: main.tsx showCredits ustawia __lukamiShown +
+    dispatchEvent('lukami-shown'); App boot gate: reveal wymaga pct>=1
+    ORAZ logoShown (listener lukami-shown -> applyBootPct) - boot NIE
+    zniknie przed logo; belt 1200 ms + catch gwarantuja event nawet przy
+    zawieszonym foncie (deadlock niemozliwy); floor 400 ms + failsafe 6s
+    bez zmian; spinner + bar dzialaja od parse'a (CSS anim), logo po
+    fontach i utrzymuje sie do revealu. tsc CLEAN, smoke 108/108, build
+    po bumpie, sync ✓. BUILD_ID '50h33'.
+
+50h34. User: "lukami pokazuje sie teraz na koncu (mialo jako pierwsze) i
+    widac to przez 1/1000 sekundy". DIAGNOZA z kodu: przy cieplym cache
+    15 assetow konczylo sie ZANIM font Yarin dochodzil -> gate czekal na
+    lukami-shown -> gdy font wchodzil, wait = max(0, 400 - elapsed od
+    bootT0) = 0 -> logo widoczne 1 klatke (dokladnie zgloszenie).
+    Fix = SEKWENCJA per rozkaz usera: (1) main.tsx - font kick NA POCZATKU
+    body (przed React render); lukami-shown -> logo widoczne (PIERWSZE).
+    (2) App.tsx - PRELOADY ASSETOW startuja DOPERO na lukami-shown
+    (startPreloads; wczesniej startowaly przy module eval = przed
+    fontem): logo -> potem pasek liczy 15 plikow -> reveal. (3) HOLD:
+    wait = max(0, 400 - (now - logoShownAt)) mierzony OD POJAWIENIA LOGO
+    (nie od bootT0) - logo trzyma >= 400 ms, flash niemozliwy. Insurance:
+    __lukamiShown flag check przy module eval; belt 1200 ms (start assetow
+    najpozniej 1.2 s -> failsafe 6 s ma >= 4.8 s na assety); bootT0
+    usuniety (martwy). Spinner kręci od parse'a caly czas. tsc CLEAN,
+    smoke 108/108, build index-LxVh4-v2.js, sync ✓. BUILD_ID '50h34'.
+
+50h35. User: "zamiast napisu PORTED BY LUKAMI (c)2026 pod logo w menu,
+    daj to samo logo co w loaderze, to samo, tak samo duze i w takich
+    kolorach jak na loaderze". Menu sub = TERAZ DOKLADNIE kredyt
+    loadera: tekst "©2026 LUKAMI" (bylo "PORTED BY LUKAMI (c)2026"),
+    .wsubLink restylowany 1:1 z #credits a (02-loading.css REVOLVE):
+    Yarin, ten sam clamp(0.7rem, 3vmin, 1.3rem), #c3cff5 + glow #8bf x4,
+    hover opacity .8 (bylo #c65a11/underline #6d1703, 16px ~ .wsub).
+    .wsub margin-top 16 NIEZMIENNY (odstep logo->credit bez zgloszenia;
+    50h16 binding nadal obowiazuje). Link target bez zmian
+    (loleus.github.io). sub w card() uzywany TYLKO przez menu
+    (USTAWIENIA/INSTRUKCJA/WYNIKI = null) - inne ekrany nietkniete.
+    tsc CLEAN, smoke 108/108, build po bumpie, sync ✓. BUILD_ID '50h35'.
+
+50h36. User: "zostaw napis loga pod menu ale zamien na stare czcionki,
+    podstawowe, kolor tez". Tekst "©2026 LUKAMI" ZOSTAJE (50h35);
+    .wsubLink restylowany Z POWROTEM na oryginal (sprzed 50h35):
+    Chelsea Market dziedziczony, 16px przez .wsub (rodzic), color
+    #c65a11, hover underline #6d1703, letter-spacing 1px - zero Yarin,
+    zero glow, zero clamp (loader niezmienny). Loader + cala reszta
+    bez zmian. tsc CLEAN, smoke 108/108, build index-J9_pTM3w.js, sync
+    ✓. BUILD_ID '50h36'.
+
+50h37. User: "znaczek copyright za maly, wyglada jak gorny indeks,
+    zamien ten symbol na (c)". JEDNA zmienna: tekst napisu pod logo
+    menu "(c)2026 LUKAMI" (bylo "©2026 LUKAMI"). Loader (Yarin #c3cff5
+    z glow #8bf) NIEZMIENNY - tam symbol © zostaje. tsc CLEAN, smoke
+    108/108, build index-BCqr-eMs.js, sync ✓. BUILD_ID '50h37'.
+
+50h38. User: "LOGO LOCOBOTS na menu wczytuje dopiero fonty jak napis
+    juz jest, pobierz te czcionke, daj lokalnie i pobieraj z assetami".
+    Koren: Chelsea Market + Palette Mosaic (logo) szly z Google Fonts
+    z display=swap = FOUT na logo (napis w fallbacku, potem swap).
+    Fix: (1) fonty SELF-HOSTED z npm @fontsource (registry wolny,
+    fonts.googleapis.com poza allowlista): public/fonts/
+    palette-mosaic-latin-400.woff2, chelsea-market-latin-400.woff2 +
+    chelsea-market-latin-ext-400.woff2 (polskie znaki w UI); @font-face
+    z unicode-range w 02-loading.css (obok Yarina); index.html: preconnect
+    x2 + 2 Google linki USUNIETE (zero zewnetrznych zaleznosci).
+    (2) Fonty wczytywane Z ASSETAMI: trzeci kanal boot gate'a fontPct -
+    document.fonts.load PM + CM latin + CM latin-ext (tekst 'ace...' dla
+    latin-ext), progress (tile+ground+font)/3, reveal nadal wymaga
+    logoShownAt + pct>=1 - logo LOCOBOTS ma font GOTOWY przed
+    pierwszym pokazaniem (FOUT niemozliwy). Root sync: gfx/fonts nie
+    jest czescia sync (fonts/ w game/public i tak root index nie
+    referuje...) - SPRAWDZONE: sync_root_build.sh kopiuje fonts/
+    (ls gfx/fonts pokazuje 4 pliki). tsc CLEAN, smoke 108/108, build
+    po bumpie, sync ✓. BUILD_ID '50h38'.
+
+50h39. User: "cien pod ramka logo jest inny z gory i z dolu, z gory ma
+    byc taki sam jak z dolu". DIAGNOZA: .logoChip filter = 2 diagonalne
+    drop-shadows: dolny (offset +0.1176em,+0.1176em, blur 0.0588em)
+    widoczny pod dolna krawedzia, gorny (-0.1176em,-0.1176em, blur
+    0.1176em = 2x WIEKSZY) nad gorna -> gorna poswiata 2x mieksza/szersza.
+    Fix JEDNA zmienna: blur gornego cienia 0.1176em -> 0.0588em (zgodnie
+    z rokokazaniem: TOP := BOTTOM); offsety i obie wartosci em BEZ zmian
+    (diagonalny charakter rimow zachowany). NIE ruszone: rimy LITER
+    (.wlogo 2px/1px + 2px/2px - to obrys glifow, nie ramka), .gtLogo
+    (HUD, zachowuje bloom), .wcard shadow. tsc CLEAN, smoke 108/108,
+    build po bumpie, sync ✓. BUILD_ID '50h39'.
+
+50h40. User: "pod ramka ma byc jeden cien, wystajacy z kazdej strony,
+    ale delikatny, tak jak pod samym napisem LOCOBOTS". Fix JEDNA
+    zmienna: .logoChip filter = zamiast 2 diagonalnych rimow JEDEN
+    drop-shadow(0 0 0.0882em rgba(0,0,0,.45)) - zero offsetu (cien
+    wystaje symetrycznie ze WSZYSTKICH stron), blur 0.0882em (ciasny,
+    jak pod literami), alfa .45 (delikatny). Menu chip + edytor chip
+    (ten sam .logoChip) spojne. .wlogo rimy, .gtLogo bloom, .wcard
+    shadow bez zmian. tsc CLEAN, smoke 108/108, build po bumpie, sync
+    ✓. BUILD_ID '50h40'.
+
+50h41. User: screen + "gdzie ten cien?" - 50h40 (drop-shadow 0 0
+    0.0882em rgba(0,0,0,.45)) byl NIEWIDOCZNY: ~5.6px blur przy 45%
+    czerni na creamie znika (chip bg = card bg = #ffd297, brak
+    kontrastu tla). Fix: intensywnosc tego samego JEDNEGO cienia -
+    blur 0.0882em -> 0.1176em (~7.5px przy logoSize 64), alfa .45 ->
+    .6. Koncept bez zmian: jeden, zero offsetu (symetrycznie ze
+    wszystkich stron), miekki. tsc CLEAN, smoke 108/108, build po
+    bumpie, sync ✓. BUILD_ID '50h41'.
+
+50h42. User: "cally czas jest za bardzo rozmydlony, za szeroki, pod
+    napisem jest gesty i maly cien". Litera rimy .wlogo = blur 1-2px
+    (gesty); frame shadow mial 0.1176em ~7.5px = za szeroki. Fix:
+    gesty maly cie doko ramki - blur 0.0234em (~1.5px przy logoSize 64),
+    alfa .8; zero offsetu (wszystkie strony). Konsekwentnie jedna
+    zmienna (intensywnosc tego samego cienia od 50h40). tsc CLEAN,
+    smoke 108/108, build po bumpie, sync ✓. BUILD_ID '50h42'.
+
+50h43. User: screen + "teraz w ogole nie ma cienia, ani duzego ani
+    malego, cienia nie umiesz nawet zrobic?". FIZYKA wyjasniona userowi:
+    cien bez offsetu o blurze 1.5px (50h42) chowa sie ZA 2px ramka
+    #c65a11 (ciemna); cien pod literami (.wlogo, offset 2px + blur 1px)
+    jest widoczny DZIEKI offsetowi (odsuwa sie od glifu). Zatem
+    symetryczny widoczny cien wymaga: pelna cern (#000, jak rimy liter)
+    + blur 0.0547em (~3.5px @ logoSize 64) = wystaje ~3px POZA ramke
+    ze wszystkich stron, gesty i maly (nie rozmyty jak 7.5px w 50h41,
+    nie niewidoczny jak 1.5px w 50h42). tsc CLEAN, smoke 108/108,
+    build po bumpie, sync ✓. BUILD_ID '50h43'.
+
+50h44. User: screen "wciagle za szeroki i za slaby, nie taki jak pod
+    napisem LOCOBOTS". KONIEC strzelania: filter ramki = KOPIA 1:1 z
+    .wlogo (napisu): drop-shadow(2px 2px 1px #000) +
+    drop-shadow(-2px -2px 2px #000) - te same piksele co pod literami
+    (offsety 2px zamiast 7.5px em-owych, blur 1/2px zamiast 3.75/7.5).
+    Union dwoch diagonalnych offsetow = cien na WSZYSTKICH 4 krawedziach
+    (gora-lewo + dol-prawo pokrywaja obwodke), gesty i maly - dokladnie
+    "taki jak pod napisem". tsc CLEAN, smoke 108/108, build po bumpie,
+    sync ✓. BUILD_ID '50h44'.
+
+50h45. User: "analogicznie do repo REVOLVE i WOZZLE dodaj skrypty
+    budujace dla platform z grami oraz PELNE PWA OFFLINE... z niczym
+    nie ma sie laczyc co by przerywalo gre, wszystkie linki dajesz na
+    whiteliste, z aktualizacja assetow i tresci po wyjsciu z apki,
+    popatrz jak to jest w WOZZLE i REVOLVE". Wzorce pobrane z zrodel:
+    Loleus/woozle (sw.js + pwa-register.js) i Loleus/revolve_dev
+    (scripts/build.mjs + templates/sw.js + platform/index.ts). Nowe:
+    (1) game/scripts/build.mjs - orkiestrator celow: pwa (multi-file +
+    pelny precache SW + skan URL ktory RZUCA blad przy URL spoza
+    whitelisty), poki/crazygames/yandex (single-file vite + SDK inject),
+    gryfek/itch (single-file bez SDK); zip do builds/<cel>.zip;
+    whitelista URL: w3.org namespaces, react.dev/errors, reactjs.org,
+    loleus.github.io (kredit - tylko klik). Zaleznosci dev:
+    vite-plugin-singlefile + archiver v8 (ZipArchive API jak w REVOLVE).
+    (2) scripts/templates/sw.js + gen-sw.mjs - SW generowany z pelnym
+    PRECACHE kazdego pliku buildu (67 plikow / 2.67 MB), cache
+    locobots-<hash12>, network-first tylko nawigacja (5s timeout ->
+    shell), cache-first reszta (gfx TEZ z cache - koniec network-first
+    /gfx/ = koniec polaczen w grze), purge starych cache na activate.
+    npm run build generuje go automatycznie -> root deploy offline.
+    (3) src/platform/index.ts - adaptery SDK (none/poki/crazygames/
+    yandex) wybierane wg import.meta.env.MODE; none = dev/pwa (zero
+    sieci); wired: init (main.tsx), loadingFinished (reveal loadera),
+    gameplayStart/Stop (zaleznie od screen).
+    (4) src/pwa/register.ts - rejestracja + SILENT UPDATES jak wozzle:
+    check co 15 min / visibility / online; apply (reload) TYLKO w
+    bezpiecznej scenie (data-screen != 'game' + event locobots:screen
+    z App.tsx) = aktualizacja PO wyjsciu z gry, nigdy w trakcie.
+    (5) root sw.js = wygenerowany pelny precache (locobots-
+    09a742d4e94d, 67 plikow); stary cache locobots-v6 purge. tsc CLEAN,
+    smoke 108/108, build/index-CSfxi6JD.js, sync ✓, builds/{pwa,poki,
+    itch}.zip smokene. BUILD_ID '50h45'.
+
+50h46. User: repo wozzle-c64 - "sprawdz jak tam jest, jesli tak samo
+    to nic nie rob, jesli cos wiecej-lepiej, przenies". AUDYT: SW
+    template, pwa-register, whitelist URL, targety = IDENTYCZNE (nic
+    nie robic). Wiecej-lepiej u wozzle-c64 -> PRZENIESIONE: (1)
+    makeLifecycle() w platform adapterach: dedupe start/stop (portale
+    odrzucaja podwójne sygnaly), "loaded" raportowany DOKLADNIE raz,
+    document.hidden = pauza gameplay + auto-resume, safe() - SDK rzucajacy
+    poza wlasna domena nigdy nie zatrzymuje gry; poki: REJECTED init
+    (adblock) nadal gra; yandex features?.?.? opcjonalne. (2)
+    pwa/register.ts: safe-scena = WHITELISTA (tylko 'menu' moze
+    przeladowac; przyszle ekrany domyslnie nie-triggeruja reloadu -
+    odwrotnie niz blacklist). (3) scripts/build.mjs: kazdy target w
+    OSOBNYM procesie spawnSync (woozle-c64: sekwencyjne vite buildy w
+    jednym procesie gromadza pamiec; awaria celu nie psuje nastepnych)
+    + usage() --help. (4) manifest: categories ["games"] +
+    display_override [fullscreen, standalone]. NIE przeniesione (bez
+    korzysci tu): generowane ikony (mamy committed), localizeFonts
+    (fonty juz self-hosted), pwa-register.js jako oddzielny plik
+    (nasz jest w bundle). KOREKTA: root gfx/tiles byl NIESWIEZY od
+    50h20 (tamten commit nie objal root kopii; cp -r nie usuwal
+    tile-p-*) - sync wyrównal do zatwierdzonego bake'a (root ==
+    game/public potwierdzone cmp). tsc CLEAN, smoke 108/108, build
+    po bumpie, sync ✓, multi-target subprocess model zbudowany (pwa/
+    poki/itch zipy). BUILD_ID '50h46'.
+
+50h47. User: "PROBLEM NIEROZWIAZANY OD ZAWSZE - muzyka w dalszym ciagu
+    nie gra w petli, tylko sie konczy". DIAGNOZA z kodu (audio.ts):
+    scheduler formalnie poprawny (modulo 512, re-schedul, resync), ALE
+    single try/catch wokol CALEGO while: gdy scheduleStep rzuci wyjatek,
+    nextTime NIE jest przesuwane (advance PO wywolaniu) -> nastepny tick
+    probuje TEGO SAMEGO kroku -> rzuca znowu = WIECZNA CISZA przy
+    playing=true (dokladnie "muzyka sie konczy" w momencie pierwszego
+    rzucajacego kroku; petla 512 krokow @112bpm = 137.1s). Do tego
+    rasa: stop() podczas oczekujacego await ctx.resume() w start()
+    przejsciu (start wznowilby gre mimo OFF). FIX (trzy niezalezne
+    warstwy, kazda wystarcza): (1) try/catch PER STEP - zly krok zawsze
+    przesuwa petle (step+1, nextTime+=spb) i loguje RAZ per sygnatura
+    [music] step N failed - widoczne w konsoli jezeli wroci; (2)
+    WATCHDOG setInterval 1s: playing && timer==null -> re-kick tick;
+    nextTime < ct -> resync (timer zabity przez freeze/ext/UA nie
+    konczy muzyki); (3) wantPlaying flaga: start() po await resume()
+    wychodzi, jesli stop() zdazyl (rasa settings). tick wyniesiony do
+    metody klasy (visibilitychange handler widzi this.tick()).
+    WERYFIKACJA: symulacja node 20 min (tick 60ms, watchdog 1s,
+    kroki 300-305 failuja co petle): zaplanowane 4427/~4480 nut,
+    modulo OK, petla gra dalej. tsc CLEAN, smoke 108/108, build po
+    bumpie, sync ✓. BUILD_ID '50h47'.
+
+50h48. User: "w ogole nie gra, tu mam dobry silnik audio, skopiuj muzyke
+    i dzwieki, muzyke podmien, niech tutaj gra ta sama co tam, ale jedna,
+    tylko ta co na menu gra skopiuj" + link do Loleus/jelly_lifting.
+    PORT silnika: game/src/game/soundEngine.ts = jelly_lifting
+    src/soundEngine.ts (2303 linii, proceduralna synteza WebAudio + FX
+    wypalane offline przez OfflineAudioContext). Przeniesione 1:1: master
+    chain (HPF 25 Hz x2 Butterworth -> LPF 20 kHz x2 -> soft clipper
+    tanh knee 0.85 -> limiter -1 dB), BUSY ROZDZIELONE (sfx 0.9 / muzyka
+    1.0 / master 1.54), menu-track (MENU_CHORDS 8x, 4 wzory basu, lead,
+    kick/rim/hat/openhat/skank+echo, bpm 94, petla 8x16=128 krokow,
+    pump co 100 ms z lookahead 0.55 s w WORKER-tickerze, resync backlog),
+    bake FX (bonk/lever/coin wypalane raz do AudioBuffer, fallback live),
+    budget 56 zrodel SFX ze stealingiem, watchdog 500 ms (stalled ->
+    rebuildContext przy geście), iOS unlock (buffer 1 sampel + audioSession
+    playback), setPageHidden pauza busa muzyki. WYCiete (nie istnieje w
+    tej grze): ambienty wrogow/windy (spatial), track GAME (chords/bass/
+    flute/marimba/snare), ball/land/slide/jump/superJump/checkpoint/
+    gameover/win, AudioPrefs (klucz glower-tower), SOUND_FILES mp3-mode,
+    analyser/getStats. Adaptacje: Float32Array<ArrayBuffer> (TS 5.9),
+    guard typeof window (node smoke), globalne setTimeout/setInterval
+    (armWatchdog/killVoice/ticker fallback), getter isMusicPlaying().
+    game/src/game/audio.ts = FASADA (API bez zmian: start/stop/isPlaying/
+    crash/deliver/toggleJunction - App.tsx i Engine.ts nietknięte):
+    start() = setMuted(false)+resume(true)+playMusic('menu'); stop() =
+    stopMusic() (EFEKTY zyja na wlasnym busie); crash->playBonk,
+    deliver->playCoin, toggleJunction->playLever; visibilitychange/
+    pagehide/pageshow -> setPageHidden. Muzyka: jedna sciezka (menu)
+    w menu i w grze. tsc CLEAN, smoke 108/108, build locobots-72b02f214efb,
+    sync OK. BUILD_ID '50h48'.
+
+50h49. User: "DEFAULT ZAWSZE to ma byc music off fx off, nie moze sie
+    nigdy pojawic samo z siebie po pierwszym uruchomieniu on bo i tak
+    nie dziala". Dwa miejsca z domyslnym ON: storage.ts DEFAULTS
+    sfxOn: true -> false (musicOn juz false; zapis nowy = muzyka OFF +
+    efekty OFF), Engine.ts pole sfxEnabled = true -> false (silnik milczy
+    az App przepisze ustawienie z save - App.tsx:155/:275 i tak przepisuje
+    przed rozgrywka, teraz brak okna z domyslnym ON). Nic w kodzie nie
+    wlacza dzwieku samo: start/stop muzyki i EFEKTY ida wylacznie z
+    ustawien save (App.tsx:165-170, :186, :283). Istniejace save'y nie
+    sa ruszane (nie da sie odróznic celowego ON od dziedziczonego
+    starego defaultu). tsc CLEAN, smoke 108/108, build
+    locobots-434e73026f11, sync OK. BUILD_ID '50h49'.
+
+50h50. User: "pamietajac ustawienie ON po przeladowaniu F5/Ctrl+Shift+R
+    dzwiek nie gra". KORZEN: jelly wola soundEngine.resume(true) przy
+    KAZDYM pointerdown/keydown (App.tsx:386-390), a nasza fasada tylko
+    RAZ (openUp() za straznikiem if (this.open) return). Sciezka
+    reload-with-ON: mount -> start() -> kontekst utworzony BEZ gestu
+    (suspended, resume odrzucony) -> watchdog 500 ms -> stalled=true ->
+    klik -> App kick -> start() -> openUp() no-op -> playMusic no-op ->
+    resume(true) NIGDY wiecej -> stalled nieczyszczone -> cisza na
+    zawsze przy widocznym ON. FIX: start() wola soundEngine.resume(true)
+    przy KAZDYM wywolaniu (gest = okazja do rebuildu stalled kontekstu,
+    1:1 semantyka jelly); pierwszy klik po reloadzie ozywia petle.
+    tsc CLEAN, smoke 108/108, build locobots-459024efc502, sync OK.
+    BUILD_ID '50h50'.
+
+50h51. User: "ale ja nie chialem tak, pisałem coś o jakiś klikach? po
+    kazdym otwarciu gry ma byc music off i fx off jak ktoś to naciśnie
+    od razu właczy kontekst audio ... wszystko wycofaj i zrób jak ja
+    chce, w jelly ZA KAZDYM RAZEM trzeba nacisnac audio, jakiekolwiek,
+    zeby gralo, NIC NIE GRA OD RAZU, bo na iosie jest zawsze zamkniety
+    audio context i to jest WYMAGANE". REWERS 50h50 (klik-recovery) +
+    model jelly 1:1: (1) storage.ts loadSave — sesja ZAWSZE startuje
+    musicOn:false + sfxOn:false, zapisane ON nigdy nie jest przywracane
+    na otwarcie strony; (2) App.tsx setSettings (wspólny ujście obu UI:
+    pasek menu + USTAWIENIA) = JEDYNE otwarcie kontekstu — synchronicznie
+    w stosie klika: musicOn->true: start() (setMuted(false)+resume(true)+
+    playMusic('menu')), musicOn->false: stop(), sfxOn->true: unlockSfx()
+    (setMuted(false)+resume(true), muzyka nietknieta); (3) USUNIETE
+    wszystkie automatyczne starty: efekt settings-sync muzyki, kick
+    pointerdown (autoplay retry), music.start() w startLevel — zaden
+    klik poza przelacznikiem nie otwiera audio; (4) audio.ts fasada:
+    start/stop/unlockSfx bez straznika openUp, crash/deliver/
+    toggleJunction bez otwierania kontekstu, visibilitychange/pagehide
+    zostaja (ciaglosc tego co user wlaczyl przyciskiem). tsc CLEAN,
+    smoke 108/108, build locobots-0eac06f42480, sync OK. BUILD_ID
+    '50h51'.
