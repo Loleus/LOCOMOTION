@@ -3519,3 +3519,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pagehide/pageshow -> setPageHidden. Muzyka: jedna sciezka (menu)
     w menu i w grze. tsc CLEAN, smoke 108/108, build locobots-72b02f214efb,
     sync OK. BUILD_ID '50h48'.
+
+50h49. User: "DEFAULT ZAWSZE to ma byc music off fx off, nie moze sie
+    nigdy pojawic samo z siebie po pierwszym uruchomieniu on bo i tak
+    nie dziala". Dwa miejsca z domyslnym ON: storage.ts DEFAULTS
+    sfxOn: true -> false (musicOn juz false; zapis nowy = muzyka OFF +
+    efekty OFF), Engine.ts pole sfxEnabled = true -> false (silnik milczy
+    az App przepisze ustawienie z save - App.tsx:155/:275 i tak przepisuje
+    przed rozgrywka, teraz brak okna z domyslnym ON). Nic w kodzie nie
+    wlacza dzwieku samo: start/stop muzyki i EFEKTY ida wylacznie z
+    ustawien save (App.tsx:165-170, :186, :283). Istniejace save'y nie
+    sa ruszane (nie da sie odróznic celowego ON od dziedziczonego
+    starego defaultu). tsc CLEAN, smoke 108/108, build
+    locobots-434e73026f11, sync OK. BUILD_ID '50h49'.

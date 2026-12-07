@@ -42,7 +42,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: true, showFps: false, showDpad: false, trainerTime: false, trainerShowTargets: false },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerShowTargets: false },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},

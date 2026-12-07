@@ -50,8 +50,10 @@ export class Engine {
   /** false = training replay: score stays 0 (level-best recorded by the app) */
   scoring = true
   /** SFX master switch (App mirrors the EFEKTY setting here): the ENGINE owns
-   *  all game sounds so they can never double with UI-layer handlers */
-  sfxEnabled = true
+   *  all game sounds so they can never double with UI-layer handlers.
+   *  DEFAULT OFF — nothing may ever turn sound on by itself (App mirrors the
+   *  saved setting before any gameplay). */
+  sfxEnabled = false
 
   constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random, opts: EngineOptions = {}) {
     this.levelIdx1 = levelIdx1
