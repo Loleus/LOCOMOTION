@@ -34,12 +34,9 @@ if ('serviceWorker' in navigator) {
   })
 }
 
-// the LUKAMI credit appears ONLY once it can appear STYLED and IN ITS FONT:
-// gated on the Yarin @font-face actually loading (the user: "nic bez styli
-// i fontów nie ma prawa się pokazać" — never a raw blue default link). It
-// lives inside the opaque #boot layer, so until then it is simply not shown
-// against black; the belt timeout guarantees it never stays hostage to a
-// stalled font.
+// the LUKAMI credit shows only once the Yarin @font-face has loaded — never
+// a raw default-styled link (it sits inside the opaque #boot layer); the
+// belt timeout guards a stalled font.
 const creditsEl = document.getElementById('credits')
 if (creditsEl) {
   let shown = false

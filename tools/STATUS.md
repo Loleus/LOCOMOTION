@@ -3235,3 +3235,29 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     availH/heightPx w skali) = zero scrollbars. Loader FOUC fix z 50h30
     nietkniety. tsc CLEAN, smoke 108/108, build index-DHgw6xtE.js, sync
     ✓. BUILD_ID '50h31'.
+
+50h32. User: fullscreen DZIALA ("dziala") + "wyczysc listingi ze smieci
+    i nieuzywanych regul, ostroznie, posprzataj po ostatnich naprawach,
+    usun wszystkie komentarze ktore opisuja zmiany, zostaw tylko pewne
+    komentarze opisujace stan". Sprzatanie KOMENTARZY ONLY (dowod:
+    bundle byte-identyczny przed bumpem - ten sam hash index-
+    DHgw6xtE.js): (1) MenuBoard.tsx - dwoch docblockow -> jeden, martwa
+    zmienna dpr USUNIETA, narracje (diagnostyka usera, "the editor's
+    measurement", "NO 1000px cap: old...") -> opis stanu (fullscreenchange
+    przychodzi PRZED osadzeniem viewportu - defer 2 klatki; pomiar
+    viewportu; pre-paint draw). (2) App.tsx boot - "user's contract",
+    "PERCEPTIBLE (the user...)" -> stan; legacy-safety komentarz
+    (stary cached index.html bez #boot) zostaje (realny stan obrony).
+    (3) main.tsx credits gate -> stan. (4) index.html + 02-loading.css
+    #boot -> krotkie state-only. (5) ground.ts preloadGrounds -> stan.
+    (6) tiles.ts drawCornerTile + drawStraightTile, yatlas.ts
+    drawYMerged/TURNING - narracje ("THE ORIGINAL ELBOW, kept (the
+    user...)", "FIXED (the user...)", "the old 2.2/6.8...", "per the
+    user.", "the old mixed into/out", "moved VERBATIM") -> opisy
+    stanu (geometria IP/arcTo/promienie/wystaje 1.15 zostaly w
+    komentarzach jako stan). Regula do zamiany komentarzy: BEZ "the
+    user", BEZ historii, BEZ wersji 50h*; liczbowe fakty geometrii
+    zostaja. Badanie nieuzywanych regul CSS: .menuBoard{max-width:100%}
+    (04-menu) NIE jest martwa (edge scrollbar przy overflow-y:auto w
+    .wwrap portrait) - zostaje. tsc CLEAN, smoke 108/108, build po
+    bumpie, sync ✓. BUILD_ID '50h32'.

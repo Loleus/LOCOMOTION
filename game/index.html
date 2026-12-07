@@ -19,21 +19,15 @@
 </head>
 <body>
   <div id="root"></div>
-  <!-- BOOT SCREEN: ONE opaque fullscreen layer (the "czarna plansza") that
-       COVERS the app until the boot gate reveals it — the spinner, the load
-       bar and the LUKAMI credit live INSIDE it, so the game can never show
-       through and the spinner never floats over rendered content. The cover
-       look is INLINE (not the external stylesheet): the layer is already
-       black at the FIRST parse paint, before any CSS/JS arrives — nothing
-       unstyled can ever flash (the user: "nic bez styli i fontow nie ma
-       prawa sie pokazac"). -->
+  <!-- BOOT SCREEN: one opaque fullscreen layer covering the app until the
+       boot gate reveals it — the spinner, the load bar and the LUKAMI credit
+       live inside it. Inline-styled so the very first parse paint is already
+       the black cover. -->
   <div id="boot" style="position:fixed;inset:0;z-index:200;background:#12101c">
     <div id="loadbar" role="progressbar" aria-label="Ładowanie gry"><div id="loadbar-fill"></div></div>
     <div id="loading-spinner" class="spinner" role="status" aria-label="Loading game"></div>
-    <!-- HIDDEN until the bundle reveals it: gated on the Yarin font actually
-         loading, so the credit can never appear raw/unstyled (blue default
-         link). Inside the opaque #boot it shows styled against black and
-         vanishes with the whole layer at reveal. -->
+    <!-- revealed by main.tsx once the Yarin font has loaded; vanishes with
+         the whole layer at the reveal. -->
     <div id="credits" style="visibility: hidden">
       <a href="https://loleus.github.io/" target="_blank" rel="noopener noreferrer">
         ©2026 LUKAMI

@@ -13,9 +13,8 @@ export const Y_INDEX: Record<string, number> = {}
 for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci] + k] = ci * 3 + k
 
 /** merged-Y rails between the two OPEN arms, centred at (cx,cy).
- *  oA/oB: OUTWARD unit directions of the open arms (toward the tile edges) —
- *  ONE convention for both arms (the old mixed into/out convention mirrored
- *  arm B, so the split pointed at the closed/empty side). PURE C64: rails
+ *  oA/oB: OUTWARD unit directions of the open arms (toward the tile edges),
+ *  ONE convention for both arms. PURE C64: rails
  *  only — the closed arm is simply a gap; the ballast comes from the
  *  per-edge layer. The joint is mitered at the centre with INTERIOR normals,
  *  the same IP math as the corner tiles (offset ±1.7), so all tiles connect
@@ -39,10 +38,9 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
   // OPAQUE warm brown (never black): a translucent channel would stack
   // darker where the arm strokes overlap at the joint. Each arm is stroked
   // separately with a BUTT cap so the bed ends FLUSH at the tile edge —
-  // round caps bulged half-discs of soil onto the neighbouring tiles (the
-  // blobs). A filled disc at the centre rounds the joint. Width 6.4px:
-  // the soil rim shows LESS past the rails than the tie ends do (ties
-  // reach ±3.4), per the user.
+  // round caps would bulge half-discs of soil onto the neighbouring tiles.
+  // A filled disc at the centre rounds the joint. Width 6.4px: the soil rim
+  // shows LESS past the rails than the tie ends do (ties reach ±3.4).
   ctx.strokeStyle = '#4a331d'
   ctx.fillStyle = '#4a331d'
   ctx.lineWidth = 4.8
@@ -141,13 +139,11 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
       ctx.stroke()
     }
   } else {
-    // TURNING SWITCH — the bend KEPT CENTRE-ANCHORED (the bed channels and
-    // the rotator hub live at the centre, so the corner-tile arc centred at
-    // the tile corner would rip the rails off their bed). Both rails become
-    // ONE continuous path with a tangent fillet: the outer rail r=3.4 is
-    // geometrically IDENTICAL to the old three-piece stroke (same tangent
-    // points, no butt-cap joints), and the inner rail r=1.7 replaces the
-    // old 90-degree miter — a gentle arc, no notch, no gap at the joint.
+    // TURNING SWITCH — the bend stays centre-anchored (the bed channels and
+    // the rotator hub live at the centre): each rail ONE continuous path
+    // with a tangent fillet at the joint — outer r=3.4 (vertex = the outer
+    // corner where the two edge rays meet), inner r=1.7; no miter, no
+    // butt-cap joint.
     const IP = { x: cx + (nA.x + nB.x) * 1.7, y: cy + (nA.y + nB.y) * 1.7 }
     const OC = { x: IP.x - (nA.x + nB.x) * 3.4, y: IP.y - (nA.y + nB.y) * 3.4 }
     const ea = { x: cx + oA.x * 12 + nA.x * 1.7, y: cy + oA.y * 12 + nA.y * 1.7 }

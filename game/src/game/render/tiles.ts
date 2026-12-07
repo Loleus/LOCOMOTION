@@ -9,14 +9,12 @@ export const TILE_K = 10 // vector tiles baked at 240px: always downsampled to t
 function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, station: boolean, railsOnly = false) {
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
   // same colour) at 12±5.2 and 12±9.8 PLUS one on the tile centre (12):
-  // every track gets ties, INCLUDING the station rails (the user reminded
-  // three times; the depot blocks were what had to go, not the ties)
+  // every track gets ties, INCLUDING the station rails
   ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   // EVEN 4.8px pitch: gaps identical WITHIN the tile (4.8) and ACROSS the
-  // seam ((24-21.6)+2.4 = 4.8) — the old 2.2/6.8/12/17.2/21.8 had 4.6/5.2/
-  // 5.2/4.6 gaps + a 4.4 seam gap = every tile boundary read as a jog
+  // seam ((24-21.6)+2.4 = 4.8)
   // railsOnly: skip the ties (the CROSS tile overlays two straights — two
   // tie sets at 90° read as a solid dark blob; one set + both rail sets)
   if (!railsOnly) for (const c of [2.4, 7.2, 12, 16.8, 21.6]) {
@@ -35,10 +33,8 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
 
 function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: boolean) {
   const c = { x: 12, y: 12 }
-  // THE ORIGINAL ELBOW, kept (the user: the bend curve itself was GOOD —
-  // only the inner 90-degree miter with its notched butt-cap joint and the
-  // bend tie were wrong): inner rails met at IP, outer rails ran to the
-  // tangent points with the quarter-arc r=3.4 centred at IP.
+  // the elbow bend: inner rails meet at the inner point IP, outer rails run
+  // to the tangent points of the quarter-arc r=3.4 centred at IP.
   const perpToward = (u: Pt, toward: Pt) => {
     const p = { x: -u.y, y: u.x }
     return p.x * toward.x + p.y * toward.y > 0 ? p : { x: -p.x, y: -p.y }
@@ -46,8 +42,9 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
   const p1 = perpToward(d1, d2)
   const p2 = perpToward(d2, d1)
   const IP = { x: c.x + (p1.x + p2.x) * 1.7, y: c.y + (p1.y + p2.y) * 1.7 }
-  // SLEEPERS: arm ties VERBATIM (2.4 / 7.2 from each seam = the straights'
-  // even 4.8 rhythm across both seams). Station corners included.
+  // arm ties: 2.4 / 7.2 from each seam — the straights' even 4.8 pitch
+  // across both seams; station corners included (ties live under every
+  // track).
   ctx.strokeStyle = '#241407'
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
@@ -61,33 +58,24 @@ function drawCornerTile(ctx: CanvasRenderingContext2D, d1: Pt, d2: Pt, station: 
       ctx.stroke()
     }
   }
-  // the bend tie FIXED (the user: "nie przechodzi pod dwiema szynami i nie
-  // wystaje poza szyny jak na torach prostych"): ONE radial tie on the
-  // bisector spanning the FULL track band — from the inner corner IP
-  // (radius 0) out to 5.1: passes under BOTH rails (inner edge 1.15, outer
-  // edge 3.95) and protrudes 1.15 past EACH rail edge, exactly like a
-  // straight tie does. (The old probe 1.0 -> 3.2 never reached either.)
+  // the bend tie: ONE radial tie on the bisector spanning the full track
+  // band — passes under BOTH rails and protrudes 1.15 past each rail edge,
+  // like a straight tie.
   {
     const sx = p1.x + p2.x
     const sy = p1.y + p2.y
     const l = Math.hypot(sx, sy) || 1
     const u = { x: -sx / l, y: -sy / l }
-    // full straight-tie length (6.8) along the bisector: from 1.7 INSIDE the
-    // inner rail's centre (protrudes 1.15 past its far edge) to 5.1 out
-    // (protrudes 1.15 past the outer rail's far edge) — both sides exactly
-    // like a straight tie
+    // full straight-tie length (6.8) along the bisector: 1.7 inside the
+    // inner rail to 5.1 out — protrudes 1.15 past each rail edge
     ctx.beginPath()
     ctx.moveTo(IP.x - u.x * 1.7, IP.y - u.y * 1.7)
     ctx.lineTo(IP.x + u.x * 5.1, IP.y + u.y * 5.1)
     ctx.stroke()
   }
-  // rails: the SAME bend as the switch tiles (the treatment the user
-  // approved there) — each rail ONE continuous path with a tangent fillet
-  // at the joint: outer r=3.4 is geometrically IDENTICAL to the old
-  // three-piece stroke (same tangent points T1/T2, same arc centre IP —
-  // arcTo's vertex is the outer corner where the edge rays meet), and the
-  // inner r=1.7 replaces the 90-degree miter: a gentle arc, no notch, no
-  // butt-cap gap at the joint.
+  // each rail ONE continuous path with a tangent fillet at the joint
+  // (arcTo): outer r=3.4 (vertex = the outer corner where the two edge rays
+  // meet), inner r=1.7 — no miter, no butt-cap gap.
   ctx.strokeStyle = THEME.rail
   ctx.lineWidth = 1.1
   const IA = { x: c.x + d1.x * 12 + p1.x * 1.7, y: c.y + d1.y * 12 + p1.y * 1.7 }

@@ -30,8 +30,8 @@ function hideLoadingScreen() {
   // one paint — the spinner can never linger over rendered content
   const b = document.getElementById('boot')
   if (b) b.style.display = 'none'
-  // legacy safety: if a cached old index.html (no #boot wrapper) meets the
-  // new bundle, still hide the individual chrome elements
+  // a cached index.html without the #boot wrapper still carries the loose
+  // chrome — hide it too
   const sp = document.getElementById('loading-spinner')
   if (sp) sp.style.display = 'none'
   const lb = document.getElementById('loadbar')
@@ -39,10 +39,9 @@ function hideLoadingScreen() {
   const c = document.getElementById('credits')
   if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
 }
-// LOAD-ONCE (the user's contract: "wszystkie będą załadowane raz na
-// początku", no assets arriving after the loading screen hides): the tile/
-// robot files AND all 12 ground photo tiles load under the SAME bar (15
-// files total) — the first painted frame after the reveal is COMPLETE.
+// ALL boot assets load under the ONE loading bar — the tile/robot files AND
+// all 12 ground photo tiles (15 files total) — so the first painted frame
+// after the reveal is complete.
 const bootT0 = performance.now()
 let tilePct = 0
 let groundPct = 0
@@ -53,12 +52,11 @@ const applyBootPct = () => {
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
   if (pct >= 1 && !revealed) {
     revealed = true
-    // reveal AFTER one frame has been composed: every asset's arrival
-    // dispatched resize -> the (atomic) preview redraw runs before the
-    // chrome hides, so what appears is already final
+    // reveal one frame later: the last asset's arrival dispatched resize, so
+    // the atomic preview redraw has painted before the chrome hides
     requestAnimationFrame(() => {
-      // the loader must be PERCEPTIBLE (the user: "w ogole nie pokazuje
-      // sie ekran loadera") — short floor, the rest is honest load time
+      // minimum 400 ms so the loader is always perceptible; the rest is
+      // honest load time
       const wait = Math.max(0, 400 - (performance.now() - bootT0))
       window.setTimeout(hideLoadingScreen, wait)
     })
@@ -299,9 +297,9 @@ export default function App() {
     }
   }
 
-  // ===== main loop: fixed 60Hz logic + interpolated render — moved VERBATIM
-  // into game/useGameLoop.ts (the 500-line listing limit); every dependency
-  // is a ref, so the rAF closure keeps zero state dependencies =====
+  // ===== main loop: fixed 60Hz logic + interpolated render (in
+  // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
+  // keeps zero state dependencies =====
   useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
