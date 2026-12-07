@@ -3214,3 +3214,24 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Engine w ref per poziom (useLayoutEffect, refit go nie odtwarza).
     Zero timerow, zero RO. Loader, gra, edytor NIETYKNITE. tsc CLEAN,
     smoke 108/108, build index-BREnzGiX.js, sync ✓. BUILD_ID '50h30'.
+
+50h31. User: "fullscreen cale czas taki sam, nawet po wyjsciu z edytora
+    lub gry wlasciwej do menu, tablica pod spodem sie kurczy do
+    pierwotnych rozmiarow sprzed fullscreen" - ZLOTA DIAGMA: EXIT
+    kurczy tablice (czyli refit po exit DZIALA), enter nigdy nie rosnie
+    => Firefox wysyla fullscreenchange ZANIM innerWidth/Height
+    przelacza sie na fullscreen - remount z 50h30 mierzyl STARE wymiary
+    (enter = rysowane okienkowe = "nic"; exit = wymiary juz osadzone =
+    kurczenie sie). Fixy w MenuBoard (TYLKO menu): (1) refit DEFEROWANY
+    2 klatki po eventcie API (double-rAF -> setFitTick): UA zdazyl
+    osadzic viewport, layout effect mierzy PRAWDE i rysuje jeden atomowy
+    pre-paint frame; handler niczego nie rysuje; remount/key usuniete
+    (niepotrzebne - commit i tak przerabia layout effect). (2) CAP
+    1000px USUNIETY -> availH = window.innerHeight: fixed inset:0 ma
+    wysokosc viewportu, fullscreen wypelnia DO KONCA jak edytor (edytor
+    capu nie ma - dlatego u niego wypelnia calkowicie); ekran okienkowy
+    881px < 1000 => skala okienkowa IDENTYCZNA (zero zmian poza
+    fullscreen). Canvas nigdy nie przekracza availH (min() z
+    availH/heightPx w skali) = zero scrollbars. Loader FOUC fix z 50h30
+    nietkniety. tsc CLEAN, smoke 108/108, build index-DHgw6xtE.js, sync
+    ✓. BUILD_ID '50h31'.
