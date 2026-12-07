@@ -3322,3 +3322,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zero glow, zero clamp (loader niezmienny). Loader + cala reszta
     bez zmian. tsc CLEAN, smoke 108/108, build index-J9_pTM3w.js, sync
     ✓. BUILD_ID '50h36'.
+
+50h37. User: "znaczek copyright za maly, wyglada jak gorny indeks,
+    zamien ten symbol na (c)". JEDNA zmienna: tekst napisu pod logo
+    menu "(c)2026 LUKAMI" (bylo "©2026 LUKAMI"). Loader (Yarin #c3cff5
+    z glow #8bf) NIEZMIENNY - tam symbol © zostaje. tsc CLEAN, smoke
+    108/108, build index-BCqr-eMs.js, sync ✓. BUILD_ID '50h37'.
