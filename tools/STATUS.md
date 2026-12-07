@@ -3398,3 +3398,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ze wszystkich stron, gesty i maly (nie rozmyty jak 7.5px w 50h41,
     nie niewidoczny jak 1.5px w 50h42). tsc CLEAN, smoke 108/108,
     build po bumpie, sync ✓. BUILD_ID '50h43'.
+
+50h44. User: screen "wciagle za szeroki i za slaby, nie taki jak pod
+    napisem LOCOBOTS". KONIEC strzelania: filter ramki = KOPIA 1:1 z
+    .wlogo (napisu): drop-shadow(2px 2px 1px #000) +
+    drop-shadow(-2px -2px 2px #000) - te same piksele co pod literami
+    (offsety 2px zamiast 7.5px em-owych, blur 1/2px zamiast 3.75/7.5).
+    Union dwoch diagonalnych offsetow = cien na WSZYSTKICH 4 krawedziach
+    (gora-lewo + dol-prawo pokrywaja obwodke), gesty i maly - dokladnie
+    "taki jak pod napisem". tsc CLEAN, smoke 108/108, build po bumpie,
+    sync ✓. BUILD_ID '50h44'.
