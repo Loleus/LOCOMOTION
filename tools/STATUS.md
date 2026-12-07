@@ -3379,3 +3379,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     .6. Koncept bez zmian: jeden, zero offsetu (symetrycznie ze
     wszystkich stron), miekki. tsc CLEAN, smoke 108/108, build po
     bumpie, sync ✓. BUILD_ID '50h41'.
+
+50h42. User: "cally czas jest za bardzo rozmydlony, za szeroki, pod
+    napisem jest gesty i maly cien". Litera rimy .wlogo = blur 1-2px
+    (gesty); frame shadow mial 0.1176em ~7.5px = za szeroki. Fix:
+    gesty maly cie doko ramki - blur 0.0234em (~1.5px przy logoSize 64),
+    alfa .8; zero offsetu (wszystkie strony). Konsekwentnie jedna
+    zmienna (intensywnosc tego samego cienia od 50h40). tsc CLEAN,
+    smoke 108/108, build po bumpie, sync ✓. BUILD_ID '50h42'.
