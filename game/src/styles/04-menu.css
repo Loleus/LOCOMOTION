@@ -89,8 +89,12 @@
  * (LOCOBOTS = 5.975em in Palette Mosaic + 0.7em pad+border), at the 54px
  * logo = 360px inside the 488px card content -> side gap 64px = margin-top.
  * Portrait/short screens keep a SMALL top gap instead: the equal value
- * there would be ~90px of cream and the portrait card must FIT (standing). */
-.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: 64px; overflow: hidden; border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
+ * there would be ~90px of cream and the portrait card must FIT (standing).
+ * NO shadow on the frame: the chip's black rims (copied in 50h11) read as
+ * DIRT on the cream card — the game chip sits on the dark maroon screen
+ * where they vanish; the menu card has no such backdrop, so the frame is
+ * border+fill ONLY (user: "to jest czarne, brud z ramki, stary cien"). */
+.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: 64px; overflow: hidden; border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; }
 .logoChip .wlogo { width: auto; font-size: 1em; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }

@@ -2952,3 +2952,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     PORTED BY LUKAMI niewyrazny = siedzial w bloom-band + na hard rimie
     ramki (shadow ~10px > margin-top 4px) -> margin-top 12px. Build
     index-BSbYQRy2.js, sync ✓. BUILD_ID '50h13'.
+
+50h14. User: brud to CZARNY cień ramki (rimy drop-shadow z 50h11), nie
+    pomarancz bloomu - "brud z ramki, stary cien, w srodku ramki tego nie ma"
+    (drop-shadow maluje POZA boxem; na karcie cream czarny rim = brud, w grze
+    chip stoi na ciemnym maroon i tam rimy znikaja). FIX: filter USUNIETY z
+    .logoChip - ramka = border+fill ONLY. Bloom logo dalej przyciety
+    overflow:hidden (50h13). Build index-SUgsWNJN.js, sync ✓. BUILD_ID '50h14'.
