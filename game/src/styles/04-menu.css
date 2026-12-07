@@ -72,12 +72,15 @@
   color: transparent !important;
   -webkit-text-fill-color: transparent;
   text-shadow: none !important;
+  /* NO 90px --start-bloom halo here: on the CREAM card it is the dirt the
+   * user keeps reporting (unclipped it washes the card, overflow-clipped it
+   * filled the frame interior). The chrome letters + hard black rims stay.
+   * The game chip (.gtLogo) keeps its bloom — the dark screen wants it. */
   filter:
-    drop-shadow(0 0 90px #db7d46)
     drop-shadow(2px 2px 1px rgb(0, 0, 0))
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
-.wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 12px; }
+.wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
 /* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
  * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
  * card-cream fill + hard black drop-shadow rims AROUND THE FRAME.
@@ -85,19 +88,18 @@
  * bloom used to wash over the card (the "dirt" band under the frame) and
  * paint OVER the orange border (a child's filter renders above the parent
  * border), muddying it.
- * the chip's hard black drop-shadow rims ARE the frame shadow (RESTORED —
- * "cień który był"); the DIRT was never the rims: it was the logo's 90px
- * bloom washing over the card AND over the orange border (a child's filter
- * renders above the parent border) — overflow: hidden clips the bloom to
- * the frame interior, card and border stay clean.
- * EQUAL THREE-SIDE GAPS to the modal BORDER (logo size NEVER touched for
- * this — only the top gap moved): the chip measures 6.675em (LOCOBOTS =
- * 5.975em in Palette Mosaic + 0.7em pad+border) -> at the 64px logo = 427px
- * inside the 488px content -> 30px content + 16px card padding = 46px of
- * cream to the card edge = margin-top.
+ * the chip's hard black drop-shadow rims ARE the frame shadow (kept —
+ * "cień który był"); the DIRT was the logo's 90px bloom — REMOVED at the
+ * source (see .wlogo), so no clipping is needed and the frame prints whole.
+ * EQUAL THREE-SIDE GAPS: the chip measures 6.675em (LOCOBOTS = 5.975em in
+ * Palette Mosaic + 0.7em pad+border) -> at the 64px logo = 427px inside the
+ * 488px content -> side gap 30px OF CONTENT; margin-top counts from the
+ * same content top, so 30px here = 46px to the card edge = exactly the
+ * side distance to the card edge. (50h15's 46px margin wrongly measured
+ * from the edge: 62px vs 46px — the user's "od gory wiekszy niz od boku".)
  * Portrait/short keep a small fixed top gap (the equal value would break
  * the portrait card fit — standing constraint). */
-.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: 46px; overflow: hidden; border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
+.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: 30px; border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
 .logoChip .wlogo { width: auto; font-size: 1em; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }

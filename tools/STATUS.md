@@ -2973,3 +2973,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     karty = 46px kremu do krawedzi karty) - rownowag gora=boki BEZ ruszania
     rozmiaru; portret/short 24/16 zostaja. Build index-kQymEMsy.js, sync ✓.
     BUILD_ID '50h15'.
+
+50h16. User: "ten brud jest w srodku okna logo" + (przerwana tura): "od gory
+    dalej wiekszy niz od boku", "logo od dolu mialo dobry odstep, czemu
+    zmieniales". PRZYCZYNA brudu w srodku: overflow:hidden (50h13) uwiezil
+    90px bloom WE WNETRZU ramki (mgla utnęta na wewnetrznych krawedziach)
+    - z bloomem clip nie wybiera brudu (karta vs srodek). FIX ZRODLOWY:
+    (1) drop-shadow(0 0 90px #db7d46) USUNIETY z .wlogo (menu) - litery
+    chrome + 2px rimy nietkniête, .gtLogo w grze zachowuje bloom; clip
+    niepotrzebny -> overflow:hidden usuniety (cien ramki pelny);
+    (2) margin-top 46 -> 30px - w 50h15 liczone od KRAWEDZI karty (62px vs
+    boczne 46px), teraz od TRESCI jak boki: (488-427)/2=30px content =
+    46px do krawedzi = RÓWNO; (3) .wsub margin-top 12 -> 4px (odstep
+    logo-link COFNIENTY). Build index-BkLRNitx.js, sync ✓. BUILD_ID '50h16'.
