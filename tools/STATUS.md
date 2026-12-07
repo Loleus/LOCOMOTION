@@ -3532,3 +3532,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     sa ruszane (nie da sie odróznic celowego ON od dziedziczonego
     starego defaultu). tsc CLEAN, smoke 108/108, build
     locobots-434e73026f11, sync OK. BUILD_ID '50h49'.
+
+50h50. User: "pamietajac ustawienie ON po przeladowaniu F5/Ctrl+Shift+R
+    dzwiek nie gra". KORZEN: jelly wola soundEngine.resume(true) przy
+    KAZDYM pointerdown/keydown (App.tsx:386-390), a nasza fasada tylko
+    RAZ (openUp() za straznikiem if (this.open) return). Sciezka
+    reload-with-ON: mount -> start() -> kontekst utworzony BEZ gestu
+    (suspended, resume odrzucony) -> watchdog 500 ms -> stalled=true ->
+    klik -> App kick -> start() -> openUp() no-op -> playMusic no-op ->
+    resume(true) NIGDY wiecej -> stalled nieczyszczone -> cisza na
+    zawsze przy widocznym ON. FIX: start() wola soundEngine.resume(true)
+    przy KAZDYM wywolaniu (gest = okazja do rebuildu stalled kontekstu,
+    1:1 semantyka jelly); pierwszy klik po reloadzie ozywia petle.
+    tsc CLEAN, smoke 108/108, build locobots-459024efc502, sync OK.
+    BUILD_ID '50h50'.

@@ -20,6 +20,13 @@ class MusicEngine {
 
   async start() {
     this.openUp()
+    // EVERY start attempt is also the gesture-scoped recovery (jelly:
+    // onGesture -> resume(true) on every pointerdown): a context created
+    // before any gesture (mount with music ON persisted across a reload)
+    // stays suspended and the watchdog flags it stalled — resume(true)
+    // rebuilds it inside the current gesture, so the first click after a
+    // reload always un-mutes the loop
+    soundEngine.resume(true)
     soundEngine.playMusic('menu')
   }
 
