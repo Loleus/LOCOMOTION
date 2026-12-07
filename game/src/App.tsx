@@ -160,15 +160,6 @@ export default function App() {
     window.setTimeout(() => setToast(null), 1600)
   }, [])
 
-  // settings sync — music plays wherever enabled (menu included, per wozzle)
-  useEffect(() => {
-    if (save.settings.musicOn) {
-      music.start().catch(() => {})
-    } else {
-      music.stop()
-    }
-  }, [save.settings.musicOn])
-
   // portal builds: gameplayStart/Stop + the SAFE-SCENE signal for the PWA
   // update flow (<html data-screen> + locobots:screen — see pwa/register.ts;
   // a pending update reloads the page ONLY when this is not 'game')
@@ -178,16 +169,6 @@ export default function App() {
     if (screen === 'game') platform.gameplayStart()
     else platform.gameplayStop()
   }, [screen])
-
-  // autoplay policy: an AudioContext only starts after a user gesture — keep
-  // retrying on pointerdown (start() is idempotent) until it really runs
-  useEffect(() => {
-    const kick = () => {
-      if (saveRef.current.settings.musicOn) music.start().catch(() => {})
-    }
-    document.addEventListener('pointerdown', kick)
-    return () => document.removeEventListener('pointerdown', kick)
-  }, [])
 
   // scale board to fit stage
   useEffect(() => {
@@ -280,7 +261,6 @@ export default function App() {
     hudOrders.current = engineRef.current?.params.orders ?? 1
     setScreen('game')
     invalidateStatic()
-    if (saveRef.current.settings.musicOn) music.start().catch(() => {})
   }, [makeEvents])
 
   const nextLevel = useCallback(() => {
@@ -455,6 +435,16 @@ export default function App() {
   }, [])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
+    // THE AUDIO PRESS — the only opener of the audio context. iOS keeps the
+    // context closed until a real gesture, so the toggle press IS the
+    // required unlock; it must run inside this click call stack (both sound
+    // UIs — the menu bar and USTAWIENIA — funnel through setSettings).
+    // Nothing plays on its own: every page open starts music OFF + fx OFF.
+    if (s.musicOn !== undefined) {
+      if (s.musicOn) music.start()
+      else music.stop()
+    }
+    if (s.sfxOn === true) music.unlockSfx()
     setSave((prev) => {
       const next = { ...prev, settings: { ...prev.settings, ...s } }
       persist(next)

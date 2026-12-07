@@ -74,7 +74,10 @@ export function loadSave(): SaveData {
     }
     const src = { ...legacy, ...parsed }
     return {
-      settings: { ...DEFAULTS.settings, ...(src.settings ?? {}) },
+      // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
+      // only the press itself opens the audio context (iOS keeps it closed
+      // until a gesture), so saved ON values are never restored on page open
+      settings: { ...DEFAULTS.settings, ...(src.settings ?? {}), musicOn: false, sfxOn: false },
       maxLevel: Math.max(1, Math.min(MAX_LEVELS, (src as { maxLevel?: number }).maxLevel ?? 1)),
       progress: {
         level: Math.max(1, Math.min(MAX_LEVELS, src.progress?.level ?? 1)),

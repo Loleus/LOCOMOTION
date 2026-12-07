@@ -3546,3 +3546,25 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     1:1 semantyka jelly); pierwszy klik po reloadzie ozywia petle.
     tsc CLEAN, smoke 108/108, build locobots-459024efc502, sync OK.
     BUILD_ID '50h50'.
+
+50h51. User: "ale ja nie chialem tak, pisałem coś o jakiś klikach? po
+    kazdym otwarciu gry ma byc music off i fx off jak ktoś to naciśnie
+    od razu właczy kontekst audio ... wszystko wycofaj i zrób jak ja
+    chce, w jelly ZA KAZDYM RAZEM trzeba nacisnac audio, jakiekolwiek,
+    zeby gralo, NIC NIE GRA OD RAZU, bo na iosie jest zawsze zamkniety
+    audio context i to jest WYMAGANE". REWERS 50h50 (klik-recovery) +
+    model jelly 1:1: (1) storage.ts loadSave — sesja ZAWSZE startuje
+    musicOn:false + sfxOn:false, zapisane ON nigdy nie jest przywracane
+    na otwarcie strony; (2) App.tsx setSettings (wspólny ujście obu UI:
+    pasek menu + USTAWIENIA) = JEDYNE otwarcie kontekstu — synchronicznie
+    w stosie klika: musicOn->true: start() (setMuted(false)+resume(true)+
+    playMusic('menu')), musicOn->false: stop(), sfxOn->true: unlockSfx()
+    (setMuted(false)+resume(true), muzyka nietknieta); (3) USUNIETE
+    wszystkie automatyczne starty: efekt settings-sync muzyki, kick
+    pointerdown (autoplay retry), music.start() w startLevel — zaden
+    klik poza przelacznikiem nie otwiera audio; (4) audio.ts fasada:
+    start/stop/unlockSfx bez straznika openUp, crash/deliver/
+    toggleJunction bez otwierania kontekstu, visibilitychange/pagehide
+    zostaja (ciaglosc tego co user wlaczyl przyciskiem). tsc CLEAN,
+    smoke 108/108, build locobots-0eac06f42480, sync OK. BUILD_ID
+    '50h51'.

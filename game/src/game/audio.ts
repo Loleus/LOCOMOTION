@@ -1,38 +1,30 @@
 /**
- * LOCOBOTS audio facade — jelly_lifting soundEngine behind the classic
- * `music` API. Music = the MENU track (the only one), looped by the engine's
- * worker-ticker pump. EFEKTY (crash/deliver/toggleJunction) ride the sfx bus,
- * so music OFF and EFEKTY ON coexist. MUSIC setting drives start/stop only.
+ * LOCOBOTS audio facade — jelly_lifting soundEngine behind the `music` API.
+ * NOTHING plays on its own: the audio context opens only when an audio
+ * toggle is PRESSED (setSettings in App, inside the click call stack) —
+ * iOS keeps the context closed until a real gesture, so the press IS the
+ * required unlock. Every page open starts music OFF and fx OFF.
  */
 import { soundEngine } from './soundEngine'
 
 class MusicEngine {
-  private open = false
-
-  // master chain + context + unlock + preload — idempotent, safe on every
-  // pointerdown kick; resume(true) is the gesture-scoped restart
-  private openUp() {
-    if (this.open) return
-    this.open = true
+  // MUZYKA pressed ON: open the context in-gesture + start the one menu loop
+  start() {
     soundEngine.setMuted(false)
-    soundEngine.resume(true)
-  }
-
-  async start() {
-    this.openUp()
-    // EVERY start attempt is also the gesture-scoped recovery (jelly:
-    // onGesture -> resume(true) on every pointerdown): a context created
-    // before any gesture (mount with music ON persisted across a reload)
-    // stays suspended and the watchdog flags it stalled — resume(true)
-    // rebuilds it inside the current gesture, so the first click after a
-    // reload always un-mutes the loop
     soundEngine.resume(true)
     soundEngine.playMusic('menu')
   }
 
+  // MUZYKA pressed OFF: music only — the sfx bus and master stay open,
+  // EFEKTY keep working
   stop() {
-    // music only — the sfx bus and the master chain stay open
     soundEngine.stopMusic()
+  }
+
+  // EFEKTY pressed ON: open the context so the first fx sounds immediately
+  unlockSfx() {
+    soundEngine.setMuted(false)
+    soundEngine.resume(true)
   }
 
   get isPlaying(): boolean {
@@ -40,23 +32,21 @@ class MusicEngine {
   }
 
   crash() {
-    this.openUp()
     soundEngine.playBonk()
   }
 
   deliver() {
-    this.openUp()
     soundEngine.playCoin()
   }
 
   toggleJunction() {
-    this.openUp()
     soundEngine.playLever()
   }
 }
 
 // tab lifecycle mirrors the jelly App wiring: hidden pauses the music bus,
-// returning resumes it; a stalled context is rebuilt on the next gesture
+// returning resumes it — continuity of what the user already enabled by a
+// press; a stalled context rebuilds on the next audio press
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     soundEngine.setPageHidden(document.visibilityState === 'hidden')
