@@ -3078,3 +3078,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     tsc CLEAN, smoke 108/108, build index-Dlbey6rG.js, sync ✓. BUILD_ID
     '50h22'. Czeka na weryfikacje usera (menu po fullscreen = podglad
     wypelnia wysokosc; gra - niezależnie potwierdzic).
+
+50h23. REVERT 50h21 + 50h22 na zyczenie usera ("cofnij to wszystko, bo
+    psujesz cos"). App.tsx + MenuBoard.tsx przywrocone 1:1 do stanu
+    50h20 (git checkout 9d8b567 --). Powod: dodatkowe wymuszone
+    przerysowania (double-rAF + belt 200 ms) lamaly kontrakt loadera -
+    canvas przy zmianie skali jest CZYSZCZONY i przepiekany, co widac
+    jako miganie czarnymi kaflami / dogrywanie kafli pod menu NA ZYWO;
+    "nie ma byc widocznych zadnych przeladowan podczas gry, po tym jest
+    loader, zeby juz wyrenderowane sie pokazalo" = STANDING RULE.
+    Fullscreen w grze/menu nadal nie dziala (wg usera) - NIE probowac
+    ponownie refit-na-zdarzenie; ewentualne przyszle podejscia musza
+    rysowac ZERO ekstra klatek (np. pomiar z viewportu zamiast
+    kontenera PRZED pierwszym renderem, bez pozniejszych re-fitow).
+    Zostaje: kafle 50h20 (zatwierdzone). tsc CLEAN, smoke 108/108,
+    build index-BWbJe2XW.js, sync ✓. BUILD_ID '50h23'.
