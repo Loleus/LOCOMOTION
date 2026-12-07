@@ -2999,3 +2999,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (tresc - chip)/2 = DOKLADNIE odstep boczny, przy kazdym viewportzie,
     zero stalych; portret/short 24/16 zostaja (fit karty). Build
     index-zfPzm3At.js, sync ✓. BUILD_ID '50h17'.
+
+50h18. User (screenshot): "z gory za duzo miejsca, linku nie widac, menu za
+    duze / powiekszyles w pionie cala ramke menu". DIAGNOZA: pomiar fontu
+    napi-rs ZANIZYL szerokosc logo w Chrome - realny chip ~7.4em (nie
+    6.675em): calc((100%-6.675em)/2) dal gorze ~44px = 2x boki (~22px kremu
+    na screenie 300%). FIX: (1) margin-top: 22px (stala z pomiaru screena
+    uzytkownika; calc za dobry ile pomiary); (2) .wsub 16px/#6d1703/
+    margin-top 16px - link siedzial W PASIE CIENIA ramki (rims ~11px w dol
+    przy margin-top 4px = polowa litery w czerni = "nie widac"; przed
+    rama 4px bylo czytelne bo cienia nie bylo); (3) karta pionowo nizsza
+    (22px zamiast ~44px; whead margin-bottom 26px z 50h1 = separacja
+    user-approved - nietknieta). Build index-BUDDcojM.js, sync ✓.
+    BUILD_ID '50h18'.

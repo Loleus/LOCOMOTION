@@ -80,7 +80,7 @@
     drop-shadow(2px 2px 1px rgb(0, 0, 0))
     drop-shadow(-2px -2px 2px rgb(0, 0, 0));
 }
-.wsub { font-size: 15px; font-weight: 700; letter-spacing: 0.1em; color: #63405c; margin-top: 4px; }
+.wsub { font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: #6d1703; margin-top: 16px; }
 /* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
  * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
  * card-cream fill + hard black drop-shadow rims AROUND THE FRAME.
@@ -91,18 +91,16 @@
  * the chip's hard black drop-shadow rims ARE the frame shadow (kept —
  * "cień który był"); the DIRT was the logo's 90px bloom — REMOVED at the
  * source (see .wlogo), so no clipping is needed and the frame prints whole.
- * EQUAL THREE-SIDE GAPS BY CONSTRUCTION (sides + top ONLY — the user
- * never asked anything about the BOTTOM edge; the spacing under the logo
- * unit is the ORIGINAL one and stays). Percentage margins resolve against
- * the parent's WIDTH, and the parent (.whead.wheadCenter > div) is the
- * full card content width -> margin-top = (content - chip)/2 IS the side
- * gap, at every viewport, with no magic constants (the chip measures
- * 6.675em of the logo size: LOCOBOTS = 5.975em in Palette Mosaic +
- * 0.7em pad+border). The old 30px was 1.6px larger than the sides
- * (I divided by 488 instead of 484 — visible at the user's 300% zoom).
- * Portrait/short keep fixed small top gaps (the computed value would
- * break the portrait card fit — standing constraint). */
-.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: calc((100% - 6.675em) / 2); border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
+ * EQUAL THREE-SIDE GAPS (sides + top ONLY — the bottom edge was never part
+ * of the request; the spacing under the logo unit is the ORIGINAL one).
+ * LESSON: the napi-rs font measure UNDERESTIMATED Chrome — the real chip is
+ * ~7.4em wide (side cream ~22px in the user's 300% screenshot), so the
+ * calc((100% - 6.675em)/2) gave the top TWICE the sides. A percentage/
+ * calculation can only be as good as the width estimate, so: ONE plain px
+ * constant measured off the user's own screenshot — 22px content + 16px
+ * card padding = 38px to the card edge ~= the rendered side distance.
+ * Portrait/short keep their fixed small top gaps (card fit constraint). */
+.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: 22px; border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
 .logoChip .wlogo { width: auto; font-size: 1em; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }
