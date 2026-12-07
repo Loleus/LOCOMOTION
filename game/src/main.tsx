@@ -7,6 +7,23 @@ import './styles/02-loading.css'
 import './styles/03-components.css'
 import './styles/04-menu.css'
 
+// the boot sequence starts with the LOGO'S FONT: kick the Yarin load before
+// anything else (the credit shows the moment it is ready; the asset
+// preloads wait for its lukami-shown event — see App.tsx)
+const creditsEl = document.getElementById('credits')
+if (creditsEl) {
+  let shown = false
+  const showCredits = () => {
+    if (shown) return
+    shown = true
+    creditsEl.style.visibility = 'visible'
+    ;(window as unknown as { __lukamiShown?: boolean }).__lukamiShown = true
+    window.dispatchEvent(new Event('lukami-shown'))
+  }
+  document.fonts.load('1em Yarin').then(showCredits).catch(showCredits)
+  setTimeout(showCredits, 1200)
+}
+
 // BOOT SELF-HEAL: fetch the server's build identity (no-store = always
 // fresh). A mismatch means THIS TAB runs a stale bundle (an old tab keeps
 // its old JS no matter how often caches are cleared) — force ONE reload;
@@ -32,21 +49,4 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {})
   })
-}
-
-// the LUKAMI credit shows only once the Yarin @font-face has loaded — never
-// a raw default-styled link (it sits inside the opaque #boot layer); the
-// belt timeout guards a stalled font.
-const creditsEl = document.getElementById('credits')
-if (creditsEl) {
-  let shown = false
-  const showCredits = () => {
-    if (shown) return
-    shown = true
-    creditsEl.style.visibility = 'visible'
-    ;(window as unknown as { __lukamiShown?: boolean }).__lukamiShown = true
-    window.dispatchEvent(new Event('lukami-shown'))
-  }
-  document.fonts.load('1em Yarin').then(showCredits).catch(showCredits)
-  setTimeout(showCredits, 1200)
 }

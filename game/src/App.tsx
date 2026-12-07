@@ -39,44 +39,53 @@ function hideLoadingScreen() {
   const c = document.getElementById('credits')
   if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
 }
-// ALL boot assets load under the ONE loading bar — the tile/robot files AND
-// all 12 ground photo tiles (15 files total) — so the first painted frame
-// after the reveal is complete.
-const bootT0 = performance.now()
+// BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
+// has loaded (the lukami-shown event from main.tsx) — and only THEN do the
+// asset preloads start: the tile/robot files and all 12 ground photo tiles
+// under the ONE loading bar (15 files total). The boot screen hides only
+// after the assets are complete AND the credit has held its minimum time.
 let tilePct = 0
 let groundPct = 0
 let revealed = false
-let logoShown = !!(window as unknown as { __lukamiShown?: boolean }).__lukamiShown
+let logoShownAt = 0
+let preloadsStarted = false
 const applyBootPct = () => {
   const pct = (tilePct + groundPct) / 2
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  // the boot screen may hide only AFTER the LUKAMI credit has appeared (the
-  // credit gates on its font; the belt in main.tsx guarantees the event)
-  if (pct >= 1 && logoShown && !revealed) {
+  if (pct >= 1 && logoShownAt > 0 && !revealed) {
     revealed = true
     // reveal one frame later: the last asset's arrival dispatched resize, so
     // the atomic preview redraw has painted before the chrome hides
     requestAnimationFrame(() => {
-      // minimum 400 ms so the loader is always perceptible; the rest is
-      // honest load time
-      const wait = Math.max(0, 400 - (performance.now() - bootT0))
+      // the credit HOLDS: at least 400 ms visible, measured from its own
+      // appearance — never a one-frame flash
+      const wait = Math.max(0, 400 - (performance.now() - logoShownAt))
       window.setTimeout(hideLoadingScreen, wait)
     })
   }
 }
-void preloadTileFiles((pct) => {
-  tilePct = pct
+const startPreloads = () => {
+  void preloadTileFiles((pct) => {
+    tilePct = pct
+    applyBootPct()
+  })
+  void preloadGrounds((pct) => {
+    groundPct = pct
+    applyBootPct()
+  })
+}
+const onLogoShown = () => {
+  if (!logoShownAt) logoShownAt = performance.now()
+  if (!preloadsStarted) {
+    preloadsStarted = true
+    startPreloads()
+  }
   applyBootPct()
-})
-void preloadGrounds((pct) => {
-  groundPct = pct
-  applyBootPct()
-})
-window.addEventListener('lukami-shown', () => {
-  logoShown = true
-  applyBootPct()
-})
+}
+window.addEventListener('lukami-shown', onLogoShown)
+// insurance if the flag was set before this listener attached
+if ((window as unknown as { __lukamiShown?: boolean }).__lukamiShown) onLogoShown()
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
 setTimeout(hideLoadingScreen, 6000)
 

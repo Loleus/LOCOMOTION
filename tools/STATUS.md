@@ -3283,3 +3283,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     bez zmian; spinner + bar dzialaja od parse'a (CSS anim), logo po
     fontach i utrzymuje sie do revealu. tsc CLEAN, smoke 108/108, build
     po bumpie, sync ✓. BUILD_ID '50h33'.
+
+50h34. User: "lukami pokazuje sie teraz na koncu (mialo jako pierwsze) i
+    widac to przez 1/1000 sekundy". DIAGNOZA z kodu: przy cieplym cache
+    15 assetow konczylo sie ZANIM font Yarin dochodzil -> gate czekal na
+    lukami-shown -> gdy font wchodzil, wait = max(0, 400 - elapsed od
+    bootT0) = 0 -> logo widoczne 1 klatke (dokladnie zgloszenie).
+    Fix = SEKWENCJA per rozkaz usera: (1) main.tsx - font kick NA POCZATKU
+    body (przed React render); lukami-shown -> logo widoczne (PIERWSZE).
+    (2) App.tsx - PRELOADY ASSETOW startuja DOPERO na lukami-shown
+    (startPreloads; wczesniej startowaly przy module eval = przed
+    fontem): logo -> potem pasek liczy 15 plikow -> reveal. (3) HOLD:
+    wait = max(0, 400 - (now - logoShownAt)) mierzony OD POJAWIENIA LOGO
+    (nie od bootT0) - logo trzyma >= 400 ms, flash niemozliwy. Insurance:
+    __lukamiShown flag check przy module eval; belt 1200 ms (start assetow
+    najpozniej 1.2 s -> failsafe 6 s ma >= 4.8 s na assety); bootT0
+    usuniety (martwy). Spinner kręci od parse'a caly czas. tsc CLEAN,
+    smoke 108/108, build index-LxVh4-v2.js, sync ✓. BUILD_ID '50h34'.
