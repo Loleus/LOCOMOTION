@@ -3046,3 +3046,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     index-Bxgidmng.js, sync ✓. BUILD_ID '50h20'. Probes/proby
     (prob_tilearc/prob_tilecmp/prob_tilediff/prob_tilezoom, png)
     UNTRACKED - poza commitem.
+
+50h21. Zgloszenie usera: "gra po fullscreen nie jest fullscreen tylko
+    fixed, edytor dobrze sie zachowuje, wypelnia cala wysokosc ekranu".
+    Diagnoza (delta sciezek sizingu): edytor = .edScreen position:fixed
+    inset:0 (ryglowany do viewportu) + scale z window.innerWidth/Height +
+    refit na resize ORAZ re-miar przy kazdym renderze (effect bez deps) -
+    3 niezalezne drogi. Gra = .app height:100% lancuch + scale z
+    stage.clientWidth/Height + JEDNA droga (ResizeObserver stage + window
+    resize); ZERO reakcji na fullscreenchange. Fix (JEDNA zmienna):
+    game fit-effect dokleja refitSoon (double-rAF + belt setTimeout 200
+    na osadzenie sie przejścia UA) na fullscreenchange +
+    webkitfullscreenchange - to samo zdarzenie, ktorym FsButton
+    synchronizuje glif. Nic wiecej bez zmian. tsc CLEAN, smoke 108/108,
+    build index-BXTXYQiC.js, sync ✓. BUILD_ID '50h21'. CZeka na
+    weryfikacje usera (fullscreen w grze = plansza wypelnia wysokosc).

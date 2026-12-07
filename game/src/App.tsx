@@ -133,9 +133,23 @@ export default function App() {
     const appEl = stage.parentElement
     if (appEl) ro.observe(appEl)
     window.addEventListener('resize', fit)
+    // FULLSCREEN TOGGLE: the editor screen refits here reliably (fixed-inset
+    // container + viewport-measured scale + re-measure on every render); the
+    // game measures its flex CONTAINER and some browsers deliver no settled
+    // resize / ResizeObserver pass for element fullscreen — the board then
+    // stays at the windowed scale ("fixed"). Refit explicitly on the API's
+    // OWN event (the same one FsButton syncs its glyph on), after the UA
+    // transition has settled the stage box.
+    const refitSoon = () => requestAnimationFrame(() => requestAnimationFrame(fit))
+    document.addEventListener('fullscreenchange', refitSoon)
+    document.addEventListener('webkitfullscreenchange', refitSoon)
+    const settleBelt = window.setTimeout(refitSoon, 200) // UA transition belt
     return () => {
       ro.disconnect()
       window.removeEventListener('resize', fit)
+      document.removeEventListener('fullscreenchange', refitSoon)
+      document.removeEventListener('webkitfullscreenchange', refitSoon)
+      window.clearTimeout(settleBelt)
     }
   }, [screen, run?.levelIdx1])
 
