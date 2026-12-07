@@ -2959,3 +2959,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     chip stoi na ciemnym maroon i tam rimy znikaja). FIX: filter USUNIETY z
     .logoChip - ramka = border+fill ONLY. Bloom logo dalej przyciety
     overflow:hidden (50h13). Build index-SUgsWNJN.js, sync ✓. BUILD_ID '50h14'.
+
+50h15. User (wsciekly): "cofnij wszystko i tylko brud usun; gdzie cien ramki,
+    nie brud, cien ktory byl; miales tylko odsunac od gornej ramki logo na
+    tyle na ile jest od bocznej modala A NIE ZMNIEJSZAC CALE LOGO". REVERT:
+    (1) --logoSize WRACA do oryginalnych clamp(42,11vw,64)/portrait
+    clamp(30,8.5vw,46)/short clamp(24,6.5vw,34) - zero zmniejszania;
+    (2) CIEN RAMKI PRZYWROCONY (drop-shadow 0.1176em rims z 50h11 - "cien
+    ktory byl"); brud to NIE rimy: to 90px BLOOM logo zmywajacy karte i
+    border - overflow:hidden (clip) ZOSTAJE = jedyny element "usun brud";
+    (3) margin-top = 46px = odleglosc ramki od KRAWEDZI MODALA przy 64px
+    logo (chip 6.675em*64=427px w tresci 488 -> 30px tresci + 16px padding
+    karty = 46px kremu do krawedzi karty) - rownowag gora=boki BEZ ruszania
+    rozmiaru; portret/short 24/16 zostaja. Build index-kQymEMsy.js, sync ✓.
+    BUILD_ID '50h15'.
