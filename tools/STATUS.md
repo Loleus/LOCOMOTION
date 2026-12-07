@@ -3370,3 +3370,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (ten sam .logoChip) spojne. .wlogo rimy, .gtLogo bloom, .wcard
     shadow bez zmian. tsc CLEAN, smoke 108/108, build po bumpie, sync
     ✓. BUILD_ID '50h40'.
+
+50h41. User: screen + "gdzie ten cien?" - 50h40 (drop-shadow 0 0
+    0.0882em rgba(0,0,0,.45)) byl NIEWIDOCZNY: ~5.6px blur przy 45%
+    czerni na creamie znika (chip bg = card bg = #ffd297, brak
+    kontrastu tla). Fix: intensywnosc tego samego JEDNEGO cienia -
+    blur 0.0882em -> 0.1176em (~7.5px przy logoSize 64), alfa .45 ->
+    .6. Koncept bez zmian: jeden, zero offsetu (symetrycznie ze
+    wszystkich stron), miekki. tsc CLEAN, smoke 108/108, build po
+    bumpie, sync ✓. BUILD_ID '50h41'.
