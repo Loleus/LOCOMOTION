@@ -2937,3 +2937,18 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     0.16/0.26em (10/17px @64px, polowa), radius 0.35em -> 0.2em (corners nie
     zjadaja ciasnego paddingu); fill #ffd297 + rimy drop-shadow na ramce
     zostaja (50h11). Build index-G6Qt9QbY.js, sync ✓. BUILD_ID '50h12'.
+
+50h13. User (screenshot): (1) "brud" pod ramka logo = 90px BLOOM logo
+    (drop-shadow(0 0 90px #db7d46)) przeciekal przez ramke na karte I malowal
+    NAD pomaranczowym borderem (filter dziecka renderuje sie nad borderem
+    rodzica) -> overflow: hidden na .logoChip przycina bloom do wnętrza
+    ramki (chrome litery + ich hard rimy nietknięte); (2) "logo z ramka za
+    duze" -> --logoSize 64 -> 54 (clamp(36,9.5vw,54); portrait
+    clamp(26,7vw,38); short clamp(22,6vw,30)); (3) ROWNE ODSTEPLY 3 STRON:
+    zmierzono Palette Mosaic "LOCOBOTS" = 5.975em (+0.7em pad+border = chip
+    6.675em) -> @54px chip 360px w tresci karty 488px -> side gap 64px =
+    margin-top: 64px (portrait 24px / short 16px - rowne wartosci ~90px
+    zlamalyby portrait-fit, STANDING ograniczenie wygrywa); (4) link
+    PORTED BY LUKAMI niewyrazny = siedzial w bloom-band + na hard rimie
+    ramki (shadow ~10px > margin-top 4px) -> margin-top 12px. Build
+    index-BSbYQRy2.js, sync ✓. BUILD_ID '50h13'.
