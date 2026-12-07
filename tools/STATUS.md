@@ -3173,3 +3173,22 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     ukrycia obsolete). Wyglad bez zmian (REVOLVE copy: Yarin, glow
     #e79041, bottom clamp(20px,3vmin,20px), center). tsc CLEAN, smoke
     108/108, build index-BBk3d0MY.js, sync ✓. BUILD_ID '50h28'.
+
+50h29. User: "TERAZ NIE PSUJAC JUZ NICZEGO, napraw fullscreen na
+    ekranie menu". Zamiast czwartego wlasnego mechanizmu = KOPIA
+    mechanizmu EDYTORA 1:1 (BoardEditor.tsx - DWUKROTNIE potwierdzony
+    przez usera jako dzialajacy w fullscreen: "edytor dobrze sie
+    zachowuje po fullscreen, wypelnia cala wysokosc"). Mechanizm
+    edytora: window-resize listener podbija STAN (setVersion) ->
+    re-render/commit -> draw-effect liczy ponownie z VIEWPORTU
+    (window.innerWidth/innerHeight) w osadzonym tasku. MenuBoard: (1)
+    engine w ref, jeden na poziom (resize go NIE odtwarza - jak w
+    edytorze), (2) draw-effect deps [levelIdx1, fitTick] - po kazdym
+    commicie mierzy viewport i rysuje atomowo, (3) resize ->
+    setFitTick (stan), (4) pomiar window.innerWidth/innerHeight (dla
+    fixed inset:0 = te same wartosci co clientWidth/Height okienkowo ->
+    skala okienkowa IDENTYCZNA), caps 1000/6 zachowane, (5) ZERO RO,
+    ZERO fullscreenchange, ZERO timerow. Assety gwarantowane boot
+    gate (load-once) - redraw zawsze pelny. Loader/gra/edytor
+    NIETYKNITE. tsc CLEAN, smoke 108/108, build index-CwhnqCTq.js,
+    sync ✓. BUILD_ID '50h29'.
