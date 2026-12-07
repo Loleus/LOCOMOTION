@@ -3408,3 +3408,36 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (gora-lewo + dol-prawo pokrywaja obwodke), gesty i maly - dokladnie
     "taki jak pod napisem". tsc CLEAN, smoke 108/108, build po bumpie,
     sync ✓. BUILD_ID '50h44'.
+
+50h45. User: "analogicznie do repo REVOLVE i WOZZLE dodaj skrypty
+    budujace dla platform z grami oraz PELNE PWA OFFLINE... z niczym
+    nie ma sie laczyc co by przerywalo gre, wszystkie linki dajesz na
+    whiteliste, z aktualizacja assetow i tresci po wyjsciu z apki,
+    popatrz jak to jest w WOZZLE i REVOLVE". Wzorce pobrane z zrodel:
+    Loleus/woozle (sw.js + pwa-register.js) i Loleus/revolve_dev
+    (scripts/build.mjs + templates/sw.js + platform/index.ts). Nowe:
+    (1) game/scripts/build.mjs - orkiestrator celow: pwa (multi-file +
+    pelny precache SW + skan URL ktory RZUCA blad przy URL spoza
+    whitelisty), poki/crazygames/yandex (single-file vite + SDK inject),
+    gryfek/itch (single-file bez SDK); zip do builds/<cel>.zip;
+    whitelista URL: w3.org namespaces, react.dev/errors, reactjs.org,
+    loleus.github.io (kredit - tylko klik). Zaleznosci dev:
+    vite-plugin-singlefile + archiver v8 (ZipArchive API jak w REVOLVE).
+    (2) scripts/templates/sw.js + gen-sw.mjs - SW generowany z pelnym
+    PRECACHE kazdego pliku buildu (67 plikow / 2.67 MB), cache
+    locobots-<hash12>, network-first tylko nawigacja (5s timeout ->
+    shell), cache-first reszta (gfx TEZ z cache - koniec network-first
+    /gfx/ = koniec polaczen w grze), purge starych cache na activate.
+    npm run build generuje go automatycznie -> root deploy offline.
+    (3) src/platform/index.ts - adaptery SDK (none/poki/crazygames/
+    yandex) wybierane wg import.meta.env.MODE; none = dev/pwa (zero
+    sieci); wired: init (main.tsx), loadingFinished (reveal loadera),
+    gameplayStart/Stop (zaleznie od screen).
+    (4) src/pwa/register.ts - rejestracja + SILENT UPDATES jak wozzle:
+    check co 15 min / visibility / online; apply (reload) TYLKO w
+    bezpiecznej scenie (data-screen != 'game' + event locobots:screen
+    z App.tsx) = aktualizacja PO wyjsciu z gry, nigdy w trakcie.
+    (5) root sw.js = wygenerowany pelny precache (locobots-
+    09a742d4e94d, 67 plikow); stary cache locobots-v6 purge. tsc CLEAN,
+    smoke 108/108, build/index-CSfxi6JD.js, sync ✓, builds/{pwa,poki,
+    itch}.zip smokene. BUILD_ID '50h45'.

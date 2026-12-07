@@ -6,6 +6,12 @@ import './styles/01-base.css'
 import './styles/02-loading.css'
 import './styles/03-components.css'
 import './styles/04-menu.css'
+import './pwa/register'
+import { platform } from './platform'
+
+// portal SDKs (Poki/CrazyGames/Yandex) init here; on PWA/dev builds the
+// adapter is `none` and this resolves immediately with no network
+platform.init().catch(() => {})
 
 // the boot sequence starts with the LOGO'S FONT: kick the Yarin load before
 // anything else (the credit shows the moment it is ready; the asset
@@ -43,10 +49,3 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     <App />
   </React.StrictMode>,
 )
-
-// PWA
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {})
-  })
-}

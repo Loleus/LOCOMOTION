@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc && vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "build": "tsc && vite build && node scripts/gen-sw.mjs",
+    "preview": "vite preview --host 0.0.0.0",
+    "build:pwa": "node scripts/build.mjs pwa",
+    "build:platforms": "node scripts/build.mjs poki crazygames yandex gryfek itch",
+    "build:all": "node scripts/build.mjs all"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -17,7 +20,9 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "archiver": "^8.0.0",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

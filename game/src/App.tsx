@@ -9,6 +9,7 @@ import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from 
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
+import { platform } from './platform'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
 
@@ -56,6 +57,7 @@ const applyBootPct = () => {
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
   if (pct >= 1 && logoShownAt > 0 && !revealed) {
     revealed = true
+    platform.loadingFinished() // portal builds: the loading screen is done
     // reveal one frame later: the last asset's arrival dispatched resize, so
     // the atomic preview redraw has painted before the chrome hides
     requestAnimationFrame(() => {
@@ -166,6 +168,16 @@ export default function App() {
       music.stop()
     }
   }, [save.settings.musicOn])
+
+  // portal builds: gameplayStart/Stop + the SAFE-SCENE signal for the PWA
+  // update flow (<html data-screen> + locobots:screen — see pwa/register.ts;
+  // a pending update reloads the page ONLY when this is not 'game')
+  useEffect(() => {
+    document.documentElement.dataset.screen = screen
+    window.dispatchEvent(new Event('locobots:screen'))
+    if (screen === 'game') platform.gameplayStart()
+    else platform.gameplayStop()
+  }, [screen])
 
   // autoplay policy: an AudioContext only starts after a user gesture — keep
   // retrying on pointerdown (start() is idempotent) until it really runs
