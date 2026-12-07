@@ -3348,3 +3348,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     referuje...) - SPRAWDZONE: sync_root_build.sh kopiuje fonts/
     (ls gfx/fonts pokazuje 4 pliki). tsc CLEAN, smoke 108/108, build
     po bumpie, sync ✓. BUILD_ID '50h38'.
+
+50h39. User: "cien pod ramka logo jest inny z gory i z dolu, z gory ma
+    byc taki sam jak z dolu". DIAGNOZA: .logoChip filter = 2 diagonalne
+    drop-shadows: dolny (offset +0.1176em,+0.1176em, blur 0.0588em)
+    widoczny pod dolna krawedzia, gorny (-0.1176em,-0.1176em, blur
+    0.1176em = 2x WIEKSZY) nad gorna -> gorna poswiata 2x mieksza/szersza.
+    Fix JEDNA zmienna: blur gornego cienia 0.1176em -> 0.0588em (zgodnie
+    z rokokazaniem: TOP := BOTTOM); offsety i obie wartosci em BEZ zmian
+    (diagonalny charakter rimow zachowany). NIE ruszone: rimy LITER
+    (.wlogo 2px/1px + 2px/2px - to obrys glifow, nie ramka), .gtLogo
+    (HUD, zachowuje bloom), .wcard shadow. tsc CLEAN, smoke 108/108,
+    build po bumpie, sync ✓. BUILD_ID '50h39'.
