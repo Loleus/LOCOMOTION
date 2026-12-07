@@ -3093,3 +3093,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kontenera PRZED pierwszym renderem, bez pozniejszych re-fitow).
     Zostaje: kafle 50h20 (zatwierdzone). tsc CLEAN, smoke 108/108,
     build index-BWbJe2XW.js, sync ✓. BUILD_ID '50h23'.
+
+50h24. User: "napraw to tak, zeby plansza pod menu, po fullscreen tez
+    wypelniala cala wysokosc, JAK PODCZAS GRY" - gra jest wzorcem
+    (dziala bez zadnego fullscreenchange handlera, bo jej fit ma
+    ResizeObserver na kontenerze). Podglad menu nasluchiwwal tylko
+    window resize (przy fullscreen brak takiego zdarzenia) -> zostawal
+    na starych wymiarach. Fix MenuBoard.tsx (JEDNA zmienna, mechanizm
+    gry): ResizeObserver na .wwrap (fixed inset:0, rodzic canvasu) ->
+    draw(). ZABEZPIECZENIE ANTI-FLASH (lekcja 50h22): draw pomija
+    renderFrame gdy skala sie NIE zmienila (lastScale) - kazdy zmieniony
+    frame jest atomowy (resize backstore + rebuild static + blit w JEDNEJ
+    task, canvas nigdy nie pokazany w polowie); ZERO timerow, ZERO
+    fullscreenchange redraws, ZERO dodatkowych klatek. Caps MenuBoard
+    (availH 1000, scale 6) nietkniete. tsc CLEAN, smoke 108/108, build
+    index-B_4iad7c.js, sync ✓. BUILD_ID '50h24'. Czeka na weryfikacje
+    usera (menu po fullscreen = podglad wypelnia wysokosc + ZERO migania
+    czarnymi kaflami).
