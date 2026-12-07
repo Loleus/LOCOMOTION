@@ -3360,3 +3360,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (.wlogo 2px/1px + 2px/2px - to obrys glifow, nie ramka), .gtLogo
     (HUD, zachowuje bloom), .wcard shadow. tsc CLEAN, smoke 108/108,
     build po bumpie, sync ✓. BUILD_ID '50h39'.
+
+50h40. User: "pod ramka ma byc jeden cien, wystajacy z kazdej strony,
+    ale delikatny, tak jak pod samym napisem LOCOBOTS". Fix JEDNA
+    zmienna: .logoChip filter = zamiast 2 diagonalnych rimow JEDEN
+    drop-shadow(0 0 0.0882em rgba(0,0,0,.45)) - zero offsetu (cien
+    wystaje symetrycznie ze WSZYSTKICH stron), blur 0.0882em (ciasny,
+    jak pod literami), alfa .45 (delikatny). Menu chip + edytor chip
+    (ten sam .logoChip) spojne. .wlogo rimy, .gtLogo bloom, .wcard
+    shadow bez zmian. tsc CLEAN, smoke 108/108, build po bumpie, sync
+    ✓. BUILD_ID '50h40'.
