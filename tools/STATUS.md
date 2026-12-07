@@ -3023,3 +3023,26 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     no-JS fallback; media 24/16 (portret/short) na .logoGap. .logoChip bez
     margin-top. tsc CLEAN, build index-C4irIsox.js, sync ✓, smoke 108/108.
     BUILD_ID '50h19'.
+
+50h20. ZATWIERDZONE przez usera (screeny tile_arc_porownanie.png +
+    tile_bend_zoom.png): naprawa zakretow. (a) GOLE KAFLE (tiles.ts
+    drawCornerTile, 8 sztuk: 2-5 + stacyjne 9-12) = elbow zachowany 1:1
+    (zewn. luk r=3.4 od IP oryginalny; diff vs PRZED 1.36% pikseli);
+    naprawione TYLKO zgloszone defekty: wewnetrzne zlacze miter 90 st. z
+    nisza butt-caps -> JEDEN ciagly path z filletem r=1.7 (arcTo; zero
+    kata, zero przerwy - ten sam zabieg co user zaakceptowal na
+    zwrotnicach); podklad zalomu 1.0-3.2 (niedosiegal obu szyn) -> pelna
+    dlugosc prostego podkladu 6.8 wzdluz dwusiecznej: IP-1.7u -> IP+5.1u
+    = pod OBIEMA szynami, wystaje 1.15px za kazda krawedz JAK NA
+    PROSTYCH; podklady ramion 2.4/7.2 od szwu oryginalne. (b)
+    ZWROTNICE (yatlas.ts drawYMerged turning branch) = fillet r=1.7 wew
+    + zew r=3.4 jeden path (geometria punktow stycznych identyczna);
+    bend zostaje CENTROWANY - hub rotatora i kanaly bedu #4a331d lw4.8
+    (REVERT-protected) zakotwione w centrum. (c) Assety REGENEROWANE z
+    nowego kodu: tileset.png + tile-2..5/9..12, yatlas.png + y-*,
+    ikony palety tile-i-*; tile-p-* (18 martwych duplikatow starego
+    formatu exportu) USUNIETE z public/gfx/tiles ORAZ root gfx/tiles
+    (cp nie usuwa starych - recznie). tsc CLEAN, smoke 108/108, build
+    index-Bxgidmng.js, sync ✓. BUILD_ID '50h20'. Probes/proby
+    (prob_tilearc/prob_tilecmp/prob_tilediff/prob_tilezoom, png)
+    UNTRACKED - poza commitem.

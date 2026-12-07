@@ -141,32 +141,28 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
       ctx.stroke()
     }
   } else {
-    // TURNING SWITCH = REAL ARC, exactly the corner-tile geometry: the
-    // inner rails meet at the inner point IP, the outer rails run to the
-    // tangent points, and a quarter-arc (radius 3.4, centred at IP) closes
-    // the curve — the same bend as every plain corner tile on the board.
+    // TURNING SWITCH — the bend KEPT CENTRE-ANCHORED (the bed channels and
+    // the rotator hub live at the centre, so the corner-tile arc centred at
+    // the tile corner would rip the rails off their bed). Both rails become
+    // ONE continuous path with a tangent fillet: the outer rail r=3.4 is
+    // geometrically IDENTICAL to the old three-piece stroke (same tangent
+    // points, no butt-cap joints), and the inner rail r=1.7 replaces the
+    // old 90-degree miter — a gentle arc, no notch, no gap at the joint.
     const IP = { x: cx + (nA.x + nB.x) * 1.7, y: cy + (nA.y + nB.y) * 1.7 }
-    for (const [o, n] of [[oA, nA], [oB, nB]] as const) {
-      // inner rail: edge midpoint -> inner point
-      ctx.beginPath()
-      ctx.moveTo(cx + o.x * 12 + n.x * 1.7, cy + o.y * 12 + n.y * 1.7)
-      ctx.lineTo(IP.x, IP.y)
-      ctx.stroke()
-      // outer rail: edge midpoint -> tangent point
-      ctx.beginPath()
-      ctx.moveTo(cx + o.x * 12 - n.x * 1.7, cy + o.y * 12 - n.y * 1.7)
-      ctx.lineTo(IP.x - n.x * 3.4, IP.y - n.y * 3.4)
-      ctx.stroke()
-    }
-    const T1 = { x: IP.x - nA.x * 3.4, y: IP.y - nA.y * 3.4 }
-    const T2 = { x: IP.x - nB.x * 3.4, y: IP.y - nB.y * 3.4 }
-    const a1 = Math.atan2(T1.y - IP.y, T1.x - IP.x)
-    const a2 = Math.atan2(T2.y - IP.y, T2.x - IP.x)
-    let diff = a2 - a1
-    while (diff > Math.PI) diff -= 2 * Math.PI
-    while (diff < -Math.PI) diff += 2 * Math.PI
+    const OC = { x: IP.x - (nA.x + nB.x) * 3.4, y: IP.y - (nA.y + nB.y) * 3.4 }
+    const ea = { x: cx + oA.x * 12 + nA.x * 1.7, y: cy + oA.y * 12 + nA.y * 1.7 }
+    const eb = { x: cx + oB.x * 12 + nB.x * 1.7, y: cy + oB.y * 12 + nB.y * 1.7 }
     ctx.beginPath()
-    ctx.arc(IP.x, IP.y, 3.4, a1, a2, diff < 0)
+    ctx.moveTo(ea.x, ea.y)
+    ctx.arcTo(IP.x, IP.y, eb.x, eb.y, 1.7)
+    ctx.lineTo(eb.x, eb.y)
+    ctx.stroke()
+    const fa = { x: cx + oA.x * 12 - nA.x * 1.7, y: cy + oA.y * 12 - nA.y * 1.7 }
+    const fb = { x: cx + oB.x * 12 - nB.x * 1.7, y: cy + oB.y * 12 - nB.y * 1.7 }
+    ctx.beginPath()
+    ctx.moveTo(fa.x, fa.y)
+    ctx.arcTo(OC.x, OC.y, fb.x, fb.y, 3.4)
+    ctx.lineTo(fb.x, fb.y)
     ctx.stroke()
   }
 }
