@@ -38,7 +38,21 @@ export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     }
     draw()
     window.addEventListener('resize', draw)
-    return () => window.removeEventListener('resize', draw)
+    // FULLSCREEN: same story as the game screen (50h21) — some browsers
+    // deliver no settled resize/RO pass for element fullscreen, the preview
+    // stays at the windowed scale ("fixed" board behind the menu card).
+    // Refit on the fullscreen API's OWN event after the UA transition has
+    // settled the layout (double-rAF + 200 ms belt).
+    const refitSoon = () => requestAnimationFrame(() => requestAnimationFrame(draw))
+    document.addEventListener('fullscreenchange', refitSoon)
+    document.addEventListener('webkitfullscreenchange', refitSoon)
+    const settleBelt = window.setTimeout(refitSoon, 200)
+    return () => {
+      window.removeEventListener('resize', draw)
+      document.removeEventListener('fullscreenchange', refitSoon)
+      document.removeEventListener('webkitfullscreenchange', refitSoon)
+      window.clearTimeout(settleBelt)
+    }
   }, [levelIdx1])
   return (
     <>

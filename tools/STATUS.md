@@ -3061,3 +3061,20 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     synchronizuje glif. Nic wiecej bez zmian. tsc CLEAN, smoke 108/108,
     build index-BXTXYQiC.js, sync ✓. BUILD_ID '50h21'. CZeka na
     weryfikacje usera (fullscreen w grze = plansza wypelnia wysokosc).
+
+50h22. User: "nie dziala" + screen MENU po fullscreen (glif ⤢ aktywny,
+    podglad planszy zostal na rozmiarach okienkowych, duze pasy maroon) +
+    "na edytorze dziala, nie widac z gory i z dołu dokumentu html" (edytor
+    wypelnia calkowicie = dziala, NIE ruszac). 50h21 objal TYLKO ekran
+    gry - podglad menu to osobny komponent MenuBoard.tsx (parent .wwrap
+    position:fixed inset:0, pomiar parent.clientWidth/Height, draw() na
+    mount + window resize) - zero reakcji na fullscreenchange; przy
+    przejsciu fullscreen bez settled passu zostaje na starym scale (ta
+    sama klasa buga co gra). Fix (jedna zmienna, TEN SAM wzorzec co
+    50h21): MenuBoard effect dokleja refitSoon (double-rAF + belt 200 ms)
+    na fullscreenchange + webkitfullscreenchange. Edytor NIETYKNITY
+    (user potwierdzil ze dziala). Caps MenuBoard (availH 1000, scale 6)
+    nietkniete (poza zakresem zgloszenia; ekran usera 878 < 1000).
+    tsc CLEAN, smoke 108/108, build index-Dlbey6rG.js, sync ✓. BUILD_ID
+    '50h22'. Czeka na weryfikacje usera (menu po fullscreen = podglad
+    wypelnia wysokosc; gra - niezależnie potwierdzic).
