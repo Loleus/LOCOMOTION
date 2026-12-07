@@ -3124,3 +3124,24 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     o zero dodatkowych klatek i zero nowych eventow renderujacych -
     i to po decyzji usera. Zostaje: kafle 50h20. tsc CLEAN, smoke
     108/108, build index-CuQFeW7H.js, sync ✓. BUILD_ID '50h25'.
+
+50h26. LOAD-ONCE architektura (rozkaz usera: "próbuj inaczej, jak
+    najlepiej i bez ponownych rysowań, wszystkie będą załadowane raz na
+    początku" + "nie pokazuje się ekran loadera"). KORZEŃ obu objawow
+    znaleziony w kodzie: GROUND-JPG-i NIE byly preloadowane (preload =
+    tileset/yatlas/robot tylko) - brazowe tlo zamiast kafli = ground-A
+    jeszcze nie dotarl (lazy groundSheet); loader znikal po 3 plikach
+    (szybki cache -> niewidoczny), a ground dogrywal sie NA ZYWO.
+    Zmiany: (1) ground.ts + preloadGrounds(): 12 ground-JPG do TEJ SAMEJ
+    mapy groundTiles (groundSheet od pierwszego draw ma zdjecie),
+    onload = invalidateStatic + resize dispatch (jak w groundSheet).
+    (2) App.tsx boot: wspolny pasek 15 plikow (srednia 2 progressow),
+    reveal = rAF PO skomponowaniu pelnej klatki + floor 400 ms (loader
+    PERCEPTYBILNY - jednoznacznie zgloszony przez usera; do usuniecia =
+    jedna linia wait), failsafe 6s zostaje. (3) MenuBoard: RO na .wwrap
+    (mechanizm GRY - user: "jak podczas gry") z guardem ROZMIARU BOXU
+    (nie skali! - blad 50h24: guard skali zabijal redraw po przyjsciu
+    grounda): initial callback RO = no-op, realna zmiana boxu (fullscreen)
+    = DOKLADNIE JEDEN atomowy renderFrame; assety gwarantowane przez
+    boot gate; zero timerow, zero fullscreenchange. tsc CLEAN, smoke
+    108/108, build index-DKSRx15B.js, sync ✓. BUILD_ID '50h26'.

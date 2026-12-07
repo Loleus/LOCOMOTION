@@ -36,9 +36,34 @@ export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
         console.error('MenuBoard render failed for level', levelIdx1, err)
       }
     }
-    draw()
     window.addEventListener('resize', draw)
-    return () => window.removeEventListener('resize', draw)
+    // FULLSCREEN — the game screen's OWN mechanism (the working reference:
+    // the game refits because a ResizeObserver watches its container). The
+    // preview observes the fixed-inset .wwrap parent. The guard compares
+    // the measured BOX, so the RO's initial callback (same box as the mount
+    // draw) draws nothing, and a real box change — fullscreen on/off — is
+    // exactly ONE atomic renderFrame. Assets are guaranteed loaded by the
+    // boot loader (load-once), so the redraw is complete — never a partial
+    // or brown frame. No timers, no fullscreenchange handlers.
+    let lastW = -1
+    let lastH = -1
+    const drawIfBoxChanged = () => {
+      const parent = canvas.parentElement
+      if (!parent) return
+      const w = parent.clientWidth
+      const h = parent.clientHeight
+      if (w === lastW && h === lastH) return
+      lastW = w
+      lastH = h
+      draw()
+    }
+    drawIfBoxChanged()
+    const ro = new ResizeObserver(drawIfBoxChanged)
+    if (canvas.parentElement) ro.observe(canvas.parentElement)
+    return () => {
+      window.removeEventListener('resize', draw)
+      ro.disconnect()
+    }
   }, [levelIdx1])
   return (
     <>

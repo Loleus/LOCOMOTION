@@ -73,3 +73,42 @@ export function groundSheet(level: LevelGraph): HTMLImageElement | null {
   }
   return img.complete && img.naturalWidth > 0 ? img : null
 }
+
+/** BOOT PRELOAD of ALL ground photo tiles — the load-once contract (the
+ *  user: "wszystkie będą załadowane raz na początku", no tiles arriving
+ *  after the loading screen hides): the 12 per-set JPEGs load UNDER the
+ *  loading screen alongside the tile/robot files, so the first painted
+ *  frame after the reveal is COMPLETE. Populates the SAME groundTiles map
+ *  groundSheet reads, so the first preview draw already has its photo
+ *  tile (no flat-brown fallback, no post-reveal dogrywanie). Progress
+ *  0..1 over the 12 files. */
+export function preloadGrounds(onPct?: (pct: number) => void): Promise<void> {
+  if (typeof document === 'undefined') return Promise.resolve()
+  const letters = Object.keys(GAME_SETS)
+  let loaded = 0
+  return new Promise<void>((resolve) => {
+    const fin = () => {
+      loaded++
+      onPct?.(Math.min(1, loaded / letters.length))
+      if (loaded >= letters.length) resolve()
+    }
+    for (const key of letters) {
+      if (groundTiles.has(key)) {
+        fin()
+        continue
+      }
+      const img = new Image()
+      img.onload = () => {
+        // mirror groundSheet's arrival path exactly: any static layer baked
+        // without this photo rebuilds, and any preview listening for resize
+        // redraws atomically (at boot that happens under the loading screen)
+        invalidateStatic()
+        window.dispatchEvent(new Event('resize'))
+        fin()
+      }
+      img.onerror = fin
+      img.src = gfxUrl(`gfx/ground-${key}.jpg`)
+      groundTiles.set(key, img)
+    }
+  })
+}
