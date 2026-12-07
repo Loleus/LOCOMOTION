@@ -3489,3 +3489,33 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     kroki 300-305 failuja co petle): zaplanowane 4427/~4480 nut,
     modulo OK, petla gra dalej. tsc CLEAN, smoke 108/108, build po
     bumpie, sync ✓. BUILD_ID '50h47'.
+
+50h48. User: "w ogole nie gra, tu mam dobry silnik audio, skopiuj muzyke
+    i dzwieki, muzyke podmien, niech tutaj gra ta sama co tam, ale jedna,
+    tylko ta co na menu gra skopiuj" + link do Loleus/jelly_lifting.
+    PORT silnika: game/src/game/soundEngine.ts = jelly_lifting
+    src/soundEngine.ts (2303 linii, proceduralna synteza WebAudio + FX
+    wypalane offline przez OfflineAudioContext). Przeniesione 1:1: master
+    chain (HPF 25 Hz x2 Butterworth -> LPF 20 kHz x2 -> soft clipper
+    tanh knee 0.85 -> limiter -1 dB), BUSY ROZDZIELONE (sfx 0.9 / muzyka
+    1.0 / master 1.54), menu-track (MENU_CHORDS 8x, 4 wzory basu, lead,
+    kick/rim/hat/openhat/skank+echo, bpm 94, petla 8x16=128 krokow,
+    pump co 100 ms z lookahead 0.55 s w WORKER-tickerze, resync backlog),
+    bake FX (bonk/lever/coin wypalane raz do AudioBuffer, fallback live),
+    budget 56 zrodel SFX ze stealingiem, watchdog 500 ms (stalled ->
+    rebuildContext przy geście), iOS unlock (buffer 1 sampel + audioSession
+    playback), setPageHidden pauza busa muzyki. WYCiete (nie istnieje w
+    tej grze): ambienty wrogow/windy (spatial), track GAME (chords/bass/
+    flute/marimba/snare), ball/land/slide/jump/superJump/checkpoint/
+    gameover/win, AudioPrefs (klucz glower-tower), SOUND_FILES mp3-mode,
+    analyser/getStats. Adaptacje: Float32Array<ArrayBuffer> (TS 5.9),
+    guard typeof window (node smoke), globalne setTimeout/setInterval
+    (armWatchdog/killVoice/ticker fallback), getter isMusicPlaying().
+    game/src/game/audio.ts = FASADA (API bez zmian: start/stop/isPlaying/
+    crash/deliver/toggleJunction - App.tsx i Engine.ts nietknięte):
+    start() = setMuted(false)+resume(true)+playMusic('menu'); stop() =
+    stopMusic() (EFEKTY zyja na wlasnym busie); crash->playBonk,
+    deliver->playCoin, toggleJunction->playLever; visibilitychange/
+    pagehide/pageshow -> setPageHidden. Muzyka: jedna sciezka (menu)
+    w menu i w grze. tsc CLEAN, smoke 108/108, build locobots-72b02f214efb,
+    sync OK. BUILD_ID '50h48'.
