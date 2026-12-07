@@ -184,7 +184,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PORTED BY LUKAMI (c)2026</a>, null, (
+    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">©2026 LUKAMI</a>, null, (
       <>
         <div className="menuTopRow">
           <input

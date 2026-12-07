@@ -224,7 +224,17 @@
 .gameSide .stat { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #6d1703; }
 .gameSide .stat b { color: #6d1703; }
 
-/* credit link under the logo (PORTED BY LUKAMI) */
-.wsubLink { color: #c65a11; text-decoration: none; letter-spacing: 1px; }
-.wsubLink:hover { text-decoration: underline; color: #6d1703; }
+/* the LUKAMI credit link under the logo — the SAME logo as the loader
+ * (02-loading.css #credits a): Yarin, the same clamp size, the same colours */
+.wsubLink {
+  color: #c3cff5;
+  text-shadow: 0 0 0.24em #8bf, 0 0 0.4em #8bf, 0 0 1.2em #8bf, 0 0 1.5em #8bf;
+  font-family: Yarin, ui-serif, Georgia, serif;
+  font-size: clamp(0.7rem, 3vmin, 1.3rem);
+  cursor: pointer;
+  line-height: 1;
+  text-decoration: none;
+  transition: opacity 150ms;
+}
+.wsubLink:hover { opacity: 0.8; }
 

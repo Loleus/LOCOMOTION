@@ -3300,3 +3300,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     najpozniej 1.2 s -> failsafe 6 s ma >= 4.8 s na assety); bootT0
     usuniety (martwy). Spinner kręci od parse'a caly czas. tsc CLEAN,
     smoke 108/108, build index-LxVh4-v2.js, sync ✓. BUILD_ID '50h34'.
+
+50h35. User: "zamiast napisu PORTED BY LUKAMI (c)2026 pod logo w menu,
+    daj to samo logo co w loaderze, to samo, tak samo duze i w takich
+    kolorach jak na loaderze". Menu sub = TERAZ DOKLADNIE kredyt
+    loadera: tekst "©2026 LUKAMI" (bylo "PORTED BY LUKAMI (c)2026"),
+    .wsubLink restylowany 1:1 z #credits a (02-loading.css REVOLVE):
+    Yarin, ten sam clamp(0.7rem, 3vmin, 1.3rem), #c3cff5 + glow #8bf x4,
+    hover opacity .8 (bylo #c65a11/underline #6d1703, 16px ~ .wsub).
+    .wsub margin-top 16 NIEZMIENNY (odstep logo->credit bez zgloszenia;
+    50h16 binding nadal obowiazuje). Link target bez zmian
+    (loleus.github.io). sub w card() uzywany TYLKO przez menu
+    (USTAWIENIA/INSTRUKCJA/WYNIKI = null) - inne ekrany nietkniete.
+    tsc CLEAN, smoke 108/108, build po bumpie, sync ✓. BUILD_ID '50h35'.
