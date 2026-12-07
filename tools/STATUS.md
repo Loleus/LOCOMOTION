@@ -3110,3 +3110,17 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     index-B_4iad7c.js, sync ✓. BUILD_ID '50h24'. Czeka na weryfikacje
     usera (menu po fullscreen = podglad wypelnia wysokosc + ZERO migania
     czarnymi kaflami).
+
+50h25. REVERT 50h24 na zyczenie usera ("cofnij wszystko bo znowu
+    psujesz"). MenuBoard.tsx przywrocony 1:1 do stanu 50h20
+    (git checkout 9d8b567 --). Zgloszenia usera przy 50h24: (A)
+    fullscreen pod menu dalej nie dziala; (B) NOWY BUG - przy pierwszym
+    odpaleniu zamiast kafli brazowe tlo, po przeskalowaniu ok (podejrzenie:
+    inicjalny callback RO przy observe + guard lastScale; NIE
+    zweryfikowane - user zadac revert natychmiast, bez debugowania).
+    Rozkaz usera: "cos od poczatu robisz zle". Fullscreen planszy pod
+    menu = NIEROZWIAZANY; 3 podejscia zrefektowane i cofniete
+    (50h21/22/24). STANDING RULE: do tematu wrocic TYLKO z podejsciem
+    o zero dodatkowych klatek i zero nowych eventow renderujacych -
+    i to po decyzji usera. Zostaje: kafle 50h20. tsc CLEAN, smoke
+    108/108, build index-CuQFeW7H.js, sync ✓. BUILD_ID '50h25'.
