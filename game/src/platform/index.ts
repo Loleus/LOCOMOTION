@@ -1,11 +1,18 @@
 /*
  * Platform adapters for game portals (Poki, CrazyGames, Yandex Games) —
- * the revolve_dev model. The adapter is picked by the Vite MODE of the
- * build (import.meta.env.MODE, a build-time constant), so a Poki build
- * contains only the Poki adapter. Every method is safe to call when the
- * SDK is missing (local preview, PWA, itch.io, Gryfek): it simply does
- * nothing — the game never waits on or talks to any network it does not
- * need.
+ * the revolve_dev / wozzle-c64 model. The adapter is picked by the Vite
+ * MODE of the build (import.meta.env.MODE, a build-time constant), so a
+ * Poki build contains only the Poki adapter. Every method is safe to call
+ * when the SDK is missing (local preview, PWA, itch.io, Gryfek): it simply
+ * does nothing — the game never waits on or talks to any network it does
+ * not need.
+ *
+ * The wozzle-c64 adapter behaviours, shared by every real SDK via
+ * makeLifecycle(): a portal REJECTS duplicate start/start and stop/stop
+ * calls, the "loaded" signal is reported exactly ONCE, and gameplay is
+ * reported PAUSED while the tab is hidden (visibilitychange) — resuming
+ * automatically when the tab comes back. An SDK throwing outside its own
+ * domain never stops the game.
  */
 
 export interface PlatformSDK {
@@ -17,58 +24,119 @@ export interface PlatformSDK {
   commercialBreak(): Promise<void>
 }
 
-const noop = (): void => {}
 const done = (): Promise<void> => Promise.resolve()
 const win = (): any => window as any
+
+function makeLifecycle() {
+  let wantPlaying = false
+  let reportedPlaying = false
+  let loadedReported = false
+  let api: { loaded: () => void; start: () => void; stop: () => void } | null = null
+  const safe = (fn?: () => void) => {
+    try {
+      fn?.()
+    } catch {
+      /* an SDK throwing outside its own domain must never stop the game */
+    }
+  }
+  const sync = () => {
+    if (!api) return
+    if (!loadedReported) {
+      loadedReported = true
+      safe(api.loaded)
+    }
+    const playing = wantPlaying && !document.hidden
+    if (playing !== reportedPlaying) {
+      reportedPlaying = playing
+      safe(playing ? api.start : api.stop)
+    }
+  }
+  document.addEventListener('visibilitychange', sync)
+  return {
+    setApi(a: { loaded: () => void; start: () => void; stop: () => void }) {
+      api = a
+    },
+    loaded: sync,
+    gameplayStart() {
+      wantPlaying = true
+      sync()
+    },
+    gameplayStop() {
+      wantPlaying = false
+      sync()
+    },
+  }
+}
 
 const none: PlatformSDK = {
   name: 'none',
   init: done,
-  loadingFinished: noop,
-  gameplayStart: noop,
-  gameplayStop: noop,
+  loadingFinished: () => {},
+  gameplayStart: () => {},
+  gameplayStop: () => {},
   commercialBreak: done,
 }
 
 // Poki SDK v2 — https://sdk.poki.com/sdk-documentation
+// a REJECTED init (e.g. an adblocker) still lets the game run — the Poki
+// docs say to continue
 const poki: PlatformSDK = {
   name: 'poki',
   init() {
+    const lc = makeLifecycle()
+    pokiLifecycle = lc
     const sdk = win().PokiSDK
-    return sdk ? Promise.resolve(sdk.init()).then(noop, noop) : done()
+    if (sdk) {
+      lc.setApi({
+        loaded: () => sdk.gameLoadingFinished(),
+        start: () => sdk.gameplayStart(),
+        stop: () => sdk.gameplayStop(),
+      })
+      lc.loaded() // the SDK script is already in <head> at this point
+      return Promise.resolve(sdk.init()).then(() => lc.loaded(), () => lc.loaded())
+    }
+    return done()
   },
   loadingFinished() {
-    win().PokiSDK?.gameLoadingFinished()
+    pokiLifecycle?.loaded()
   },
   gameplayStart() {
-    win().PokiSDK?.gameplayStart()
+    pokiLifecycle?.gameplayStart()
   },
   gameplayStop() {
-    win().PokiSDK?.gameplayStop()
+    pokiLifecycle?.gameplayStop()
   },
   commercialBreak() {
     const sdk = win().PokiSDK
-    return sdk ? Promise.resolve(sdk.commercialBreak()).then(noop, noop) : done()
+    return sdk ? Promise.resolve(sdk.commercialBreak()).then(() => {}, () => {}) : done()
   },
 }
+let pokiLifecycle: ReturnType<typeof makeLifecycle> | null = null
 
 // CrazyGames SDK v3 — window.CrazyGames.SDK
 const crazyGamesSdk = (): any => win().CrazyGames?.SDK
 const crazygames: PlatformSDK = {
   name: 'crazygames',
   init() {
+    const lc = makeLifecycle()
+    crazygamesLifecycle = lc
     const sdk = crazyGamesSdk()
     if (!sdk) return done()
-    return Promise.resolve(sdk.init()).then(noop, noop)
+    lc.setApi({
+      loaded: () => sdk.game?.loadingStop?.(),
+      start: () => sdk.game?.gameplayStart?.(),
+      stop: () => sdk.game?.gameplayStop?.(),
+    })
+    return Promise.resolve(sdk.init()).then(() => lc.loaded(), () => lc.loaded())
   },
   loadingFinished() {
-    crazyGamesSdk()?.game?.loadingStop?.()
+    crazygamesLifecycle?.loaded()
   },
   gameplayStart() {
-    crazyGamesSdk()?.game?.gameplayStart?.()
+    crazygamesLifecycle?.gameplayStart()
   },
   gameplayStop() {
-    crazyGamesSdk()?.game?.gameplayStop?.()
+    crazygamesLifecycle?.gameplayStop()
   },
   commercialBreak() {
     const ad = crazyGamesSdk()?.ad
@@ -76,47 +144,40 @@ const crazygames: PlatformSDK = {
     return new Promise<void>((resolve) => {
       const finish = () => resolve()
       try {
-        ad.requestAd('midgame', { adFinished: finish, adError: finish, adStarted: noop })
+        ad.requestAd('midgame', { adFinished: finish, adError: finish, adStarted: () => {} })
       } catch {
         finish()
       }
     })
   },
 }
+let crazygamesLifecycle: ReturnType<typeof makeLifecycle> | null = null
 
 // Yandex Games SDK v2 — window.YaGames (script /sdk.js, injected by the build)
-const yandexSdk = async (): Promise<any> => {
-  if (!win().YaGames) return undefined
-  return win().YaGames.init().catch(() => undefined)
-}
-let yandexInstance: any = undefined
 const yandex: PlatformSDK = {
   name: 'yandex',
   init() {
-    return yandexSdk().then((sdk) => {
+    const lc = makeLifecycle()
+    yandexLifecycle = lc
+    if (!win().YaGames) return done()
+    return Promise.resolve(win().YaGames.init().catch(() => undefined)).then((sdk) => {
       yandexInstance = sdk
+      lc.setApi({
+        loaded: () => sdk?.features?.LoadingAPI?.ready?.(),
+        start: () => sdk?.features?.GameplayAPI?.start?.(),
+        stop: () => sdk?.features?.GameplayAPI?.stop?.(),
+      })
+      lc.loaded()
     })
   },
   loadingFinished() {
-    try {
-      yandexInstance?.features?.LoadingAPI?.ready?.()
-    } catch {
-      /* the adapter never throws */
-    }
+    yandexLifecycle?.loaded()
   },
   gameplayStart() {
-    try {
-      yandexInstance?.features?.GameplayAPI?.start?.()
-    } catch {
-      /* noop */
-    }
+    yandexLifecycle?.gameplayStart()
   },
   gameplayStop() {
-    try {
-      yandexInstance?.features?.GameplayAPI?.stop?.()
-    } catch {
-      /* noop */
-    }
+    yandexLifecycle?.gameplayStop()
   },
   commercialBreak() {
     return new Promise<void>((resolve) => {
@@ -128,6 +189,8 @@ const yandex: PlatformSDK = {
     })
   },
 }
+let yandexLifecycle: ReturnType<typeof makeLifecycle> | null = null
+let yandexInstance: any = undefined
 
 const ADAPTERS: Record<string, PlatformSDK> = { none, poki, crazygames, yandex }
 

@@ -3441,3 +3441,28 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     09a742d4e94d, 67 plikow); stary cache locobots-v6 purge. tsc CLEAN,
     smoke 108/108, build/index-CSfxi6JD.js, sync ✓, builds/{pwa,poki,
     itch}.zip smokene. BUILD_ID '50h45'.
+
+50h46. User: repo wozzle-c64 - "sprawdz jak tam jest, jesli tak samo
+    to nic nie rob, jesli cos wiecej-lepiej, przenies". AUDYT: SW
+    template, pwa-register, whitelist URL, targety = IDENTYCZNE (nic
+    nie robic). Wiecej-lepiej u wozzle-c64 -> PRZENIESIONE: (1)
+    makeLifecycle() w platform adapterach: dedupe start/stop (portale
+    odrzucaja podwójne sygnaly), "loaded" raportowany DOKLADNIE raz,
+    document.hidden = pauza gameplay + auto-resume, safe() - SDK rzucajacy
+    poza wlasna domena nigdy nie zatrzymuje gry; poki: REJECTED init
+    (adblock) nadal gra; yandex features?.?.? opcjonalne. (2)
+    pwa/register.ts: safe-scena = WHITELISTA (tylko 'menu' moze
+    przeladowac; przyszle ekrany domyslnie nie-triggeruja reloadu -
+    odwrotnie niz blacklist). (3) scripts/build.mjs: kazdy target w
+    OSOBNYM procesie spawnSync (woozle-c64: sekwencyjne vite buildy w
+    jednym procesie gromadza pamiec; awaria celu nie psuje nastepnych)
+    + usage() --help. (4) manifest: categories ["games"] +
+    display_override [fullscreen, standalone]. NIE przeniesione (bez
+    korzysci tu): generowane ikony (mamy committed), localizeFonts
+    (fonty juz self-hosted), pwa-register.js jako oddzielny plik
+    (nasz jest w bundle). KOREKTA: root gfx/tiles byl NIESWIEZY od
+    50h20 (tamten commit nie objal root kopii; cp -r nie usuwal
+    tile-p-*) - sync wyrównal do zatwierdzonego bake'a (root ==
+    game/public potwierdzone cmp). tsc CLEAN, smoke 108/108, build
+    po bumpie, sync ✓, multi-target subprocess model zbudowany (pwa/
+    poki/itch zipy). BUILD_ID '50h46'.

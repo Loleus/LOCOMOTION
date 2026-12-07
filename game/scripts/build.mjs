@@ -19,6 +19,7 @@
  * Output: builds/<target>/ and builds/<target>.zip (ready to upload).
  * The plain developer build stays `npm run build` (-> dist/ + generated sw.js).
  */
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
@@ -28,6 +29,9 @@ import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { ZipArchive } from 'archiver'
 import { generateSw } from './gen-sw.mjs'
+
+// woff2 and png are already compressed — recompressing them only burns time
+const ALREADY_COMPRESSED = /\.(woff2|png)$/i
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BUILDS = path.join(ROOT, 'builds')
@@ -90,7 +94,7 @@ async function scanExternalUrls(dir) {
 function zip(srcDir, zipPath) {
   return new Promise((resolve, reject) => {
     const out = fs.createWriteStream(zipPath)
-    const archive = new ZipArchive({ zlib: { level: 9 } })
+    const archive = new ZipArchive({ zlib: { level: 9, memLevel: 9 } })
     out.on('close', resolve)
     archive.on('error', reject)
     archive.pipe(out)
@@ -175,8 +179,21 @@ async function buildTarget(name) {
   log(`  ✓ builds/${name}.zip (${fmt(zipSize)}) in ${((Date.now() - started) / 1000).toFixed(1)}s`)
 }
 
-const requested = process.argv.slice(2)
-const names = requested.length === 0 || requested.includes('all') ? Object.keys(TARGETS) : requested
+const usage = () =>
+  console.log(
+    [
+      'Usage: node scripts/build.mjs <target...>',
+      `Targets: ${Object.keys(TARGETS).join(' | ')} | all`,
+      'Example: node scripts/build.mjs pwa poki',
+    ].join('\n'),
+  )
+
+const requested = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+if (process.argv.slice(2).includes('--help') || requested.length === 0) {
+  usage()
+  process.exit(requested.length ? 0 : 1)
+}
+const names = requested.includes('all') ? Object.keys(TARGETS) : requested
 
 for (const n of names) {
   if (!TARGETS[n]) {
@@ -186,7 +203,16 @@ for (const n of names) {
 }
 
 await fsp.mkdir(BUILDS, { recursive: true })
-for (const name of names) {
-  await buildTarget(name)
+if (names.length === 1) {
+  await buildTarget(names[0])
+} else {
+  // EVERY target in its own process (woozle-c64): sequential vite builds in
+  // one process accumulate memory, and one target's failure must not break
+  // the remaining ones
+  const self = fileURLToPath(import.meta.url)
+  for (const name of names) {
+    const run = spawnSync(process.execPath, [self, name], { stdio: 'inherit' })
+    if (run.status !== 0) throw new Error(`Building target "${name}" failed.`)
+  }
 }
 log(`\nDone. Upload the ZIP files from builds/ to each platform.`)

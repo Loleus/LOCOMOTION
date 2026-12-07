@@ -5,7 +5,9 @@
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
+  "categories": ["games"],
   "background_color": "#12101c",
   "theme_color": "#12101c",
   "icons": [

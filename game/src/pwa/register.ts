@@ -21,8 +21,9 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   let registration: ServiceWorkerRegistration | null = null
   let lastCheck = 0
 
-  const isSafeScene = () =>
-    (document.documentElement.dataset.screen || 'menu') !== 'game'
+  // WHITELIST (woozle-c64): only the menu may reload — any future screen
+  // added to the game defaults to update-blocked, never the other way round
+  const isSafeScene = () => (document.documentElement.dataset.screen || 'menu') === 'menu'
 
   const applyUpdate = () => {
     if (!updateReady || reloading || !isSafeScene()) return
