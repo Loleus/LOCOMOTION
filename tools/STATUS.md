@@ -2986,3 +2986,16 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     boczne 46px), teraz od TRESCI jak boki: (488-427)/2=30px content =
     46px do krawedzi = RÓWNO; (3) .wsub margin-top 12 -> 4px (odstep
     logo-link COFNIENTY). Build index-BkLRNitx.js, sync ✓. BUILD_ID '50h16'.
+
+50h17. User: "odstepy rowne z 3 stron, NIC O DOLNEJ KRAWEDZI nie pisalem,
+    tylko o bocznych i gornej". Potwierdzenie zakresu: rownosc = boki+gora
+    WYLACZNIE; spacing pod jednostka logo to ORYGINAL (whead margin-bottom
+    26px, .wsub 4px - netto nigdy nie zmienione w calym tym ciagu zmian).
+    Residual znaleziony: 30px z 50h16 liczone od 488px (zapomniane 2x2px
+    borderu karty; realna tresc = 484) -> gora o 1.6px wieksza od bokow
+    (widoczne w 300%). FIX KONSTRUKCYJNY: margin-top:
+    calc((100% - 6.675em)/2) - % margin liczy sie od szerokosci parenta
+    (.whead.wheadCenter > div = pelna szerokosc tresci karty), wiec gora =
+    (tresc - chip)/2 = DOKLADNIE odstep boczny, przy kazdym viewportzie,
+    zero stalych; portret/short 24/16 zostaja (fit karty). Build
+    index-zfPzm3At.js, sync ✓. BUILD_ID '50h17'.
