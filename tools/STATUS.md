@@ -3145,3 +3145,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     = DOKLADNIE JEDEN atomowy renderFrame; assety gwarantowane przez
     boot gate; zero timerow, zero fullscreenchange. tsc CLEAN, smoke
     108/108, build index-DKSRx15B.js, sync ✓. BUILD_ID '50h26'.
+
+50h27. User: "od razu pokazuje gre, nie ma czarnej planszy loadera z
+    lukami i swiperem, a swiper pokazuje sie juz na wyrenderowanej grze".
+    KORZEN: loader NIGDY nie byl nieprzezroczystym ekranem - spinner (z90),
+    pasek (z91), LUKAMI (z100) to luzne elementy NAD strona; aplikacja
+    montuje sie natychmiast, a floor 400 ms z 50h26 kazy im wisiec nad
+    wyrenderowana gra. Fix: index.html - #boot (fixed inset:0, z200,
+    bg #12101c) zawiera loadbar+spinner+credits = PRAWDZIWY czarny ekran
+    bootowy zakrywajacy aplikacje do revealu; 02-loading.css + regula
+    #boot; App.tsx hideLoadingScreen = display:none na #boot (chrome
+    znika CALOSCIOWO w jednym paint) + legacy safety (stary index.html z
+    cache + nowy bundle). Gate bez zmian: 15 plikow + rAF po pelnej
+    klatce + floor 400 ms. Od teraz: loader WIDOCZNY zawsze (nawet na
+    szybkim cache), spinner NIGDY nie plywa nad gra, gra pokazuje sie
+    dopiero kompletna. tsc CLEAN, smoke 108/108, build index-B7PLibvt.js,
+    sync ✓. BUILD_ID '50h27'.

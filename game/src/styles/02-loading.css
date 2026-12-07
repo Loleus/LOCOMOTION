@@ -1,5 +1,14 @@
 /* ---- LOADING SCREEN (copied from REVOLVE: 3D SVG spinner + LUKAMI credit
  * + script/asset loading bar) ---- */
+/* the OPAQUE fullscreen boot layer: covers the whole app until the boot
+ * gate reveals it (assets loaded + one composed frame + perceptibility
+ * floor). Everything inside keeps its viewport-fixed coordinates. */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #12101c;
+}
 @font-face {
   font-family: "Yarin";
   src: url("/fonts/Yarin-Regular.woff2") format("woff2");

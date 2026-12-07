@@ -26,6 +26,12 @@ interface RunState {
 // (spinner + bar + the LUKAMI credit — the credit lives ONLY on the loading
 // screen, never over the menu/board where its link would eat taps)
 function hideLoadingScreen() {
+  // the WHOLE boot layer (backdrop + spinner + bar + credit) disappears in
+  // one paint — the spinner can never linger over rendered content
+  const b = document.getElementById('boot')
+  if (b) b.style.display = 'none'
+  // legacy safety: if a cached old index.html (no #boot wrapper) meets the
+  // new bundle, still hide the individual chrome elements
   const sp = document.getElementById('loading-spinner')
   if (sp) sp.style.display = 'none'
   const lb = document.getElementById('loadbar')
