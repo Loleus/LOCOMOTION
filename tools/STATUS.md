@@ -3466,3 +3466,26 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     game/public potwierdzone cmp). tsc CLEAN, smoke 108/108, build
     po bumpie, sync ✓, multi-target subprocess model zbudowany (pwa/
     poki/itch zipy). BUILD_ID '50h46'.
+
+50h47. User: "PROBLEM NIEROZWIAZANY OD ZAWSZE - muzyka w dalszym ciagu
+    nie gra w petli, tylko sie konczy". DIAGNOZA z kodu (audio.ts):
+    scheduler formalnie poprawny (modulo 512, re-schedul, resync), ALE
+    single try/catch wokol CALEGO while: gdy scheduleStep rzuci wyjatek,
+    nextTime NIE jest przesuwane (advance PO wywolaniu) -> nastepny tick
+    probuje TEGO SAMEGO kroku -> rzuca znowu = WIECZNA CISZA przy
+    playing=true (dokladnie "muzyka sie konczy" w momencie pierwszego
+    rzucajacego kroku; petla 512 krokow @112bpm = 137.1s). Do tego
+    rasa: stop() podczas oczekujacego await ctx.resume() w start()
+    przejsciu (start wznowilby gre mimo OFF). FIX (trzy niezalezne
+    warstwy, kazda wystarcza): (1) try/catch PER STEP - zly krok zawsze
+    przesuwa petle (step+1, nextTime+=spb) i loguje RAZ per sygnatura
+    [music] step N failed - widoczne w konsoli jezeli wroci; (2)
+    WATCHDOG setInterval 1s: playing && timer==null -> re-kick tick;
+    nextTime < ct -> resync (timer zabity przez freeze/ext/UA nie
+    konczy muzyki); (3) wantPlaying flaga: start() po await resume()
+    wychodzi, jesli stop() zdazyl (rasa settings). tick wyniesiony do
+    metody klasy (visibilitychange handler widzi this.tick()).
+    WERYFIKACJA: symulacja node 20 min (tick 60ms, watchdog 1s,
+    kroki 300-305 failuja co petle): zaplanowane 4427/~4480 nut,
+    modulo OK, petla gra dalej. tsc CLEAN, smoke 108/108, build po
+    bumpie, sync ✓. BUILD_ID '50h47'.

@@ -48,6 +48,9 @@ export class MusicEngine {
   private bpm = 112
   private playing = false
   private disabled = false
+  private watchdog: number | null = null
+  private lastErrKey = ''
+  private wantPlaying = false
 
   private ensure(): AudioContext | null {
     if (this.disabled) return null
@@ -78,6 +81,7 @@ export class MusicEngine {
           if (document.visibilityState === 'visible') {
             if (this.ctx.state === 'suspended') void this.ctx.resume()
             if (this.nextTime < this.ctx.currentTime + 0.05) this.nextTime = this.ctx.currentTime + 0.08
+            if (this.timer === null) this.tick()
           }
         })
       }
@@ -95,10 +99,61 @@ export class MusicEngine {
 
   private baseGain = 0.5
 
+  // the scheduler tick — a class member so the visibility handler and the
+  // watchdog can always (re)kick it
+  private tick = () => {
+    if (!this.playing) return
+    const ctx2 = this.ctx
+    if (!ctx2) return
+    if (ctx2.state === 'suspended') void ctx2.resume()
+    const spb = 60 / this.bpm / 2 // eighth note
+    if (this.nextTime < ctx2.currentTime - 0.5) this.nextTime = ctx2.currentTime + 0.05 // skip the backlog
+    while (this.nextTime < ctx2.currentTime + 0.3) {
+      // EACH step is isolated: a failing note advances the loop anyway and
+      // logs once — one bad step can never stall the loop into permanent
+      // silence while `playing` stays true (the "music just ends" bug: the
+      // old single try/catch around the whole batch left nextTime frozen
+      // when a step threw, so every tick retried the same failing step)
+      try {
+        this.scheduleStep(this.step, this.nextTime)
+      } catch (err) {
+        const key = String(err)
+        if (this.lastErrKey !== key) {
+          this.lastErrKey = key
+          console.error('[music] step', this.step, 'failed, skipping:', err)
+        }
+      }
+      this.step = (this.step + 1) % (64 * 8)
+      this.nextTime += spb
+    }
+    this.timer = window.setTimeout(this.tick, 60) as unknown as number
+  }
+
+  // WATCHDOG: the scheduler chain must survive anything — a killed timer
+  // (tab freeze, extension, unknown UA behaviour) is re-kicked within 1 s;
+  // a stalled nextTime is resynced. The loop NEVER ends while playing.
+  private installWatchdog() {
+    if (this.watchdog !== null) return
+    this.watchdog = window.setInterval(() => {
+      if (!this.playing || !this.ctx) return
+      const ct = this.ctx.currentTime
+      if (this.ctx.state === 'suspended') void this.ctx.resume()
+      if (this.timer === null) {
+        this.nextTime = Math.max(this.nextTime, ct + 0.08)
+        this.tick()
+        return
+      }
+      if (this.nextTime < ct) this.nextTime = ct + 0.05
+    }, 1000) as unknown as number
+  }
+
   async start() {
     const ctx = this.ensure()
     if (!ctx) return
     if (ctx.state === 'suspended') await ctx.resume()
+    // a stop() that ran while the resume above was pending must win: only
+    // proceed when the caller still wants music (the settings race)
+    if (!this.wantPlaying) return
     if (this.master) this.master.gain.value = this.baseGain // un-mute (stop mutes physically)
     if (this.playing) {
       // loop resilience: an interrupted/throttled context must never leave
@@ -106,36 +161,23 @@ export class MusicEngine {
       if (this.nextTime < ctx.currentTime + 0.05) this.nextTime = ctx.currentTime + 0.08
       return
     }
+    this.wantPlaying = true
     this.playing = true
     this.step = 0 // ALWAYS from the top: re-enabling restarts the loop
     this.nextTime = ctx.currentTime + 0.08
-    const tick = () => {
-      if (!this.playing) return
-      const ctx2 = this.ctx!
-      if (!ctx2) return
-      if (ctx2.state === 'suspended') void ctx2.resume()
-      const spb = 60 / this.bpm / 2 // eighth note
-      try {
-        if (this.nextTime < ctx2.currentTime - 0.5) this.nextTime = ctx2.currentTime + 0.05 // skip the backlog
-        while (this.nextTime < ctx2.currentTime + 0.3) {
-          this.scheduleStep(this.step, this.nextTime)
-          this.step = (this.step + 1) % (64 * 8)
-          this.nextTime += spb
-        }
-      } catch {
-        /* a bad step must NEVER kill the scheduler chain */
-      }
-      this.timer = window.setTimeout(tick, 60) as unknown as number
-    }
-    tick()
+    this.tick()
+    this.installWatchdog()
   }
 
   stop() {
+    this.wantPlaying = false
     this.playing = false
     if (this.timer !== null) {
       clearTimeout(this.timer)
       this.timer = null
     }
+    // the watchdog stays alive for the NEXT start(); it is a no-op while
+    // playing is false
     // PHYSICAL off: master gain to zero mutes even the already-scheduled
     // note tails; re-enabling starts from the beginning (see start())
     if (this.master) this.master.gain.value = 0
