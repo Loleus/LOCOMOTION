@@ -18,7 +18,7 @@
   }
   .wcard { --logoSize: clamp(30px, 8.5vw, 46px); }
   .whead.wheadCenter { margin-bottom: 14px; }
-  .logoChip { margin-top: 24px; }
+  .logoGap { margin-top: 24px; }
   .wbtn { font-size: 12.5px; padding: 2px 7px; letter-spacing: 0.04em; min-width: 0; }
   .wbtn.big { font-size: 14px; }
   .wgrid3 { gap: 4px; }
@@ -35,7 +35,7 @@
   .wcard { padding: 6px; gap: 4px; }
   .wcard { --logoSize: clamp(24px, 6.5vw, 34px); }
   .whead.wheadCenter { margin-bottom: 10px; }
-  .logoChip { margin-top: 16px; }
+  .logoGap { margin-top: 16px; }
   .wbtn { font-size: 11.5px; }
   .wbtn.big { font-size: 13px; }
   .nickInput, .menuSel .wselBtn { font-size: 10.5px; }
@@ -93,14 +93,15 @@
  * source (see .wlogo), so no clipping is needed and the frame prints whole.
  * EQUAL THREE-SIDE GAPS (sides + top ONLY — the bottom edge was never part
  * of the request; the spacing under the logo unit is the ORIGINAL one).
- * LESSON: the napi-rs font measure UNDERESTIMATED Chrome — the real chip is
- * ~7.4em wide (side cream ~22px in the user's 300% screenshot), so the
- * calc((100% - 6.675em)/2) gave the top TWICE the sides. A percentage/
- * calculation can only be as good as the width estimate, so: ONE plain px
- * constant measured off the user's own screenshot — 22px content + 16px
- * card padding = 38px to the card edge ~= the rendered side distance.
+ * LESSON (twice burned): offline font measures LIE, so no CSS constant or
+ * calc can be trusted to know the RENDERED chip width. The equality is now
+ * measured IN THE BROWSER by components/Menus.tsx EqualTopGap: it sets
+ * .logoGap's margin-top to (content width - chip width) / 2 = by definition
+ * the same cream distance the sides get, true at every viewport, zoom and
+ * font-load state. The 22px here is only the no-JS first-paint fallback.
  * Portrait/short keep their fixed small top gaps (card fit constraint). */
-.logoChip { display: inline-block; font-size: var(--logoSize); margin-top: 22px; border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
+.logoGap { margin-top: 22px; }
+.logoChip { display: inline-block; font-size: var(--logoSize); border: max(2px, 0.09em) solid #c65a11; border-radius: 0.2em; padding: 0.16em 0.26em; background: #ffd297; filter: drop-shadow(0.1176em 0.1176em 0.0588em rgb(0, 0, 0)) drop-shadow(-0.1176em -0.1176em 0.1176em rgb(0, 0, 0)); }
 .logoChip .wlogo { width: auto; font-size: 1em; }
 /* the menu head is CENTERED: logo + the LUKAMI credit under it */
 .whead.wheadCenter { justify-content: center; text-align: center; }

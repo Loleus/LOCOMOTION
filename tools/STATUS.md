@@ -3012,3 +3012,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (22px zamiast ~44px; whead margin-bottom 26px z 50h1 = separacja
     user-approved - nietknieta). Build index-BUDDcojM.js, sync ✓.
     BUILD_ID '50h18'.
+
+50h19. User: "pomiedzy ramka menu a ramka logo dalej z gory wiecej odstępu
+    jak z boku, cos masz zjebana miarke" - TRZECI RAZ top > boki. Koniec z
+    offline pomiarami: EqualTopGap w Menus.tsx mierzy w PRZEGLADARCE
+    (parent.clientWidth - chip.offsetWidth)/2 i ustawia margin-top .logoGap
+    = definicyjnie TEN SAM dystans co boki (prawdziwe przy kazdym zoomie/
+    viewport/font-load; ResizeObserver na parent+chip - refit po loadzie
+    fontu Palette Mosaic). .logoGap{margin-top:22px} = tylko first-paint
+    no-JS fallback; media 24/16 (portret/short) na .logoGap. .logoChip bez
+    margin-top. tsc CLEAN, build index-C4irIsox.js, sync ✓, smoke 108/108.
+    BUILD_ID '50h19'.

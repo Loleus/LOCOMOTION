@@ -6,6 +6,34 @@ import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelN
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
+
+/** The menu logo frame's TOP cream gap must equal its SIDE cream gap
+ *  (three-side equality). CSS alone cannot know the RENDERED chip width —
+ *  font metrics differ per engine and offline measures lied twice — so
+ *  measure it in the browser: margin-top = (content width - chip width) / 2,
+ *  which is by definition the exact distance the sides get. The 22px in
+ *  .logoGap is only the no-JS first-paint value; ResizeObserver re-fits on
+ *  resize/zoom AND when the logo font finishes loading (the chip widens).
+ *  A dynamic measured value — same category as the editor's drag palette. */
+function EqualTopGap({ children }: { children: ReactNode }) {
+  const gap = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const el = gap.current
+    const parent = el?.parentElement as HTMLElement | null
+    const chip = el?.firstElementChild as HTMLElement | null
+    if (!el || !parent || !chip) return
+    const fit = () => {
+      const side = Math.max(0, (parent.clientWidth - chip.offsetWidth) / 2)
+      el.style.marginTop = `${side}px`
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(parent)
+    ro.observe(chip)
+    return () => ro.disconnect()
+  }, [])
+  return <div ref={gap} className="logoGap">{children}</div>
+}
 import { BUILD_ID } from '../game/build'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
@@ -135,8 +163,9 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           <div>
             {centerHead ? (
               // the menu logo wears THE SAME frame as the in-game/editor
-              // LOCOBOTS chip (1px orange border on cream, radius 6)
-              <div className="logoChip"><div className="wtitle wlogo">{title}</div></div>
+              // LOCOBOTS chip; EqualTopGap sets the TOP cream gap to exactly
+              // the side one (measured in the browser, see the component)
+              <EqualTopGap><div className="logoChip"><div className="wtitle wlogo">{title}</div></div></EqualTopGap>
             ) : (
               <div className="wtitle">{title}</div>
             )}

@@ -3,4 +3,4 @@
  *  cache (bundle, gfx, sw). If the server's build.json differs, the boot
  *  self-heal force-reloads ONCE — a stale tab (old JS + old SW cache) can
  *  never keep running after an update. */
-export const BUILD_ID = '50h18'
+export const BUILD_ID = '50h19'
