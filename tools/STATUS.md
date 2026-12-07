@@ -3161,3 +3161,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     szybkim cache), spinner NIGDY nie plywa nad gra, gra pokazuje sie
     dopiero kompletna. tsc CLEAN, smoke 108/108, build index-B7PLibvt.js,
     sync ✓. BUILD_ID '50h27'.
+
+50h28. User: "a gdzie logo lukami na dole? loader ma wygladac dokladnie
+    tak jak w REVOLVE". KORZEN: #credits mial inline visibility:hidden
+    (relikt starej architektury - chrome lezal luzem nad strona i kredyt
+    trzeba bylo chowac przed tapnieciami) i NIC go nigdy nie wlaczalo -
+    kredyt NIE istnial na loaderze. Fix: index.html - inline hidden
+    USUNIETY; kredyt widoczny od parse'a (siedzi wewnatrz
+    nieprzezroczystego #boot, wiec za nim tylko czarne tlo; przy reveal
+    znika z cala warstwa - link nie zyje nad menu/grą, stary powod
+    ukrycia obsolete). Wyglad bez zmian (REVOLVE copy: Yarin, glow
+    #e79041, bottom clamp(20px,3vmin,20px), center). tsc CLEAN, smoke
+    108/108, build index-BBk3d0MY.js, sync ✓. BUILD_ID '50h28'.

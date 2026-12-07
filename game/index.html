@@ -26,7 +26,12 @@
   <div id="boot">
     <div id="loadbar" role="progressbar" aria-label="Ładowanie gry"><div id="loadbar-fill"></div></div>
     <div id="loading-spinner" class="spinner" role="status" aria-label="Loading game"></div>
-    <div id="credits" style="visibility: hidden">
+    <!-- VISIBLE from parse (REVOLVE loader: the glowing LUKAMI credit at
+         the bottom is part of the loading screen). It lives INSIDE the
+         opaque #boot layer, so nothing but the black backdrop is behind it
+         and it vanishes with the whole layer at reveal — the old inline
+         visibility:hidden (chrome floating over the app) is obsolete. -->
+    <div id="credits">
       <a href="https://loleus.github.io/" target="_blank" rel="noopener noreferrer">
         ©2026 LUKAMI
       </a>
