@@ -3261,3 +3261,25 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (04-menu) NIE jest martwa (edge scrollbar przy overflow-y:auto w
     .wwrap portrait) - zostaje. tsc CLEAN, smoke 108/108, build po
     bumpie, sync ✓. BUILD_ID '50h32'.
+
+50h33. User: "przywroc oryginalne kolory na loaderze z revolve
+    (swipera, paska i logo, teraz sa pomaranczowe); ekran loadera moze
+    zniknac dopiero po tym jak pojawi sie logo lukami na dole, teraz
+    znika zanim sie pojawi; logo ma sie utrzymywac, najpierw zgrac
+    czcionki loga i logo, potem swiper, ma dzialac, a na koncu loader
+    wczytuje assety". Zrodlo PRAWDZIWYCH wartosci odzyskane z repo
+    Loleus/revolve_dev (gh api; index.css + loader.js + index.html -
+    /tmp z referencja nie persistuje): spinner fill #80b0f0 + glow #8bf
+    x4 (bylo #e79041), credits color #c3cff5 + glow #8bf x4 (bylo
+    #ffd297/#e79041), backdrop html/body REVOLVE = #000 czyste (boot
+    bylo #12101c), pasek NIE istnieje w REVOLVE (loader.js = sam
+    preloader tekstur; bar to nasz dodatek) -> bar rekolorowany w te
+    sama niebieska rodzine: bg rgba(136,187,255,.22) (#8bf), fill
+    #80b0f0. Sekwencja: main.tsx showCredits ustawia __lukamiShown +
+    dispatchEvent('lukami-shown'); App boot gate: reveal wymaga pct>=1
+    ORAZ logoShown (listener lukami-shown -> applyBootPct) - boot NIE
+    zniknie przed logo; belt 1200 ms + catch gwarantuja event nawet przy
+    zawieszonym foncie (deadlock niemozliwy); floor 400 ms + failsafe 6s
+    bez zmian; spinner + bar dzialaja od parse'a (CSS anim), logo po
+    fontach i utrzymuje sie do revealu. tsc CLEAN, smoke 108/108, build
+    po bumpie, sync ✓. BUILD_ID '50h33'.

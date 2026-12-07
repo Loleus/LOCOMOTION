@@ -44,6 +44,8 @@ if (creditsEl) {
     if (shown) return
     shown = true
     creditsEl.style.visibility = 'visible'
+    ;(window as unknown as { __lukamiShown?: boolean }).__lukamiShown = true
+    window.dispatchEvent(new Event('lukami-shown'))
   }
   document.fonts.load('1em Yarin').then(showCredits).catch(showCredits)
   setTimeout(showCredits, 1200)

@@ -46,11 +46,14 @@ const bootT0 = performance.now()
 let tilePct = 0
 let groundPct = 0
 let revealed = false
+let logoShown = !!(window as unknown as { __lukamiShown?: boolean }).__lukamiShown
 const applyBootPct = () => {
   const pct = (tilePct + groundPct) / 2
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1 && !revealed) {
+  // the boot screen may hide only AFTER the LUKAMI credit has appeared (the
+  // credit gates on its font; the belt in main.tsx guarantees the event)
+  if (pct >= 1 && logoShown && !revealed) {
     revealed = true
     // reveal one frame later: the last asset's arrival dispatched resize, so
     // the atomic preview redraw has painted before the chrome hides
@@ -68,6 +71,10 @@ void preloadTileFiles((pct) => {
 })
 void preloadGrounds((pct) => {
   groundPct = pct
+  applyBootPct()
+})
+window.addEventListener('lukami-shown', () => {
+  logoShown = true
   applyBootPct()
 })
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
