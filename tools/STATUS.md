@@ -3192,3 +3192,25 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     gate (load-once) - redraw zawsze pelny. Loader/gra/edytor
     NIETYKNITE. tsc CLEAN, smoke 108/108, build index-CwhnqCTq.js,
     sync ✓. BUILD_ID '50h29'.
+
+50h30. User: "nie dziala, dodatkowo miga na poczatku nieostylowany ekran,
+    bialy z niebieskim linkiem lukami w lewym gornym rogu, nic bez styli
+    i fontow nie ma prawa sie pokazac, fullscreen pod menu dalej nie
+    dziala". Dwa fixy: (1) FOUC - #boot mial styl tylko w zewnetrznym CSS
+    (przed nim surowy bialy ekran + niebieski link). Teraz #boot ma
+    INLINE style (fixed inset:0 z200 #12101c) = czarny covering od
+    pierwszego painta parse'a, zanim cokolwiek dojdzie; kredyt LUKAMI
+    z powrotem inline visibility:hidden + reveal w main.tsx gated na
+    document.fonts.load('1em Yarin') (+ belt 1200 ms) - kredyt NIGDY
+    nie pokazuje sie surowy. (2) FULLSCREEN - KLUCZOWA OB~SERWACJA:
+    edytor "dziala po fullscreen" bo jest OTWIERANY PO fullscreen i
+    mierzy SWIEZO NA MONTAZU (zaden live-refit nie zostal u usera
+    udowodniony). Fix = udowodniony wzorzec: fullscreenchange (API, ten
+    sam event co glif FsButton - DZIALA u usera) -> setFsTick ->
+    key={fsTick} na canvasie = REMOUNT node -> useLayoutEffect mierzy
+    osadzony viewport i rysuje PRE-PAINT (jeden pelny frame, nigdy
+    pusty/polowy; assety z boot gate). Handler eventa NIC nie rysuje.
+    Resize (bez fullscreen) = setFitTick -> ten sam layout effect.
+    Engine w ref per poziom (useLayoutEffect, refit go nie odtwarza).
+    Zero timerow, zero RO. Loader, gra, edytor NIETYKNITE. tsc CLEAN,
+    smoke 108/108, build index-BREnzGiX.js, sync ✓. BUILD_ID '50h30'.
