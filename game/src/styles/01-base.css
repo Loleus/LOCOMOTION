@@ -21,7 +21,8 @@ body {
   background: radial-gradient(1400px 900px at 50% 28%, #7d2206 0%, #6d1703 55%, #521002 100%);
   background-color: #6d1703;
   color: var(--ink);
-  /* the MAIN typeface: Chelsea Market (Google Fonts), Arial/sans fallback */
+  /* the MAIN typeface: Chelsea Market (self-hosted, see 02-loading.css),
+   * Arial/sans fallback */
   font-family: 'Chelsea Market', Arial, sans-serif;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;

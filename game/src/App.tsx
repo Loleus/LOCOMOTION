@@ -46,11 +46,12 @@ function hideLoadingScreen() {
 // after the assets are complete AND the credit has held its minimum time.
 let tilePct = 0
 let groundPct = 0
+let fontPct = 0
 let revealed = false
 let logoShownAt = 0
 let preloadsStarted = false
 const applyBootPct = () => {
-  const pct = (tilePct + groundPct) / 2
+  const pct = (tilePct + groundPct + fontPct) / 3
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
   if (pct >= 1 && logoShownAt > 0 && !revealed) {
@@ -74,6 +75,25 @@ const startPreloads = () => {
     groundPct = pct
     applyBootPct()
   })
+  // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
+  // (Palette Mosaic) and the body face (Chelsea Market latin + latin-ext)
+  const fontLoads = [
+    document.fonts.load('1em "Palette Mosaic"'),
+    document.fonts.load('16px "Chelsea Market"', 'Aa'),
+    document.fonts.load('16px "Chelsea Market"', 'ąćęłńóśźż'),
+  ]
+  let done = 0
+  for (const p of fontLoads) {
+    p.then(() => {
+      done++
+      fontPct = done / fontLoads.length
+      applyBootPct()
+    }).catch(() => {
+      done++
+      fontPct = done / fontLoads.length
+      applyBootPct()
+    })
+  }
 }
 const onLogoShown = () => {
   if (!logoShownAt) logoShownAt = performance.now()

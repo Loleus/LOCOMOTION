@@ -3328,3 +3328,23 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     menu "(c)2026 LUKAMI" (bylo "©2026 LUKAMI"). Loader (Yarin #c3cff5
     z glow #8bf) NIEZMIENNY - tam symbol © zostaje. tsc CLEAN, smoke
     108/108, build index-BCqr-eMs.js, sync ✓. BUILD_ID '50h37'.
+
+50h38. User: "LOGO LOCOBOTS na menu wczytuje dopiero fonty jak napis
+    juz jest, pobierz te czcionke, daj lokalnie i pobieraj z assetami".
+    Koren: Chelsea Market + Palette Mosaic (logo) szly z Google Fonts
+    z display=swap = FOUT na logo (napis w fallbacku, potem swap).
+    Fix: (1) fonty SELF-HOSTED z npm @fontsource (registry wolny,
+    fonts.googleapis.com poza allowlista): public/fonts/
+    palette-mosaic-latin-400.woff2, chelsea-market-latin-400.woff2 +
+    chelsea-market-latin-ext-400.woff2 (polskie znaki w UI); @font-face
+    z unicode-range w 02-loading.css (obok Yarina); index.html: preconnect
+    x2 + 2 Google linki USUNIETE (zero zewnetrznych zaleznosci).
+    (2) Fonty wczytywane Z ASSETAMI: trzeci kanal boot gate'a fontPct -
+    document.fonts.load PM + CM latin + CM latin-ext (tekst 'ace...' dla
+    latin-ext), progress (tile+ground+font)/3, reveal nadal wymaga
+    logoShownAt + pct>=1 - logo LOCOBOTS ma font GOTOWY przed
+    pierwszym pokazaniem (FOUT niemozliwy). Root sync: gfx/fonts nie
+    jest czescia sync (fonts/ w game/public i tak root index nie
+    referuje...) - SPRAWDZONE: sync_root_build.sh kopiuje fonts/
+    (ls gfx/fonts pokazuje 4 pliki). tsc CLEAN, smoke 108/108, build
+    po bumpie, sync ✓. BUILD_ID '50h38'.
