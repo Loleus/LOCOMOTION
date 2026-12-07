@@ -3313,3 +3313,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (loleus.github.io). sub w card() uzywany TYLKO przez menu
     (USTAWIENIA/INSTRUKCJA/WYNIKI = null) - inne ekrany nietkniete.
     tsc CLEAN, smoke 108/108, build po bumpie, sync ✓. BUILD_ID '50h35'.
+
+50h36. User: "zostaw napis loga pod menu ale zamien na stare czcionki,
+    podstawowe, kolor tez". Tekst "©2026 LUKAMI" ZOSTAJE (50h35);
+    .wsubLink restylowany Z POWROTEM na oryginal (sprzed 50h35):
+    Chelsea Market dziedziczony, 16px przez .wsub (rodzic), color
+    #c65a11, hover underline #6d1703, letter-spacing 1px - zero Yarin,
+    zero glow, zero clamp (loader niezmienny). Loader + cala reszta
+    bez zmian. tsc CLEAN, smoke 108/108, build index-J9_pTM3w.js, sync
+    ✓. BUILD_ID '50h36'.
