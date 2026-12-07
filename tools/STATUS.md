@@ -3387,3 +3387,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     alfa .8; zero offsetu (wszystkie strony). Konsekwentnie jedna
     zmienna (intensywnosc tego samego cienia od 50h40). tsc CLEAN,
     smoke 108/108, build po bumpie, sync ✓. BUILD_ID '50h42'.
+
+50h43. User: screen + "teraz w ogole nie ma cienia, ani duzego ani
+    malego, cienia nie umiesz nawet zrobic?". FIZYKA wyjasniona userowi:
+    cien bez offsetu o blurze 1.5px (50h42) chowa sie ZA 2px ramka
+    #c65a11 (ciemna); cien pod literami (.wlogo, offset 2px + blur 1px)
+    jest widoczny DZIEKI offsetowi (odsuwa sie od glifu). Zatem
+    symetryczny widoczny cien wymaga: pelna cern (#000, jak rimy liter)
+    + blur 0.0547em (~3.5px @ logoSize 64) = wystaje ~3px POZA ramke
+    ze wszystkich stron, gesty i maly (nie rozmyty jak 7.5px w 50h41,
+    nie niewidoczny jak 1.5px w 50h42). tsc CLEAN, smoke 108/108,
+    build po bumpie, sync ✓. BUILD_ID '50h43'.
