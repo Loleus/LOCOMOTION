@@ -18,8 +18,8 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   /* the PAGE behind the modals: dark maroon straight from the user palette
    * (6D1703 family — dark but never black); the modals themselves stay light */
-  background: radial-gradient(1400px 900px at 50% 28%, #7d2206 0%, #6d1703 55%, #521002 100%);
-  background-color: #6d1703;
+  /* background: radial-gradient(1400px 900px at 50% 28%, #7d2206 0%, #6d1703 55%, #521002 100%); */
+  background-color: #3f2515;
   color: var(--ink);
   /* the MAIN typeface: Chelsea Market (self-hosted, see 02-loading.css),
    * Arial/sans fallback */

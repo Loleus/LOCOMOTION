@@ -69,7 +69,7 @@
  * fills the viewport (fitViewport), the palette floats on the side edge */
 .edScreen {
   position: fixed; inset: 0; overflow: hidden;
-  background: radial-gradient(1400px 900px at 50% 40%, #7d2206 0%, #6d1703 55%, #521002 100%);
+  /* background: radial-gradient(1400px 900px at 50% 40%, #7d2206 0%, #6d1703 55%, #521002 100%); */
 }
 .edStage {
   position: absolute; inset: 0;
