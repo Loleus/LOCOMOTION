@@ -3589,3 +3589,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (hashy GFX i wersji bez zmian po drugim runie); test 512x384 -> JPEG
     256x256 bez cropu; root gfx == game/public/gfx; tsc + Vite build OK
     (67 precached files, 3.08 MB). BUILD_ID '50h52'.
+
+50h53. User: "w .edCanvas usun border i daj ciemniejsze / bardziej
+    wyrazne krawedzie kafelek w edytorze, nie zmieniajac rozmiaru
+    edytora ... w grze maja byc bez szwow". FIX: .edCanvas border/border-
+    radius usuniete (canvas nadal ma ten sam rozmiar ustawiany przez
+    renderFrame; zniknel tez 2px blad mapowania wskaznika od border-box).
+    Grid BoardEditor: bialy alpha 0.10 -> ciemny rgba(18,7,2,0.72),
+    linia 2 device px (lineWidth=2/deviceScale), wspolrzedne snap do
+    pikseli urzadzenia. Overlay istnieje WYLACZNIE w BoardEditor; renderer
+    gry pozostaje bez szwow. tsc + Vite build OK. BUILD_ID '50h53'.
