@@ -3,7 +3,7 @@
  * while painting, back on pointer release (KAFLE button re-opens it) */
 /* all component styles live HERE — no inline styles in components */
 .menuBoard { position: absolute; inset: 0; margin: auto; z-index: 0; pointer-events: none; }
-.edCanvas { touch-action: none; display: block; border: 2px solid #c65a11; border-radius: 6px; }
+.edCanvas { touch-action: none; display: block; border: none; border-radius: 0; }
 .menuMusic { flex: 1; }
 .menuSfx { flex: 1.35; }
 .wnoteCenter { text-align: center; }

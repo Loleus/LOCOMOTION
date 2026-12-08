@@ -3568,3 +3568,95 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zostaja (ciaglosc tego co user wlaczyl przyciskiem). tsc CLEAN,
     smoke 108/108, build locobots-0eac06f42480, sync OK. BUILD_ID
     '50h51'.
+
+50h52. User: "zrodlo prawdy grafiki kafelek ... 12 tekstur 256x256 ...
+    A=00, B=01 ... wszystkie w jednym kierunku". NOWY PIPELINE: (1)
+    kafle/01..12 (mieszane PNG/JPG, 250..2048px) -> kafle/00..11.png,
+    wszystkie PNG 256x256; stary 01.png (jedyne 256x256) przeniesiony
+    byte-for-byte do 00.png, pozostale tylko skalowane (bez cropu). (2)
+    tools/generate_ground.py przestal czyrac foto Marsa/tintowac: czyta
+    wylacznie kafle/00..11.png, skaluje zamienniki do 256x256 i zapisuje
+    game/public/gfx/ground-A..L.jpg; po full runu uruchamia wlasny
+    export_assets.ts (plansze + ikony palety + roboty), synchronizuje root
+    gfx/ i generuje assetVersion.ts z hashem wszystkich plikow GFX (auto
+    cache-bust dla przegladarki/PWA). Dodane npm run generate:assets,
+    npm run export:assets (external @napi-rs/canvas dla .node) oraz
+    tools/requirements.txt. (3) staticLayer: usuniety mirror tiling
+    flipX/flipY/translate/scale - kazda komorka drawImage w tej samej
+    orientacji; komentarze 320/224px ustawione na 256. WERYFIKACJA:
+    12/12 zrodel i 12/12 outputow PNG/JPEG 256x256; mapa A..L=00..11
+    potwierdzona MAE (diagonalna <3.6 vs inne >20); generator idempotent
+    (hashy GFX i wersji bez zmian po drugim runie); test 512x384 -> JPEG
+    256x256 bez cropu; root gfx == game/public/gfx; tsc + Vite build OK
+    (67 precached files, 3.08 MB). BUILD_ID '50h52'.
+
+50h53. User: "w .edCanvas usun border i daj ciemniejsze / bardziej
+    wyrazne krawedzie kafelek w edytorze, nie zmieniajac rozmiaru
+    edytora ... w grze maja byc bez szwow". FIX: .edCanvas border/border-
+    radius usuniete (canvas nadal ma ten sam rozmiar ustawiany przez
+    renderFrame; zniknel tez 2px blad mapowania wskaznika od border-box).
+    Grid BoardEditor: bialy alpha 0.10 -> ciemny rgba(18,7,2,0.72),
+    linia 2 device px (lineWidth=2/deviceScale), wspolrzedne snap do
+    pikseli urzadzenia. Overlay istnieje WYLACZNIE w BoardEditor; renderer
+    gry pozostaje bez szwow. tsc + Vite build OK. BUILD_ID '50h53'.
+
+50h54. User: "logo LOCOBOTS w lewym gornym rogu ma miec takie samo
+    tlo i ramki jak logo w menu, logo to jest calosc z ramkami i
+    cieniami". FIX: HUD i edytor uzywaja teraz tego samego kompletnego
+    logo co menu: button.logoChip.gtLogo + wewnetrzny span.wlogo. Ramka,
+    kremowe obramowanie, brazowe tlo i cien pochodza z .logoChip; chromowany
+    tekst + jego rim-shadow z .wlogo. Usunieta stara .chip ramka HUD i
+    duplikowanie gradientu w .gtLogo; pozostawiony tylko mniejszy rozmiar
+    17px. Build OK. BUILD_ID '50h54'.
+
+50h55. User: "okienko info podczas gry z lewego korzenia przenies do
+    dolnego lewego ... poszerz ... pierwszy wiersz ... tylko bank A ...
+    Poziom: A 001/108". FIX: .gameSide przeniesione z top/left na
+    left:12px bottom:12px (landscape 4px), stal szerokosc 216px jak edOps
+    + max-width viewport. Pierwszy wiersz: gameLetterOf + zero-padded index,
+    format "Poziom: A 001/108"; custom pozostaje "Poziom: WŁASNY".
+    .statLevel wylacza justify-space-between i wrapping. Build OK.
+    BUILD_ID '50h55'.
+
+50h56. KOREKTA 50h55: pierwszy wiersz ma byc jak pozostale — label
+    "Poziom:" po lewej, CALA wartosc "A 001/108" po prawej. Usunięte
+    .statLevel flex-start; .gameSide width 216px -> max-content, wiec panel
+    ma dokladnie szerokosc najdluzszego wiersza (bez zadnej nadwyzki).
+    Wiersze maja white-space:nowrap. Build OK. BUILD_ID '50h56'.
+
+50h57. User: "RESET LEVELI ... tylko poziomy odblokowane, ale jeszcze
+    nie ograne; nie ma resetowac progresu, do tego jest RESET PROGRESU".
+    FIX: resetLevels() nie robi juz structuredClone(DEFAULTS). Wczytuje
+    save i ustawia maxLevel = progress.level, czyli usuwa tylko dodatkowe
+    odblokowania poza frontierem; progress, punkty, levelBest, scores,
+    ustawienia i custom boards zostaja. resetProgress() bez zmian: zeruje
+    progress, zachowuje maxLevel. Poprawione komunikaty w settings i
+    edytorze. TEST: maxLevel 50/progress 10 -> reset levels maxLevel 10,
+    progress 10/1234 bez zmian; nastepny reset progresu -> progress 1/0,
+    maxLevel nadal 10. Build OK. BUILD_ID '50h57'.
+
+50h58. User: po RESET LEVELI menu ma pokazac ostatnia dostepna plansze,
+    nie zablokowany wybor; przyklad: progress 3, unlock all, wybor 14,
+    reset -> plansza 3. FIX: Menus resetLevels() po callbacku ustawia
+    levelSel = save.progress.level (frontier). Dodatkowy efekt na maxLevel
+    clampuje selekcje do maxLevel, wiec zaden reset nie moze zostawic
+    zablokowanego wiersza. Obie sciezki resetu (settings + edytor) uzywaja
+    wrappera. Build OK. BUILD_ID '50h58'.
+
+50h59. User: robot po spawnie ma byc od razu wzdluz torow, nie osi X.
+    KORZEN: podczas holdT engine ustawia rpX/rpY na biezacej pozycji, wiec
+    renderer ma zerowy wektor headingu; przy undefined angle fallback
+    atan2(0,0)=0. FIX: spawnRobotAt ustawia angle = atan2(to-from) juz w
+    obiekcie Robot. Test: 30 spawnow, 20 pionowych/skosnych, kat zawsze
+    rowny kierunkowi krawedzi i pozostaje po pierwszym hold-step. Build OK.
+    BUILD_ID '50h59'.
+
+50h60. User: glowny przycisk ma pokazywac tylko START albo KONTYNUUJ,
+    bez numeru poziomu; napraw podwójne uruchamianie loadera na starcie.
+    FIX: usunieto suffix "— A 001/108" z przycisku menu. Przyczyna
+    podwojnego loadera: build.ts mial nadal BUILD_ID '50h51', podczas gdy
+    public/build.json mial '50h59', wiec boot self-heal robil dodatkowy
+    reload. Oba identyfikatory zsynchronizowano i podniesiono do '50h60'.
+    Zapis progresu nie byl zmieniany (zgłoszenie bylo falszywym alarmem;
+    localStorage dzialal, przegladarka/sw dokonywaly aktualizacji). Build OK.
+    BUILD_ID '50h60'.

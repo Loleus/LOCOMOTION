@@ -1,82 +1,171 @@
 #!/usr/bin/env python3
-"""GROUND TILE GENERATOR — ONE SEAMLESS tile per game set (A..L).
+"""Generate every ground texture in the game from the 12 source tiles.
 
-Bakes 12 seamless square textures (game/public/gfx/ground-<L>.jpg), one
-per game set, REPEATED across the whole board — the asset model the user
-set: "jeden seamless kafelek powtarzany, na sekcję — 12 seamless kafelków
-i nic poza tym". No variants, no mosaics, no atlases.
+Source of truth (A -> 00, B -> 01, ..., L -> 11):
 
-Each tile is ONE contiguous photo crop (SEAM x SEAM) from the Mars
-reference photo (sector core + deterministic jitter per set), tinted
-toward the set's hue family — and that is ALL: the file keeps 100% of
-the photo's grain. Seamlessness is achieved by MIRROR TILING in the
-renderer (each cell draws the tile normally or flipped, so every edge
-continues pixel-for-pixel into its neighbour), which needs no edge
-processing whatsoever — no smeared bands, no erased texture.
+    kafle/00.png ... kafle/11.png
 
-Run:  python3 tools/generate_ground.py
+The source tiles are lossless 256x256 PNGs. Larger replacements are scaled
+(never cropped) to 256x256 and encoded as runtime JPEGs. The default run also
+re-exports the derived tile/palette textures with the game's own TypeScript
+bake code, mirrors the result to the root playable-build assets, and updates
+the cache-busting asset version.
+
+Run from the repository root:
+
+    python3 -m pip install -r tools/requirements.txt
+    cd game && npm install && cd ..
+    python3 tools/generate_ground.py
+
+Ground-only run (no Node/npm required):
+
+    python3 tools/generate_ground.py --ground-only
 """
-import colorsys
-import math
-import os
-import random
-from PIL import Image, ImageChops, ImageDraw
+from __future__ import annotations
 
-OUT = os.path.join(os.path.dirname(__file__), '..', 'game', 'public', 'gfx')
-SRC = os.path.join(os.path.dirname(__file__), 'assets', 'mars_wide.jpg')
-SEAM = 320   # seamless tile source size (shown at 24 board px: fine grain)
-WORK_W = 3840  # cap only; the photo is 1920 wide and is never upscaled
-BASE_H = 20    # the source photo's rust family (hue anchor for tinting)
+import argparse
+import hashlib
+import io
+import shutil
+import subprocess
+from pathlib import Path
 
-# mirrors render.ts GAME_SETS (hue, sat) — anchor family from the reference photos
-GAME_SETS = {
-    'A': (12, 44), 'B': (22, 42), 'C': (28, 38), 'D': (352, 24),
-    'E': (18, 50), 'F': (6, 16), 'G': (2, 42), 'H': (36, 30),
-    'I': (14, 26), 'J': (11, 44), 'K': (334, 22), 'L': (30, 44),
-}
+try:
+    from PIL import Image, ImageOps
+except ImportError as exc:  # pragma: no cover - depends on the local Python env
+    raise SystemExit(
+        "Missing Pillow. Install it with: "
+        "python3 -m pip install -r tools/requirements.txt"
+    ) from exc
 
 
-def tint(crop, letter):
-    """shift the crop's palette toward the game set (hue rotation + sat
-    scale) WITHOUT touching luminance structure — the photo detail stays
-    100% intact, only the temperature changes per game"""
-    h, sat = GAME_SETS[letter]
-    hsv = crop.convert('HSV')
-    px = hsv.load()
-    dh = int(round(((h - BASE_H) % 360) / 360 * 255))
-    sf = sat / 48.0
-    for y in range(crop.height):
-        for x in range(crop.width):
-            H_, S_, V_ = px[x, y]
-            px[x, y] = ((H_ + dh) & 255, max(0, min(255, int(S_ * sf))), V_)
-    return hsv.convert('RGB')
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_DIR = ROOT / "kafle"
+GAME_DIR = ROOT / "game"
+PUBLIC_GFX = GAME_DIR / "public" / "gfx"
+ROOT_GFX = ROOT / "gfx"
+VERSION_FILE = GAME_DIR / "src" / "game" / "render" / "assetVersion.ts"
+
+LETTERS = tuple("ABCDEFGHIJKL")
+TILE_SIZE = (256, 256)
+JPEG_QUALITY = 94
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    img = Image.open(SRC).convert('RGB')
-    if img.width > WORK_W:  # never upscale the source, only cap it
-        img = img.resize((WORK_W, int(img.height * WORK_W / img.width)), Image.LANCZOS)
-    W, H = img.size
-    print(f'source: {img.size}, 1 seamless tile x 12 sets')
-    letters = list(GAME_SETS)
-    for zi, letter in enumerate(letters):
-        # each set cuts a DIFFERENT photo window: its sector core
-        # (+ deterministic jitter), clamped inside the photo
-        cx = W / 4 * (zi % 4) + W / 8
-        cy = H / 3 * (zi // 4) + H / 6
-        rng = random.Random(f'seam-{letter}')
-        bx = int(min(max(cx - SEAM / 2 + rng.uniform(-70, 70), 0), W - SEAM))
-        by = int(min(max(cy - SEAM / 2 + rng.uniform(-40, 40), 0), H - SEAM))
-        crop = tint(img.crop((bx, by, bx + SEAM, by + SEAM)), letter)
-        # NO edge processing: the file is the pure photo crop. Seamlessness
-        # comes from MIRROR TILING in the renderer (adjacent cells are
-        # flipped copies, so edges continue pixel-for-pixel) — no smeared
-        # bands, no erased grain (the user: "bez mazania i gumkowania").
-        path = os.path.join(OUT, f'ground-{letter}.jpg')
-        crop.save(path, quality=90)
-        print(f'{letter}: window ({bx},{by}) {SEAM}x{SEAM} -> ground-{letter}.jpg')
+def source_tile(index: int) -> Path:
+    return SOURCE_DIR / f"{index:02d}.png"
 
 
-if __name__ == '__main__':
+def render_ground(index: int, letter: str) -> bytes:
+    """Return one deterministic 256x256 JPEG, without cropping or tinting."""
+    path = source_tile(index)
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing source tile: {path}")
+
+    with Image.open(path) as opened:
+        image = ImageOps.exif_transpose(opened)
+        if image.size != TILE_SIZE:
+            print(
+                f"{letter}: {path.name} {image.size[0]}x{image.size[1]}"
+                f" -> {TILE_SIZE[0]}x{TILE_SIZE[1]} (scale, no crop)"
+            )
+            image = image.resize(TILE_SIZE, Image.Resampling.LANCZOS)
+        else:
+            print(f"{letter}: {path.name} {TILE_SIZE[0]}x{TILE_SIZE[1]} (unchanged size)")
+        image = image.convert("RGB")
+
+    encoded = io.BytesIO()
+    image.save(
+        encoded,
+        format="JPEG",
+        quality=JPEG_QUALITY,
+        subsampling=0,
+    )
+    return encoded.getvalue()
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_bytes(data)
+    temporary.replace(path)
+
+
+def export_derived_assets() -> None:
+    """Rebuild tile strips, palette icons and robot frames from the new ground."""
+    if not (GAME_DIR / "node_modules").is_dir():
+        raise RuntimeError(
+            "game/node_modules is missing. Run `cd game && npm install` first, "
+            "or use --ground-only to regenerate only ground-*.jpg."
+        )
+    npm = shutil.which("npm")
+    if not npm:
+        raise RuntimeError("npm is required to rebuild the derived game textures")
+    subprocess.run(
+        [npm, "run", "export:assets", "--silent"],
+        cwd=GAME_DIR,
+        check=True,
+    )
+
+
+def sync_root_gfx() -> None:
+    """Keep the tracked root playable-build assets in sync with game/public."""
+    if ROOT_GFX.is_symlink() or ROOT_GFX.is_file():
+        ROOT_GFX.unlink()
+    elif ROOT_GFX.exists():
+        shutil.rmtree(ROOT_GFX)
+    shutil.copytree(PUBLIC_GFX, ROOT_GFX)
+
+
+def write_asset_version() -> str:
+    """Hash all generated gfx so browsers/PWA never reuse a stale texture."""
+    digest = hashlib.sha256()
+    for path in sorted(PUBLIC_GFX.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(PUBLIC_GFX).as_posix()
+        digest.update(relative.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+    version = f"gf-{digest.hexdigest()[:12]}"
+    write_atomic(
+        VERSION_FILE,
+        (
+            "// Generated by tools/generate_ground.py; do not edit.\n"
+            f"export const GFXV = '{version}'\n"
+        ).encode("utf-8"),
+    )
+    return version
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--ground-only",
+        action="store_true",
+        help="skip the TypeScript tile/icon export (does not require npm)",
+    )
+    args = parser.parse_args()
+
+    missing = [source_tile(i) for i in range(len(LETTERS)) if not source_tile(i).is_file()]
+    if missing:
+        raise FileNotFoundError(
+            "Expected 12 source tiles kafle/00.png .. kafle/11.png. Missing: "
+            + ", ".join(path.name for path in missing)
+        )
+
+    PUBLIC_GFX.mkdir(parents=True, exist_ok=True)
+    for index, letter in enumerate(LETTERS):
+        data = render_ground(index, letter)
+        write_atomic(PUBLIC_GFX / f"ground-{letter}.jpg", data)
+
+    if not args.ground_only:
+        export_derived_assets()
+
+    sync_root_gfx()
+    version = write_asset_version()
+    print(f"Generated {len(LETTERS)} ground textures: A=00, B=01, ..., L=11")
+    print(f"Asset cache version: {version}")
+
+
+if __name__ == "__main__":
     main()

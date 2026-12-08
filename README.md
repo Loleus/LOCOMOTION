@@ -19,6 +19,39 @@ bash tools/sync_root_build.sh && python3 -m http.server 8000
 
 Build NIE jest commitowany do repo (gitignore) — repo trzyma tylko źródła.
 
+## 🎨 Kafle tła — źródło prawdy
+
+Folder `kafle/` jest jedynym źródłem grafik tła. Zawiera 12 jednolitych
+tekstur PNG 256×256; mapa poziomów jest stała:
+
+| Poziom | Kafel źródłowy | Tekstura runtime |
+|---|---|---|
+| A | `kafle/00.png` | `game/public/gfx/ground-A.jpg` |
+| B | `kafle/01.png` | `game/public/gfx/ground-B.jpg` |
+| … | … | … |
+| L | `kafle/11.png` | `game/public/gfx/ground-L.jpg` |
+
+Wszystkie kafle źródłowe mają 256×256. Większe zamienniki generator skaluje
+do tego rozmiaru (bez cropu), a mniejsze dopasowuje w górę. Renderer rysuje
+je bez lustrzanych kopii — wszystkie komórki mają tę samą orientację.
+
+Po podmianie plików w `kafle/` przebuduj cały zestaw grafik:
+
+```bash
+python3 -m pip install -r tools/requirements.txt
+cd game && npm install && cd ..
+python3 tools/generate_ground.py
+# albo z katalogu game: npm run generate:assets
+```
+
+Generator nadpisuje 12 tekstur tła, przebudowuje z nich plansze oraz ikony
+z palety (`tools/export_assets.ts`), synchronizuje kopię `gfx/` dla builda
+roota i automatycznie zmienia wersję cache’a assetów. Samo tło, bez Node/npm:
+
+```bash
+python3 tools/generate_ground.py --ground-only
+```
+
 
 ## 🧩 Model danych oryginału (zdekodowany)
 

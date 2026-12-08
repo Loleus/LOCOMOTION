@@ -74,6 +74,18 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   useEffect(() => {
     setLevelSel(save.progress.level)
   }, [save.progress.level])
+  // A level reset can lower maxLevel without moving the campaign frontier.
+  // Never leave the menu pointing at a row that has just become locked.
+  useEffect(() => {
+    setLevelSel((current) => Math.min(current, save.maxLevel))
+  }, [save.maxLevel])
+  // RESET LEVELI keeps progress, so the post-reset selection is exactly the
+  // frontier (the last level reached by the player), even when the old
+  // selection was a code/unlock-all level far beyond it.
+  const resetLevels = () => {
+    onResetLevels()
+    setLevelSel(save.progress.level)
+  }
   // exiting a run re-selects the frontier too (START = KONTYNUUJ with the
   // carried score); browsing inside the menu keeps the selection
   const prevScreen = useRef<string>(screen)
@@ -265,7 +277,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         )}
 
         <button className="wbtn big" onClick={start}>
-          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'} — {gameLetterOf(levelSel)} {String(levelSel).padStart(3, '0')}/{LEVEL_COUNT}
+          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'}
         </button>
 
         <div className="wnote wnoteCenter">
@@ -338,7 +350,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           onClick={() => {
             if (confirmLevels) {
               setConfirmLevels(false)
-              onResetLevels()
+              resetLevels()
             } else {
               setConfirmLevels(true)
               window.setTimeout(() => setConfirmLevels(false), 3500)
@@ -407,7 +419,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         onImportBoards={(bs) => {
           for (const b of bs) onSaveBoard(b)
         }}
-        onResetLevels={onResetLevels}
+        onResetLevels={resetLevels}
       />
     )
   }

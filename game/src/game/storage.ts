@@ -216,10 +216,13 @@ export function resetProgress(): SaveData {
   return fresh
 }
 
-/** FULL levels reset: everything back to the FIRST level (wozzle RESET ALL):
- *  points, unlocks, bests — the campaign starts from zero */
+/** Reset only the level unlocks that go beyond the player's current campaign
+ *  frontier. Levels already reached/played, progress, points, best scores,
+ *  settings and editor plans stay intact. RESET PROGRESU is the separate
+ *  operation that rewinds the campaign position and carried score. */
 export function resetLevels(): SaveData {
-  const fresh: SaveData = structuredClone(DEFAULTS)
+  const fresh: SaveData = structuredClone(loadSave())
+  fresh.maxLevel = fresh.progress.level
   persist(fresh)
   return fresh
 }

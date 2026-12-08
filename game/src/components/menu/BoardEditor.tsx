@@ -96,20 +96,27 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
     const engine = previewEngine.current!
     engine.level = graph
     renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
-    // editor overlay: tile grid, station letters, broken-station rings
+    // editor overlay: crisp dark tile edges, station letters, broken-station
+    // rings. This grid belongs ONLY to the editor; the real game keeps the
+    // seamless ground. Snap to device pixels so the lines stay sharp at any
+    // viewport scale without resizing or padding the canvas.
     const ctx = canvas.getContext('2d')!
-    ctx.lineWidth = 1
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)'
+    const deviceScale = ctx.getTransform().a || 1
+    const snap = (v: number) => Math.round(v * deviceScale) / deviceScale
+    ctx.lineWidth = 2 / deviceScale
+    ctx.strokeStyle = 'rgba(18, 7, 2, 0.72)'
     for (let x = 0; x <= EDITOR_W; x++) {
+      const gx = snap(x * CELL)
       ctx.beginPath()
-      ctx.moveTo(x * CELL, 0)
-      ctx.lineTo(x * CELL, EDITOR_H * CELL)
+      ctx.moveTo(gx, 0)
+      ctx.lineTo(gx, snap(EDITOR_H * CELL))
       ctx.stroke()
     }
     for (let y = 0; y <= EDITOR_H; y++) {
+      const gy = snap(y * CELL)
       ctx.beginPath()
-      ctx.moveTo(0, y * CELL)
-      ctx.lineTo(EDITOR_W * CELL, y * CELL)
+      ctx.moveTo(0, gy)
+      ctx.lineTo(snap(EDITOR_W * CELL), gy)
       ctx.stroke()
     }
     // letters in SCAN order — the engine letters stations in list order and
@@ -468,9 +475,9 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
         <button
           className="wbtn small"
           onClick={() => {
-            if (window.confirm('Przywrócić wszystkie ORYGINALNE poziomy? (Progres od A1)')) {
+            if (window.confirm('Zresetować poziomy odblokowane poza postępem gracza?')) {
               onResetLevels()
-              showToast('Poziomy oryginalne przywrócone — kampania od A1.')
+              showToast('Dodatkowe odblokowania zresetowane — postęp gracza zostaje.')
             }
           }}
         >
@@ -478,7 +485,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
         </button>
       </div>
       {/* exit = the LOCOBOTS logo chip, top-left, EXACTLY like in the game */}
-      <button className="chip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu">LOCOBOTS</button>
+      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
     </div>
   )
 }

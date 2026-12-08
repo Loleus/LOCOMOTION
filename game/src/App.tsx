@@ -42,7 +42,7 @@ function hideLoadingScreen() {
 }
 // BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
 // has loaded (the lukami-shown event from main.tsx) — and only THEN do the
-// asset preloads start: the tile/robot files and all 12 ground photo tiles
+// asset preloads start: the tile/robot files and all 12 generated ground tiles
 // under the ONE loading bar (15 files total). The boot screen hides only
 // after the assets are complete AND the credit has held its minimum time.
 let tilePct = 0
@@ -480,7 +480,7 @@ export default function App() {
         }}
         onResetLevels={() => {
           setSave(resetLevels())
-          showToast('Level i progres wyzerowane — gramy od A1.')
+          showToast('Zresetowano poziomy odblokowane poza postępem gracza.')
         }}
         onSaveBoard={(b) => {
           setSave((prev) => {
@@ -524,11 +524,11 @@ export default function App() {
       {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
           space. Logo chip LEFT (exit to menu), control chips RIGHT
           (pause / restart / fullscreen / settings) exactly like wozzle.
-          RESULTS on the transparent side strip under the logo. Audio lives
-          ONLY in USTAWIENIA; the D-pad is a SETTING (default off). */}
+          RESULTS sit in the bottom-left info panel. Audio lives ONLY in
+          USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button className="chip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu">LOCOBOTS</button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
         </div>
         <div className="gtRight">
           <button
@@ -545,7 +545,7 @@ export default function App() {
         </div>
       </div>
       <div className="gameSide">
-        {run && <span className="stat">POZIOM <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${levelName(run.levelIdx1)} · ${run.levelIdx1}/${LEVEL_COUNT}`}</b></span>}
+        {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
         <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
         <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>

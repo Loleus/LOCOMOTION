@@ -60,9 +60,7 @@ export function renderFrame(
   const level = engine.level
   const scale = opts.scale
   const ctx = canvas.getContext('2d')!
-  // dpr<=2: with 224px photo tiles and 240px vector tiles every raster
-  // operation is a downscale on any realistic device (24 x scale x dpr)
-  // dpr<=2: with 224px photo tiles and 240px vector tiles every raster
+  // dpr<=2: with 256px ground tiles and 240px vector tiles every raster
   // operation is a downscale on any realistic device (24 x scale x dpr).
   // PIXEL BUDGET: the BACKING STORE (board px x scale x dpr, squared) is
   // capped at ~1.45MP — the old formula measured the board in board px and

@@ -647,9 +647,9 @@ display: inline-block;
 }
 
 /* WOZZLE GAME CHROME: a FIXED, TRANSPARENT top strip (takes NO layout
-   space) - logo chip left, control chips RIGHT (wozzle h-7 w-7 chips);
-   a transparent results strip sits under the logo. The board fills the
-   whole screen underneath. */
+   space) - logo chip left, control chips RIGHT (wozzle h-7 w-7 chips).
+   The results panel sits in the bottom-left corner, like the editor's
+   operations window. The board fills the whole screen underneath. */
 .appGame {
   position: relative;
 }
@@ -732,44 +732,32 @@ display: inline-block;
 
 
 
-/* the HUD logo chip: the LOGO typeface (Palette Mosaic) + the SAME chrome
- * gradient + bloom as the menu logo — the game title is the title everywhere */
+/* The HUD/editor logo uses the EXACT same complete frame as the menu logo:
+ * cream edge, brown fill and hard dark shadow come from .logoChip; the
+ * chrome lettering and its rim shadow come from the inner .wlogo. Only the
+ * overall scale is smaller for the in-game corner button. */
 .gtLogo {
-  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
-  font-weight: 400;
-  letter-spacing: 2px;
   font-size: 17px;
   line-height: 1;
-background-image: linear-gradient(180deg,
-      #f7f8fb 0%,
-      #b18ff0 30%,
-      #8730d8 42%,
-      #6814a9 52%,
-      #2d043f 60%,
-      #307ed8 66%,
-      #ecf4ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none !important;
-  /* NO 90px --start-bloom halo here: on the CREAM card it is the dirt the
-   * user keeps reporting (unclipped it washes the card, overflow-clipped it
-   * filled the frame interior). The chrome letters + hard black rims stay.
-   * The game chip (.gtLogo) keeps its bloom — the dark screen wants it. */
-  filter:
-    drop-shadow(0px 0px 1px rgb(0, 0, 0)) drop-shadow(0px 0px 1px rgb(0, 0, 0))
+  cursor: pointer;
+}
 
+.gtLogo .wlogo {
+  width: auto;
+  font-size: 1em;
 }
 
 .gameSide {
   position: absolute;
-  left: 10px;
-  top: 42px;
+  left: 12px;
+  bottom: 12px;
   z-index: 8;
   display: flex;
   flex-direction: column;
   gap: 5px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
   padding: 6px 9px;
   pointer-events: none;
   background: rgba(255, 210, 151, 0.94);
@@ -782,7 +770,7 @@ background-image: linear-gradient(180deg,
 @media (orientation: landscape) and (max-height: 620px) {
   .gameSide {
     left: 4px;
-    top: 34px;
+    bottom: 4px;
     gap: 1px;
     padding: 3px 5px;
   }
@@ -840,11 +828,13 @@ background-image: linear-gradient(180deg,
   gap: 8px;
   font-size: 12px;
   color: #6d1703;
+  white-space: nowrap;
 }
 
 .gameSide .stat b {
   color: #6d1703;
 }
+
 
 /* credit link under the logo (©2026 LUKAMI) */
 .wsubLink {
