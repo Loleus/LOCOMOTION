@@ -3650,3 +3650,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     obiekcie Robot. Test: 30 spawnow, 20 pionowych/skosnych, kat zawsze
     rowny kierunkowi krawedzi i pozostaje po pierwszym hold-step. Build OK.
     BUILD_ID '50h59'.
+
+50h60. User: glowny przycisk ma pokazywac tylko START albo KONTYNUUJ,
+    bez numeru poziomu; napraw podwójne uruchamianie loadera na starcie.
+    FIX: usunieto suffix "— A 001/108" z przycisku menu. Przyczyna
+    podwojnego loadera: build.ts mial nadal BUILD_ID '50h51', podczas gdy
+    public/build.json mial '50h59', wiec boot self-heal robil dodatkowy
+    reload. Oba identyfikatory zsynchronizowano i podniesiono do '50h60'.
+    Zapis progresu nie byl zmieniany (zgłoszenie bylo falszywym alarmem;
+    localStorage dzialal, przegladarka/sw dokonywaly aktualizacji). Build OK.
+    BUILD_ID '50h60'.

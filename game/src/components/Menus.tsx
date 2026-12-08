@@ -277,7 +277,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         )}
 
         <button className="wbtn big" onClick={start}>
-          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'} — {gameLetterOf(levelSel)} {String(levelSel).padStart(3, '0')}/{LEVEL_COUNT}
+          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'}
         </button>
 
         <div className="wnote wnoteCenter">
