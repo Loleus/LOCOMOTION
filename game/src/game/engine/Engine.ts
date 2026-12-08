@@ -7,11 +7,17 @@ import { contactPass, approachPass, queueBlocked } from './collisions'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
+/** Longest station pulse/score/particle/SFX tail plus a short readable beat. */
+const RESULT_DELAY = 2.8
+
 export class Engine {
   level: LevelGraph
   levelIdx1: number // 1-based
   params: LevelParams
   phase: Phase = 'ready'
+  private pendingResult: 'levelclear' | 'gameover' | null = null
+  private resolveTimer = 0
+  private pausedFrom: Phase = 'ready'
   robots: Robot[] = []
   sparks: Spark[] = []
   floats: FloatText[] = []
@@ -75,10 +81,18 @@ export class Engine {
   }
 
   restart() {
+    this.pendingResult = null
+    this.pausedFrom = 'running'
     this.phase = 'running'
   }
 
   setPhase(p: Phase) {
+    if (p === this.phase) return
+    if (p === 'paused') {
+      this.pausedFrom = this.phase
+    } else if (this.phase === 'paused' && p === 'running') {
+      p = this.pausedFrom === 'resolving' ? 'resolving' : 'running'
+    }
     this.phase = p
   }
 
@@ -226,6 +240,19 @@ export class Engine {
         if (f.life > 0) this.floats[w++] = f
       }
       this.floats.length = w
+      w = 0
+      for (let i = 0; i < this.recentArrivals.length; i++) {
+        const a = this.recentArrivals[i]
+        if (this.time - a.t < 2.4) this.recentArrivals[w++] = a
+      }
+      this.recentArrivals.length = w
+    }
+
+    if (this.phase === 'resolving') {
+      this.resolveTimer -= dt
+      if (this.resolveTimer <= 0) this.finishPendingResult()
+      this.events.onTick()
+      return
     }
 
     if (this.phase !== 'running') {
@@ -238,9 +265,7 @@ export class Engine {
     if (!this.infiniteTime && this.timeLeft <= 0) {
       this.timeLeft = 0
       this.overCause = 'time'
-      this.phase = 'gameover'
-      this.sfx(() => music.gameOver())
-      this.events.onGameOver(this.score)
+      this.beginResult('gameover')
       this.events.onTick()
       return
     }
@@ -269,12 +294,10 @@ export class Engine {
         }
       }
       this.pendingEntries.length = w
-      w = 0
-      for (let i = 0; i < this.recentArrivals.length; i++) {
-        const a = this.recentArrivals[i]
-        if (this.time - a.t < 2.4) this.recentArrivals[w++] = a
-      }
-      this.recentArrivals.length = w
+    }
+    if (this.phase !== 'running') {
+      this.events.onTick()
+      return
     }
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0) {
@@ -437,15 +460,13 @@ export class Engine {
     this.crashPenalty += 50 // real stat in EVERY mode (shown on the summary)
     this.sfx(() => music.crash())
     this.events.onCrash(50)
-    if (gameOverNow) {
-      this.overCause = 'crashes'
-      this.phase = 'gameover'
-      this.sfx(() => music.gameOver())
-      this.events.onGameOver(this.score)
-    }
     if (!this.scoring) return // training replay: spectacle, no score change
     this.score = Math.max(0, this.score - 50)
     this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
+    if (gameOverNow) {
+      this.overCause = 'crashes'
+      this.beginResult('gameover')
+    }
     {
       // in-place compaction — the old filter() allocated an array per crash
       let w = 0
@@ -494,7 +515,7 @@ export class Engine {
         this.sfx(() => music.deliver(r.bonus))
         this.events.onDeliver(pts, r.bonus)
         if (this.delivered >= this.params.orders) {
-          this.levelClear()
+          this.beginResult('levelclear')
         }
         return
       }
@@ -571,32 +592,47 @@ export class Engine {
     r.forcedExit = undefined
   }
 
-  private levelClear() {
-    this.sfx(() => music.win())
-    if (!this.scoring) {
-      // training replay: the summary shows the REAL session stats (no time
-      // bonus - that is campaign-only)
-      this.phase = 'levelclear'
+  /** Hold the final station pulse and rising score before the end sting/panel. */
+  private beginResult(result: 'levelclear' | 'gameover') {
+    this.pendingResult = result
+    this.resolveTimer = RESULT_DELAY
+    this.phase = 'resolving'
+    this.events.onResultPending?.(result)
+  }
+
+  private finishPendingResult() {
+    const result = this.pendingResult
+    if (!result) return
+    this.pendingResult = null
+    this.phase = result
+    if (result === 'levelclear') {
+      this.sfx(() => music.win())
+      if (!this.scoring) {
+        // training replay: the summary shows the REAL session stats (no time
+        // bonus - that is campaign-only)
+        this.events.onLevelClear({
+          timeBonus: 0,
+          orderPoints: this.orderPoints,
+          extraPoints: this.extraPoints,
+          crashPenalty: this.crashPenalty,
+          total: this.orderPoints + this.extraPoints - this.crashPenalty,
+        })
+        return
+      }
+      const timeBonus = Math.floor(this.timeLeft) * 5
+      const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus
+      this.score += timeBonus
       this.events.onLevelClear({
-        timeBonus: 0,
+        timeBonus,
         orderPoints: this.orderPoints,
-        extraPoints: this.extraPoints,
         crashPenalty: this.crashPenalty,
-        total: this.orderPoints + this.extraPoints - this.crashPenalty,
+        extraPoints: this.extraPoints,
+        total,
       })
       return
     }
-    const timeBonus = Math.floor(this.timeLeft) * 5
-    const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus
-    this.score += timeBonus
-    this.phase = 'levelclear'
-    this.events.onLevelClear({
-      timeBonus,
-      orderPoints: this.orderPoints,
-      crashPenalty: this.crashPenalty,
-      extraPoints: this.extraPoints,
-      total,
-    })
+    this.sfx(() => music.gameOver())
+    this.events.onGameOver(this.score)
   }
 
   /** BFS distances (cached per robot — the map is built once, then reused

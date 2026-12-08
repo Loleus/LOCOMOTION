@@ -202,6 +202,7 @@ export default function App() {
   }, [screen, run?.levelIdx1])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
+    onResultPending: () => setSummary(null), // keep the finishing animation unobscured
     onDeliver: () => {}, // sfx live in the engine (single source, sfxEnabled)
     onCrash: () => {},
     onLevelClear: (s) => {
@@ -311,8 +312,10 @@ export default function App() {
   const settingsFromGame = useRef(false)
   const openSettings = () => {
     const en = engineRef.current
-    settingsFromGame.current = !!en && en.phase === 'running'
-    if (en && en.phase === 'running') en.setPhase('paused')
+    // Settings and an unfinished result are both free: no half-finished board
+    // is left burning its countdown behind the card.
+    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'paused')
+    if (en && (en.phase === 'running' || en.phase === 'paused')) en.setPhase('paused')
     setScreen('settings')
   }
   const closeSettings = () => {
@@ -340,7 +343,7 @@ export default function App() {
       const en = engineRef.current
       if (!en) return
       if (document.hidden) {
-        if (en.phase === 'running') {
+        if (en.phase === 'running' || en.phase === 'resolving') {
           en.setPhase('paused')
           visPausedRef.current = true
         }
@@ -367,7 +370,7 @@ export default function App() {
         return
       }
       if (e.key === 'p' || e.key === 'P') {
-        if (engine.phase === 'running') engine.setPhase('paused')
+        if (engine.phase === 'running' || engine.phase === 'resolving') engine.setPhase('paused')
         else if (engine.phase === 'paused') engine.setPhase('running')
         return
       }
@@ -533,7 +536,12 @@ export default function App() {
         <div className="gtRight">
           <button
             className="chip"
-            onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
+            onClick={() => {
+              const en = engineRef.current
+              if (!en) return
+              if (en.phase === 'paused') en.setPhase('running')
+              else if (en.phase === 'running' || en.phase === 'resolving') en.setPhase('paused')
+            }}
             title={hudPhase === 'paused' ? 'START' : 'PAUZA'}
             aria-label={hudPhase === 'paused' ? 'Start' : 'Pauza'}
           >

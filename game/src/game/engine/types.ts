@@ -6,7 +6,7 @@ import { levelMeta, type Edge, type Vertex } from '../level'
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
 
-export type Phase = 'ready' | 'running' | 'paused' | 'levelclear' | 'gameover'
+export type Phase = 'ready' | 'running' | 'paused' | 'resolving' | 'levelclear' | 'gameover'
 
 export interface Robot {
   id: number
@@ -107,6 +107,7 @@ export interface EngineOptions {
 }
 
 export interface EngineEvents {
+  onResultPending?(result: 'levelclear' | 'gameover'): void
   onDeliver(points: number, extra: boolean): void
   onCrash(penalty: number): void
   onLevelClear(summary: { timeBonus: number; orderPoints: number; crashPenalty: number; total: number; extraPoints: number }): void

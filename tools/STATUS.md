@@ -3683,3 +3683,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     poziom glosnosci i stosuje go zarówno do wypalki, jak i fallbacku live,
     wiec stara zwrotnica slyc sie bedzie jako cichsza warstwa pod land.
     Build OK. BUILD_ID '50h62'.
+
+50h63. User: po wygranej/porazce poczekac na koniec animacji i dzwiekow,
+    zeby plansza nie zakrywal pulsowania stacji. FIX: Engine ma faze
+    'resolving' (2.8 s): po ostatniej dostawie/kolizji/uplywie czasu zatrzymuje
+    symulacje, ale dalej odgrywa puls stacji, unoszenie punktow, iskry i tlumienie
+    dzwiekow. Dopiero potem gra win/gameOver i wysyla summary/onGameOver; App
+    pokazuje wtedy panel. Pauza i ukryta karta wstrzymuja odliczanie, a wznowienie
+    wraca do 'resolving'; przycisk restart anuluje oczekujacy wynik. Bez zmian
+    punktacji/progresu. TEST: engine (opoznienie summary/stingu, score +50,
+    pause/restart), Playwright (panel ukryty podczas animacji, stacja zmienia
+    kolory, po 2.8 s win/gameOver dokladnie raz), tsc + Vite build OK.
+    BUILD_ID '50h63'.
