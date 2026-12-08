@@ -3599,3 +3599,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     linia 2 device px (lineWidth=2/deviceScale), wspolrzedne snap do
     pikseli urzadzenia. Overlay istnieje WYLACZNIE w BoardEditor; renderer
     gry pozostaje bez szwow. tsc + Vite build OK. BUILD_ID '50h53'.
+
+50h54. User: "logo LOCOBOTS w lewym gornym rogu ma miec takie samo
+    tlo i ramki jak logo w menu, logo to jest calosc z ramkami i
+    cieniami". FIX: HUD i edytor uzywaja teraz tego samego kompletnego
+    logo co menu: button.logoChip.gtLogo + wewnetrzny span.wlogo. Ramka,
+    kremowe obramowanie, brazowe tlo i cien pochodza z .logoChip; chromowany
+    tekst + jego rim-shadow z .wlogo. Usunieta stara .chip ramka HUD i
+    duplikowanie gradientu w .gtLogo; pozostawiony tylko mniejszy rozmiar
+    17px. Build OK. BUILD_ID '50h54'.

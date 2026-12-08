@@ -732,34 +732,19 @@ display: inline-block;
 
 
 
-/* the HUD logo chip: the LOGO typeface (Palette Mosaic) + the SAME chrome
- * gradient + bloom as the menu logo — the game title is the title everywhere */
+/* The HUD/editor logo uses the EXACT same complete frame as the menu logo:
+ * cream edge, brown fill and hard dark shadow come from .logoChip; the
+ * chrome lettering and its rim shadow come from the inner .wlogo. Only the
+ * overall scale is smaller for the in-game corner button. */
 .gtLogo {
-  font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
-  font-weight: 400;
-  letter-spacing: 2px;
   font-size: 17px;
   line-height: 1;
-background-image: linear-gradient(180deg,
-      #f7f8fb 0%,
-      #b18ff0 30%,
-      #8730d8 42%,
-      #6814a9 52%,
-      #2d043f 60%,
-      #307ed8 66%,
-      #ecf4ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent;
-  text-shadow: none !important;
-  /* NO 90px --start-bloom halo here: on the CREAM card it is the dirt the
-   * user keeps reporting (unclipped it washes the card, overflow-clipped it
-   * filled the frame interior). The chrome letters + hard black rims stay.
-   * The game chip (.gtLogo) keeps its bloom — the dark screen wants it. */
-  filter:
-    drop-shadow(0px 0px 1px rgb(0, 0, 0)) drop-shadow(0px 0px 1px rgb(0, 0, 0))
+  cursor: pointer;
+}
 
+.gtLogo .wlogo {
+  width: auto;
+  font-size: 1em;
 }
 
 .gameSide {

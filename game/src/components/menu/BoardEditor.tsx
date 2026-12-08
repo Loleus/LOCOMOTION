@@ -485,7 +485,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
         </button>
       </div>
       {/* exit = the LOCOBOTS logo chip, top-left, EXACTLY like in the game */}
-      <button className="chip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu">LOCOBOTS</button>
+      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
     </div>
   )
 }

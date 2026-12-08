@@ -528,7 +528,7 @@ export default function App() {
           ONLY in USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button className="chip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu">LOCOBOTS</button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
         </div>
         <div className="gtRight">
           <button
