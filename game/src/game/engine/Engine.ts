@@ -175,6 +175,11 @@ export class Engine {
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
+      // Face along the chosen track from the very first rendered frame.
+      // During the station hold rpX/rpY equal the interpolated position, so
+      // the renderer's heading vector is zero; without this initial angle the
+      // sprite would fall back to atan2(0, 0) and appear aligned to X.
+      angle: Math.atan2(to.py - from.py, to.px - from.px),
       justSpawned: true,
       rpX: v.px,
       rpY: v.py,

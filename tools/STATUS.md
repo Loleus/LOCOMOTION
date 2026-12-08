@@ -3642,3 +3642,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     clampuje selekcje do maxLevel, wiec zaden reset nie moze zostawic
     zablokowanego wiersza. Obie sciezki resetu (settings + edytor) uzywaja
     wrappera. Build OK. BUILD_ID '50h58'.
+
+50h59. User: robot po spawnie ma byc od razu wzdluz torow, nie osi X.
+    KORZEN: podczas holdT engine ustawia rpX/rpY na biezacej pozycji, wiec
+    renderer ma zerowy wektor headingu; przy undefined angle fallback
+    atan2(0,0)=0. FIX: spawnRobotAt ustawia angle = atan2(to-from) juz w
+    obiekcie Robot. Test: 30 spawnow, 20 pionowych/skosnych, kat zawsze
+    rowny kierunkowi krawedzi i pozostaje po pierwszym hold-step. Build OK.
+    BUILD_ID '50h59'.
