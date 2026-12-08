@@ -3695,3 +3695,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     pause/restart), Playwright (panel ukryty podczas animacji, stacja zmienia
     kolory, po 2.8 s win/gameOver dokladnie raz), tsc + Vite build OK.
     BUILD_ID '50h63'.
+
+50h64. Skrocono oczekiwanie na wynik z 2.8 do 1.2 s, aby zakonczenie nie
+    sprawialo wrazenia zawieszenia. Dlugi puls stacji moze nadal trwac pod
+    panelem; dzwieki nie sa dodatkowo wyciszane. Poprawiono tez zakonczenie
+    po kolizji w treningu i pauzowanie fazy wyniku w ustawieniach.
+    Testy silnika i przegladarki: wygrana, porazka treningowa, pauza i punktacja.
+    BUILD_ID '50h64'.

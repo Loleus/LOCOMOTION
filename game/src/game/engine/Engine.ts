@@ -7,8 +7,8 @@ import { contactPass, approachPass, queueBlocked } from './collisions'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
-/** Longest station pulse/score/particle/SFX tail plus a short readable beat. */
-const RESULT_DELAY = 2.8
+/** Give the last gameplay effects a brief moment before showing the result. */
+const RESULT_DELAY = 1.2
 
 export class Engine {
   level: LevelGraph
@@ -460,13 +460,15 @@ export class Engine {
     this.crashPenalty += 50 // real stat in EVERY mode (shown on the summary)
     this.sfx(() => music.crash())
     this.events.onCrash(50)
-    if (!this.scoring) return // training replay: spectacle, no score change
-    this.score = Math.max(0, this.score - 50)
-    this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
+    if (this.scoring) {
+      this.score = Math.max(0, this.score - 50)
+      this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
+    }
     if (gameOverNow) {
       this.overCause = 'crashes'
       this.beginResult('gameover')
     }
+    if (!this.scoring) return // training replay: spectacle, no score change
     {
       // in-place compaction — the old filter() allocated an array per crash
       let w = 0

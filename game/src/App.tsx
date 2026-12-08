@@ -314,8 +314,8 @@ export default function App() {
     const en = engineRef.current
     // Settings and an unfinished result are both free: no half-finished board
     // is left burning its countdown behind the card.
-    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'paused')
-    if (en && (en.phase === 'running' || en.phase === 'paused')) en.setPhase('paused')
+    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'resolving')
+    if (en && (en.phase === 'running' || en.phase === 'resolving')) en.setPhase('paused')
     setScreen('settings')
   }
   const closeSettings = () => {
