@@ -3617,3 +3617,9 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     format "Poziom: A 001/108"; custom pozostaje "Poziom: WŁASNY".
     .statLevel wylacza justify-space-between i wrapping. Build OK.
     BUILD_ID '50h55'.
+
+50h56. KOREKTA 50h55: pierwszy wiersz ma byc jak pozostale — label
+    "Poziom:" po lewej, CALA wartosc "A 001/108" po prawej. Usunięte
+    .statLevel flex-start; .gameSide width 216px -> max-content, wiec panel
+    ma dokladnie szerokosc najdluzszego wiersza (bez zadnej nadwyzki).
+    Wiersze maja white-space:nowrap. Build OK. BUILD_ID '50h56'.

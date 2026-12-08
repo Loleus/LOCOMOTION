@@ -755,7 +755,7 @@ display: inline-block;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  width: 216px;
+  width: max-content;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
   padding: 6px 9px;
@@ -828,17 +828,13 @@ display: inline-block;
   gap: 8px;
   font-size: 12px;
   color: #6d1703;
+  white-space: nowrap;
 }
 
 .gameSide .stat b {
   color: #6d1703;
 }
 
-.gameSide .statLevel {
-  justify-content: flex-start;
-  gap: 0;
-  white-space: nowrap;
-}
 
 /* credit link under the logo (©2026 LUKAMI) */
 .wsubLink {
