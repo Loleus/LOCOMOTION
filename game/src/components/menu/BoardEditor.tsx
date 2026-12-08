@@ -475,9 +475,9 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
         <button
           className="wbtn small"
           onClick={() => {
-            if (window.confirm('Przywrócić wszystkie ORYGINALNE poziomy? (Progres od A1)')) {
+            if (window.confirm('Zresetować poziomy odblokowane poza postępem gracza?')) {
               onResetLevels()
-              showToast('Poziomy oryginalne przywrócone — kampania od A1.')
+              showToast('Dodatkowe odblokowania zresetowane — postęp gracza zostaje.')
             }
           }}
         >

@@ -480,7 +480,7 @@ export default function App() {
         }}
         onResetLevels={() => {
           setSave(resetLevels())
-          showToast('Level i progres wyzerowane — gramy od A1.')
+          showToast('Zresetowano poziomy odblokowane poza postępem gracza.')
         }}
         onSaveBoard={(b) => {
           setSave((prev) => {

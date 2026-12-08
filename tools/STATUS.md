@@ -3623,3 +3623,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     .statLevel flex-start; .gameSide width 216px -> max-content, wiec panel
     ma dokladnie szerokosc najdluzszego wiersza (bez zadnej nadwyzki).
     Wiersze maja white-space:nowrap. Build OK. BUILD_ID '50h56'.
+
+50h57. User: "RESET LEVELI ... tylko poziomy odblokowane, ale jeszcze
+    nie ograne; nie ma resetowac progresu, do tego jest RESET PROGRESU".
+    FIX: resetLevels() nie robi juz structuredClone(DEFAULTS). Wczytuje
+    save i ustawia maxLevel = progress.level, czyli usuwa tylko dodatkowe
+    odblokowania poza frontierem; progress, punkty, levelBest, scores,
+    ustawienia i custom boards zostaja. resetProgress() bez zmian: zeruje
+    progress, zachowuje maxLevel. Poprawione komunikaty w settings i
+    edytorze. TEST: maxLevel 50/progress 10 -> reset levels maxLevel 10,
+    progress 10/1234 bez zmian; nastepny reset progresu -> progress 1/0,
+    maxLevel nadal 10. Build OK. BUILD_ID '50h57'.
