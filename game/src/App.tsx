@@ -524,8 +524,8 @@ export default function App() {
       {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
           space. Logo chip LEFT (exit to menu), control chips RIGHT
           (pause / restart / fullscreen / settings) exactly like wozzle.
-          RESULTS on the transparent side strip under the logo. Audio lives
-          ONLY in USTAWIENIA; the D-pad is a SETTING (default off). */}
+          RESULTS sit in the bottom-left info panel. Audio lives ONLY in
+          USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
           <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
@@ -545,7 +545,7 @@ export default function App() {
         </div>
       </div>
       <div className="gameSide">
-        {run && <span className="stat">POZIOM <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${levelName(run.levelIdx1)} · ${run.levelIdx1}/${LEVEL_COUNT}`}</b></span>}
+        {run && <span className="stat statLevel">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
         <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
         <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>

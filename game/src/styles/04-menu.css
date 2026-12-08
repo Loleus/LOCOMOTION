@@ -647,9 +647,9 @@ display: inline-block;
 }
 
 /* WOZZLE GAME CHROME: a FIXED, TRANSPARENT top strip (takes NO layout
-   space) - logo chip left, control chips RIGHT (wozzle h-7 w-7 chips);
-   a transparent results strip sits under the logo. The board fills the
-   whole screen underneath. */
+   space) - logo chip left, control chips RIGHT (wozzle h-7 w-7 chips).
+   The results panel sits in the bottom-left corner, like the editor's
+   operations window. The board fills the whole screen underneath. */
 .appGame {
   position: relative;
 }
@@ -749,12 +749,15 @@ display: inline-block;
 
 .gameSide {
   position: absolute;
-  left: 10px;
-  top: 42px;
+  left: 12px;
+  bottom: 12px;
   z-index: 8;
   display: flex;
   flex-direction: column;
   gap: 5px;
+  width: 216px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
   padding: 6px 9px;
   pointer-events: none;
   background: rgba(255, 210, 151, 0.94);
@@ -767,7 +770,7 @@ display: inline-block;
 @media (orientation: landscape) and (max-height: 620px) {
   .gameSide {
     left: 4px;
-    top: 34px;
+    bottom: 4px;
     gap: 1px;
     padding: 3px 5px;
   }
@@ -829,6 +832,12 @@ display: inline-block;
 
 .gameSide .stat b {
   color: #6d1703;
+}
+
+.gameSide .statLevel {
+  justify-content: flex-start;
+  gap: 0;
+  white-space: nowrap;
 }
 
 /* credit link under the logo (©2026 LUKAMI) */

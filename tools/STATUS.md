@@ -3608,3 +3608,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     tekst + jego rim-shadow z .wlogo. Usunieta stara .chip ramka HUD i
     duplikowanie gradientu w .gtLogo; pozostawiony tylko mniejszy rozmiar
     17px. Build OK. BUILD_ID '50h54'.
+
+50h55. User: "okienko info podczas gry z lewego korzenia przenies do
+    dolnego lewego ... poszerz ... pierwszy wiersz ... tylko bank A ...
+    Poziom: A 001/108". FIX: .gameSide przeniesione z top/left na
+    left:12px bottom:12px (landscape 4px), stal szerokosc 216px jak edOps
+    + max-width viewport. Pierwszy wiersz: gameLetterOf + zero-padded index,
+    format "Poziom: A 001/108"; custom pozostaje "Poziom: WŁASNY".
+    .statLevel wylacza justify-space-between i wrapping. Build OK.
+    BUILD_ID '50h55'.
