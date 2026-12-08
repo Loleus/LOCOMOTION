@@ -3634,3 +3634,11 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     edytorze. TEST: maxLevel 50/progress 10 -> reset levels maxLevel 10,
     progress 10/1234 bez zmian; nastepny reset progresu -> progress 1/0,
     maxLevel nadal 10. Build OK. BUILD_ID '50h57'.
+
+50h58. User: po RESET LEVELI menu ma pokazac ostatnia dostepna plansze,
+    nie zablokowany wybor; przyklad: progress 3, unlock all, wybor 14,
+    reset -> plansza 3. FIX: Menus resetLevels() po callbacku ustawia
+    levelSel = save.progress.level (frontier). Dodatkowy efekt na maxLevel
+    clampuje selekcje do maxLevel, wiec zaden reset nie moze zostawic
+    zablokowanego wiersza. Obie sciezki resetu (settings + edytor) uzywaja
+    wrappera. Build OK. BUILD_ID '50h58'.
