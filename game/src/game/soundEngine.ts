@@ -1106,16 +1106,17 @@ class SoundEngine {
     } catch {}
   }
 
-  public playLever() {
+  public playLever(gain = 1) {
     const ctx = this.sfxCtx();
     if (!ctx) return;
-    if (this.playBaked("lever", 1)) return;
+    const level = Math.max(0, Math.min(1, gain));
+    if (this.playBaked("lever", level)) return;
     try {
       const t = this.now(ctx);
-      this.hiss({ at: t, dur: 0.035, gain: SFX_GAIN.LEVER_BANDPASS, type: "bandpass", freq: 980, q: 1.3 });
-      this.tone({ type: "square", from: 420, to: 210, at: t, dur: 0.07, gain: SFX_GAIN.LEVER_SQUARE, attack: 0.001 });
-      this.tone({ type: "sine", from: 96, to: 62, at: t + 0.012, dur: 0.1, gain: SFX_GAIN.LEVER_THUNK, attack: 0.002 });
-      this.hiss({ at: t + 0.03, dur: 0.025, gain: SFX_GAIN.LEVER_TAP, type: "highpass", freq: 3500 });
+      this.hiss({ at: t, dur: 0.035, gain: SFX_GAIN.LEVER_BANDPASS * level, type: "bandpass", freq: 980, q: 1.3 });
+      this.tone({ type: "square", from: 420, to: 210, at: t, dur: 0.07, gain: SFX_GAIN.LEVER_SQUARE * level, attack: 0.001 });
+      this.tone({ type: "sine", from: 96, to: 62, at: t + 0.012, dur: 0.1, gain: SFX_GAIN.LEVER_THUNK * level, attack: 0.002 });
+      this.hiss({ at: t + 0.03, dur: 0.025, gain: SFX_GAIN.LEVER_TAP * level, type: "highpass", freq: 3500 });
     } catch {}
   }
 

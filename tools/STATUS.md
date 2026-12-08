@@ -3676,3 +3676,10 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     1050 bez +500, summary 600, mapowanie SFX), browser: stage background
     transparent, audio nodes startuja, zero page errors. Build OK.
     BUILD_ID '50h61'.
+
+50h62. User: przy zwrotnicy ma grac land razem ze starym lever,
+    ale lever cisniej. FIX: MusicEngine.toggleJunction() wywoluje
+    playLand(0.7) + playLever(0.35). soundEngine.playLever(gain=1) przyjmuje
+    poziom glosnosci i stosuje go zarówno do wypalki, jak i fallbacku live,
+    wiec stara zwrotnica slyc sie bedzie jako cichsza warstwa pod land.
+    Build OK. BUILD_ID '50h62'.

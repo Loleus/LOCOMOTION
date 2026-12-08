@@ -46,6 +46,7 @@ class MusicEngine {
 
   toggleJunction() {
     soundEngine.playLand(0.7)
+    soundEngine.playLever(0.35)
   }
 
   win() {
