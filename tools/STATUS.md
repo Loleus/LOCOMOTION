@@ -3568,3 +3568,24 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zostaja (ciaglosc tego co user wlaczyl przyciskiem). tsc CLEAN,
     smoke 108/108, build locobots-0eac06f42480, sync OK. BUILD_ID
     '50h51'.
+
+50h52. User: "zrodlo prawdy grafiki kafelek ... 12 tekstur 256x256 ...
+    A=00, B=01 ... wszystkie w jednym kierunku". NOWY PIPELINE: (1)
+    kafle/01..12 (mieszane PNG/JPG, 250..2048px) -> kafle/00..11.png,
+    wszystkie PNG 256x256; stary 01.png (jedyne 256x256) przeniesiony
+    byte-for-byte do 00.png, pozostale tylko skalowane (bez cropu). (2)
+    tools/generate_ground.py przestal czyrac foto Marsa/tintowac: czyta
+    wylacznie kafle/00..11.png, skaluje zamienniki do 256x256 i zapisuje
+    game/public/gfx/ground-A..L.jpg; po full runu uruchamia wlasny
+    export_assets.ts (plansze + ikony palety + roboty), synchronizuje root
+    gfx/ i generuje assetVersion.ts z hashem wszystkich plikow GFX (auto
+    cache-bust dla przegladarki/PWA). Dodane npm run generate:assets,
+    npm run export:assets (external @napi-rs/canvas dla .node) oraz
+    tools/requirements.txt. (3) staticLayer: usuniety mirror tiling
+    flipX/flipY/translate/scale - kazda komorka drawImage w tej samej
+    orientacji; komentarze 320/224px ustawione na 256. WERYFIKACJA:
+    12/12 zrodel i 12/12 outputow PNG/JPEG 256x256; mapa A..L=00..11
+    potwierdzona MAE (diagonalna <3.6 vs inne >20); generator idempotent
+    (hashy GFX i wersji bez zmian po drugim runie); test 512x384 -> JPEG
+    256x256 bez cropu; root gfx == game/public/gfx; tsc + Vite build OK
+    (67 precached files, 3.08 MB). BUILD_ID '50h52'.

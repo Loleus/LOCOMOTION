@@ -7,6 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build && node scripts/gen-sw.mjs",
     "preview": "vite preview --host 0.0.0.0",
+    "generate:assets": "python3 ../tools/generate_ground.py",
+    "export:assets": "esbuild tools/export_assets.ts --bundle --platform=node --external:@napi-rs/canvas --outfile=tools/export_assets.tmp.cjs --format=cjs && node tools/export_assets.tmp.cjs",
     "build:pwa": "node scripts/build.mjs pwa",
     "build:platforms": "node scripts/build.mjs poki crazygames yandex gryfek itch",
     "build:all": "node scripts/build.mjs all"
@@ -21,6 +23,7 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "archiver": "^8.0.0",
+    "esbuild": "^0.21.5",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
     "vite-plugin-singlefile": "^2.3.4"

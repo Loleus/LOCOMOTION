@@ -2,6 +2,9 @@
  *  REAL PNG files rendered once by tools/export_assets.ts from THE SAME bake
  *  code; the runtime bake is only the fallback until the files load. */
 import { invalidateStatic } from './state'
+import { GFXV } from './assetVersion'
+
+export { GFXV } from './assetVersion'
 
 export interface AssetImages {
   tileset?: HTMLImageElement
@@ -13,10 +16,9 @@ export const ASSETS: AssetImages = {}
 let assetDone = false
 /** preload the physical asset files; onPct(0..1) drives the loading bar;
  *  resolves when every file is in (or after a 4 s fallback timeout) */
-/** gfx URL with a content-version query — bump GFXV whenever the exported
- *  textures change. A NEW URL cannot be served stale by ANY cache layer
- *  (SW cache-first, browser HTTP cache): the browser had never seen it. */
-export const GFXV = '50gu'
+/** gfx URL with a content-version query. GFXV is generated from the actual
+ *  exported files by tools/generate_ground.py, so replacing source tiles and
+ *  running the generator also invalidates browser/PWA caches automatically. */
 export const gfxUrl = (p: string) => `${p}?v=${GFXV}`
 /** CONTENT CHECK on a loaded strip: sample the straight-EW tile's centre
  *  lane. The CURRENT bake has FIVE ties at the 4.8 pitch (~110 dark rows);

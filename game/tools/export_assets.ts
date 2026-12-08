@@ -3,8 +3,8 @@
  * crossings, stations (tileset strip + per-piece palette files), the Y atlas
  * and the robot textures. The game overlays these files on the background
  * tiles; palette icons are plain <img> tags of the same files.
- * Run: npx esbuild tools/export_assets.ts --bundle --platform=node \
- *        --outfile=/tmp/export_assets.js --format=cjs && node /tmp/export_assets.js
+ * Run from game/: npm run export:assets
+ * The full source-tile pipeline is: npm run generate:assets
  */
 import { createCanvas, loadImage, type SKRSContext2D } from '@napi-rs/canvas'
 import * as fs from 'fs'

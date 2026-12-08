@@ -42,7 +42,7 @@ function hideLoadingScreen() {
 }
 // BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
 // has loaded (the lukami-shown event from main.tsx) — and only THEN do the
-// asset preloads start: the tile/robot files and all 12 ground photo tiles
+// asset preloads start: the tile/robot files and all 12 generated ground tiles
 // under the ONE loading bar (15 files total). The boot screen hides only
 // after the assets are complete AND the credit has held its minimum time.
 let tilePct = 0
