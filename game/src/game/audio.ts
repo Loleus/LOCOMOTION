@@ -35,12 +35,25 @@ class MusicEngine {
     soundEngine.playBonk()
   }
 
-  deliver() {
-    soundEngine.playCoin()
+  deliver(extra = false) {
+    if (extra) soundEngine.playCheckpoint()
+    else soundEngine.playCoin()
+  }
+
+  spawn() {
+    soundEngine.playBallBounce()
   }
 
   toggleJunction() {
-    soundEngine.playLever()
+    soundEngine.playLand(0.7)
+  }
+
+  win() {
+    soundEngine.playWin()
+  }
+
+  gameOver() {
+    soundEngine.playGameOver()
   }
 }
 

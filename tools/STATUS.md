@@ -3660,3 +3660,19 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Zapis progresu nie byl zmieniany (zgłoszenie bylo falszywym alarmem;
     localStorage dzialal, przegladarka/sw dokonywaly aktualizacji). Build OK.
     BUILD_ID '50h60'.
+
+50h61. User: usunac background z .stage; sprawdzic bonus +500; uzyc
+    dzwiekow z jelly_lifting: zwrotnica = land/zeskek, spawn = bounce enemy,
+    dostawa pakunku = checkpoint, porazka = wod/gameOver, wygrana = win.
+    FIX: .stage nie ma juz wlasnego background. +500 nie byl bezpiecznikiem:
+    byl dodawany ZAWSZE po kazdym poziomie kampanii (nigdy w treningu), a
+    minusa zapobiegal clamp score = max(0, score-50) przy kolizji. Usunieto
+    +500 z Engine.levelClear() i z podsumowania. Repozytorium jelly_lifting
+    nie zawiera plikow MP3 — efekty sa proceduralne w soundEngine.ts, wiec
+    skopiowano dokladne receptury land, ballNear, checkpoint, gameOver i win
+    (wraz z wariantami offline/fallback). Engine: spawn gra bounce, zwrotnica
+    gra land(0.7), bonusowa dostawa gra checkpoint, zwykla monete, levelClear
+    gra win, gameOver gra dzwiek wody. TEST: engine assertions (score 1000 ->
+    1050 bez +500, summary 600, mapowanie SFX), browser: stage background
+    transparent, audio nodes startuja, zero page errors. Build OK.
+    BUILD_ID '50h61'.

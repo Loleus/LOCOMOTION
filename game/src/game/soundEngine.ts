@@ -1,8 +1,9 @@
 /**
  * LOCOBOTS sound engine — jelly_lifting `soundEngine.ts` (proceduralna
  * synteza WebAudio + FX wypalane offline), okrojony do potrzeb tej gry:
- * jedna ścieżka muzyki (MENU — jedyna) i efekty lever/bonk/coin na
- * własnym busie, za wspólnym łańcuchem master (HPF/LPF → clipper → limiter).
+ * jedna ścieżka muzyki (MENU — jedyna) i efekty jelly_lifting: land,
+ * ballBounce, coin/checkpoint, gameOver, win oraz bonk na własnym busie,
+ * za wspólnym łańcuchem master (HPF/LPF → clipper → limiter).
  */
 
 export type MusicTrack = "menu";
@@ -63,10 +64,20 @@ const LIMITER_ATTACK = 0.003;
 const LIMITER_RELEASE = 0.16;
 
 const SFX_GAIN = {
+  LAND_BODY: 0.32,
+  LAND_WOOD_TAP: 0.2,
+  LAND_WOOD_TONE: 0.09,
+  LAND_JELLY: 0.11,
+  LAND_ECHO: 0.1,
   COIN_TONE_A: 0.1,
   COIN_TONE_B: 0.05,
   COIN_OCT_A: 0.025,
   COIN_OCT_B: 0.02,
+  CHECKPOINT: 0.1,
+  GAMEOVER_TONE: 0.06,
+  GAMEOVER_NOISE: 0.04,
+  WIN_TONE: 0.04,
+  WIN_OCTAVE: 0.03,
   BONK_STICK: 0.28,
   BONK_BODY_LOW: 0.34,
   BONK_BODY_TRIANGLE: 0.12,
@@ -75,6 +86,9 @@ const SFX_GAIN = {
   LEVER_SQUARE: 0.08,
   LEVER_THUNK: 0.16,
   LEVER_TAP: 0.08,
+  BALL_TONE: 0.3,
+  BALL_METAL: 0.4,
+  BALL_SHIMMER: 0.18,
 } as const;
 
 const MUSIC_GAIN = {
@@ -105,6 +119,18 @@ export const MAX_SFX_SOURCES = 56;
  *  przekroczeniu granicy słyszalności — tylko wyciszane. */
 const SFX_LEAD = 0.012;
 const STEAL_FADE = 0.014;
+
+/* --------------------- ODBIJAJĄCA SIĘ PIŁKA: budżet ----------------------- */
+
+const BALL_MIN_INTERVAL_MS = 80;
+const BALL_NEAR_VARIANTS = 3;
+const BALL_FAR_VARIANTS = 2;
+const BALL_RATE_JITTER = 0.03;
+const BOUNCE_GAIN = 0.3;
+
+/* --------------------- ZESKOK / LĄDOWANIE: warianty ----------------------- */
+
+export const LAND_VARIANTS = [0.2, 0.7, 1.1, 1.5] as const;
 
 const STEPS_PER_LOOP = 64;
 const TRACK_SWITCH_FADE = 0.12;
@@ -207,7 +233,10 @@ function makeNoiseBuffer(ctx: BaseAudioContext, seconds = 0.5): AudioBuffer {
  *  Każdy `build` to DOKŁADNIE ten sam patch, który wcześniej powstawał na żywo.
  * ==========================================================================*/
 
-type BakedName = "bonk" | "lever" | "coin";
+type BakedName =
+  | "bonk" | "lever" | "coin" | "checkpoint"
+  | `ballNear${number}` | `ballFar${number}`
+  | `land${number}`;
 
 interface BakeSpec {
   name: BakedName;
@@ -215,8 +244,104 @@ interface BakeSpec {
   build: (ctx: BaseAudioContext, dest: AudioNode, noise: AudioBuffer) => void;
 }
 
+/** Pusta blaszana kula o drewniany podest — dokładny patch z jelly_lifting. */
+function buildBall(
+  ctx: BaseAudioContext,
+  dest: AudioNode,
+  noise: AudioBuffer,
+  v: number,
+  near: boolean,
+) {
+  const t = 0;
+  synthHiss(ctx, dest, noise, {
+    at: t, dur: 0.02, gain: SFX_GAIN.BALL_METAL,
+    type: "bandpass", freq: 2600 * v, q: 1.2, attack: 0.002,
+  });
+  synthTone(ctx, dest, {
+    type: "sine", from: 205 * v, to: 140, at: t, dur: 0.09,
+    gain: SFX_GAIN.BALL_TONE, attack: 0.002,
+  });
+  const ring: Array<[number, number, number]> = near
+    ? [
+        [1180, 0.28, SFX_GAIN.BALL_SHIMMER],
+        [1560, 0.20, SFX_GAIN.BALL_SHIMMER * 0.77],
+        [2340, 0.13, SFX_GAIN.BALL_SHIMMER * 0.67],
+      ]
+    : [[1180, 0.18, SFX_GAIN.BALL_SHIMMER * 0.8]];
+  for (const [freq, dur, gain] of ring) {
+    synthTone(ctx, dest, {
+      type: "sine", from: freq * v, at: t + 0.003, dur,
+      gain, attack: 0.0015,
+    });
+  }
+}
+
+/** Lądowanie / zeskok gluta — dokładny patch z jelly_lifting. */
+function buildLand(
+  ctx: BaseAudioContext,
+  dest: AudioNode,
+  noise: AudioBuffer,
+  v: number,
+) {
+  const t = 0;
+  const tone_ = 1 - 0.12 * v;
+
+  synthTone(ctx, dest, { type: "sine", from: 140 * tone_, to: 44, at: t, dur: 0.19, gain: SFX_GAIN.LAND_BODY, attack: 0.003 });
+  synthHiss(ctx, dest, noise, { at: t, dur: 0.055, gain: SFX_GAIN.LAND_WOOD_TAP, type: "bandpass", freq: 300 * tone_, q: 1.4 });
+  synthHiss(ctx, dest, noise, { at: t, dur: 0.03, gain: SFX_GAIN.LAND_WOOD_TONE, type: "bandpass", freq: 1250 * tone_, q: 2.2 });
+  synthTone(ctx, dest, { type: "triangle", from: 190 * tone_, to: 120, at: t + 0.012, dur: 0.07, gain: SFX_GAIN.LAND_WOOD_TONE });
+
+  const squish = ctx.createOscillator();
+  const squishGain = ctx.createGain();
+  const vibrato = ctx.createOscillator();
+  const vibratoGain = ctx.createGain();
+  squish.type = "triangle";
+  squish.frequency.setValueAtTime(84 * tone_, t + 0.01);
+  squish.frequency.exponentialRampToValueAtTime(56, t + 0.22);
+  vibrato.frequency.value = 8.2;
+  vibratoGain.gain.value = 22;
+  vibrato.connect(vibratoGain);
+  vibratoGain.connect(squish.frequency);
+  squishGain.gain.setValueAtTime(0.0001, t + 0.01);
+  squishGain.gain.exponentialRampToValueAtTime(SFX_GAIN.LAND_JELLY, t + 0.03);
+  squishGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+  squishGain.gain.linearRampToValueAtTime(0, t + 0.25);
+  squish.connect(squishGain);
+  squishGain.connect(dest);
+  squish.start(t + 0.01);
+  vibrato.start(t + 0.01);
+  squish.stop(t + 0.26);
+  vibrato.stop(t + 0.26);
+
+  synthTone(ctx, dest, { type: "sine", from: 104, to: 48, at: t + 0.055, dur: 0.1, gain: SFX_GAIN.LAND_ECHO });
+}
+
 function buildBakeSpecs(): BakeSpec[] {
   const specs: BakeSpec[] = [];
+
+  for (let i = 0; i < BALL_NEAR_VARIANTS; i++) {
+    const v = 0.94 + (0.12 * (i + 0.5)) / BALL_NEAR_VARIANTS;
+    specs.push({
+      name: `ballNear${i}` as BakedName,
+      dur: 0.34,
+      build: (ctx, dest, noise) => buildBall(ctx, dest, noise, v, true),
+    });
+  }
+  for (let i = 0; i < BALL_FAR_VARIANTS; i++) {
+    const v = 0.94 + (0.12 * (i + 0.5)) / BALL_FAR_VARIANTS;
+    specs.push({
+      name: `ballFar${i}` as BakedName,
+      dur: 0.24,
+      build: (ctx, dest, noise) => buildBall(ctx, dest, noise, v, false),
+    });
+  }
+  LAND_VARIANTS.forEach((v, i) => {
+    specs.push({
+      name: `land${i}` as BakedName,
+      dur: 0.36,
+      build: (ctx, dest, noise) => buildLand(ctx, dest, noise, v),
+    });
+  });
 
   // ── bonk: kij w dno blaszanego garnka (10 węzłów → 2) ──
   specs.push({
@@ -261,6 +386,16 @@ function buildBakeSpecs(): BakeSpec[] {
       synthTone(ctx, dest, { type: "sine", from: 1318.51, at: t + 0.08, dur: 0.2, gain: SFX_GAIN.COIN_TONE_B });
       synthTone(ctx, dest, { type: "sine", from: 1975.53, at: t, dur: 0.1, gain: SFX_GAIN.COIN_OCT_A });
       synthTone(ctx, dest, { type: "sine", from: 2637.02, at: t + 0.08, dur: 0.2, gain: SFX_GAIN.COIN_OCT_B });
+    },
+  });
+
+  specs.push({
+    name: "checkpoint",
+    dur: 0.45,
+    build: (ctx, dest) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+        synthTone(ctx, dest, { type: "triangle", from: f, at: i * 0.07, dur: 0.2, gain: SFX_GAIN.CHECKPOINT }),
+      );
     },
   });
 
@@ -347,6 +482,9 @@ class SoundEngine {
   private voice: MusicVoice | null = null;
 
   private lastBonkAt = 0;
+  private lastLandAt = 0;
+  private lastBallAt = 0;
+  private ballVariantIdx = 0;
 
   private sfxSources = new Map<AudioScheduledSourceNode, () => void>();
   private stats = {
@@ -800,6 +938,98 @@ class SoundEngine {
 
   /* ======================= EFEKTY — BRZMIENIE BEZ ZMIAN ================== */
 
+  /** Lądowanie / zeskok — 4 wypalone warianty, fallback identyczny z jelly. */
+  public playLand(impact = 1) {
+    const ctx = this.sfxCtx();
+    if (!ctx || !this.sfxBus) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastLandAt < 45) return;
+    this.lastLandAt = nowMs;
+
+    const v = Math.max(0.15, Math.min(1.6, impact));
+    const amp = 0.4 + 0.6 * Math.min(1, v);
+
+    if (this.baked.size > 0) {
+      let best = 0;
+      let bestDist = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < LAND_VARIANTS.length; i++) {
+        const d = Math.abs(LAND_VARIANTS[i] - v);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      }
+      if (this.playBaked(`land${best}` as BakedName, amp)) return;
+    }
+
+    try {
+      const t = this.now(ctx);
+      const tone_ = 1 - 0.12 * v;
+      this.tone({ type: "sine", from: 140 * tone_, to: 44, at: t, dur: 0.19, gain: SFX_GAIN.LAND_BODY * amp, attack: 0.003 });
+      this.hiss({ at: t, dur: 0.055, gain: SFX_GAIN.LAND_WOOD_TAP * amp, type: "bandpass", freq: 300 * tone_, q: 1.4 });
+      this.hiss({ at: t, dur: 0.03, gain: SFX_GAIN.LAND_WOOD_TONE * amp, type: "bandpass", freq: 1250 * tone_, q: 2.2 });
+      this.tone({ type: "triangle", from: 190 * tone_, to: 120, at: t + 0.012, dur: 0.07, gain: SFX_GAIN.LAND_WOOD_TONE * amp });
+
+      const squish = ctx.createOscillator();
+      const squishGain = ctx.createGain();
+      const vibrato = ctx.createOscillator();
+      const vibratoGain = ctx.createGain();
+      squish.type = "triangle";
+      squish.frequency.setValueAtTime(84 * tone_, t + 0.01);
+      squish.frequency.exponentialRampToValueAtTime(56, t + 0.22);
+      vibrato.frequency.value = 8.2;
+      vibratoGain.gain.value = 22;
+      vibrato.connect(vibratoGain);
+      vibratoGain.connect(squish.frequency);
+      squishGain.gain.setValueAtTime(0.0001, t + 0.01);
+      squishGain.gain.exponentialRampToValueAtTime(SFX_GAIN.LAND_JELLY * amp, t + 0.03);
+      squishGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+      squishGain.gain.linearRampToValueAtTime(0, t + 0.25);
+      squish.connect(squishGain);
+      squishGain.connect(this.sfxBus);
+      squish.start(t + 0.01);
+      vibrato.start(t + 0.01);
+      squish.stop(t + 0.26);
+      vibrato.stop(t + 0.26);
+      this.budgetSfx(squish, this.fadeStopper(squishGain, [squish, vibrato]));
+      this.retire(squish, [squishGain]);
+      vibrato.onended = () => {
+        try { vibrato.disconnect(); } catch {}
+        try { vibratoGain.disconnect(); } catch {}
+      };
+
+      this.tone({ type: "sine", from: 104, to: 48, at: t + 0.055, dur: 0.1, gain: SFX_GAIN.LAND_ECHO * amp });
+    } catch {}
+  }
+
+  /** Odbicie metalowej kuli — punkt bliski ma pełny wariant i gain 0.3. */
+  public playBallBounce() {
+    const ctx = this.sfxCtx();
+    if (!ctx) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastBallAt < BALL_MIN_INTERVAL_MS) return;
+    this.lastBallAt = nowMs;
+
+    const idx = this.ballVariantIdx++ % BALL_NEAR_VARIANTS;
+    const rate = 1 + (Math.random() * 2 - 1) * BALL_RATE_JITTER;
+    if (this.playBaked(`ballNear${idx}` as BakedName, BOUNCE_GAIN, undefined, rate)) return;
+
+    const v = 0.94 + Math.random() * 0.12;
+    try {
+      const t = this.now(ctx);
+      this.hiss({ at: t, dur: 0.02, gain: SFX_GAIN.BALL_METAL * BOUNCE_GAIN, type: "bandpass", freq: 2600 * v, q: 1.2, attack: 0.002 });
+      this.tone({ type: "sine", from: 205 * v, to: 140, at: t, dur: 0.09, gain: SFX_GAIN.BALL_TONE * BOUNCE_GAIN, attack: 0.002 });
+      const ring: Array<[number, number, number]> = [
+        [1180, 0.28, SFX_GAIN.BALL_SHIMMER],
+        [1560, 0.20, SFX_GAIN.BALL_SHIMMER * 0.77],
+        [2340, 0.13, SFX_GAIN.BALL_SHIMMER * 0.67],
+      ];
+      for (const [freq, dur, gain] of ring) {
+        this.tone({ type: "sine", from: freq * v, at: t + 0.003, dur, gain: gain * BOUNCE_GAIN, attack: 0.0015 });
+      }
+    } catch {}
+  }
+
   public playCoin() {
     const ctx = this.sfxCtx();
     if (!ctx) return;
@@ -810,6 +1040,46 @@ class SoundEngine {
       this.tone({ type: "sine", from: 1318.51, at: t + 0.08, dur: 0.2, gain: SFX_GAIN.COIN_TONE_B });
       this.tone({ type: "sine", from: 1975.53, at: t, dur: 0.1, gain: SFX_GAIN.COIN_OCT_A });
       this.tone({ type: "sine", from: 2637.02, at: t + 0.08, dur: 0.2, gain: SFX_GAIN.COIN_OCT_B });
+    } catch {}
+  }
+
+  public playCheckpoint() {
+    const ctx = this.sfxCtx();
+    if (!ctx) return;
+    if (this.playBaked("checkpoint", 1)) return;
+    try {
+      const t = this.now(ctx);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+        this.tone({ type: "triangle", from: f, at: t + i * 0.07, dur: 0.2, gain: SFX_GAIN.CHECKPOINT }),
+      );
+    } catch {}
+  }
+
+  /** Upadek do wody / porażka — dokładny patch z jelly_lifting. */
+  public playGameOver() {
+    const ctx = this.sfxCtx();
+    if (!ctx) return;
+    try {
+      const t = this.now(ctx);
+      [300, 260, 220, 150].forEach((f, i) =>
+        this.tone({ type: "sawtooth", from: f, at: t + i * 0.12, dur: 0.18, gain: SFX_GAIN.GAMEOVER_TONE }),
+      );
+      this.hiss({ at: t, dur: 0.35, gain: SFX_GAIN.GAMEOVER_NOISE, type: "lowpass", freq: 900 });
+    } catch {}
+  }
+
+  /** Fanfara zwycięstwa — dokładny patch z jelly_lifting. */
+  public playWin() {
+    const ctx = this.sfxCtx();
+    if (!ctx) return;
+    try {
+      const t = this.now(ctx);
+      const melody = [523.25, 659.25, 783.99, 1046.5, 880.0, 1046.5, 1318.51];
+      melody.forEach((f, i) => {
+        const last = i === melody.length - 1;
+        this.tone({ type: "square", from: f, at: t + i * 0.11, dur: last ? 0.6 : 0.15, gain: SFX_GAIN.WIN_TONE });
+        this.tone({ type: "triangle", from: f / 2, at: t + i * 0.11, dur: last ? 0.5 : 0.13, gain: SFX_GAIN.WIN_OCTAVE });
+      });
     } catch {}
   }
 

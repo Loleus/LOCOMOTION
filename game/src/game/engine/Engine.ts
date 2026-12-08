@@ -192,6 +192,7 @@ export class Engine {
       paintBorder: `hsl(${stationHue(dest)},85%,62%)`,
       paintLetter: `hsl(${stationHue(dest)},95%,80%)`,
     })
+    this.sfx(() => music.spawn())
     return true
   }
 
@@ -238,6 +239,7 @@ export class Engine {
       this.timeLeft = 0
       this.overCause = 'time'
       this.phase = 'gameover'
+      this.sfx(() => music.gameOver())
       this.events.onGameOver(this.score)
       this.events.onTick()
       return
@@ -438,6 +440,7 @@ export class Engine {
     if (gameOverNow) {
       this.overCause = 'crashes'
       this.phase = 'gameover'
+      this.sfx(() => music.gameOver())
       this.events.onGameOver(this.score)
     }
     if (!this.scoring) return // training replay: spectacle, no score change
@@ -488,7 +491,7 @@ export class Engine {
         this.recentArrivals.push({ station: v.stationIdx, t: this.time })
         r.dead = true
         this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: r.bonus ? '#ffd34d' : '#7dff9a' })
-        this.sfx(() => music.deliver())
+        this.sfx(() => music.deliver(r.bonus))
         this.events.onDeliver(pts, r.bonus)
         if (this.delivered >= this.params.orders) {
           this.levelClear()
@@ -569,9 +572,10 @@ export class Engine {
   }
 
   private levelClear() {
+    this.sfx(() => music.win())
     if (!this.scoring) {
       // training replay: the summary shows the REAL session stats (no time
-      // bonus, no +500 level bonus - those are campaign-only)
+      // bonus - that is campaign-only)
       this.phase = 'levelclear'
       this.events.onLevelClear({
         timeBonus: 0,
@@ -583,8 +587,8 @@ export class Engine {
       return
     }
     const timeBonus = Math.floor(this.timeLeft) * 5
-    const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus + 500
-    this.score += timeBonus + 500
+    const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus
+    this.score += timeBonus
     this.phase = 'levelclear'
     this.events.onLevelClear({
       timeBonus,
