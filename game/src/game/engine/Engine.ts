@@ -6,6 +6,7 @@ import { music } from '../audio'
 import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from './collisions'
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
+import { c64SmoothTravelDistance } from './c64CurvePace'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
@@ -404,7 +405,7 @@ export class Engine {
         }
       }
 
-      const stepLen = r.speed * dt // in vertex units
+      const stepLen = c64SmoothTravelDistance(this.level, r, dt) // graph units; HD arc stays smooth
 
       // ORIGINAL BEHAVIOR: the switch is read when the robot reaches the
       // switch tile. Closed against us -> the robot halts right BEFORE the
