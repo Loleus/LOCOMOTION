@@ -91,3 +91,21 @@ zostawiajac opcjonalne turbo 2x. Ostrzezenie trwa 4–4,4 s symulacji, postoj
 pozniej stosowane jest dotychczasowe tempo ruchu. Jest to przyblizenie
 nagrania, nie dokladne odtworzenie mechanizmu C64. Tempo standardowe A1
 0,54–0,69 jednostki/s zalezy od losowej predkosci pociagu.
+
+## Korekta pomiaru nagrania C64 (4:13)
+
+W poprzedniej notatce blednie przyjeto ~50 px na kafel: plansza 10-kolumnowa
+ma szerokosc ~240 px w obrazie, wiec kafel to ~24 px. Na dolnej prostej
+pociag jest przy x~29, 104, 179 na probkach oddalonych o 3 s: ~25 px/s,
+czyli ~1,04 kafla/s, nie ~0,5. To jeden pociag i jeden fragment nagrania,
+bez pewnosci co do ewentualnego przyspieszenia obrazu. W remake A1 predkosc
+wynosila srednio 0,615 kafla/s, wiec wspolczynnik ruchu 1,65 daje ok. 1,01;
+to przyblizenie, nie dowod, ze pozostale poziomy maja identyczny wspolczynnik.
+Nie przyspiesza to zegara, spawnienia ani efektow.
+
+Probki co 0,5 s poczatku filmu: pociag widoczny ok. 4,5 s, stoi do ok.
+7,5 s, ruch wyrazny ok. 8 s; przyblizony postoj 3–3,5 s. Remake ma teraz
+3 s zamiast 4 s; nagranie rozpoczyna sie na juz widocznej planszy, nie przy
+START. Pozostale dwa filmy Drive sa ponad limitem pobierania 100 MiB. Proba
+uruchomienia podanej witryny w przegladarce sandboxa zakonczyla sie bledem
+ERR_CONNECTION_CLOSED; nie twierdzimy, ze zagralismy w emulatorze.

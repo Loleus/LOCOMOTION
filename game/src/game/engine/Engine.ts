@@ -175,15 +175,17 @@ export class Engine {
       from,
       to,
       t: 0.02,
-      speed: this.params.speed * (0.9 + this.rnd() * 0.25),
+      // C64 A1 footage: ~25 screen px/s on 24 px tiles; the
+      // earlier ~0.5 tiles/s estimate used an incorrect tile spacing.
+      speed: this.params.speed * 1.65 * (0.9 + this.rnd() * 0.25),
       dest,
       destLetter: this.level.stations[dest].letter,
       home: homeIdx,
       state: 'run',
       waitT: 0,
       // C64 recording: the locomotive pauses briefly before departing.
-      holdT: 4.0,
-      spawnGrace: 5.5, // covers the station hold plus a short departure margin
+      holdT: 3.0,
+      spawnGrace: 4.5, // covers the station hold plus a short departure margin
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
