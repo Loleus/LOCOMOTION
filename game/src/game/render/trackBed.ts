@@ -1,0 +1,81 @@
+import type { LevelGraph, Vertex, Edge } from '../level'
+
+// Sample the ground once per image, then use a uniform opaque colour. This
+// keeps the board's palette while hiding its decorative pattern under rails.
+const colors = new WeakMap<HTMLImageElement, string>()
+export function trackBedColor(image: HTMLImageElement | null, fallback: string): string {
+  if (!image) return fallback
+  const cached = colors.get(image)
+  if (cached) return cached
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0, 1, 1)
+    const rgb = ctx.getImageData(0, 0, 1, 1).data
+    const result = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`
+    colors.set(image, result)
+    return result
+  } catch { return fallback }
+}
+
+/** Fine deterministic grain in the ground's average colour, not the board
+ * image. Keep variation low so the track bed blends into each theme. */
+export function trackBedTexture(ctx: CanvasRenderingContext2D, image: HTMLImageElement | null, fallback: string): CanvasPattern | string {
+  const color = trackBedColor(image, fallback)
+  if (!image) return color
+  const match = color.match(/^rgb\((\d+),(\d+),(\d+)\)$/)
+  if (!match) return color
+  const rgb = match.slice(1).map(Number)
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 64
+  const g = tile.getContext('2d')!
+  const pixels = g.createImageData(64, 64)
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const n = ((x * 73 + y * 151 + x * y * 19) % 7) - 3
+    const i = (y * 64 + x) * 4
+    pixels.data[i] = rgb[0] + n; pixels.data[i+1] = rgb[1] + n; pixels.data[i+2] = rgb[2] + n; pixels.data[i+3] = 255
+  }
+  g.putImageData(pixels, 0, 0)
+  return ctx.createPattern(tile, 'repeat') ?? color
+}
+
+/** Paint the union of all possible track routes under the tile artwork. */
+export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, color: CanvasPattern | string) {
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = 8.4
+  ctx.lineCap = 'butt'
+  const direction = (v: Vertex, e: Edge) => {
+    const o = e.a === v ? e.b : e.a
+    const dx = o.px - v.px, dy = o.py - v.py, len = Math.hypot(dx, dy) || 1
+    return {x: dx / len, y: dy / len}
+  }
+  for (const v of level.vertices) {
+    if (v.kx % 2 === 0 || v.ky % 2 === 0 || v.deg === 0) continue
+    let pairs: [number, number][]
+    if (v.junctionIdx >= 0) pairs = level.junctions[v.junctionIdx].pairings
+    else if (v.deg === 2) pairs = [[0, 1]]
+    else if (v.deg >= 4) pairs = [[0, 1], [2, 3]]
+    else pairs = []
+    if (!pairs.length) {
+      const d = direction(v, v.edges[0])
+      ctx.beginPath(); ctx.moveTo(v.px - 12*d.x, v.py - 12*d.y); ctx.lineTo(v.px + 12*d.x, v.py + 12*d.y); ctx.stroke()
+      continue
+    }
+    for (const [i, j] of pairs) {
+      const a = direction(v, v.edges[i]), b = direction(v, v.edges[j])
+      ctx.beginPath()
+      if (a.x*b.x + a.y*b.y < -0.5) {
+        ctx.moveTo(v.px + 12*a.x, v.py + 12*a.y)
+        ctx.lineTo(v.px + 12*b.x, v.py + 12*b.y)
+      } else {
+        const ox = v.px + 12*(a.x+b.x), oy = v.py + 12*(a.y+b.y)
+        const start = Math.atan2(-b.y,-b.x), end = Math.atan2(-a.y,-a.x)
+        ctx.arc(ox, oy, 12, start, end, b.x*a.y-b.y*a.x < 0)
+      }
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}

@@ -3770,3 +3770,10 @@ W 108 poziomach test nie wykryl kolizji licznika z torami. Na zwrotnicy
 czteroramiennej alternatywny kierunek prosty jest teraz narysowany jako
 przygaszony tor; aktywny pozostaje jasny. Przebudowano ikone w edytorze.
 Test obrazu potwierdza oba ustawienia i odpowiedni kontrast torow.
+
+50h74. Tory-duchy zwrotnic maja widoczne szyny (68% krycia), lecz bez
+podkladow, zarowno Y, jak i czterokierunkowych; aktywna trasa zachowuje
+podklady. Pod torami i wszystkimi trasami zwrotnic dodano ciagla podsypke
+z drobnym, bardzo subtelnym ziarnem, w kolorze probkowanym z tla danej
+planszy, bez jego wzoru. Test pokrycia sprawdzil 6519 polaczen na 108
+poziomach; osobny test obrazu sprawdza duchy bez podkladow.

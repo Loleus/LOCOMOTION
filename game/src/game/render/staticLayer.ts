@@ -7,6 +7,7 @@ import { groundSheet, scaledGround } from './ground'
 import { fileReady, ASSETS } from './assets'
 import { ensureTileset, TILE_K } from './tiles'
 import { robotSprite } from './robot'
+import { drawTrackBed, trackBedTexture } from './trackBed'
 import { nrmKey, roundRect } from './util'
 
 
@@ -35,18 +36,9 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
   }
 
-  // rails: generated track tiles — speckled basalt bed + sleepers + rails — dark ballast bed, sleepers, two crisp rails
-  for (const e of level.edges) {
-    const x1 = e.a.px
-    const y1 = e.a.py
-    const x2 = e.b.px
-    const y2 = e.b.py
-    const dx = x2 - x1
-    const dy = y2 - y1
-    const len = Math.hypot(dx, dy)
-    const ux = dx / len
-    const uy = dy / len
-  }
+  // A subtle grain in the board's average colour hides its decorative
+  // texture under the whole route, including both switch settings.
+  drawTrackBed(ctx, level, trackBedTexture(ctx, GS, groundPalette(level).bg))
 
   // ---- KAFLE: one canonical tile per object, vertex-centred ----
   // Every tile is SELF-CONTAINED: its rails always meet the tile edges at

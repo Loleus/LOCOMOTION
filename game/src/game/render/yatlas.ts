@@ -19,7 +19,7 @@ for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci]
  *  only — the closed arm is simply a gap; the ballast comes from the
  *  per-edge layer. A curved pair uses the same quarter-circle as corner
  *  tiles; the alternate Y route is dimmed and a four-way switch stays straight. */
-export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt, stem?: Pt) {
+export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt, stem?: Pt, ghost = false) {
   const straight = oA.x * oB.x + oA.y * oB.y < -0.5
   // Bright rails show the only traversable connection; dim rails preview
   // the alternate setting without permitting a turn on a four-way switch.
@@ -28,23 +28,21 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
   // the bright uninterrupted rails identify the selected path.
   if (stem && oC && !oD) {
     ctx.save()
-    ctx.globalAlpha *= 0.32
-    drawYMerged(ctx, cx, cy, stem, oC)
+    ctx.globalAlpha *= 0.68
+    drawYMerged(ctx, cx, cy, stem, oC, undefined, undefined, undefined, true)
     ctx.restore()
   }
   // Four-way switches also preview the other straight track in the same
   // subdued style. Only the bright pair is traversable in the current state.
   if (oC && oD) {
     ctx.save()
-    ctx.globalAlpha *= 0.32
-    drawYMerged(ctx, cx, cy, oC, oD)
+    ctx.globalAlpha *= 0.68
+    drawYMerged(ctx, cx, cy, oC, oD, undefined, undefined, undefined, true)
     ctx.restore()
   }
   for (const d of [stem || oD ? undefined : oC]) {
     if (!d) continue
-    ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
-    ctx.beginPath(); ctx.moveTo(cx + d.x * 9.6 - d.y * 3.4, cy + d.y * 9.6 + d.x * 3.4)
-    ctx.lineTo(cx + d.x * 9.6 + d.y * 3.4, cy + d.y * 9.6 - d.x * 3.4); ctx.stroke()
+
     ctx.strokeStyle = THEME.rail; ctx.lineWidth = 1.1
     for (const side of [-1.7, 1.7]) {
       ctx.beginPath(); ctx.moveTo(cx + d.x * 12 - d.y * side, cy + d.y * 12 + d.x * side)
@@ -52,10 +50,10 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
     }
   }
   if (!straight) {
-    drawTrackCurve(ctx, cx, cy, oA, oB)
+    drawTrackCurve(ctx, cx, cy, oA, oB, !ghost)
   } else {
     ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
-    for (const dist of [-9.6, -4.8, 0, 4.8, 9.6]) {
+    if (!ghost) for (const dist of [-9.6, -4.8, 0, 4.8, 9.6]) {
       ctx.beginPath(); ctx.moveTo(cx + oA.x * dist - oA.y * 3.4, cy + oA.y * dist + oA.x * 3.4)
       ctx.lineTo(cx + oA.x * dist + oA.y * 3.4, cy + oA.y * dist - oA.x * 3.4); ctx.stroke()
     }
