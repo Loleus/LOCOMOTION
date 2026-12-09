@@ -3805,3 +3805,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h79. Przyciemniono podklady i zmieniono kolor na cieply braz (#684936), bez rozowego odcienia. Zaktualizowano atlasy i wersje zasobow.
 
 50h80. Przyciemniono szyny na wszystkich torach i zwrotnicach (#27292c); zachowano efekt przezroczystych torow alternatywnych.
+
+50h81. Jeden wspolny, nieobracany sprite domku nakladany na plansze: nad torem poziomym i po prawej stronie pionowego, niezaleznie od kierunku stacji. Test 575 stacji na 108 planszach.
