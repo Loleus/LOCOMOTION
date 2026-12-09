@@ -67,6 +67,9 @@ export class Engine {
   crashes = 0
   /** C64 UNFALL-ZAEHLER: tolerated collisions LEFT this level (HUD KOLIZJE) */
   crashesLeft = 6
+  /** C64 reserves each crashing robot slot for 32 logic ticks. The HD
+   * sparks remain a presentation effect; only the lifecycle is modelled. */
+  private crashingSlots: { ticksLeft: number }[] = []
   /** what ended the run: 'time' (countdown) or 'crashes' (UNFALL-ZAEHLER hit 0) */
   overCause: 'time' | 'crashes' = 'time'
   orderPoints = 0
@@ -330,7 +333,7 @@ export class Engine {
         const pe = this.pendingEntries[i]
         pe.remaining -= dt
         if (pe.remaining <= 0) {
-          if (this.liveCount() < this.params.maxRobots) {
+          if (this.liveCount() + this.crashingSlots.length < this.params.maxRobots) {
             const spawned = this.spawnRobotAt(pe.station)
             // A1 has a quieter opening: allow the first B-to-A trip to
             // finish, followed by a short pause before the next warning.
@@ -354,7 +357,7 @@ export class Engine {
     }
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0) {
-      const used = this.liveCount() + this.pendingEntries.length
+      const used = this.liveCount() + this.crashingSlots.length + this.pendingEntries.length
       if (used < this.params.maxRobots && this.pendingEntries.length === 0) {
         this.queueStationEntry()
       }
@@ -470,6 +473,25 @@ export class Engine {
       curveContactPass(live, this.level, (a, b) => this.crash(a, b))
     }
 
+    // $7053 processes each crashing slot after collision detection and before
+    // the clock. A collision starts two 32-tick timers; each freed slot
+    // costs one crash unit. Sparks do not determine the gameplay timing.
+    for (let tick = 0; tick < clockTicks; tick++) {
+      let remaining = 0
+      for (const slot of this.crashingSlots) {
+        if (--slot.ticksLeft > 0) {
+          this.crashingSlots[remaining++] = slot
+        } else {
+          if (this.crashesLeft > 0) this.crashesLeft--
+          if (this.crashesLeft === 0 && this.pendingResult !== 'gameover') {
+            this.overCause = 'crashes'
+            this.beginResult('gameover')
+          }
+        }
+      }
+      this.crashingSlots.length = remaining
+    }
+
     // $7002 subtracts occupancy *after* materialisation and movement.
     // Reaching displayed zero is not a timeout: the next clock underflow
     // while already at zero ends the game, as in the decimal 6502 counter.
@@ -508,11 +530,9 @@ export class Engine {
     a.dead = true
     b.dead = true
     this.crashes++
-    // C64 UNFALL-ZAEHLER ($6C1A): every tolerated collision burns one point;
-    // when the counter hits 0 the game is over (C64-Wiki: "Erreicht die Zahl
-    // den Wert 0, so ist das Spiel zu Ende")
-    this.crashesLeft = Math.max(0, this.crashesLeft - 1)
-    const gameOverNow = this.crashesLeft <= 0
+    // Original $70CF marks both slots as crashing; $7053 frees and charges
+    // each one after its 32-tick cleanup. The sparks remain HD-only.
+    this.crashingSlots.push({ ticksLeft: 32 }, { ticksLeft: 32 })
     const ax = a.from.px + (a.to.px - a.from.px) * a.t
     const ay = a.from.py + (a.to.py - a.from.py) * a.t
     for (let k = 0; k < 26; k++) {
@@ -537,10 +557,6 @@ export class Engine {
     if (this.scoring) {
       this.score = Math.max(0, this.score - 50)
       this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
-    }
-    if (gameOverNow) {
-      this.overCause = 'crashes'
-      this.beginResult('gameover')
     }
     {
       // in-place compaction — the old filter() allocated an array per crash
