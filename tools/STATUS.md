@@ -3827,3 +3827,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h90. RESET PROGRESU wymaga dwoch klikniec w 3,5 s bez window.confirm; zachowuje odblokowania i wyniki. Potwierdzenie wygasa przy wyjsciu. Taki sam bezsystemowy dwuklik zastosowano do resetu poziomow w edytorze. Test przegladarkowy obejmuje oba i brak dialogow.
 
 50h91. Usunieto dopisek „cykli” z listy poziomow: sam liczbowy limit. W grze licznik pozostaje liczba odliczana w dol, bez formatu zegara; wartosc startowa od razu zgodna z plansza. Test przegladarkowy A1 135→134, A2 270.
+
+50h92. Usunieto losowa predkosc robotow: na danym poziomie wszystkie maja jednakowa predkosc, zachowano poprzednia srednia (A1 ~0.40 kafla/s). Przy zmianie odcinka nie gubi sie juz ulamkowa reszta ruchu, przez co kolumna nie dogania sie przez bledy czasu. Test 1620 robotow / 108 plansz i przejazd kolumny przez wiele odcinkow z wlaczonymi kolizjami; testy czolowego zderzenia i zwrotnic przeszly.

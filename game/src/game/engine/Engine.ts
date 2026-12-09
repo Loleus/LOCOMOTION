@@ -187,9 +187,9 @@ export class Engine {
       from,
       to,
       t: 0.02,
-      // Amiga A1 straight segment: approximately 0.4 tiles per second.
-      // The reference has uncertain turbo/editing; this is a starting fit.
-      speed: this.params.speed * 0.65 * (0.9 + this.rnd() * 0.25),
+      // Uniform speed for all robots on this level. Preserve the previous
+      // mean pace: 0.65 × the mean of the former random factor (1.025).
+      speed: this.params.speed * 0.66625,
       dest,
       destLetter: this.level.stations[dest].letter,
       home: homeIdx,
@@ -609,7 +609,8 @@ export class Engine {
     r.from = v
     r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
     r.edge = exitEdge
-    r.t = 0
+    // step() has already subtracted one edge: keep the fractional remainder
+    // so a robot does not lose speed each time it crosses a vertex.
     r.committed = false
     r.forcedExit = undefined
   }

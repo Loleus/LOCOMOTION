@@ -16,7 +16,7 @@ assert.ok(spawn - blink >= 2 && spawn - blink < 2.5)
 assert.ok(depart - spawn >= 3 && depart - spawn < 3.1)
 assert.ok(second - spawn >= 2.5 && second - spawn < 6)
 const speed = e.robots[0].speed
-assert.ok(speed > .35 && speed < .37, `A1 average tiles/s: ${speed}`)
+assert.ok(speed > .39 && speed < .41, `A1 average tiles/s: ${speed}`)
 assert.deepEqual([e.speedMultiplier, e.cycleSpeed(), e.cycleSpeed(), e.cycleSpeed()], [1, 2, 4, 1])
 let successes=0, deliveries=0
 for (let seed=1; seed<=30; seed++) {
