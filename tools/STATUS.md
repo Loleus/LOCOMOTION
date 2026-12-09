@@ -3803,3 +3803,5 @@ nowe atlasy i zaktualizowano wersje zasobow. Test sprawdzil 575 stacji / 108
 poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 
 50h79. Przyciemniono podklady i zmieniono kolor na cieply braz (#684936), bez rozowego odcienia. Zaktualizowano atlasy i wersje zasobow.
+
+50h80. Przyciemniono szyny na wszystkich torach i zwrotnicach (#27292c); zachowano efekt przezroczystych torow alternatywnych.

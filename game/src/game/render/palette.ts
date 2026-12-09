@@ -41,7 +41,7 @@ export const SLEEPER_COLOR = '#684936' // dark warm brown wooden sleepers
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 export const THEME: ViewTheme = {
-  rail: '#414348', // dark steel, clearly contrasted against the E track bed
+  rail: '#27292c', // dark steel, clearly contrasted against the E track bed
 }
 
 /** sun direction (NW) — all shading derives from this */
