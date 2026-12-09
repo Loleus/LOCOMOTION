@@ -8,9 +8,9 @@ const cases=JSON.parse(out.stdout) as {seed:number;memory:string;initial:C64Core
 let frames=0, clicks=0
 for(const c of cases){
  const memory=Buffer.from(c.memory,'base64')
- const core=new C64Core(c.initial,address=>memory[address])
+ const core=new C64Core(c.initial,address=>memory[address],(address,value)=>{memory[address]=value})
  for(const f of c.trace){
-  if(f.click){assert.equal(memory[0x78e5+f.click.tile],f.click.before);memory[0x78e5+f.click.tile]=f.click.after;clicks++}
+  if(f.click){assert.equal(memory[0x78e5+f.click.tile],f.click.before);assert.equal(core.toggleTile(f.click.tile),f.click.before!==f.click.after);assert.equal(memory[0x78e5+f.click.tile],f.click.after);clicks++}
   core.frame();frames++
   const state={slots:core.slots,palettes:core.pool.palettes,counters:core.spawner.counters,warnings:core.spawner.warnings,
    rasterPointer:core.rng.pointer,rngA:core.rng.counterA,rngB:core.rng.counterB,

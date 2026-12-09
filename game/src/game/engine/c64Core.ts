@@ -34,7 +34,8 @@ export class C64Core {
   ones:number
   crashesLeft:number
   result:number
-  constructor(readonly initial:C64CoreInitial, private readonly read:(address:number)=>number) {
+  constructor(readonly initial:C64CoreInitial, private readonly read:(address:number)=>number,
+              private readonly write?: (address:number, value:number)=>void) {
     this.slots=initial.slots.map(s=>({...s}))
     this.rng=new C64Random(initial.rasterPointer,initial.rngA,initial.rngB,read)
     this.spawner=new C64Spawner(initial.spawnInterval,initial.counters,initial.slots.filter(s=>s.state===1).length,()=>this.rng.next())
@@ -44,6 +45,18 @@ export class C64Core {
     this.pool=new C64TrainPool(this.slots,initial.active,[...initial.palettes],read)
     this.logicTimer=initial.logicTimer;this.clockCounter=initial.clockCounter;this.time=initial.time
     this.remaining=initial.remaining;this.tens=initial.tens;this.ones=initial.ones;this.crashesLeft=initial.crashesLeft;this.result=initial.result
+  }
+  /** Accepted board click at $7183. Input scanning is handled by the host.
+   * The C64 changes the tile through its $6D10 lookup; zero means no switch. */
+  toggleTile(tileIndex:number):boolean {
+    if (!this.write) throw new Error('C64 core requires writable board memory for input')
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= 80) return false
+    const address=0x78e5+tileIndex
+    const tile=this.read(address)&255
+    const next=this.read(0x6d10+tile)&255
+    if (next===0) return false
+    this.write(address,next)
+    return true
   }
   /** One PAL frame. Audio, input scanning and graphics are deliberately absent. */
   frame():void {
