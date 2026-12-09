@@ -51,3 +51,25 @@ Probkowanie klatek z czasu nagrania, nie od klikniecia START ani ladowania:
 - Przejrzano probki calego filmu co 20 s oraz geste klatki wybranego odcinka;
   nie ustalono, czy predkosc zalezy od odleglosci do celu ani kiedy trzymane
   bylo turbo. Nie nalezy twierdzic, ze to potwierdzono.
+
+## Dodatkowe sprawdzenie koncowki filmu LemonAmiga i turbo
+
+Material to 17:22 playthrough LemonAmiga, nie 4:45:55 longplay. Przyklady
+wybrane z koncowki, probkowanie co 2 sekundy; ponizsze czasy sa czasem
+nagrania, a pozycje pikselami obrazu 640x360, wiec to pomiary przyblizone:
+- 16:20 (980 s): dolny licznik ~241; 16:30 (990 s): ~205. Spadek ok.
+  36 jednostek na 10 s nagrania (w tym rozne ilosci pociagow i kolizja).
+  Miedzy 16:30 a 16:42 licznik ~205 -> ~166, czyli ok. 3,25 jednostki/s.
+  To tempo licznika w danej sytuacji, nie bezposredni pomiar mnoznika turbo.
+- Niebieski pociag w poblizu prawej krawedzi jest ok. (609,185) w 16:20
+  i ok. (609,320) w 16:22; przejechal ok. 135 px pionowo w 2 s, czyli
+  ~67 px/s. Przy ok. 64 px na kafel to ~1,05 kafla/s w tym fragmencie.
+  Na pierwszym poziomie w 01:45,5–01:49,5 mierzono ~26 px/s = ~0,4 kafla/s.
+  To rozne poziomy i nagranie ma montaz/przyspieszone fragmenty; nie mozna
+  z tych liczb dowiesc ani konkretnego mnoznika turbo ani tempa normalnego.
+- Automatyczna transkrypcja YouTube podaje wypowiedz o turbo: "speeds up
+  the trains another 200%", a pozniej o zegarze: "time will also speed up
+  double". Pierwsza fraza jest niejednoznaczna (200% predkosci czy o 200%
+  wiecej), druga wyraznie wskazuje 2x dla zegara. Transkrypcja moze miec
+  bledy; bez niezaleznego porownania nie twierdzimy, ze potwierdza 2x dla
+  pociagow. W remake'u turbo obecnie skaluje cala symulacje 2x.
