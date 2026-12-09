@@ -3855,3 +3855,5 @@ Analiza C64: budzet poczatkowy = 20 + zamowienia * parametr czasu na zamowienie,
 50i03. A1 pierwszy odstep do zapowiedzi 24–26 s od pojawienia pierwszego robota, nie blokuje gry przy jego zatrzymaniu; zapowiedz skrocono 4→2.5 s. W 100 idealnych symulacjach B→A dostarczone przed drugim sygnalem z odstepem 2.77–4.75 s; przegladarka i 108 plansz testowane. Restore64 nieosiagalny, odczytano poprzednie listingi z Drive; szczegoly w tools/TIMING_C64.md.
 
 Naprawiono tools/depack4.py (RTS +1 i prawidlowe zakonczenie $CFC2), odtworzono wszystkie DATA A–L bez zmiany PRG. Zweryfikowano 456 zapisanych bajtow na plik, DATAA identyczny z dumpem, 36 plansz/108 rekordow: jedyny odchylny parametr B8 160 vs 300 (historyczna celowa poprawka 50ec); gra bez zmian. Test tools/test_depack4.py, porownanie tools/verify_c64_data.py.
+
+50i04. Rozpoczeto prace nad zgodnoscia 1:1, NIE ukonczono. Izolowany port C64 $6AB3 zgodny ze zrzutem 6502 w 12300 wywolan przy zadanych bajtach RNG; zegar $7002 1800 zmiennych krokow, osobna stala oryginalnych 24 px/kafel. Spawner nie jest podlaczony, pozostaje odtworzyc pipeline, RNG, ruch i kolejnosc: tools/TIMING_C64.md.

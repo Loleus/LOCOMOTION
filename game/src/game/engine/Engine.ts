@@ -16,11 +16,14 @@ export const STATION_WARNING_SECONDS = 2.5
 export const STATION_HOLD_SECONDS = 3
 export const SPAWN_PROTECTION_TILES = 1.4
 
-/** Approximate the C64 straight-track pace: 1 pixel per PAL logic tick,
- *  24 pixels per tile. Movement paths at junctions are not emulated. */
+/** Original C64 track cell is 24 pixels; unrelated to the web canvas CELL.
+ * Coordinates must be converted through tile units, not display pixels. */
+export const C64_TILE_PIXELS = 24
+/** Approximate the C64 straight-track pace: 1 pixel per PAL logic tick.
+ * Movement paths at junctions are not yet emulated. */
 export function c64StraightSpeed(tick: number): number {
   const divider = tick > 0 ? Math.round(tick * 100) : 2
-  return 50 / divider / CELL
+  return 50 / divider / C64_TILE_PIXELS
 }
 
 export class Engine {

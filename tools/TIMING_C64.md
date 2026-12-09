@@ -350,3 +350,34 @@ Mapowanie traffic i speed jest przyblizeniem webowej symulacji, nie dowodem
 identycznego generatora ani tempa; dane liczbowe nie rozstrzygaja np.
 odstepu pierwszego pociagu A1. Automatyczna regresja:
 `python3 -m unittest discover -s tools -p test_depack4.py -v`.
+
+## 50i04 — fundament weryfikacji 1:1 (nie pelne wdrozenie)
+
+Cel: oryginalne zachowanie logiczne C64 przy 1x, z interpolowanym
+renderingiem i turbo 2x/4x jako dodatkiem. Aktualny remake wciaz nie jest
+1:1: ma sztuczny specjalny odstep pierwszego pociagu A1, stala zapowiedz
+2,5 s, trzysekundowy postoj i pojedynczy pipeline, podczas gdy C64 ma
+liczniki stacji, inna sekwencje i generator bajtow. Nie uznawac zgodnosci
+z sama predkoscia prostej lub przebiegiem ghost za dowod zgodnosci klikow.
+
+Nowy eksperymentalny port `$6AB3`, `engine/c64Spawner.ts`, NIE jest jeszcze
+podlaczony do rozgrywki: najpierw trzeba odtworzyc inicjalizacje i RNG,
+rezerwacje/zwalnianie slotow, `$6B6A`, miganie `$6BA0/$6BAF`, tworzenie
+pociagow i ich docelowe stacje, ruch po tablicach, kolizje oraz porzadek
+wywolan w przerwaniu. Narzedzie `tools/c64_spawn_oracle.py` wykonuje REALNY
+kod 6502 z `unpacked_game.bin` w repozytoryjnym emulatorze, podstawiajac
+te same bajty losowe w `$71F1`; 41 roznych przypadkow, 12300 wywolan,
+porownuje wszystkie liczniki, kolejke, kierunek, rezerwacje i bajty losowe
+z portem. Jest to izolowany test jednej procedury, nie test calej gry ani
+weryfikacja rzeczywistego rozkladu RNG. `c64_clock_oracle.py` wykonuje
+oryginalny `$7002` dla 1800 zmiennych liczb pociagow; model arytmetyki
+zgadza sie co krok, ale nie zweryfikowano kolejnosci w calej petli.
+
+Skala: oryginalny kafel ma 24 piksele, a webowy `CELL` to niezalezna
+wielkosc renderowania. Wzor prostej wyraza predkosc w kaflach/s jako
+50 / dzielnik / 24; zastapiono dzielenie przez webowy CELL jawna stala
+C64_TILE_PIXELS=24 (obecnie wynik jest ten sam). Ruch na lukach i etapach
+stacji wymaga porownania sladow w czasie, nie zalozenia ze prosta wystarcza.
+Nastepny etap: integrowac pelny spawner i zegar we wspolnym kroku PAL,
+testowac identyczne ziarna i klikniecia co tick, a dopiero po potwierdzeniu
+wlaczyc do silnika bez psucia turbo, trainerow i kolizji.
