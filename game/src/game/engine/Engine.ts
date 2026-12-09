@@ -13,7 +13,16 @@ const RESULT_DELAY = 1.2
 // Station warning and hold are measured in simulation seconds. Protection
 // lasts through the hold and approximately 1.4 tiles after departure.
 export const STATION_WARNING_SECONDS = 2.5
-export const STATION_HOLD_SECONDS = 3
+/** $FD consumes 80 original logic ticks before the first movement tick.
+ * The web engine remains continuous; this scales the pause by the level's
+ * PAL logic divider without copying C64 sprite coordinates or animation. */
+export const C64_STATION_HOLD_TICKS = 80
+export function c64StationHoldSeconds(tick: number): number {
+  const divider = tick > 0 ? Math.round(tick * 100) : 2
+  return C64_STATION_HOLD_TICKS * divider / 50
+}
+/** A1 reference (divider 2); use c64StationHoldSeconds for other levels. */
+export const STATION_HOLD_SECONDS = c64StationHoldSeconds(0.02)
 export const SPAWN_PROTECTION_TILES = 1.4
 
 /** Original C64 track cell is 24 pixels; unrelated to the web canvas CELL.
@@ -201,6 +210,7 @@ export class Engine {
     const to = edge.a === v ? edge.b : edge.a
     const bonus = this.rnd() < 0.14
     const speed = c64StraightSpeed(this.params.tick)
+    const hold = c64StationHoldSeconds(this.params.tick)
     this.robots.push({
       id: this.nextId++,
       edge,
@@ -216,8 +226,8 @@ export class Engine {
       state: 'run',
       waitT: 0,
       // C64 recording: the locomotive pauses briefly before departing.
-      holdT: STATION_HOLD_SECONDS,
-      spawnGrace: STATION_HOLD_SECONDS + SPAWN_PROTECTION_TILES / speed, // includes station hold
+      holdT: hold,
+      spawnGrace: hold + SPAWN_PROTECTION_TILES / speed, // includes station hold
       hasDeparted: false,
       bonus,
       dead: false,
