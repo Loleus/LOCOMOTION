@@ -10,6 +10,11 @@ import { roundRect } from './util'
 // — a robot frame is then ONE drawImage + the 12 live tread marks, instead
 // of ~45 vector ops per robot per frame (~16k raster ops/s on 6 robots).
 // The letter/dome colours are part of the key, so nothing changes visually.
+// The solid backing is 22 px long before scaling. On a normal 24 px edge,
+// same-edge collisions trigger at 12 px between centres. 0.55 makes the
+// visible body about 12.1 px long, so contact occurs at a slight overlap.
+export const ROBOT_DRAW_SCALE = 0.55
+export const ROBOT_BODY_LENGTH = 22
 const ROBOT_SS = 4 // supersample: baked crisp, drawn scaled down
 const ROBOT_BX = -13.5 // local-space sprite box (shadow included)
 const ROBOT_BY = -10
@@ -128,7 +133,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
-  ctx.scale(0.75, 0.75) // compact rover: no longer fills the tile like a fat donut
+  ctx.scale(ROBOT_DRAW_SCALE, ROBOT_DRAW_SCALE)
 
   const bodyHue = 210
 

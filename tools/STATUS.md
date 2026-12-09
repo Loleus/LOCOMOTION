@@ -3815,3 +3815,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h84. Jednorazowo wyczyszczono lokalna liste highscore; progres pozostaje. Ustawienia: edytor obok kodow, INF CZAS / KOLIZJE ON-OFF / CEL ROBOTA w jednym wierszu. Trener czasu i wylaczenie kolizji dzialaja takze w punktowanej grze, z natychmiastowa zmiana podczas pauzy. Flagi w game/src/game/trainers.ts pozwalaja osobno zablokowac trainery w punktowanej grze; wtedy przyciski sa nieaktywne. Testy obejmuja oba tryby, zmiany w trakcie i blokady.
 
 50h85. Poszerzono nasyp stacji symetrycznie do krawedzi domku; po przeciwnej stronie jeden wspolny sprite peronu o dlugosci 80% pola. Zachowano gradient krawedzi i ciaglosc nasypu. Testy: 575 stacji, 108 plansz, 6519 laczen.
+
+50h86. Pomniejszono sprite robota ze skali 0.75 do 0.55: widoczna podstawa 12.1 px wobec progu kolizji 12 px na standardowym odcinku 24 px. Test styku czolowego i dogonienia; geometria silnika niezmieniona.
