@@ -3782,3 +3782,9 @@ poziomach; osobny test obrazu sprawdza duchy bez podkladow.
 aby nie bylo ciemnych przeciec na laczeniach. Wybrany tor nadal odrozniaja
 podklady; duchy pozostaja bez podkladow. Test porownuje RGBA i ciaglosc
 na granicach czterokierunkowej zwrotnicy oraz brak podkladow Y i 4-way.
+
+50h76. Podsypka pod torami we wszystkich grach i planszach edytora korzysta
+z koloru i ziarna podsypki gry E, a nie z tla danej planszy; same tla
+pozostaja niezalezne. Uzyta ta sama tekstura E i ta sama procedura ziarnowania
+co dotychczas na planszy E. Test przegladarki porownal 108 poziomow: identyczny
+wzor podsypki, rozne tla A i E; test ciaglosci 6519 laczen przechodzi.

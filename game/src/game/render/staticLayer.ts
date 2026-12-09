@@ -36,9 +36,11 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
   }
 
-  // A subtle grain in the board's average colour hides its decorative
-  // texture under the whole route, including both switch settings.
-  drawTrackBed(ctx, level, trackBedTexture(ctx, GS, groundPalette(level).bg))
+  // All boards use the same track-bed colour and grain as game E. The
+  // board background above remains specific to its own game. The E image
+  // has the same async load/invalidation path as all other ground tiles.
+  const referenceGround = groundSheet(level, 'E')
+  drawTrackBed(ctx, level, trackBedTexture(ctx, referenceGround, 'rgb(152,137,135)'))
 
   // ---- KAFLE: one canonical tile per object, vertex-centred ----
   // Every tile is SELF-CONTAINED: its rails always meet the tile edges at
