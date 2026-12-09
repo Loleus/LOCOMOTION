@@ -3857,3 +3857,5 @@ Analiza C64: budzet poczatkowy = 20 + zamowienia * parametr czasu na zamowienie,
 Naprawiono tools/depack4.py (RTS +1 i prawidlowe zakonczenie $CFC2), odtworzono wszystkie DATA A–L bez zmiany PRG. Zweryfikowano 456 zapisanych bajtow na plik, DATAA identyczny z dumpem, 36 plansz/108 rekordow: jedyny odchylny parametr B8 160 vs 300 (historyczna celowa poprawka 50ec); gra bez zmian. Test tools/test_depack4.py, porownanie tools/verify_c64_data.py.
 
 50i04. Rozpoczeto prace nad zgodnoscia 1:1, NIE ukonczono. Izolowany port C64 $6AB3 zgodny ze zrzutem 6502 w 12300 wywolan przy zadanych bajtach RNG; zegar $7002 1800 zmiennych krokow, osobna stala oryginalnych 24 px/kafel. Spawner nie jest podlaczony, pozostaje odtworzyc pipeline, RNG, ruch i kolejnosc: tools/TIMING_C64.md.
+
+Kontynuacja mechaniki C64 1:1 (bez podlaczenia do gry): port RNG $71F1, stacji $6BAF/$6BA0, ruchu i $FD/$FF; izolowane i laczone slady CPU 12288 RNG, 9600 ostrzezen, 16800 laczonych klatek, 4800 syntetycznych ruchow i 1200 krokow rzeczywistego A1 z klikami. Materializacja w lacznym tescie zaslepiona, $FE i cala rozgrywka nadal do zrobienia; szczegoly tools/TIMING_C64.md.

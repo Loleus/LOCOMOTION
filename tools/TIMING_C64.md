@@ -381,3 +381,40 @@ stacji wymaga porownania sladow w czasie, nie zalozenia ze prosta wystarcza.
 Nastepny etap: integrowac pelny spawner i zegar we wspolnym kroku PAL,
 testowac identyczne ziarna i klikniecia co tick, a dopiero po potwierdzeniu
 wlaczyc do silnika bez psucia turbo, trainerow i kolizji.
+
+## Kontynuacja portu rozgrywki 1:1 — RNG, zapowiedzi i interpreter trasy
+
+To nadal etap prac, nie gotowa wersja gry. Nowe klasy sa odizolowane od
+obecnego silnika, dlatego nie zmieniono jeszcze jego zachowania ani nie
+uznano poprzedniego 50i04/50i03 za 1:1. Wyniki porownano z wykonaniem
+rzeczywistych fragmentow z `unpacked_game.bin` w `tools/emu6502.py`:
+
+- `$71F1`: `c64Random.ts` czyta kolejne bajty pamieci C64, XOR z dwoma
+  licznikami 8-bit i inkrementuje wskaznik. 12 288 porownanych wywolan
+  uwzglednia przejscie strony i licznikow przez zero. Nie jest to zastapione
+  `Math.random` ani tylko liczba seed; wymagany jest poprawny biezacy obraz
+  pamieci. Inicjalne $58/$5A wynikaja z odczytu rastra, $59=68, $5B=$D011.
+- `$6BAF` na kazdej klatce PAL i `$6BA0` na kroku logiki: `c64Warnings.ts`.
+  9600 klatek zgodnych z CPU, 35 wywolan stworzenia przechwyconych w tescie;
+  samo tworzenie jest w tym tescie zaslepione, wiec nie dowodzi jego wiernosci.
+- Lacznie `$6A76`, `$71F1`, `$6BAF`, `$6AB3`, `$6BA0` w kolejnosci z
+  `$6DBE`: 16 800 klatek i 21 sztucznych zdarzen materializacji zgodnych.
+  Zwolnienia slotow sa sztuczne; nie obejmuje to trasy, trafienia, pelnego
+  IRQ ani dokladnego stanu pamieci dzialajacego programu.
+- `$75C6`: `c64Motion.ts` interpretuje ruch o jeden oryginalny piksel,
+  pauze `$FD` (80 logicznych krokow), przejscie `$FF` i zatrzymanie na
+  nieaktywnym wejsciu toru; `$FE` (dostawa/wjazd na stacje) nie jest jeszcze
+  zaimplementowane. 4800 krokow dla syntetycznych tras ruch/pauza; oddzielnie
+  rzeczywista inicjalizacja planszy A1 i utworzenie B→A (`$6A29/$7856/`
+  `$7321/$6A76/$6AE5/$750E`) porownana przez 1200 krokow, z kilkoma
+  kliknieciami oryginalnego handlera `$7183` na zablokowanych zwrotnicach.
+  Pierwszy widoczny ruch w tym konkretnym scenariuszu przypada na 81. krok
+  po utworzeniu (PAL A1: 25 krokow/s); nie jest to dowod kazdego innego
+  wariantu stacji ani dokladnego czasu dojazdu do celu.
+
+Przed podlaczeniem do gry pozostaje w szczegolnosci `$FE`, tworzenie i
+usuwanie slotow bez zaslepienia, wybor celow, kolizje/ochrona, rzeczywiste
+klikniecia oraz wspolny scheduler 50 Hz/oryginalny dzielnik i synchronizacja
+licznika. Dopiero wynik testu calego scenariusza przy tych samych stanach,
+zdarzeniach i klikach moze wykazac zgodnosc, a turbo jest rozszerzeniem.
+Grafika i dzwiek nie sa celem tej pracy.
