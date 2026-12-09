@@ -3743,3 +3743,13 @@ Test `game/tools/four-way-switch-test.ts` sprawdza 108 poziomow, blokowanie,
 odblokowanie i zapamietany wyjazd. Dwa nowe filmy Drive maja 112934313 i
 258519633 bajtow, przekraczaja limit pobrania konektora 104857600 bajtow;
 nie wykorzystano ich jeszcze do kalibracji tempa.
+
+50h70. Korekta 50h69 po uwadze uzytkownika: tabela $6D10 w kodzie C64
+przelacza 01<->02, 03<->04, ... 11<->12, a wskazniki tras w $C979
+wskazuja aktywne pary kierunkow. Kafel 01 = E-W, 02 = N-S; kazdy kafel Y
+ma dwa ustawienia ze stalnym wspolnym ramieniem (np. 03 = N-S, 04 = E-S,
+wspolne S). Plansze kampanii uzywaja oryginalnego ID kafla rowniez do
+ustawienia poczatkowego i wyboru wlasciwego wspolnego ramienia. W edytorze
+bez ID wybrany jest deterministyczny wspolny tor; nie ma osobnego wariantu
+orientacji w palecie. Czteroramienne maja tylko E-W lub N-S. Test porownuje
+ustawienia z tablica C64 na 108 poziomach i sprawdza blokowanie/commit.

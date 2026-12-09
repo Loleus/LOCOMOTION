@@ -109,7 +109,7 @@ export class Engine {
   toggleJunction(idx: number) {
     const j = this.level.junctions[idx]
     if (!j) return
-    // cycle ALL states: at a 3-way switch any one of the branches can be closed
+    // Toggle between the two C64 switch settings.
     j.state = (j.state + 1) % j.pairings.length
     this.junctionFlash.set(idx, 0.35)
     this.sfx(() => music.toggleJunction())

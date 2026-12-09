@@ -130,20 +130,41 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     v.crossing = v.deg >= 4
   }
 
-  // Both three- and four-arm campaign nodes are player-operated switches.
-  // Build every possible connection between two arms; all others are closed.
-  // Custom-board four-arm pieces use the same rules.
+  // C64 tile IDs 01–12 toggle in pairs ($6D10). These are the two
+  // connected ports in the ORIGINAL initial tile and its alternate state.
+  // N/E/S/W correspond to the port mask at $9A21. A four-arm switch
+  // connects opposite arms only; a three-arm switch has one common stem.
+  const tilePairs: Record<number, [string, string]> = {
+    1: ['E', 'W'], 2: ['N', 'S'],
+    3: ['N', 'S'], 4: ['E', 'S'], 5: ['N', 'S'], 6: ['S', 'W'],
+    7: ['N', 'S'], 8: ['N', 'E'], 9: ['N', 'S'], 10: ['N', 'W'],
+    11: ['E', 'W'], 12: ['S', 'W'], 13: ['E', 'W'], 14: ['N', 'W'],
+    15: ['E', 'W'], 16: ['E', 'S'], 17: ['E', 'W'], 18: ['N', 'E'],
+  }
   const junctions: Junction[] = []
   for (const v of vertices) {
     const named = raw.junctions.some(([x, y]) => polyKey(x) === v.kx && polyKey(y) === v.ky)
     if (!(v.deg === 4 || (v.deg === 3 && named))) continue
-    const pairings: [number, number][] = []
-    if (v.deg === 3) {
-      pairings.push([1, 2], [0, 2], [0, 1])
+    const directions: string[] = v.edges.map((e) => {
+      const o = e.a === v ? e.b : e.a
+      const dx = o.px - v.px, dy = o.py - v.py
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N')
+    })
+    const pair = (a: string, b: string): [number, number] => [directions.indexOf(a), directions.indexOf(b)]
+    const tile = raw.tiles[Math.floor(v.ky / 2)]?.[Math.floor(v.kx / 2)]
+    const initial = tilePairs[tile]
+    const alternate = tilePairs[tile % 2 === 1 ? tile + 1 : tile - 1]
+    let pairings: [number, number][]
+    if (initial && alternate && [...initial, ...alternate].every((d) => directions.includes(d))) {
+      pairings = [pair(...initial), pair(...alternate)]
+    } else if (v.deg === 4) {
+      pairings = [pair('E', 'W'), pair('N', 'S')]
     } else {
-      for (let a = 0; a < v.deg; a++) {
-        for (let b = a + 1; b < v.deg; b++) pairings.push([a, b])
-      }
+      // Editor boards have no original tile ID; choose a stable stem on the
+      // straight axis, with two branches, rather than allowing every pair.
+      const stem = directions.includes('N') && directions.includes('S') ? 'N' : 'W'
+      const branches = directions.filter((d) => d !== stem)
+      pairings = [pair(stem, branches[0]), pair(stem, branches[1])]
     }
     junctions.push({ idx: junctions.length, vertex: v, state: 0, pairings })
     v.junctionIdx = junctions.length - 1
