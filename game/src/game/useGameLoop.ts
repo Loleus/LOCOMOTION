@@ -129,7 +129,7 @@ export function useGameLoop(d: GameLoopDeps) {
         if (scoreRef.current) scoreRef.current.textContent = String(engine.score)
         if (timeRef.current) {
           const tt = Math.ceil(engine.timeLeft)
-          timeRef.current.textContent = engine.infiniteTime ? '∞' : `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
+          timeRef.current.textContent = engine.infiniteTime ? '∞' : String(tt)
         }
         if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())

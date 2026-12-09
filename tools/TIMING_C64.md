@@ -131,3 +131,23 @@ Koniec poziomu pozostaje 1,2 s czasu rzeczywistego. W probie Playwright
 1,2 s rzeczywiste dawalo 1,20 / 2,40 / 4,87 s symulacji i zegara.
 A1 bylo wykonalne w 30/30 probach przy idealnym routingu bez kolizji;
 to jedynie test mozliwosci, nie gwarancja balansu pozostalych plansz.
+
+## 50h88 — licznik jako cykle, nie sekundy
+
+Uzytkownik doprecyzowal przyklad: na Amidze A1 ma 135, zas A3 ma 270 i po
+ukonczeniu zostaje ok. 100 (poprzednio w rozmowie pomylono A3 z A7). Brak
+pomiaru czasu trwania tego przejazdu i stanow przyspieszenia, wiec nie jest
+on dowodem konkretnej czestotliwosci licznika. A1 i A3 ustawiono na wartosci
+referencyjne; pozostale limity pozostaja z danych zrodlowych, zamiast ich
+nieuzasadnionego proporcjonalnego przeliczania.
+
+Roboczo licznik wszystkich plansz odejmuje 0,5 cyklu na sekunde symulacji:
+tryby 1x/2x/4x daja odpowiednio ok. 0,5/1/2 cykli na sekunde rzeczywista.
+Przejazd, spawny i licznik zmieniaja tempo razem, zatem turbo nie zabiera
+wiecej cykli na identyczny przejazd. UI pokazuje cykle jako liczbe, nie mm:ss.
+Realny czas gry dla danego limitu jest dwukrotnie wiekszy niz w 50h87.
+Pomiary przegladarki: po 1,2 s sciennych ubytek ~0,61/1,20/2,40 cyklu.
+30 testow A3 przy idealnym routingu i bez kolizji: zostalo 206–220, mediana
+213 cykli, nie ~100; to test gornego pulapu zapasu, nie odtworzenie gry
+czlowieka. Dalsza kalibracja wymaga porownania rzeczywistej trasy i tempa
+z nagraniem, bez twierdzenia ze ten model juz wiernie odtwarza Amige.

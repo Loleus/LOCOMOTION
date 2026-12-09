@@ -3,6 +3,9 @@
  *  every interface and function here is copied verbatim from the original). */
 import { levelMeta, type Edge, type Vertex } from '../level'
 
+// A provisional clock fit: at normal pace one countdown cycle takes two
+// simulation seconds. At 2× this is ~one cycle per real second; at 4× two.
+export const CLOCK_CYCLES_PER_SIM_SECOND = 0.5
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
 
@@ -73,7 +76,7 @@ export interface FloatText {
 
 export interface LevelParams {
   orders: number // deliveries required
-  time: number // seconds
+  time: number // countdown cycles
   traffic: number // spawn interval base (seconds)
   maxRobots: number
   speed: number // robot speed cells/s

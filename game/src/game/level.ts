@@ -23,7 +23,7 @@ export interface RawLevelMeta {
   name: string
   board: string
   orders: number
-  time: number
+  time: number // countdown cycles, not wall-clock seconds
   traffic: number
   maxRobots: number
   speed: number
@@ -238,7 +238,10 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
 
 const DATA = rawData as unknown as { boards: RawLevel[]; levels: RawLevelMeta[] }
 export const BOARDS = DATA.boards // 36 boards (12 games x BRETT 1-3)
-export const RAW_LEVELS = DATA.levels // 108 levels (12 games x 9)
+// The two Amiga reference limits supplied by the player. Other levels keep
+// their source values; the shared cycle rate controls the time available.
+const AMIGA_TIME_OVERRIDES: Record<string, number> = { A1: 135, A3: 270 }
+export const RAW_LEVELS = DATA.levels.map(level => ({ ...level, time: AMIGA_TIME_OVERRIDES[level.name] ?? level.time }))
 export const LEVEL_COUNT = RAW_LEVELS.length
 export const LEVELS_PER_GAME = 9
 

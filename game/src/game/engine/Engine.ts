@@ -5,7 +5,7 @@ import { stationHue } from '../render'
 import { music } from '../audio'
 import { contactPass, approachPass, queueBlocked } from './collisions'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
-import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
+import { CLOCK_CYCLES_PER_SIM_SECOND, TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
@@ -272,8 +272,9 @@ export class Engine {
       return
     }
 
-    // timer (TRAINER: infinite time freezes the countdown)
-    this.timeLeft -= this.infiniteTime ? 0 : dt
+    // Countdown is in cycles, deliberately slower than simulation seconds.
+    // Turbo speeds both movement and the countdown by the same factor.
+    this.timeLeft -= this.infiniteTime ? 0 : dt * CLOCK_CYCLES_PER_SIM_SECOND
     if (!this.infiniteTime && this.timeLeft <= 0) {
       this.timeLeft = 0
       this.overCause = 'time'

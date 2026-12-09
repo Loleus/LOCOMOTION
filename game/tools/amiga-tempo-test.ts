@@ -22,7 +22,7 @@ let successes=0, deliveries=0
 for (let seed=1; seed<=30; seed++) {
  let state=seed; const rnd=()=> {state=(Math.imul(state,1664525)+1013904223)>>>0; return state/4294967296}
  const sim=new Engine(1,0,events,rnd,{ghost:true}); sim.setPhase('running')
- for(let i=0; i<126*60 && sim.phase==='running';i++) sim.step(1/60)
+ for(let i=0; i<(sim.params.time * 2 + 1)*60 && sim.phase==='running';i++) sim.step(1/60)
  deliveries+=sim.delivered; if(sim.delivered>=sim.params.orders) successes++
 }
 console.log({blink, spawn, depart, second, tilesPerSecond:speed, meanDeliveriesA1:deliveries/30, completedA1:successes, runs:30})

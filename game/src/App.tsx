@@ -575,7 +575,7 @@ export default function App() {
       <div className="gameSide">
         {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
-        <span className="stat">CZAS <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : '0:00'}</b></span>
+        <span className="stat">CZAS <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : '0'}</b></span>
         <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>

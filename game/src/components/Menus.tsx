@@ -129,7 +129,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // available time (mm:ss) and how many deliveries it takes
   const fmt = (idx: number) => {
     const m = levelMeta(idx)
-    const t = `${String(Math.floor(m.time / 60)).padStart(2, '0')}:${String(m.time % 60).padStart(2, '0')}`
+    const t = `${m.time} cykli`
     return `${gameLetterOf(idx)} ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${t} · ${m.orders} dostaw`
   }
 
@@ -380,7 +380,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
           <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
           <li>Prawy przycisk myszy lub TEMPO przełącza grę i zegar kolejno: 1×, 2×, 4×, 1×.</li>
-          <li>Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i czas w sekundach.</li>
+          <li>Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostałe cykle czasu.</li>
           <li>Skrzyżowanie (4 odnogi): robot sam jedzie w stronę swojego celu.</li>
           <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
           <li>Dostarcz wymagane roboty, zanim CZAS się skończy.</li>
