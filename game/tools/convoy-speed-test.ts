@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { Engine } from '../src/game/engine/Engine'
+import { Engine, c64StraightSpeed } from '../src/game/engine/Engine'
 import { buildGraph, LEVEL_COUNT } from '../src/game/level'
 import type { Robot } from '../src/game/engine/types'
 const events = { onDeliver() {}, onCrash() {}, onTick() {}, onLevelClear() {}, onGameOver() {} }
@@ -9,7 +9,7 @@ for (let level=1;level<=LEVEL_COUNT;level++) {
  const e=new Engine(level,0,events,rnd,{infiniteTime:true})
  for(let i=0;i<15;i++) e.spawnRobot()
  assert.ok(e.robots.length >= 3, `level ${level}: enough random spawns`)
- for(const r of e.robots) assert.equal(r.speed,e.params.speed*0.732875,`level ${level}: common speed`)
+ for(const r of e.robots) assert.equal(r.speed,c64StraightSpeed(e.params.tick),`level ${level}: common speed`)
  checked+=e.robots.length
 }
 // Two moving trains share a straight, cross several vertex boundaries, and
@@ -22,7 +22,7 @@ function bot(id:number,t:number):Robot{return {...template,id,edge,from,to,t,des
 e.level=graph;e.robots=[bot(1,.1),bot(2,.8)];e.spawnTimer=1000;e.setPhase('running')
 const x=(r:Robot)=>r.from.px+(r.to.px-r.from.px)*r.t
 const gap=x(e.robots[1])-x(e.robots[0]);let crossings=0
-for(let i=0;i<12*60;i++) {
+for(let i=0;i<6*60;i++) {
  e.step(1/60)
  assert.equal(e.crashes,0,`convoy crashed at tick ${i}`)
  assert.equal(e.robots.length,2)

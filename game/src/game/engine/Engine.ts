@@ -11,10 +11,17 @@ import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark,
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
 // Station warning and hold are measured in simulation seconds. Protection
-// lasts through the hold and a short additional interval after departure.
+// lasts through the hold and approximately 1.4 tiles after departure.
 export const STATION_WARNING_SECONDS = 4
 export const STATION_HOLD_SECONDS = 3
-export const SPAWN_PROTECTION_SECONDS = STATION_HOLD_SECONDS + 3.2
+export const SPAWN_PROTECTION_TILES = 1.4
+
+/** Approximate the C64 straight-track pace: 1 pixel per PAL logic tick,
+ *  24 pixels per tile. Movement paths at junctions are not emulated. */
+export function c64StraightSpeed(tick: number): number {
+  const divider = tick > 0 ? Math.round(tick * 100) : 2
+  return 50 / divider / CELL
+}
 
 export class Engine {
   level: LevelGraph
@@ -190,14 +197,16 @@ export class Engine {
     const from = v
     const to = edge.a === v ? edge.b : edge.a
     const bonus = this.rnd() < 0.14
+    const speed = c64StraightSpeed(this.params.tick)
     this.robots.push({
       id: this.nextId++,
       edge,
       from,
       to,
       t: 0.02,
-      // Uniform speed on a level, 10% above the previous normal pace.
-      speed: this.params.speed * 0.732875,
+      // The original advances a pixel per logic tick on a straight.
+      // All robots on this board have the same speed.
+      speed,
       dest,
       destLetter: this.level.stations[dest].letter,
       home: homeIdx,
@@ -205,7 +214,7 @@ export class Engine {
       waitT: 0,
       // C64 recording: the locomotive pauses briefly before departing.
       holdT: STATION_HOLD_SECONDS,
-      spawnGrace: SPAWN_PROTECTION_SECONDS, // simulation seconds, includes station hold
+      spawnGrace: STATION_HOLD_SECONDS + SPAWN_PROTECTION_TILES / speed, // includes station hold
       hasDeparted: false,
       bonus,
       dead: false,

@@ -254,3 +254,40 @@ wykazuje niewykonalnosci wszystkich losowan, ale oznacza ryzyko balansu:
 oryginalny zegar polaczony z obecna predkoscia i generatorem moze zabrac
 zbyt wiele czasu. Nie zmieniano tego zegara ani limitow, by sztucznie
 poprawic wynik, i nie twierdzimy, ze to pelne odtworzenie C64.
+
+## 50i02 — predkosc wzgledem licznika C64
+
+Sprawdzono pliki w `prg/` oraz `asm/`: to pliki wykonywalne/dane PRG,
+nie tekstowy kod zrodlowy. `asm/FLT-LOCOMOTION+2.PRG` ($0801) to ten,
+z ktorego wczesniejsze skrypty odtworzyly `unpacked_game.bin`;
+`asm/LOCOMOTION DATAA.PRG` i pozostale pliki DATA sa osobnymi danymi.
+`prg/LOCOMOTION   [I].PRG` ($0801) i `prg/LOCOMOTION IFFL!.PRG` ($1901)
+sa innymi obrazami; nie udalo sie tu niezaleznie rozpakowac i porownac
+ich kodu, wiec ponizsze adresy odnosza sie do obrazu FLT, nie dowodza
+zgodnosci wszystkich wersji. Proba wczesniejszej dekompresji DATA za
+pomoca `depack4.py` zakonczyla sie bledem emulatora, a pliki wynikowe
+nie zostaly uzyte jako nowe potwierdzenie.
+
+W tym obrazie `$6E0E–$6E1A` wywoluje ruch `$750E` oraz licznik `$7002`
+w tym samym logicznym kroku. W zwyklym kroku trasy `$75F0–$7642` bity
+kierunku zmieniaja pozycje o jeden piksel; `$6E05–$6E0C` wyznacza okres
+logicznego kroku. W PAL A1 i A2 maja dzielnik 2, tj. ok. 25 krokow i
+pikseli/s na prostej, co przy 24 px/kafel daje 25/24 = 1,042 kafla/s.
+To zgadza sie z oszacowaniem ~25 px/s w nagraniu C64 opisanym wyzej.
+Poprzednie 50i01 stosowalo ~0,44 kafla/s przy liczniku C64: 2,37 razy
+wolniej, wiec transport kosztowal nieproporcjonalnie duzo jednostek czasu.
+
+50i02 stosuje jednostajna predkosc robotow 50 / dzielnik / 24 kafla/s,
+z zachowaniem implementacji lukow i zwrotnic remake'u. Nie jest to pelna
+emulacja tablic toru C64 ani zmiana spawnera. Budzet A2 nadal wynosi 270
+JEDNOSTEK LICZNIKA, nie sekund; licznik wciaz zalezy od liczby aktywnych
+robotow i stoi, gdy nie ma zadnego. 1x/2x/4x skaluja ruch i zegar razem.
+Ochrona pozostaje przez 3 s postoju i ok. 1,4 kafla po odjezdzie, zamiast
+trwac dodatkowo 3,2 s przy nowej wyzszej predkosci.
+
+Test przegladarki i kodu: 25 px na prostej przez sekunde symulacji A2;
+sprawdzone dzielniki i jednakowa predkosc wszystkich 108 poziomow, kolejka,
+kolizje, ochrona i zegar. Idealne trasy bez kolizji: A1 i A2 po 30/30,
+A2 pozostalo 202–224 jednostek, mediana 213; kazdy z 108 poziomow
+ukonczony w jednym idealnym losowaniu. To nie jest ludzka gra ani dowod,
+ze budzet bedzie zawsze wystarczal przy bledach lub innych losowaniach.

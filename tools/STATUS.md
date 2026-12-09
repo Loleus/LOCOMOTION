@@ -3849,3 +3849,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 Analiza C64: budzet poczatkowy = 20 + zamowienia * parametr czasu na zamowienie, nie automatycznie od dlugosci torow; zegar zalezny od aktywnych pociagow, losowosc w spawnerze. Szczegoly i roznice wersji w tools/TIMING_C64.md. Bez zmiany balansu gry.
 
 50i01. Zegar i budzet wedlug procedur C64: +20 w danych, akumulator zalezny od liczby zywych robotow i dzielnika poziomu; od materializacji rowniez na stacji, pusty ekran nie zuzywa czasu. Inne procedury ruchu i spawn pozostaja dotychczasowe. Test jednostkowy, trainer, przegladarka, 104/108 idealnych losowan; ryzyko balansu D2/D5/E2/E5 opisano w tools/TIMING_C64.md.
+
+50i02. Sprawdzono obrazy PRG z prg i asm; dezasemblacja FLT laczy ruch i zegar wspolnym krokiem. 1x na A1/A2 = 25 px/s (1.042 kafla/s), wczesniej 0.44; inne poziomy wg dzielnika PAL. Czas pozostaje licznikiem C64 zaleznym od robotow, nie sekundami. Ochrona ~1.4 kafla po postoju; testy w przegladarce i 108 poziomow idealnie. Szczegoly i ograniczenia w tools/TIMING_C64.md.

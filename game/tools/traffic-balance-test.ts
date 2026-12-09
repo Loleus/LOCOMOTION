@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
-import {Engine,STATION_WARNING_SECONDS,STATION_HOLD_SECONDS,SPAWN_PROTECTION_SECONDS} from '../src/game/engine/Engine'
+import {Engine,STATION_WARNING_SECONDS,STATION_HOLD_SECONDS,SPAWN_PROTECTION_TILES} from '../src/game/engine/Engine'
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 assert.equal(STATION_WARNING_SECONDS,4)
 assert.equal(STATION_HOLD_SECONDS,3)
-assert.ok(SPAWN_PROTECTION_SECONDS<6.8 && SPAWN_PROTECTION_SECONDS>STATION_HOLD_SECONDS)
+assert.equal(SPAWN_PROTECTION_TILES,1.4)
 // Best-case traffic probe only: routing is ideal and collisions disabled, so
 // these numbers are not a claim about a human run or exact Amiga behaviour.
 for(const lvl of [1,2]) {
  let completed=0,sum=0,solo=0,gap=0
+ const remaining:number[]=[]
  for(let seed=1;seed<=30;seed++) {
   let state=seed;const rnd=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
   const e=new Engine(lvl,0,ev,rnd,{ghost:true});e.setPhase('running')
@@ -18,7 +19,7 @@ for(const lvl of [1,2]) {
    if(n===1)soloTicks++
    occupancy+=n;ticks++
   }
-  if(e.delivered>=e.params.orders) completed++
+  if(e.delivered>=e.params.orders) { completed++;remaining.push(e.timeLeft) }
   assert.ok(spawns.length>=2)
   gap+=spawns[1]-spawns[0];solo+=soloTicks/60;sum+=occupancy/ticks
  }
@@ -27,7 +28,8 @@ for(const lvl of [1,2]) {
  assert.ok(meanGap>11 && meanGap<19,`level ${lvl} spawn gap ${meanGap}`)
  assert.ok(meanSolo>10,`level ${lvl} extended single-train periods ${meanSolo}`)
  assert.ok(meanActive<2.5,`level ${lvl} not at max trains continuously ${meanActive}`)
- console.log({level:lvl,completed,meanGap,meanSolo,meanActive})
+ remaining.sort((a,b)=>a-b)
+ console.log({level:lvl,completed,meanGap,meanSolo,meanActive,remainingMin:remaining[0],remainingMedian:remaining[15],remainingMax:remaining.at(-1)})
 }
 // One deterministic best-case check across every campaign level, to catch
 // budgets made impossible solely by spawn frequency and transit time.
