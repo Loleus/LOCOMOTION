@@ -5,6 +5,7 @@ import { invalidateStatic, preloadTileFiles } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
+import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
@@ -18,7 +19,7 @@ interface RunState {
   score: number
   /** score at level start (retry resets the board to this) */
   startScore: number
-  /** false = replay of a cleared level: no campaign scoring, level-best only */
+  /** false = practice outside the campaign frontier; no campaign scoring */
   scoring: boolean
 }
 
@@ -207,22 +208,18 @@ export default function App() {
     onCrash: () => {},
     onLevelClear: (s) => {
       setSummary(s)
-      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, engineRef.current?.score ?? 0)
-      if (runState.scoring) {
-        // campaign frontier advances: remember progress (level + carried score)
-        const nextLevel = runState.levelIdx1 + 1
-        if (nextLevel > newSave.maxLevel && nextLevel <= LEVEL_COUNT) newSave.maxLevel = nextLevel
-        newSave.progress = {
-          level: Math.min(nextLevel, LEVEL_COUNT),
-          score: engineRef.current?.score ?? 0,
-        }
+      let newSave = { ...saveRef.current }
+      if (runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
+        newSave = recordLevelBest(newSave, runState.levelIdx1, engineRef.current?.score ?? 0)
+        newSave = advanceCampaign(newSave, runState.levelIdx1, engineRef.current?.score ?? 0, LEVEL_COUNT)
       }
       setSave(newSave)
       persist(newSave)
       engineRef.current!.setPhase('levelclear')
     },
     onGameOver: (score) => {
-      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, score)
+      let newSave = { ...saveRef.current }
+      if (runState.scoring) newSave = recordLevelBest(newSave, runState.levelIdx1, score)
       let scoredRun = false
       let savedNick = ''
       if (runState.scoring) {
@@ -245,9 +242,9 @@ export default function App() {
   }), [])
 
   const startLevel = useCallback((levelIdx1: number, score: number) => {
-    // campaign scoring only on the frontier level (progress.level); replays of
-    // cleared levels are training runs — per-level best ranking only
-    const scoring = levelIdx1 <= LEVEL_COUNT && levelIdx1 >= saveRef.current.progress.level // custom (U:) boards never touch campaign scoring
+    // Only the frontier earns campaign points; all other levels are practice,
+    // including levels opened by a code or unlock-all.
+    const scoring = isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
     const runState: RunState = { levelIdx1, score, startScore: score, scoring }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       infiniteTime: saveRef.current.settings.trainerTime,
@@ -266,7 +263,7 @@ export default function App() {
 
   const nextLevel = useCallback(() => {
     if (!run) return
-    // replay of a cleared level: DALEJ resumes the campaign at the frontier
+    // Any practice level: DALEJ resumes the campaign at the frontier
     if (!run.scoring) {
       const p = saveRef.current.progress
       startLevel(p.level, p.score)
@@ -607,21 +604,23 @@ export default function App() {
             <div className="overlay">
               <div className="panelbox bigmsg">
                 <h1>POZIOM ZALICZONY!</h1>
-                <div className="score">{summary.total}</div>
+                {run?.scoring ? <>
+                  <div className="score">{summary.total}</div>
+                  <p>
+                    Punkty za dostawy: {summary.orderPoints}<br />
+                    Punkty EXTRA: {summary.extraPoints}<br />
+                    Bonus czasowy: {summary.timeBonus}<br />
+                    Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}
+                  </p>
+                </> : <p>Trening — bez punktów i zmiany postępu kampanii.</p>}
                 <p>
-                  Punkty za dostawy: {summary.orderPoints}<br />
-                  Punkty EXTRA: {summary.extraPoints}<br />
-                  Bonus czasowy: {summary.timeBonus}<br />
-                  Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}
-                </p>
-                <p>
-                {run && run.levelIdx1 < LEVEL_COUNT
+                {run && !run.scoring ? `Powrót do kampanii: ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
                   ? run.levelIdx1 % 9 === 0
                     ? `Hasło do gry ${gameLetterOf(run.levelIdx1 + 1)}: ${PASSWORDS[run.levelIdx1 / 9 - 1]}`
                     : `Następny poziom: ${levelName(run.levelIdx1 + 1)}`
                   : 'KAMPANIA UKOŃCZONA!'}
               </p>
-                {run && run.levelIdx1 < LEVEL_COUNT
+                {run && (!run.scoring || run.levelIdx1 < LEVEL_COUNT)
                   ? <button className="primary" onClick={nextLevel}>DALEJ →</button>
                   : <button className="primary" onClick={backToMenu}>DO MENU</button>}
                 {' '}<button onClick={retryLevel}>POWTÓRZ</button>

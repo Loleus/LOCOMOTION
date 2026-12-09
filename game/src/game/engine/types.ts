@@ -100,7 +100,7 @@ export interface PendingEntry {
 export interface EngineOptions {
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
-  /** replay of a cleared level: no campaign scoring (per-level best only) */
+  /** Practice outside the campaign frontier: no campaign scoring. */
   scoring?: boolean
   /** PROF ONLY: no queueing, no junction blocking, no crashes — the
     * pure-timing ceiling used by the campaign feasibility sweep. */

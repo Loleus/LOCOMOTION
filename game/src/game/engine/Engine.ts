@@ -472,7 +472,6 @@ export class Engine {
       this.overCause = 'crashes'
       this.beginResult('gameover')
     }
-    if (!this.scoring) return // training replay: spectacle, no score change
     {
       // in-place compaction — the old filter() allocated an array per crash
       let w = 0
