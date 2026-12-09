@@ -3821,3 +3821,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h87. Zastapiono C64 tempo przyblizeniem Amigi: A1 srednio ok. 0.40 kafla/s, zapowiedz 2–2.4 s, bez specjalnej 24–26 s przerwy C64. Zegar w sekundach symulacji. Prawy klik i przycisk TEMPO cyklicznie 1x/2x/4x, wynikowy mnoznik niepotwierdzony w oryginale. Test A1 30/30 z idealnym routingiem bez kolizji; Playwright zmierzyl tempo zegara i symulacji. Szczegoly tools/TIMING_C64.md.
 
 50h88. Licznik w cyklach, nie sekundach: 0.5 cyklu na sekunde symulacji; turbo przyspiesza ruch i licznik proporcjonalnie. A1=135, A3=270 (korekta A7), pozostale limity z danych, menu i HUD pokazuja cykle. Szczegoly i ograniczenia kalibracji tools/TIMING_C64.md.
+
+50h89. Korekta wskazana przez uzytkownika: A1 = 135, A2 = 270, A3 wraca do 250. Reszta i tempo cykli bez zmian.

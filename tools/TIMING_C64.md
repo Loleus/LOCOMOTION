@@ -151,3 +151,10 @@ Pomiary przegladarki: po 1,2 s sciennych ubytek ~0,61/1,20/2,40 cyklu.
 213 cykli, nie ~100; to test gornego pulapu zapasu, nie odtworzenie gry
 czlowieka. Dalsza kalibracja wymaga porownania rzeczywistej trasy i tempa
 z nagraniem, bez twierdzenia ze ten model juz wiernie odtwarza Amige.
+
+## 50h89 — korekta poziomu
+
+Uzytkownik poprawil powyzsza informacje: 270 dotyczy A2, nie A3 ani A7.
+A1 = 135, A2 = 270, A3 wraca do 250 z danych zrodlowych. Tempo licznika
+bez zmian. W 30 symulacjach A2 z idealnym routingiem, bez kolizji, pozostalo
+215–228 cykli (mediana 222); nie dowodzi to zgodnosci z przejazdem czlowieka.

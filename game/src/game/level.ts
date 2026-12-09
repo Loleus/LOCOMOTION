@@ -240,7 +240,7 @@ const DATA = rawData as unknown as { boards: RawLevel[]; levels: RawLevelMeta[] 
 export const BOARDS = DATA.boards // 36 boards (12 games x BRETT 1-3)
 // The two Amiga reference limits supplied by the player. Other levels keep
 // their source values; the shared cycle rate controls the time available.
-const AMIGA_TIME_OVERRIDES: Record<string, number> = { A1: 135, A3: 270 }
+const AMIGA_TIME_OVERRIDES: Record<string, number> = { A1: 135, A2: 270 }
 export const RAW_LEVELS = DATA.levels.map(level => ({ ...level, time: AMIGA_TIME_OVERRIDES[level.name] ?? level.time }))
 export const LEVEL_COUNT = RAW_LEVELS.length
 export const LEVELS_PER_GAME = 9
