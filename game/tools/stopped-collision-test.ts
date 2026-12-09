@@ -11,7 +11,7 @@ j.state=j.pairings.findIndex(pair=>!pair.includes(eastIndex));assert.ok(j.state>
 const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot());const template=e.robots[0];e.level=graph;e.spawnTimer=1000;e.setPhase('running')
 const origin=east.a===v?east.b:east.a
 const prev=origin.edges.find(edge=>edge!==east)!,far=prev.a===origin?prev.b:prev.a
-const bot=(id:number,edge:typeof east,from:typeof v,to:typeof v,t:number,state:'run'|'blocked'):Robot=>({...template,id,edge,from,to,t,dest:-1,holdT:0,spawnGrace:0,hasDeparted:true,dead:false,state,committed:false,forcedExit:undefined,previousVertex:undefined,justSpawned:false,bendN:0,rpX:from.px+(to.px-from.px)*t,rpY:from.py+(to.py-from.py)*t})
+const bot=(id:number,edge:typeof east,from:typeof v,to:typeof v,t:number,state:'run'|'blocked'):Robot=>({...template,id,edge,from,to,t,dest:-1,holdT:0,hasDeparted:true,dead:false,state,committed:false,forcedExit:undefined,previousVertex:undefined,justSpawned:false,bendN:0,rpX:from.px+(to.px-from.px)*t,rpY:from.py+(to.py-from.py)*t})
 const leader=bot(1,east,origin,v,.083333,'blocked'),follower=bot(2,prev,far,origin,.50,'run')
 e.robots=[leader,follower]
 const distance=()=>Math.abs((follower.from.px+(follower.to.px-follower.from.px)*follower.t)-(leader.from.px+(leader.to.px-leader.from.px)*leader.t))

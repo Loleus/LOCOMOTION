@@ -132,9 +132,6 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   const ang = (moving && Math.hypot(ux, uy) > 0.5 ? Math.atan2(uy, ux) : (r.angle ?? Math.atan2(uy, ux)))
     + (moving ? Math.sin(r.wobble) * 0.025 : 0)
   ctx.save()
-  // While protected, both the body and its live letter/dome blink at
-  // translucent opacities; save/restore prevents leaking alpha to the HUD.
-  if (r.spawnGrace > 0) ctx.globalAlpha *= Math.floor(time * 2) % 2 === 0 ? 0.3 : 0.65
   ctx.translate(x, y)
   ctx.rotate(ang)
   ctx.scale(ROBOT_DRAW_SCALE, ROBOT_DRAW_SCALE)

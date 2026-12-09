@@ -24,7 +24,7 @@ assert.equal(spawned.liveCount(),1);assert.equal(spawned.timeLeft,144,'spawn cou
 const delivered=new Engine(1,0,ev,()=>.8,{ghost:true});delivered.setPhase('running');delivered.spawnTimer=100
 assert.ok(delivered.spawnRobot())
 const r=delivered.robots[0],station=delivered.level.stations[r.dest].vertex,edge=station.edges[0]
-r.edge=edge;r.to=station;r.from=edge.a===station?edge.b:edge.a;r.t=.999;r.holdT=0;r.spawnGrace=0
+r.edge=edge;r.to=station;r.from=edge.a===station?edge.b:edge.a;r.t=.999;r.holdT=0
 ;(delivered as unknown as {clockCounter:number}).clockCounter=0
 delivered.step(.04)
 assert.equal(delivered.delivered,1);assert.equal(delivered.liveCount(),0)

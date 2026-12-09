@@ -17,7 +17,7 @@ for(const incoming of dirs)for(const outgoing of dirs){
  const graph=buildGraph(-1,{name:'U:curve-pace',W:3,H:3,tiles:[],edges:[[...a,...center,...b]],junctions:[],crossings:[],deadends:[],stations:[a as [number,number],b as [number,number]]})
  const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true,ghost:true});assert.ok(e.spawnRobot());e.level=graph;e.spawnTimer=1e6;e.setPhase('running')
  const va=graph.stations[0].vertex,vb=graph.stations[1].vertex,centerV=graph.vertices.find(v=>v.px===36&&v.py===36)!
- const r=e.robots[0];r.edge=va.edges[0];r.from=va;r.to=centerV;r.t=.5;r.dest=-1;r.holdT=0;r.spawnGrace=0;r.previousVertex=undefined
+ const r=e.robots[0];r.edge=va.edges[0];r.from=va;r.to=centerV;r.t=.5;r.dest=-1;r.holdT=0;r.previousVertex=undefined
  let elapsed=0,maxStep=0,p=robotCurvePosition(graph,r)
  while(!(r.from===centerV&&r.to===vb&&r.t>=.5)&&elapsed<2){
   e.step(1/60);elapsed+=1/60

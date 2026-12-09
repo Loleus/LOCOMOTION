@@ -32,7 +32,7 @@ for (const scoring of [true, false]) {
  for(let i=0;i<120;i++)engine.step(1/60)
  assert.ok(engine.timeLeft < start, 'clock resumes live with an active train')
  const a = engine.robots[0]
- a.spawnGrace = 0; a.holdT = 0; a.t = 0.2; a.speed = 0
+ a.holdT = 0; a.t = 0.2; a.speed = 0
  const b = {...a, id:a.id + 1, t:0.3}
  engine.robots.push(b)
  engine.step(1/60)

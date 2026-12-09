@@ -20,7 +20,6 @@ export interface Robot {
   home: number // station idx where spawned
   state: 'run' | 'blocked' | 'reversing'
   waitT: number
-  spawnGrace: number // simulation seconds of spawn protection remaining
   hasDeparted?: boolean // has actually moved since appearing at the station
   bonus: boolean // EXTRA package
   dead: boolean

@@ -18,7 +18,7 @@ const graph=buildGraph(-1,{name:'U:convoy',W:10,H:2,tiles:[],edges:[[.5,.5,1.5,.
 const e=new Engine(1,0,events,()=>.8,{infiniteTime:true})
 assert.ok(e.spawnRobot())
 const template=e.robots[0], edge=graph.edges[0],from=edge.a,to=edge.b
-function bot(id:number,t:number):Robot{return {...template,id,edge,from,to,t,dest:-1,holdT:0,spawnGrace:0,dead:false,state:'run',committed:false,forcedExit:undefined,previousVertex:undefined,justSpawned:false,rpX:from.px+(to.px-from.px)*t,rpY:from.py}}
+function bot(id:number,t:number):Robot{return {...template,id,edge,from,to,t,dest:-1,holdT:0,dead:false,state:'run',committed:false,forcedExit:undefined,previousVertex:undefined,justSpawned:false,rpX:from.px+(to.px-from.px)*t,rpY:from.py}}
 e.level=graph;e.robots=[bot(1,.1),bot(2,.8)];e.spawnTimer=1000;e.setPhase('running')
 const x=(r:Robot)=>r.from.px+(r.to.px-r.from.px)*r.t
 const gap=x(e.robots[1])-x(e.robots[0]);let crossings=0

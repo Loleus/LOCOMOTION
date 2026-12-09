@@ -11,8 +11,7 @@ import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark,
 
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
-// Station warning and hold are measured in simulation seconds. Protection
-// lasts through the hold and approximately 1.4 tiles after departure.
+// Station warning and hold are measured in simulation seconds.
 /** $6AB3 sets 100; $6BA0 immediately decrements to 99 on that tick.
  * On subsequent PAL frames $6BAF materialises when the value reaches 1,
  * before the next logic tick: 98 divider periods plus one video frame. */
@@ -32,7 +31,6 @@ export function c64StationHoldSeconds(tick: number): number {
 }
 /** A1 reference (divider 2); use c64StationHoldSeconds for other levels. */
 export const STATION_HOLD_SECONDS = c64StationHoldSeconds(0.02)
-export const SPAWN_PROTECTION_TILES = 1.4
 
 /** Original C64 track cell is 24 pixels; unrelated to the web canvas CELL.
  * Coordinates must be converted through tile units, not display pixels. */
@@ -236,7 +234,6 @@ export class Engine {
       waitT: 0,
       // C64 recording: the locomotive pauses briefly before departing.
       holdT: hold,
-      spawnGrace: hold + SPAWN_PROTECTION_TILES / speed, // includes station hold
       hasDeparted: false,
       bonus,
       dead: false,
@@ -370,7 +367,6 @@ export class Engine {
     for (const r of this.robots) if (!r.dead) live.push(r)
     for (const r of live) {
       r.wobble += dt * 9
-      if (r.spawnGrace > 0) r.spawnGrace -= dt
 
       if ((r.holdT ?? 0) > 0) {
         // standing at the station before departing
@@ -560,7 +556,7 @@ export class Engine {
   private arriveVertex(r: Robot) {
     const v = r.to
     // junction pass-through conflict: another robot crossed this vertex a
-    // moment ago — never for robots under entry protection (either side)
+    // moment ago. A newly materialised robot has no collision immunity.
     const pass = this.vertexPass.get(v)
     const passId = pass === undefined ? -1 : Math.floor(pass / 1e7)
     if (!this.ghost && this.collisionsEnabled && !takesCurveAt(this.level, r, v) && pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
@@ -571,7 +567,7 @@ export class Engine {
           break
         }
       }
-      if (other && !robotCurvePosition(this.level, other).curved && r.spawnGrace <= 0 && other.spawnGrace <= 0) {
+      if (other && !robotCurvePosition(this.level, other).curved) {
         this.crash(r, other)
         return
       }

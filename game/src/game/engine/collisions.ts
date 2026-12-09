@@ -16,7 +16,6 @@ export function contactPass(live: Robot[], onCrash: (a: Robot, b: Robot) => void
     for (let j = i + 1; j < live.length; j++) {
       const b = live[j]
       if (b.dead || b.edge !== a.edge) continue
-      if (a.spawnGrace > 0 || b.spawnGrace > 0) continue
       // On a curve the graph positions are not the visible positions.
       if (level && (robotCurvePosition(level, a).curved || robotCurvePosition(level, b).curved)) continue
       const sameDir = a.from === b.from
@@ -47,7 +46,6 @@ export function approachPass(live: Robot[], scratch: Robot[], ghost: boolean, on
     for (let j = i + 1; j < appr.length; j++) {
       const b = appr[j]
       if (b.dead || a.dead || a.to !== b.to || a.edge === b.edge) continue
-      if (a.spawnGrace > 0 || b.spawnGrace > 0) continue // entry protection
       if (level && (robotCurvePosition(level, a).curved || robotCurvePosition(level, b).curved)) continue
       const ta = (1 - a.t) / a.speed
       const tb = (1 - b.t) / b.speed
@@ -99,11 +97,11 @@ export function curveBodyOverlap(level: LevelGraph, a: Robot, b: Robot): { overl
 export function curveContactPass(live: Robot[], level: LevelGraph, onCrash: (a: Robot, b: Robot) => void) {
   for(let i=0;i<live.length;i++) {
     const a=live[i]
-    if(a.dead||a.spawnGrace>0) continue
+    if(a.dead) continue
     const pa=robotCurvePosition(level,a)
     for(let j=i+1;j<live.length;j++) {
       const b=live[j]
-      if(b.dead||b.spawnGrace>0||a.dead) continue
+      if(b.dead||a.dead) continue
       const pb=robotCurvePosition(level,b)
       if ((!pa.curved && !pb.curved) || Math.hypot(pa.x-pb.x,pa.y-pb.y)>18) continue
       const hit=curveBodyOverlap(level,a,b)
@@ -117,7 +115,7 @@ export function curveContactPass(live: Robot[], level: LevelGraph, onCrash: (a: 
 export function adjacentRearEndPass(live: Robot[], level: LevelGraph, onCrash: (a: Robot, b: Robot) => void) {
   for (let i=0;i<live.length;i++) for (let j=i+1;j<live.length;j++) {
     const a=live[i], b=live[j]
-    if(a.dead||b.dead||a.spawnGrace>0||b.spawnGrace>0||a.edge===b.edge) continue
+    if(a.dead||b.dead||a.edge===b.edge) continue
     const follow = a.to===b.from ? a : b.to===a.from ? b : null
     if(!follow) continue
     const lead=follow===a?b:a
