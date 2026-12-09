@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {Engine,STATION_WARNING_SECONDS,STATION_HOLD_SECONDS,SPAWN_PROTECTION_TILES} from '../src/game/engine/Engine'
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-assert.equal(STATION_WARNING_SECONDS,2.5)
+assert.equal(STATION_WARNING_SECONDS,3.94)
 assert.equal(STATION_HOLD_SECONDS,3.2)
 assert.equal(SPAWN_PROTECTION_TILES,1.4)
 // Best-case traffic probe only: routing is ideal and collisions disabled, so

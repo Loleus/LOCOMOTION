@@ -12,7 +12,15 @@ import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark,
 const RESULT_DELAY = 1.2
 // Station warning and hold are measured in simulation seconds. Protection
 // lasts through the hold and approximately 1.4 tiles after departure.
-export const STATION_WARNING_SECONDS = 2.5
+/** $6AB3 sets 100; $6BA0 immediately decrements to 99 on that tick.
+ * On subsequent PAL frames $6BAF materialises when the value reaches 1,
+ * before the next logic tick: 98 divider periods plus one video frame. */
+export function c64WarningSeconds(tick: number): number {
+  const divider = tick > 0 ? Math.round(tick * 100) : 2
+  return (98 * divider + 1) / 50
+}
+/** A1 reference; other levels use their own divider. */
+export const STATION_WARNING_SECONDS = c64WarningSeconds(0.02)
 /** $FD consumes 80 original logic ticks before the first movement tick.
  * The web engine remains continuous; this scales the pause by the level's
  * PAL logic divider without copying C64 sprite coordinates or animation. */
@@ -172,7 +180,7 @@ export class Engine {
       const st = this.level.stations[this.spawnStation]
       if (st.vertex.deg > 0) {
         // Brief warning before materialisation, in simulation seconds.
-        const total = STATION_WARNING_SECONDS
+        const total = c64WarningSeconds(this.params.tick)
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
