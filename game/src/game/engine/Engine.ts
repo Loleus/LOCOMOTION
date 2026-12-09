@@ -311,32 +311,13 @@ export class Engine {
       return
     }
 
-    // C64 $7002: on each original PAL logic tick subtract the number of
-    // materialised, live trains. Underflow consumes one displayed unit and
-    // resets to 49 (discarding the remainder). Empty boards consume nothing.
-    // The modern simulation has its own 60 Hz step and speed; only this
-    // clock uses the per-level C64 cadence. Turbo scales dt at the loop.
+    // Accumulate PAL logic ticks here; apply the clock after movement,
+    // deliveries and collisions, as $7002 does in the original IRQ. The HD
+    // engine remains a continuous 60 Hz simulation, so phases are approximate.
     const ticksPerSecond = 50 / (this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2)
     this.clockTickElapsed += dt * ticksPerSecond
     const clockTicks = Math.floor(this.clockTickElapsed + 1e-9)
     this.clockTickElapsed -= clockTicks
-    if (!this.infiniteTime && this.timeLeft > 0) {
-      const active = this.liveCount()
-      for (let i = 0; i < clockTicks && this.timeLeft > 0; i++) {
-        this.clockCounter -= active
-        if (this.clockCounter < 0) {
-          this.clockCounter = 49
-          this.timeLeft--
-        }
-      }
-    }
-    if (!this.infiniteTime && this.timeLeft <= 0) {
-      this.timeLeft = 0
-      this.overCause = 'time'
-      this.beginResult('gameover')
-      this.events.onTick()
-      return
-    }
 
     // spawning — C64 pipeline: ONE global clock ($6AB3), round-robin station,
     // the station BLINKS for a few seconds (slot countdown $6C7E/$6C6A), then
@@ -492,6 +473,25 @@ export class Engine {
       curveContactPass(live, this.level, (a, b) => this.crash(a, b))
     }
 
+    // $7002 subtracts occupancy *after* materialisation and movement.
+    // Reaching displayed zero is not a timeout: the next clock underflow
+    // while already at zero ends the game, as in the decimal 6502 counter.
+    if (!this.infiniteTime) {
+      const active = this.liveCount()
+      for (let i = 0; i < clockTicks; i++) {
+        this.clockCounter -= active
+        if (this.clockCounter < 0) {
+          this.clockCounter = 49
+          if (this.timeLeft > 0) this.timeLeft--
+          else {
+            this.timeLeft = 0
+            this.overCause = 'time'
+            this.beginResult('gameover')
+            break
+          }
+        }
+      }
+    }
     {
       let w = 0
       for (let i = 0; i < this.robots.length; i++) {
