@@ -581,7 +581,7 @@ export default function App() {
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
         <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
         <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
-        <span className="stat" title="Dostawy pozostałe do końca poziomu">DO CELU <b ref={delRef}>0</b></span>
+        <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">

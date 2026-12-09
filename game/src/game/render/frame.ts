@@ -38,6 +38,33 @@ function stationAxes(level: LevelGraph) {
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
+// Fit the compact board counter in a clear patch, preferring the centre.
+// Custom boards get their own graph object, so the cache is safe after edits.
+const counterPositions = new WeakMap<LevelGraph, { x: number; y: number }>()
+export function boardCounterPosition(level: LevelGraph): { x: number; y: number } {
+  const cached = counterPositions.get(level)
+  if (cached) return cached
+  const w = 24, h = 33, pad = 3
+  let best = { x: 2, y: 2 }, bestScore = Infinity
+  for (let y = 2; y <= level.heightPx - h - 2; y += 4) {
+    for (let x = 2; x <= level.widthPx - w - 2; x += 4) {
+      let conflicts = 0
+      for (const edge of level.edges) {
+        // All campaign tracks connect neighbouring cells; use conservative
+        // bounding boxes so the counter does not hide track or a train on it.
+        if (Math.max(edge.a.px, edge.b.px) + pad >= x && Math.min(edge.a.px, edge.b.px) - pad <= x + w &&
+            Math.max(edge.a.py, edge.b.py) + pad >= y && Math.min(edge.a.py, edge.b.py) - pad <= y + h) conflicts++
+      }
+      const dx = x + w / 2 - level.widthPx / 2
+      const dy = y + h / 2 - level.heightPx / 2
+      const score = conflicts * 100000 + dx * dx + dy * dy
+      if (score < bestScore) { bestScore = score; best = { x, y } }
+    }
+  }
+  counterPositions.set(level, best)
+  return best
+}
+
 export interface RenderOpts {
   scale: number
   cursor?: { x: number; y: number } | null
@@ -45,6 +72,9 @@ export interface RenderOpts {
   levelPreviewLabel?: string
   /** TRAINER: pulse-ring each robot's destination station in the robot's hue */
   showTargets?: boolean
+  /** Gameplay only: remaining deliveries, crashes and time on the board. */
+  showBoardCounter?: boolean
+  infiniteTime?: boolean
 }
 
 // ---- CANONICAL TILESET (C64 charset model) ----
@@ -96,6 +126,27 @@ export function renderFrame(
   ctx.drawImage(getStaticLayer()!, 0, 0)
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
+
+  if (opts.showBoardCounter) {
+    const { x, y } = boardCounterPosition(level)
+    ctx.save()
+    ctx.fillStyle = 'rgba(8, 13, 17, 0.92)'
+    roundRect(ctx, x, y, 24, 33, 2.5)
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
+    ctx.lineWidth = 0.7
+    ctx.stroke()
+    ctx.font = 'bold 7px monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#94ee9c'
+    ctx.fillText(String(Math.max(0, engine.params.orders - engine.delivered)), x + 12, y + 6.5)
+    ctx.fillStyle = '#83cbff'
+    ctx.fillText(String(engine.crashesLeft), x + 12, y + 16.5)
+    ctx.fillStyle = '#ffdb75'
+    ctx.fillText(opts.infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engine.timeLeft))), x + 12, y + 26.5)
+    ctx.restore()
+  }
 
   // STATION NAMEPLATE CHIP: small plate on the FAR face of the depot —
   // beyond the robot's footprint, so it is ALWAYS visible (a parked robot

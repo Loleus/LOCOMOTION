@@ -371,7 +371,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
           <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
           <li>Przytrzymaj prawy przycisk myszy na planszy, aby przyspieszyć grę i zegar 2×.</li>
-          <li>DO CELU pokazuje liczbę pozostałych dostaw, a KOLIZJE — pozostałą pulę zderzeń.</li>
+          <li>Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i czas w sekundach.</li>
           <li>Skrzyżowanie (4 odnogi): robot sam jedzie w stronę swojego celu.</li>
           <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
           <li>Dostarcz wymagane roboty, zanim CZAS się skończy.</li>

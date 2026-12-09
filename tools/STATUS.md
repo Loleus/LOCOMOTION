@@ -3714,3 +3714,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Test Playwright: 1.2 s normalnie 0.90 s symulacji, turbo 1.82 s,
     zwolnienie poza plansza i blur, brak przelaczenia zwrotnicy, HUD OK.
     BUILD_ID '50h65'.
+
+50h66. Przywrocono DOSTAWY x/y na lewym pasku; na planszy osobna tabliczka:
+    pozostale dostawy (zielone), kolizje (niebieskie), sekundy (zolte), z
+    wyborem wolnego miejsca blisko centrum i ∞ dla trainera. Odczytano kod C64
+    z unpacked_game.bin; szczegoly i ograniczenia w tools/TIMING_C64.md.
+    Wczesniejsze 100 tickow = 2 s nie jest ogolnie poprawne: przy A1 PAL
+    zapowiedz to ok. 3.96 s od jej rozpoczecia, nie od wczytywania. Na razie
+    bez dalszej zgadywanej zmiany tempa Amigi. Test przegladarki: HUD 0/5,
+    zmiany licznika na planszy, turbo, brak bledow. BUILD_ID '50h66'.

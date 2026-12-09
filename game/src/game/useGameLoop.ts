@@ -104,6 +104,8 @@ export function useGameLoop(d: GameLoopDeps) {
       o.cursor = cursorRef.current
       o.hoverJunction = hoverRef.current
       o.showTargets = saveRef.current.settings.trainerShowTargets
+      o.showBoardCounter = true
+      o.infiniteTime = saveRef.current.settings.trainerTime
       const d0 = performance.now()
       renderFrame(canvas, engine, alpha, o)
       const tDraw = performance.now() - d0
@@ -133,7 +135,7 @@ export function useGameLoop(d: GameLoopDeps) {
           const tt = Math.ceil(engine.timeLeft)
           timeRef.current.textContent = `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
         }
-        if (delRef.current) delRef.current.textContent = String(Math.max(0, hudOrders.current - engine.delivered))
+        if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())
         if (kolRef.current) kolRef.current.textContent = String(engine.crashesLeft)
         if (now - worstAt > 60000) worstGap = 0
