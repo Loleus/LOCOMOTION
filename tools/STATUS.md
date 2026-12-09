@@ -3845,3 +3845,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h99. Wnetrze bialej obreczy zwrotnicy wypelniono kolorem tla logo LOCOBOTS (#dbaf76); pozostaje pod podkladami i szynami. Test zgodnosci z CSS i 1986 znacznikow na 108 poziomach.
 
 50i00. Czasy: zapowiedz 4 s, postoj 3 s, ochrona 6.2 s lacznie. Stojacy na zwrotnicy robot moze zostac uderzony z tylu, takze przez granice odcinka; trainer kolizji dziala. Jednolite tempo robotow o 10% szybsze, licznik 0.45/s symulacji (ok. 11% wiecej czasu), rzadsze losowe pojawienia. Porownanie przed/po oraz zastrzezenia: tools/TIMING_C64.md; testy idealnej wykonalnosci 108 plansz i kolizji.
+
+Analiza C64: budzet poczatkowy = 20 + zamowienia * parametr czasu na zamowienie, nie automatycznie od dlugosci torow; zegar zalezny od aktywnych pociagow, losowosc w spawnerze. Szczegoly i roznice wersji w tools/TIMING_C64.md. Bez zmiany balansu gry.

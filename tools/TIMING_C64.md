@@ -177,3 +177,57 @@ liczba aktywnych ~2,50/~2,92; teraz odpowiednio ~13,46/~14,02 s i
 ok. 63 s (niekoniecznie jednym nieprzerwanym odcinkiem). A1 i A2 zaliczono
 50/50 prob; po jednym idealnym losowaniu pozostale plansze tez wykonalne.
 To NIE jest pomiar pelnej ludzkiej gry ani potwierdzenie wiernosci Amigi.
+
+## Analiza kodu C64: budzet, losowosc i koszt aktywnych pociagow
+
+Ponizsze ustalenia wynikaja z dezasemblacji `tools/unpacked_game.bin` i danych
+`tools/deparsed/LOCOMOTION_DATA{A-L}.bin`, nie z oryginalnego kodu zrodlowego
+z komentarzami. Polecenia kontrolne: `python3 tools/dis2.py 86ba 27`,
+`python3 tools/dis2.py 86f0 25`, `python3 tools/dis2.py 7002 30`,
+`python3 tools/dis2.py 71f1 12`. Nie jest to dowod zachowania wersji Amiga.
+
+- Rekord poziomu wskazuje plansze oraz parametry, m.in. liczbe zamowien
+  (w1) i parametr czasu na zamowienie (w2). `$86F3–$870A` wczytuje je
+  odpowiednio do `$14` i `$888E`. `$86BA–$86DC` ustawia trzy dziesietne
+  cyfry `$10,$11,$12` na 0,2,0 i dodaje 1 dokladnie w1*w2 razy, przez
+  procedure dziesietnego dodawania `$86DD`. `$6A29` kopiuje cyfry do
+  licznika gry `$6C1F..$6C21`. Zatem **limit poczatkowy = 20 + w1*w2**
+  (dla normalnych wartosci w zakresie trzech cyfr), nie samo w1*w2.
+  To koryguje zalozenie skryptu eksportujacego `build_c64_boards.py` i
+  pola `time` w `levels.json`: pomijaja stala 20. Jednostki sa licznikiem
+  gry, a nie bezwarunkowo sekundami zegara sciennego.
+- Przyklady z DATAA: A1: 5*25+20=145, A2: 10*25+20=270, A3:
+  10*25+20=270, A4: 10*23+20=250, A5: 10*20+20=220,
+  A6: 10*22+20=240, A7: 15*21+20=335, A8: 15*18+20=290,
+  A9: 15*20+20=320. W szczegolnosci A1=145 dla tego pakietu C64 rozni sie
+  od zgloszonego 135 w Amidze; nie nalezy bez sprawdzenia nadpisywac
+  ustawienia Amigi wartoscia z innej wersji.
+- W samej powyzszej procedurze nie ma mierzenia torow, liczby stacji ani
+  losowania: limit wynika z pol wpisanych w rekordzie poziomu. Liczba stacji
+  i dlugosc torow mogly wplynac na RECZNIE DOBRANY parametr w2 przez autora,
+  ale nie widac tu automatycznej formuly od geometrii. Ta sama plansza A1
+  uzywana jest np. w A1, A4 i A7 z innymi w1/w2. Prawdopodobne zwiazki w2
+  z rozmiarem planszy nie dowodza obliczania na podstawie torow.
+- `$6802–$680C` inicjalizuje stan generatora z rejestrow obrazu VIC-II
+  `$D012/$D011`; `$71F1–$7207` pobiera bajt spod adresu w `$58/$59`,
+  przesuwa ten wskaznik i XOR-uje z licznikami `$5A/$5B`. Nie jest to
+  standardowy generator z jednym stalym ziarnem; wynik zalezy od odczytanego
+  stanu i kolejnych wywolan. `$6A88–$6A92` i `$6AD4–$6AD9` uzywaja go do
+  licznikow stacji: losowosc dotyczy wiec terminow zapowiedzi, nie
+  poczatkowego budzetu. Nie wyciagamy wniosku o niezaleznym rozkladzie
+  ani o dokladnej repetytywnosci pomiedzy uruchomieniami bez emulacji.
+- Zegar `$7002–$7052` odejmuje od akumulatora `$56` licznik `$6C25`.
+  Ten licznik jest inkrementowany po materializacji (`$6B70`), a
+  dekrementowany przy dostawie/kolizji (`$7573`, `$716B–$716E`). Przy
+  przejsciu akumulatora ponizej zera jest on ustawiany na 49 i licznik
+  planszy spada o 1. Jesli `$6C25=0`, zegar nie ubywa; dla stalej liczby
+  n > 0 jedna jednostka schodzi co ceil(50/n) krokow symulacji (reszta
+  jest odrzucana). W normalnym PAL A1, przy 25 krokach/s, orientacyjnie
+  oznacza to dla 1/2/3 aktywnych: 0,5/1/1,47 jednostki/s. Turbo i inna
+  konfiguracja poziomu zmieniaja czestotliwosc krokow. W C64 licznik wiec
+  uwzglednia LICZBE aktywnych pociagow, a nie bezposrednio dlugosc toru;
+  pociag bedacy dluzej na planszy posrednio zwieksza koszt czasu. Aktywnosc
+  od materializacji nie dowodzi rozpoczecia liczenia dopiero od ruchu.
+- Remake w 50i00 odejmuje stale 0,45 na sekunde symulacji po pierwszym
+  ruchu, niezaleznie od liczby robotow. Nie odtwarza opisanej mechaniki C64;
+  zmiana na nia wymagalaby osobnej kalibracji wobec Amigi i regresji.
