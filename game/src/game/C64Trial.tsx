@@ -84,7 +84,7 @@ export default function C64Trial() {
   },[restart])
   return <main style={{minHeight:'100vh',padding:'20px',background:'#171a1c',color:'#fff',fontFamily:'sans-serif',textAlign:'center'}}>
     <h1>LOCOBOTS — test silnika C64, A1</h1>
-    <p>Eksperymentalny tryb A1, bez zapisu postępów. Kliknij zwrotnicę; prawy przycisk myszy zmienia turbo. Prędkość: <button style={{color:'#fff',background:'#57442e',padding:'6px 12px'}} onClick={()=>setSpeed(speed===1?2:speed===2?4:1)}>{speed}×</button> <button style={{color:'#fff',background:'#57442e',padding:'6px 12px'}} onClick={()=>setRestart(x=>x+1)}>Od nowa</button> <a href={location.pathname} style={{color:'#ffdb75'}}>Wersja POPRAWNA</a></p>
+    <p>Eksperymentalny tryb A1, bez zapisu postępów. Kliknij zwrotnicę; prawy przycisk myszy zmienia turbo. Prędkość: <button style={{color:'#fff',background:'#57442e',padding:'6px 12px'}} onClick={()=>setSpeed(speed===1?2:speed===2?4:1)}>{speed}×</button> <button style={{color:'#fff',background:'#57442e',padding:'6px 12px'}} onClick={()=>setRestart(x=>x+1)}>Od nowa</button> <a href="?old=1" style={{color:'#ffdb75'}}>Wersja POPRAWNA</a></p>
     <p>{status}</p>
     <canvas ref={canvas} style={{maxWidth:'100%',height:'auto',cursor:'pointer',touchAction:'manipulation'}} />
     <p>Testowy stan początkowy i przybliżony odczyt pamięci losowania; inne poziomy i pełna integracja jeszcze nie są gotowe.</p>
