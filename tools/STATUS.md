@@ -3837,3 +3837,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h95. Kolizje na lukach powoduja zetkniecie widocznych krawedzi korpusow, z uwzglednieniem orientacji, krzywej i zaokraglonych rogow (bez cienia), a nie pokrycie srodkow. Testy czterech orientacji i luku Y wykazaly zetkniecie z minimalnym nakladaniem. Miganie ochrony od pojawienia robota, wolniejszy cykl 1 Hz w czasie rzeczywistym takze przy turbo; zegar nadal rusza przy pierwszym ruchu.
 
 50h96. Skrocono peron od strony litery do krawedzi domku; koniec od strony wjazdu pozostal bez zmian. Jeden wspolny sprite; test wszystkich czterech kierunkow i 575 stacji na 108 planszach.
+
+50h97. Biale kolko w centrum kazdej zwrotnicy na warstwie podsypki, pod dynamicznymi podkladami i szynami. Testy 1911 trojdroznych i 75 czterodroznych zwrotnic na 108 poziomach, kolejnosci warstw i torow duchow.

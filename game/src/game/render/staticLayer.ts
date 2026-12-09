@@ -10,6 +10,7 @@ import { robotSprite } from './robot'
 import { drawFeatheredTrackBed, trackBedTexture } from './trackBed'
 import { drawStationDepots } from './depot'
 import { drawStationPlatforms } from './platform'
+import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
 
 
@@ -43,6 +44,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   // has the same async load/invalidation path as all other ground tiles.
   const referenceGround = groundSheet(level, 'E')
   drawFeatheredTrackBed(ctx, level, trackBedTexture(ctx, referenceGround, 'rgb(152,137,135)'), scale)
+  drawSwitchMarkers(ctx, level)
 
   // ---- KAFLE: one canonical tile per object, vertex-centred ----
   // Every tile is SELF-CONTAINED: its rails always meet the tile edges at
