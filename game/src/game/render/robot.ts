@@ -15,6 +15,7 @@ import { roundRect } from './util'
 // visible body about 12.1 px long, so contact occurs at a slight overlap.
 export const ROBOT_DRAW_SCALE = 0.55
 export const ROBOT_BODY_LENGTH = 22
+export const ROBOT_BODY_WIDTH = 19
 const ROBOT_SS = 4 // supersample: baked crisp, drawn scaled down
 const ROBOT_BX = -13.5 // local-space sprite box (shadow included)
 const ROBOT_BY = -10
@@ -133,7 +134,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   ctx.save()
   // While protected, both the body and its live letter/dome blink at
   // translucent opacities; save/restore prevents leaking alpha to the HUD.
-  if (r.spawnGrace > 0 && r.hasDeparted) ctx.globalAlpha *= Math.floor(time * 6) % 2 === 0 ? 0.3 : 0.65
+  if (r.spawnGrace > 0) ctx.globalAlpha *= Math.floor(time * 2) % 2 === 0 ? 0.3 : 0.65
   ctx.translate(x, y)
   ctx.rotate(ang)
   ctx.scale(ROBOT_DRAW_SCALE, ROBOT_DRAW_SCALE)

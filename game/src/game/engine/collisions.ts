@@ -5,6 +5,7 @@
 import type { Robot } from './types'
 import type { LevelGraph } from '../level'
 import { robotCurvePosition } from '../render/robotPath'
+import { ROBOT_DRAW_SCALE } from '../render/robot'
 
 /** same-edge contact scan: rear-end/merged convoys and head-on hits.
  *  (ghost mode skips the call entirely — the engine guards it.) */
@@ -58,19 +59,56 @@ export function approachPass(live: Robot[], scratch: Robot[], ghost: boolean, on
   }
 }
 
-/** On curves, collide only at almost identical rendered centres (roughly full
- * overlap), rather than using graph-edge distances or predicted arrival times. */
+// The visible backing is a rounded 22×19 rectangle (local x=-11..11,
+// y=-9..10, radius 4). Approximate its arcs closely with a convex polygon;
+// unlike a bounding rectangle this does not collide at empty rounded corners.
+const BODY_POINTS: [number,number][] = []
+for (const [cx,cy,start] of [[7,-5,-Math.PI/2],[7,6,0],[-7,6,Math.PI/2],[-7,-5,Math.PI]]) {
+  for(let i=0;i<=4;i++) {
+    const angle=start+i*Math.PI/8
+    BODY_POINTS.push([(cx+4*Math.cos(angle))*ROBOT_DRAW_SCALE,(cy+4*Math.sin(angle))*ROBOT_DRAW_SCALE])
+  }
+}
+
+/** Signed overlap of the visibly rendered rounded bodies. Negative is a gap,
+ * zero is touching; positive is penetration. Soft shadows are excluded. */
+export function curveBodyOverlap(level: LevelGraph, a: Robot, b: Robot): { overlap: number; curved: boolean } {
+  const pose = (r: Robot) => {
+    const p=robotCurvePosition(level,r)
+    const moving=r.state==='run' && (r.holdT??0)<=0
+    const angle=(moving && Math.hypot(p.ux,p.uy)>0.5 ? Math.atan2(p.uy,p.ux) : (r.angle??Math.atan2(p.uy,p.ux)))
+      +(moving ? Math.sin(r.wobble)*0.025 : 0)
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const points=BODY_POINTS.map(([x,y])=>({x:p.x+x*c-y*s,y:p.y+x*s+y*c}))
+    return {curved:p.curved,points}
+  }
+  const pa=pose(a),pb=pose(b)
+  let overlap=Infinity
+  for(const points of [pa.points,pb.points]) for(let i=0;i<points.length;i++) {
+    const p=points[i],q=points[(i+1)%points.length],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)
+    if(len<1e-9) continue
+    const nx=-dy/len,ny=dx/len
+    let amin=Infinity,amax=-Infinity,bmin=Infinity,bmax=-Infinity
+    for(const pt of pa.points){const v=pt.x*nx+pt.y*ny;amin=Math.min(amin,v);amax=Math.max(amax,v)}
+    for(const pt of pb.points){const v=pt.x*nx+pt.y*ny;bmin=Math.min(bmin,v);bmax=Math.max(bmax,v)}
+    overlap=Math.min(overlap,Math.min(amax-bmin,bmax-amin))
+  }
+  return {overlap,curved:pa.curved||pb.curved}
+}
+
+/** On a curve, collision happens as soon as the visible body edges meet. */
 export function curveContactPass(live: Robot[], level: LevelGraph, onCrash: (a: Robot, b: Robot) => void) {
-  for (let i=0; i<live.length; i++) {
+  for(let i=0;i<live.length;i++) {
     const a=live[i]
-    if (a.dead || a.spawnGrace>0) continue
+    if(a.dead||a.spawnGrace>0) continue
     const pa=robotCurvePosition(level,a)
-    for (let j=i+1; j<live.length; j++) {
+    for(let j=i+1;j<live.length;j++) {
       const b=live[j]
-      if (b.dead || b.spawnGrace>0 || a.dead) continue
+      if(b.dead||b.spawnGrace>0||a.dead) continue
       const pb=robotCurvePosition(level,b)
-      if (!pa.curved && !pb.curved) continue
-      if (Math.hypot(pa.x-pb.x,pa.y-pb.y)<=0.2) onCrash(a,b)
+      if ((!pa.curved && !pb.curved) || Math.hypot(pa.x-pb.x,pa.y-pb.y)>18) continue
+      const hit=curveBodyOverlap(level,a,b)
+      if(hit.curved && hit.overlap>=0) onCrash(a,b)
     }
   }
 }

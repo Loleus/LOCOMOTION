@@ -274,6 +274,8 @@ export function renderFrame(
     drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]), stem)
   }
 
+  // Flash at a comfortable real-time rate even when simulation is sped up.
+  const flashTime = performance.now() / 1000
   // robots (interpolated positions)
   for (const r of engine.robots) {
     if (r.dead) continue
@@ -361,7 +363,7 @@ export function renderFrame(
         break
       }
     }
-    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, engine.time)
+    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the

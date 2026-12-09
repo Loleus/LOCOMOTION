@@ -17,4 +17,4 @@ e.step(1/60);assert.ok(e.timeLeft<start,'clock runs after departure')
 const blocked=new Engine(1,0,ev,()=>.8);blocked.setPhase('running');blocked.spawnTimer=1000;assert.ok(blocked.spawnRobot());const b=blocked.robots[0];b.holdT=0;b.state='blocked'
 for(let i=0;i<120;i++)blocked.step(1/60)
 assert.equal(blocked.timeLeft,blocked.params.time);assert.equal(b.hasDeparted,false)
-console.log('Countdown and protection flash start only on actual first movement, not appearance, hold or blocked robot')
+console.log('Countdown starts only on actual first movement, not appearance, hold or blocked robot')
