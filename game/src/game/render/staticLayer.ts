@@ -9,6 +9,7 @@ import { ensureTileset, TILE_K } from './tiles'
 import { robotSprite } from './robot'
 import { drawFeatheredTrackBed, trackBedTexture } from './trackBed'
 import { drawStationDepots } from './depot'
+import { drawStationPlatforms } from './platform'
 import { nrmKey, roundRect } from './util'
 
 
@@ -101,6 +102,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   }
 
   drawStationDepots(ctx, level)
+  drawStationPlatforms(ctx, level)
 
   return cv
 }

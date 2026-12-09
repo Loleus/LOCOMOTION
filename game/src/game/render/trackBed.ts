@@ -40,10 +40,14 @@ export function trackBedTexture(ctx: CanvasRenderingContext2D, image: HTMLImageE
   return ctx.createPattern(tile, 'repeat') ?? color
 }
 
+// The solid station bed meets the inner edge of the depot, 5 px from the rail centre.
+export const STATION_BED_HALF_WIDTH = 5
+
 /** Paint the union of all possible track routes under the tile artwork. */
-export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, color: CanvasPattern | string, width = 8.4) {
+export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, color: CanvasPattern | string, width = 8.4, stationWidth = 11) {
   ctx.save()
   ctx.strokeStyle = color
+  ctx.fillStyle = color
   ctx.lineWidth = width
   ctx.lineCap = 'butt'
   const direction = (v: Vertex, e: Edge) => {
@@ -60,6 +64,12 @@ export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, c
     else pairs = []
     if (!pairs.length) {
       const d = direction(v, v.edges[0])
+      if (v.stationIdx >= 0) {
+        // Widen both sides of this station tile, leaving the ordinary track
+        // width untouched. The mask union keeps the edge joins seamless.
+        if (Math.abs(d.x) >= Math.abs(d.y)) ctx.fillRect(v.px - 12, v.py - stationWidth / 2, 24, stationWidth)
+        else ctx.fillRect(v.px - stationWidth / 2, v.py - 12, stationWidth, 24)
+      }
       ctx.beginPath(); ctx.moveTo(v.px - 12*d.x, v.py - 12*d.y); ctx.lineTo(v.px + 12*d.x, v.py + 12*d.y); ctx.stroke()
       continue
     }
@@ -92,7 +102,7 @@ export function drawFeatheredTrackBed(ctx: CanvasRenderingContext2D, level: Leve
   g.drawImage(mask, 0, 0)
   g.filter = 'none'
   g.scale(scale, scale)
-  drawTrackBed(g, level, '#fff', 6.2)
+  drawTrackBed(g, level, '#fff', 6.2, STATION_BED_HALF_WIDTH * 2)
   g.globalCompositeOperation = 'source-in'
   g.fillStyle = paint
   g.fillRect(0, 0, level.widthPx, level.heightPx)
