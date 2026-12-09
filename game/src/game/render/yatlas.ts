@@ -13,25 +13,51 @@ Y_CLASSES.forEach((c, i) => (Y_CLASS[c] = i))
 export const Y_INDEX: Record<string, number> = {}
 for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci] + k] = ci * 3 + k
 
+// Cache rails-only ghost tiles. Alpha fades to full opacity at the tile edge,
+// so ghost rails join adjacent solid rails without a visible colour seam.
+const ghostTiles = new Map<string, HTMLCanvasElement>()
+function ghostTile(a: Pt, b: Pt): HTMLCanvasElement {
+  const key = `${a.x},${a.y}:${b.x},${b.y}`
+  const cached = ghostTiles.get(key)
+  if (cached) return cached
+  const canvas = document.createElement('canvas')
+  const size = 24 * TILE_K
+  canvas.width = canvas.height = size
+  const g = canvas.getContext('2d')!
+  g.scale(TILE_K, TILE_K)
+  drawYMerged(g, 12, 12, a, b, undefined, undefined, undefined, true)
+  const image = g.getImageData(0, 0, size, size)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const distance = Math.min(x + 0.5, y + 0.5, size - x - 0.5, size - y - 0.5) / TILE_K
+    const t = Math.min(1, distance / 5)
+    const smooth = t * t * (3 - 2 * t)
+    const i = (y * size + x) * 4 + 3
+    image.data[i] = Math.round(image.data[i] * (1 - 0.24 * smooth))
+  }
+  g.putImageData(image, 0, 0)
+  ghostTiles.set(key, canvas)
+  return canvas
+}
+
 /** merged-Y rails between the two OPEN arms, centred at (cx,cy).
  *  oA/oB: OUTWARD unit directions of the open arms (toward the tile edges),
  *  ONE convention for both arms. PURE C64: rails
  *  only — the closed arm is simply a gap; the ballast comes from the
  *  per-edge layer. A curved pair uses the same quarter-circle as corner
- *  tiles; the alternate route has the same rails but no sleepers. */
+ *  tiles; the alternate route has no sleepers and fades at the tile edges. */
 export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt, stem?: Pt, ghost = false) {
   const straight = oA.x * oB.x + oA.y * oB.y < -0.5
-  // All rails use the same colour and opacity for seamless joins.
-  // Only the selected route has sleepers; the alternate is rails-only.
+  // Alternate rails are slightly transparent inside the tile and fully
+  // opaque at its edges. Only the selected route has sleepers.
   if (stem && oC && !oD) {
     ctx.save()
-    drawYMerged(ctx, cx, cy, stem, oC, undefined, undefined, undefined, true)
+    ctx.drawImage(ghostTile(stem, oC), cx - 12, cy - 12, 24, 24)
     ctx.restore()
   }
   // Four-way switches show the alternate straight route without sleepers.
   if (oC && oD) {
     ctx.save()
-    drawYMerged(ctx, cx, cy, oC, oD, undefined, undefined, undefined, true)
+    ctx.drawImage(ghostTile(oC, oD), cx - 12, cy - 12, 24, 24)
     ctx.restore()
   }
   for (const d of [stem || oD ? undefined : oC]) {

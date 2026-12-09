@@ -3788,3 +3788,9 @@ z koloru i ziarna podsypki gry E, a nie z tla danej planszy; same tla
 pozostaja niezalezne. Uzyta ta sama tekstura E i ta sama procedura ziarnowania
 co dotychczas na planszy E. Test przegladarki porownal 108 poziomow: identyczny
 wzor podsypki, rozne tla A i E; test ciaglosci 6519 laczen przechodzi.
+
+50h77. Szyny-duchy pozostaja bez podkladow; na srodku kafla maja 76%
+alfy, lagodnie przechodzac do 100% przy jego brzegach, zeby nie tworzyc
+ciemnego ciecia na sasiednich kaflach. Kafelki duchow sa cache'owane.
+Test sprawdza gradient, obie orientacje, styki i brak podkladow; ikony i
+atlasy przebudowano z tego samego kodu.

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {createCanvas} from '@napi-rs/canvas'
 import {drawYMerged} from '../src/game/render/yatlas'
+// The cached ghost tile uses a canvas in both the browser and exporter.
+;(globalThis as any).document = { createElement: () => createCanvas(1,1) }
 const E={x:1,y:0},W={x:-1,y:0},N={x:0,y:-1},S={x:0,y:1}
 for (const vertical of [false,true]) {
   const cv=createCanvas(240,240), g=cv.getContext('2d'); g.scale(10,10)
@@ -8,13 +10,11 @@ for (const vertical of [false,true]) {
   const data=g.getImageData(0,0,240,240).data
   const alpha=(x:number,y:number)=>data[(Math.round(y*10)*240+Math.round(x*10))*4+3]
   const horizontal=alpha(5,10.3), upright=alpha(10.3,5)
-  assert.ok(horizontal>240 && upright>240, 'both tracks fully opaque')
-  assert.equal(horizontal, upright, 'ghost and active rails have equal opacity')
-  const rgba=(x:number,y:number)=>Array.from(data.slice((Math.round(y*10)*240+Math.round(x*10))*4,(Math.round(y*10)*240+Math.round(x*10))*4+4))
-  assert.deepEqual(rgba(5,10.3),rgba(10.3,5), 'ghost and active rails have identical colour')
+  const active=vertical ? upright : horizontal, ghost=vertical ? horizontal : upright
+  assert.ok(active>240 && ghost>170 && ghost<active-20, `active=${active} ghost=${ghost}`)
   assert.equal(vertical ? alpha(7.2,12) : alpha(12,7.2), 0, 'inactive track has no sleepers')
 }
-console.log('Four-way rails have equal colour and opacity; ghost has no sleepers')
+console.log('Four-way ghost is slightly translucent inside; it has no sleepers')
 
 // The alternate of a Y is also rails-only (no sleeper across the ghost).
 {
@@ -22,7 +22,7 @@ console.log('Four-way rails have equal colour and opacity; ghost has no sleepers
   drawYMerged(g as unknown as CanvasRenderingContext2D,12,12,N,E,S,undefined,N)
   const data=g.getImageData(0,0,240,240).data
   const alpha=(x:number,y:number)=>data[(Math.round(y*10)*240+Math.round(x*10))*4+3]
-  assert.ok(alpha(10.3,18)>240, 'Y alternate rail is visible')
+  assert.ok(alpha(10.3,18)>170, 'Y alternate rail is visible')
   assert.equal(alpha(12,16.8),0, 'Y alternate has no sleeper')
 }
 console.log('Y switch alternate rails have no sleepers')
@@ -42,3 +42,15 @@ for (const vertical of [false,true]) {
   }
 }
 console.log('Rail colour and opacity continue across four-way tile seams')
+
+// The ghost is opaque at the joint and gradually fades towards the tile's centre.
+{
+  const cv=createCanvas(240,240), g=cv.getContext('2d'); g.scale(10,10)
+  drawYMerged(g as unknown as CanvasRenderingContext2D,12,12,E,W,N,S)
+  const data=g.getImageData(0,0,240,240).data
+  const alpha=(y:number)=>data[(Math.round(y*10)*240+103)*4+3]
+  const samples=[0.1,1,2,3,5].map(alpha)
+  assert.ok(samples[0]>250 && samples[4]>=185 && samples[4]<=200, `gradient ${samples}`)
+  for(let i=1;i<samples.length;i++) assert.ok(samples[i]<=samples[i-1], `monotonic gradient ${samples}`)
+  console.log('Ghost edge-to-centre alpha:',samples)
+}
