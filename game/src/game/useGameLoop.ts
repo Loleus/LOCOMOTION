@@ -33,7 +33,7 @@ export interface GameLoopDeps {
 
 // Provisional normal pace: slower than the previous remake; not a measured
 // Amiga/C64 timing. Turbo is 2x this pace, including the gameplay clock.
-export const NORMAL_PACE = 0.75
+export const NORMAL_PACE = 1
 export const TURBO_MULTIPLIER = 2
 
 export function useGameLoop(d: GameLoopDeps) {

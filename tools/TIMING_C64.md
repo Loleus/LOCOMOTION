@@ -73,3 +73,21 @@ nagrania, a pozycje pikselami obrazu 640x360, wiec to pomiary przyblizone:
   wiecej), druga wyraznie wskazuje 2x dla zegara. Transkrypcja moze miec
   bledy; bez niezaleznego porownania nie twierdzimy, ze potwierdza 2x dla
   pociagow. W remake'u turbo obecnie skaluje cala symulacje 2x.
+
+## Nagranie C64 dostarczone pozniej (4:13, 320x208)
+
+Nagranie zaczyna sie juz na planszy; nie znamy czasu od START. Proby obrazu
+co 3 s (rzeczywiste srodki przedzialow to ok. 13,5, 16,5 i 19,5 s): bialy
+pociag na dolnej prostej jest przy x~29, 104, 179. To ok. 25 px/s; odstep
+sasiednich pionowych osi planszy ~50 px, czyli ok. 0,5 jednostki planszy/s.
+Pociag dojezdza i licznik zmienia 05 na 04 ok. 26 s; nastepny pociag
+pojawia sie ok. 34–35 s. Obraz 240p i ewentualna obrobka nagrania
+ograniczaja dokladnosc. Nie mozna na jego podstawie gwarantowac, ze kazda
+wylosowana trasa zakonczy sie przed nastepnym miganiem.
+
+Remake przywraca wczesniejsze tempo glownej symulacji 1,0 (zamiast 0,75),
+zostawiajac opcjonalne turbo 2x. Ostrzezenie trwa 4–4,4 s symulacji, postoj
+4 s, na A1 po pierwszym pojawieniu jest 24–26 s do kolejnej zapowiedzi;
+pozniej stosowane jest dotychczasowe tempo ruchu. Jest to przyblizenie
+nagrania, nie dokladne odtworzenie mechanizmu C64. Tempo standardowe A1
+0,54–0,69 jednostki/s zalezy od losowej predkosci pociagu.

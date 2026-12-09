@@ -131,10 +131,8 @@ export class Engine {
       this.spawnStation = (this.spawnStation + 1) % n
       const st = this.level.stations[this.spawnStation]
       if (st.vertex.deg > 0) {
-        // Amiga reference, A1 at 01:19–01:26: the station blinks for roughly
-        // six real seconds before the locomotive appears. These are simulation
-        // seconds; the normal 0.75 pace makes this approximately 6–6.5 s.
-        const total = 4.5 + this.rnd() * 0.4
+        // C64 A1: about four seconds of warning at normal speed.
+        const total = 4 + this.rnd() * 0.4
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
@@ -183,10 +181,9 @@ export class Engine {
       home: homeIdx,
       state: 'run',
       waitT: 0,
-      // Amiga A1 reference: the first locomotive remains on the platform
-      // roughly eight real seconds before moving at normal pace.
-      holdT: 6.0,
-      spawnGrace: 7.5, // covers the station hold plus a short departure margin
+      // C64 recording: the locomotive pauses briefly before departing.
+      holdT: 4.0,
+      spawnGrace: 5.5, // covers the station hold plus a short departure margin
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
@@ -288,7 +285,11 @@ export class Engine {
             this.spawnRobotAt(pe.station)
             // C64: each slot gets a random countdown $80-$FF game ticks
             // (~2.6-5.1 s); traffic nudges it, never doubles it
-            this.spawnTimer = 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
+            // The C64 A1 recording leaves a long opening after the first
+            // train appears. Later trains use the regular traffic cadence.
+            this.spawnTimer = this.levelIdx1 === 1 && this.nextId === 2
+              ? 24 + this.rnd() * 2
+              : 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
           }
         } else {
           this.pendingEntries[w++] = pe
