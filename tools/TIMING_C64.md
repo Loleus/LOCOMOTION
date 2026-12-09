@@ -320,3 +320,33 @@ IFFL tylko 178 z 30312, a [I] 12736 z 38463. Listing FLT pokazuje
 rozpakowany etap intro, a IFFL w znacznej czesci dane; nie sa one same
 wystarczajacym dowodem oryginalnego opoznienia spawnu. Pozostala analiza
 procedur pochodzi z istniejacego zrzutu `unpacked_game.bin`.
+
+## Ponowne uruchomienie depackera DATA A–L
+
+`tools/depack4.py` poprawiono: symulowany powrot z KERNAL musi odtworzyc
+6502 RTS (adres ze stosu + 1), a zakonczenie dekompresji nalezy wykrywac
+na `$CFC2`, bezposrednio po powrocie z `$B500`; `$CFC3` to argument
+instrukcji, nie adres powrotu. Wczesniejszy blad na `$914A` i pozniejsze
+zapetlenie wynikaly z tych dwoch bledow skryptu, nie z plikow DATA.
+
+Wszystkie oryginalne `asm/LOCOMOTION DATA{A-L}.PRG` przechodza depacker
+z glownego programu. Dla kazdego sprawdzono zapis wszystkich 456 bajtow
+(3 plansze po 80 bajtow oraz 9 rekordow po 24 bajty), zamiast polegac na
+resztkach starej pamieci; wynik DATAA jest identyczny ze zrzutem gry na
+calym tym zakresie. Plansze porownano po bajtach, gdyz nazwy A1/A2/A3 w
+grywalnym eksporcie nie musza odpowiadac stalej kolejnosci blokow pliku.
+
+`python3 tools/verify_c64_data.py` sprawdza 36 plansz oraz rekordy 108
+poziomow (wyjscie 1 oznacza wykryta roznice). Wynik: jedyna roznica to B8:
+oryginal ma 20 zamowien i 7 jednostek na zamowienie, czyli 160 z poczatkowym
+bonusem 20; gra ma 300. Poziom zmieniono CELOWO w buildzie 50ec po zgloszeniu,
+ze przy owczesnej symulacji idealna gra nie miescila sie w budzecie (wtedy
+140→280, przed pozniejszym dodaniem 20). Wniosek o niewykonalnosci dotyczyl
+OWCZESNEGO silnika i nie dowodzi niewykonalnosci teraz. Nie nadpisywano go
+bez osobnej oceny, bo byl wczesniej poprawka na zgloszenie gracza.
+Pozostale porownane wartosci czasu, liczby zamowien, kolizji, limitu,
+dzielnika, traffic i speed zgadzaja sie z obecnym mapowaniem eksportu.
+Mapowanie traffic i speed jest przyblizeniem webowej symulacji, nie dowodem
+identycznego generatora ani tempa; dane liczbowe nie rozstrzygaja np.
+odstepu pierwszego pociagu A1. Automatyczna regresja:
+`python3 -m unittest discover -s tools -p test_depack4.py -v`.
