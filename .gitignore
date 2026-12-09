@@ -29,6 +29,3 @@ game/tools/export_assets.tmp.cjs
 
 # platform build artifacts (scripts/build.mjs)
 game/builds/
-
-# generated root copy of the C64 trial assets
-/c64/
