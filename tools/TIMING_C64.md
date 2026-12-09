@@ -291,3 +291,32 @@ kolizje, ochrona i zegar. Idealne trasy bez kolizji: A1 i A2 po 30/30,
 A2 pozostalo 202–224 jednostek, mediana 213; kazdy z 108 poziomow
 ukonczony w jednym idealnym losowaniu. To nie jest ludzka gra ani dowod,
 ze budzet bedzie zawsze wystarczal przy bledach lub innych losowaniach.
+
+## 50i03 — spokojny poczatek A1 i krotsze miganie
+
+Na prosbe uzytkownika zapowiedz stacji trwa teraz 2,5 zamiast 4 sekund
+symulacji. Pierwsza przerwa na A1 wynosi 24–26 s od pojawienia pierwszego
+pociagu do nastepnej zapowiedzi; potem jest jeszcze 2,5 s zapowiedzi.
+Dotyczy tylko pierwszego pociagu kampanii A1. Kolejne pociagi i inne poziomy
+korzystaja z dotychczasowego generatora. To nie jest blokada na dostawe:
+przy niepoprawnej trasie, zatrzymaniu albo kolizji nastepny pociag nadal
+sie pojawi. Jest to kalibracja do obserwacji uzytkownika i wczesniejszego
+nagrania, nie dowod wzoru oryginalnego C64.
+
+Test 100 powtarzalnych losowan remake'u: pierwszy B→A przy idealnym wyborze
+trasy i bez kolizji dociera po 21,25 s od pojawienia; nastepne miganie
+rozpoczyna sie 2,77–4,75 s po dostawie. Test obejmuje rowniez zatrzymanego
+pierwszego robota, by nie zakleszczyc generatora. W przegladarce przyklad:
+sygnal 2,02, pojawienie 4,53, dostawa 25,77, kolejny sygnal 28,53,
+pojawienie nastepnego 31,05 s; poczatek pomiaru to gra, nie ladowanie.
+100/100 dotyczy WYŁĄCZNIE symulacji remake'u, nie nowych prob na C64.
+A1/A2 po 30/30 i 108/108 jednego idealnego przejazdu kazdej planszy;
+rzeczywiste sterowanie moze byc wolniejsze.
+
+Restore64: witryna nie jest osiagalna z tego srodowiska (SSL connection
+error), nie wygenerowano nowego listingu. Odczytano dostepne na Drive
+istniejace wyniki Restore64: FLT ma 1517 bajtow rozpoznanego kodu z 53549,
+IFFL tylko 178 z 30312, a [I] 12736 z 38463. Listing FLT pokazuje
+rozpakowany etap intro, a IFFL w znacznej czesci dane; nie sa one same
+wystarczajacym dowodem oryginalnego opoznienia spawnu. Pozostala analiza
+procedur pochodzi z istniejacego zrzutu `unpacked_game.bin`.

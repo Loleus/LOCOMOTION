@@ -3,19 +3,18 @@ import { Engine } from '../src/game/engine/Engine'
 const events = { onDeliver() {}, onCrash() {}, onTick() {}, onLevelClear() {}, onGameOver() {} }
 const e = new Engine(1, 0, events, () => 0.1, { infiniteTime: true, ghost: true })
 e.setPhase('running')
-let blink = -1, spawn = -1, depart = -1, second = -1, initial = 0
+let blink = -1, spawn = -1, depart = -1, second = -1, initial = 0, speed = 0
 for (let i = 0; i < 1800; i++) {
  e.step(1/60); const t = (i+1)/60
  if (blink < 0 && e.pendingEntries.length) blink = t
- if (spawn < 0 && e.robots.length) { spawn = t; initial = e.robots[0].t }
+ if (spawn < 0 && e.robots.length) { spawn = t; initial = e.robots[0].t; speed = e.robots[0].speed }
  if (spawn > 0 && depart < 0 && e.robots[0]?.t > initial) depart = t
  if (spawn > 0 && e.pendingEntries.length) { second = t; break }
 }
 assert.ok(blink >= 2 && blink < 2.1)
-assert.ok(spawn - blink >= 4 && spawn - blink < 4.05)
+assert.ok(spawn - blink >= 2.5 && spawn - blink < 2.55)
 assert.ok(depart - spawn >= 3 && depart - spawn < 3.1)
-assert.ok(second - spawn >= 7.4 && second - spawn < 7.7)
-const speed = e.robots[0].speed
+assert.ok(second - spawn >= 24 && second - spawn < 26)
 assert.ok(speed > 1.03 && speed < 1.05, `A1 average tiles/s: ${speed}`)
 assert.deepEqual([e.speedMultiplier, e.cycleSpeed(), e.cycleSpeed(), e.cycleSpeed()], [1, 2, 4, 1])
 let successes=0, deliveries=0

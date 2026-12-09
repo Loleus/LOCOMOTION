@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {Engine,STATION_WARNING_SECONDS,STATION_HOLD_SECONDS,SPAWN_PROTECTION_TILES} from '../src/game/engine/Engine'
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-assert.equal(STATION_WARNING_SECONDS,4)
+assert.equal(STATION_WARNING_SECONDS,2.5)
 assert.equal(STATION_HOLD_SECONDS,3)
 assert.equal(SPAWN_PROTECTION_TILES,1.4)
 // Best-case traffic probe only: routing is ideal and collisions disabled, so
@@ -25,7 +25,7 @@ for(const lvl of [1,2]) {
  }
  const meanGap=gap/30,meanSolo=solo/30,meanActive=sum/30
  assert.equal(completed,30,`level ${lvl} ideal routing feasible`)
- assert.ok(meanGap>11 && meanGap<19,`level ${lvl} spawn gap ${meanGap}`)
+ assert.ok(lvl === 1 ? meanGap>26 && meanGap<29 : meanGap>9 && meanGap<17,`level ${lvl} spawn gap ${meanGap}`)
  assert.ok(meanSolo>10,`level ${lvl} extended single-train periods ${meanSolo}`)
  assert.ok(meanActive<2.5,`level ${lvl} not at max trains continuously ${meanActive}`)
  remaining.sort((a,b)=>a-b)

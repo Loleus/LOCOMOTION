@@ -12,7 +12,7 @@ import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark,
 const RESULT_DELAY = 1.2
 // Station warning and hold are measured in simulation seconds. Protection
 // lasts through the hold and approximately 1.4 tiles after departure.
-export const STATION_WARNING_SECONDS = 4
+export const STATION_WARNING_SECONDS = 2.5
 export const STATION_HOLD_SECONDS = 3
 export const SPAWN_PROTECTION_TILES = 1.4
 
@@ -159,7 +159,7 @@ export class Engine {
       this.spawnStation = (this.spawnStation + 1) % n
       const st = this.level.stations[this.spawnStation]
       if (st.vertex.deg > 0) {
-        // Exactly four simulation seconds of warning before materialisation.
+        // Brief warning before materialisation, in simulation seconds.
         const total = STATION_WARNING_SECONDS
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
@@ -331,11 +331,16 @@ export class Engine {
         pe.remaining -= dt
         if (pe.remaining <= 0) {
           if (this.liveCount() < this.params.maxRobots) {
-            this.spawnRobotAt(pe.station)
-            // Space out subsequent announcements; with the four-second
-            // warning this yields roughly 11–18s between appearances on A1.
-            // Traffic and a random term keep the cadence from being fixed.
-            this.spawnTimer = 6 + this.params.traffic * 2 + this.rnd() * 7
+            const spawned = this.spawnRobotAt(pe.station)
+            // A1 has a quieter opening: allow the first B-to-A trip to
+            // finish, followed by a short pause before the next warning.
+            // This is a timed opening, not a delivery gate: a blocked or
+            // crashed train must never permanently stop the spawner.
+            if (spawned && this.levelIdx1 === 1 && this.nextId === 2) {
+              this.spawnTimer = 24 + this.rnd() * 2
+            } else {
+              this.spawnTimer = 6 + this.params.traffic * 2 + this.rnd() * 7
+            }
           }
         } else {
           this.pendingEntries[w++] = pe
