@@ -9,7 +9,7 @@ for (let level=1;level<=LEVEL_COUNT;level++) {
  const e=new Engine(level,0,events,rnd,{infiniteTime:true})
  for(let i=0;i<15;i++) e.spawnRobot()
  assert.ok(e.robots.length >= 3, `level ${level}: enough random spawns`)
- for(const r of e.robots) assert.equal(r.speed,e.params.speed*0.66625,`level ${level}: common speed`)
+ for(const r of e.robots) assert.equal(r.speed,e.params.speed*0.732875,`level ${level}: common speed`)
  checked+=e.robots.length
 }
 // Two moving trains share a straight, cross several vertex boundaries, and

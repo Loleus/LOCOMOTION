@@ -3,9 +3,9 @@
  *  every interface and function here is copied verbatim from the original). */
 import { levelMeta, type Edge, type Vertex } from '../level'
 
-// A provisional clock fit: at normal pace one countdown cycle takes two
-// simulation seconds. At 2× this is ~one cycle per real second; at 4× two.
-export const CLOCK_CYCLES_PER_SIM_SECOND = 0.5
+// Slightly more time for routing: 0.45 countdown units per simulation second.
+// Turbo scales both movement and countdown together.
+export const CLOCK_CYCLES_PER_SIM_SECOND = 0.45
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
 

@@ -9,10 +9,9 @@ const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot())
 const r=e.robots[0]
 assert.equal(r.spawnGrace, SPAWN_PROTECTION_SECONDS)
 assert.equal(r.holdT, STATION_HOLD_SECONDS)
-// Speed is the same in simulated seconds at every turbo setting. The margin
-// restores approximately the previous distance (1.5s at ~1.015 tiles/s).
+// Slightly shorter protection than 50h93 despite the mild speed increase.
 const protectedDistance=(SPAWN_PROTECTION_SECONDS-STATION_HOLD_SECONDS)*r.speed
-assert.ok(protectedDistance>1.45 && protectedDistance<1.6,`protected distance ${protectedDistance}`)
+assert.ok(protectedDistance>1.3 && protectedDistance<1.5,`protected distance ${protectedDistance}`)
 r.holdT=0
 const b={...r,id:r.id+1,holdT:0,spawnGrace:0,t:r.t+0.1}
 let hits=0;contactPass([r,b],()=>hits++);assert.equal(hits,0)
@@ -29,7 +28,7 @@ function imageInk(grace:number,time:number, departed=true){
 const sim=new Engine(1,0,ev,()=>.8,{infiniteTime:true,ghost:true})
 assert.ok(sim.spawnRobot()); sim.spawnTimer=1000; sim.setPhase('running')
 const protectedRobot=sim.robots[0]
-for(let i=0;i<400;i++) sim.step(1/60)
+for(let i=0;i<360;i++) sim.step(1/60)
 assert.ok(protectedRobot.spawnGrace>0, 'protection remains active near the end')
 for(let i=0;i<20;i++) sim.step(1/60)
 assert.ok(protectedRobot.spawnGrace<=0, 'protection expires after its allotted simulation time')

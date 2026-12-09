@@ -158,3 +158,22 @@ Uzytkownik poprawil powyzsza informacje: 270 dotyczy A2, nie A3 ani A7.
 A1 = 135, A2 = 270, A3 wraca do 250 z danych zrodlowych. Tempo licznika
 bez zmian. W 30 symulacjach A2 z idealnym routingiem, bez kolizji, pozostalo
 215–228 cykli (mediana 222); nie dowodzi to zgodnosci z przejazdem czlowieka.
+
+## 50i00 — korekta po obserwacji gracza
+
+Na prosbe gracza zapowiedz wynosi dokladnie 4 s symulacji, a postoj po
+pojawieniu nadal 3 s; ochrona trwa lacznie 6,2 s (wczesniej 6,8). Predkosc
+wszystkich robotow na planszy jest rowna i o 10% wyzsza niz w 50h99: A1 ok.
+0,44 kafla/s w trybie 1x. Po pojawieniu pociagu kolejna zapowiedz zaczyna
+sie po 6 + 2*traffic + losowe 0–7 s, a jej miganie trwa dalsze 4 s.
+Zegar ubywa 0,45 zamiast 0,5 jednostki na sekunde symulacji, czyli limit
+wystarcza na ok. 11% wiecej czasu przy tym samym tempie; liczby startowe
+poziomow nie zostaly zmienione. Ruch i zegar nadal przyspieszaja razem.
+
+Kontrolny test 50 losowan na poziom, z idealnym routingiem bez kolizji:
+wczesniej A1/A2 sredni odstep pierwszych pojawien ~6,2/~6,5 s i srednia
+liczba aktywnych ~2,50/~2,92; teraz odpowiednio ~13,46/~14,02 s i
+~1,97/~1,52. Na A2 w tych probach jeden robot jechal srednio przez lacznie
+ok. 63 s (niekoniecznie jednym nieprzerwanym odcinkiem). A1 i A2 zaliczono
+50/50 prob; po jednym idealnym losowaniu pozostale plansze tez wykonalne.
+To NIE jest pomiar pelnej ludzkiej gry ani potwierdzenie wiernosci Amigi.

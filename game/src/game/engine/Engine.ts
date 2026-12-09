@@ -3,17 +3,18 @@
 import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from '../level'
 import { stationHue } from '../render'
 import { music } from '../audio'
-import { contactPass, approachPass, curveContactPass, queueBlocked } from './collisions'
+import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from './collisions'
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { CLOCK_CYCLES_PER_SIM_SECOND, TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
-// At the old ~1.01-tile/s pace, protection lasted 1.5 seconds after the
-// 3-second station hold (~1.52 tiles). Preserve that distance at ~0.40 tiles/s.
+// Station warning and hold are measured in simulation seconds. Protection
+// lasts through the hold and a short additional interval after departure.
+export const STATION_WARNING_SECONDS = 4
 export const STATION_HOLD_SECONDS = 3
-export const SPAWN_PROTECTION_SECONDS = STATION_HOLD_SECONDS + 3.8
+export const SPAWN_PROTECTION_SECONDS = STATION_HOLD_SECONDS + 3.2
 
 export class Engine {
   level: LevelGraph
@@ -150,8 +151,8 @@ export class Engine {
       this.spawnStation = (this.spawnStation + 1) % n
       const st = this.level.stations[this.spawnStation]
       if (st.vertex.deg > 0) {
-        // Shorter warning; all durations are simulation seconds.
-        const total = 2 + this.rnd() * 0.4
+        // Exactly four simulation seconds of warning before materialisation.
+        const total = STATION_WARNING_SECONDS
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
@@ -194,9 +195,8 @@ export class Engine {
       from,
       to,
       t: 0.02,
-      // Uniform speed for all robots on this level. Preserve the previous
-      // mean pace: 0.65 × the mean of the former random factor (1.025).
-      speed: this.params.speed * 0.66625,
+      // Uniform speed on a level, 10% above the previous normal pace.
+      speed: this.params.speed * 0.732875,
       dest,
       destLetter: this.level.stations[dest].letter,
       home: homeIdx,
@@ -306,9 +306,10 @@ export class Engine {
         if (pe.remaining <= 0) {
           if (this.liveCount() < this.params.maxRobots) {
             this.spawnRobotAt(pe.station)
-            // Regular cadence in simulation seconds, including the opening;
-            // the former special 24-second C64 gap is not an Amiga estimate.
-            this.spawnTimer = 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
+            // Space out subsequent announcements; with the four-second
+            // warning this yields roughly 11–18s between appearances on A1.
+            // Traffic and a random term keep the cadence from being fixed.
+            this.spawnTimer = 6 + this.params.traffic * 2 + this.rnd() * 7
           }
         } else {
           this.pendingEntries[w++] = pe
@@ -370,11 +371,6 @@ export class Engine {
         }
       }
 
-      // QUEUE KEEPING (scan moved verbatim to collisions/queueBlocked):
-      // a robot stops BEHIND a STOPPED one, nose to tail, one body length
-      // of spacing; two MOVING robots that touch crash instead
-      if (queueBlocked(r, live, this.ghost)) continue
-
       const stepLen = r.speed * dt // in vertex units
 
       // ORIGINAL BEHAVIOR: the switch is read when the robot reaches the
@@ -394,7 +390,10 @@ export class Engine {
           const jj = this.level.junctions[r.to.junctionIdx]
           const entryIdx = r.to.edges.indexOf(r.edge)
           if (!jj.pairings[jj.state].includes(entryIdx)) {
-            if (r.t + stepLen >= blockT) {
+            // Do not park a follower at the same early stop line: it must
+            // continue towards a robot already blocked ahead and can collide.
+            const blockedAhead = live.some(q => q !== r && !q.dead && q.state === 'blocked' && q.edge === r.edge && q.from === r.from && q.t > r.t)
+            if (!blockedAhead && r.t + stepLen >= blockT) {
               // FREEZE IN PLACE: the old code rewound r.t to blockT, which
               // TELEPORTED the robot backward (~5px) whenever the player
               // closed the switch while the robot was already in the
@@ -436,6 +435,7 @@ export class Engine {
 
     if (!this.ghost && this.collisionsEnabled) {
       contactPass(live, (a, b) => this.crash(a, b), this.level)
+      adjacentRearEndPass(live, this.level, (a, b) => this.crash(a, b))
       approachPass(live, this.apprList, false, (a, b) => this.crash(a, b), this.level)
       curveContactPass(live, this.level, (a, b) => this.crash(a, b))
     }
