@@ -110,7 +110,7 @@ export class Engine {
     const j = this.level.junctions[idx]
     if (!j) return
     // cycle ALL states: at a 3-way switch any one of the branches can be closed
-    j.state = ((j.state + 1) % j.pairings.length) as 0 | 1 | 2
+    j.state = (j.state + 1) % j.pairings.length
     this.junctionFlash.set(idx, 0.35)
     this.sfx(() => music.toggleJunction())
     // unblock robots waiting here
@@ -366,7 +366,7 @@ export class Engine {
       // the previous tile's centre — never inside the closed tile. Open at
       // the tile boundary -> committed: the exit branch is chosen THEN and
       // frozen (mid-tile toggles cannot reroute or snap the robot back).
-      if (r.to.junctionIdx >= 0 && r.to.deg === 3 && !r.committed && !this.ghost) {
+      if (r.to.junctionIdx >= 0 && !r.committed && !this.ghost) {
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
         const blockDist = Math.min(CELL / 2 + 10, blen - 2) // nose at/just past the tile boundary, never on the previous vertex
         const blockT = Math.max(0, 1 - blockDist / blen)
@@ -552,7 +552,7 @@ export class Engine {
     let exitEdge: Edge | null = null
     const entryEdge = r.edge
 
-    if (v.junctionIdx >= 0 && v.deg === 3 && !this.ghost) {
+    if (v.junctionIdx >= 0 && !this.ghost) {
       const j = this.level.junctions[v.junctionIdx]
       const pairing = j.pairings[j.state]
       const entryIdx = v.edges.indexOf(entryEdge)
@@ -568,8 +568,10 @@ export class Engine {
         r.state = 'blocked'
         return
       }
-      const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
-      exitEdge = v.edges[exitIdx]
+      if (!exitEdge) {
+        const exitIdx = pairing[0] === entryIdx ? pairing[1] : pairing[0]
+        exitEdge = v.edges[exitIdx]
+      }
     } else if (v.crossing || (v.junctionIdx >= 0 && this.ghost)) {
       exitEdge = chooseCrossingExit(v, r.from, entryEdge, this.routeMapFor(r))
     } else {

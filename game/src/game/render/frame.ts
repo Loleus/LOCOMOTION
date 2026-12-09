@@ -318,8 +318,9 @@ export function renderFrame(
       const l = Math.hypot(dx, dy) || 1
       return { x: dx / l, y: dy / l }
     }
-    const fc = v.edges.find((_, i) => i !== pair[0] && i !== pair[1])
-    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), fc ? outU(fc.a === v ? fc.b : fc.a) : undefined)
+    const closed = v.edges.filter((_, i) => i !== pair[0] && i !== pair[1])
+    const arm = (e: typeof ea | undefined) => e ? outU(e.a === v ? e.b : e.a) : undefined
+    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]))
   }
 
   // robots (interpolated positions)

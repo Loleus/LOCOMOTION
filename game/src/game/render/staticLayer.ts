@@ -83,6 +83,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     if (v.kx % 2 === 0 || v.ky % 2 === 0) continue
     const arms = v.edges.map((e) => nrmKey((e.a === v ? e.b : e.a).px - v.px, (e.a === v ? e.b : e.a).py - v.py))
     let id = -1
+    if (v.junctionIdx >= 0) continue // dynamic switch owns its entire tile
     if (v.deg >= 4) id = 6
     else if (v.deg === 2) {
       id = ({ EW: 0, NS: 1, EN: 2, ES: 3, SW: 4, NW: 5 } as Record<string, number>)[[...arms].sort().join('')] ?? -1

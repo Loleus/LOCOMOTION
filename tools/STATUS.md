@@ -3732,3 +3732,14 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     jest bliski obecnej sredniej ~0.44; zakres i stan turbo niepewne. Zegar
     w oryginale wymaga dalszego porownania. Szczegoly tools/TIMING_C64.md.
     Test silnika + Playwright HUD/turbo, build OK. BUILD_ID '50h67'.
+
+50h69. Czterokierunkowe wezly plansz i edytora sa przełączanymi
+zwrotnicami zamiast automatycznego skrzyzowania: szesc kombinacji par ramion,
+pozostale ramiona zamkniete. Rysowanie pokazuje czynna pare, pociag czeka na
+zamknietym wjezdzie, a po wjezdzie zachowuje juz wybrany kierunek mimo zmiany
+ustawienia. Kolejnosc i liczba ustawien to obecnie model remake'u, nie wynik
+potwierdzonego pomiaru C64. Trzyramienne zachowuja poprzednia kolejnosc.
+Test `game/tools/four-way-switch-test.ts` sprawdza 108 poziomow, blokowanie,
+odblokowanie i zapamietany wyjazd. Dwa nowe filmy Drive maja 112934313 i
+258519633 bajtow, przekraczaja limit pobrania konektora 104857600 bajtow;
+nie wykorzystano ich jeszcze do kalibracji tempa.

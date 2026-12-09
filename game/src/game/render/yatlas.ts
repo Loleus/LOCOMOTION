@@ -19,7 +19,7 @@ for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci]
  *  per-edge layer. The joint is mitered at the centre with INTERIOR normals,
  *  the same IP math as the corner tiles (offset ±1.7), so all tiles connect
  *  by construction. */
-export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt) {
+export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt) {
   let nA = { x: -oA.y, y: oA.x } // perpendicular of A...
   if (nA.x * oB.x + nA.y * oB.y < 0) nA = { x: -nA.x, y: -nA.y } // ...pointing TOWARD arm B
   let nB = { x: -oB.y, y: oB.x }
@@ -45,7 +45,7 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
   ctx.fillStyle = '#4a331d'
   ctx.lineWidth = 4.8
   ctx.lineCap = 'butt'
-  for (const o of [oA, oB, oC] as const) {
+  for (const o of [oA, oB, oC, oD] as const) {
     if (!o) continue
     ctx.beginPath()
     ctx.moveTo(cx, cy)
@@ -166,7 +166,7 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
 export const JGEO = new Map<Junction, { arms: string[]; cls: number | undefined; distinct: boolean }>()
 // reusable fallback-entry pool (fallbacks should never fire on real boards;
 // four slots are ample and the objects are never reallocated)
-const FALLBACK_POOL: { j: Junction; pair: [number, number] }[] = Array.from({ length: 4 }, () => ({ j: null as unknown as Junction, pair: [0, 0] as [number, number] }))
+const FALLBACK_POOL: { j: Junction; pair: [number, number] }[] = Array.from({ length: 128 }, () => ({ j: null as unknown as Junction, pair: [0, 0] as [number, number] }))
 let fallbackN = 0
 export function pushFallback(j: Junction, p0: number, p1: number) {
   const e = FALLBACK_POOL[fallbackN] ?? FALLBACK_POOL[FALLBACK_POOL.length - 1]

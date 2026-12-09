@@ -268,7 +268,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
     { title: 'TOR', ids: ['ns', 'ew'] },
     { title: 'ŁUKI', ids: ['ne', 'nw', 'se', 'sw'] },
     { title: 'ZWROTNICE', ids: ['t-nes', 't-new', 't-nsw', 't-esw'] },
-    { title: 'SKRZYŻOWANIE', ids: ['cross'] },
+    { title: 'ZWROTNICA CZTEROKIERUNKOWA', ids: ['cross'] },
     { title: 'STACJE', ids: ['st-n', 'st-e', 'st-s', 'st-w'] },
   ]
   const palBtn = (id: string) => {
