@@ -50,7 +50,7 @@ export class C64Core {
    * The C64 changes the tile through its $6D10 lookup; zero means no switch. */
   toggleTile(tileIndex:number):boolean {
     if (!this.write) throw new Error('C64 core requires writable board memory for input')
-    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= 80) return false
+    if (!Number.isInteger(tileIndex) || tileIndex < 0 || tileIndex >= 104) return false
     const address=0x78e5+tileIndex
     const tile=this.read(address)&255
     const next=this.read(0x6d10+tile)&255

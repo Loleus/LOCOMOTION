@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import C64Trial from './game/C64Trial'
 import { BUILD_ID } from './game/build'
 import './styles/01-base.css'
 import './styles/02-loading.css'
@@ -46,6 +47,6 @@ fetch('build.json?nocache=' + Date.now(), { cache: 'no-store' })
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {new URLSearchParams(location.search).has('c64') ? <C64Trial /> : <App />}
   </React.StrictMode>,
 )
