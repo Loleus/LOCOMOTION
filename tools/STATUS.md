@@ -3777,3 +3777,8 @@ podklady. Pod torami i wszystkimi trasami zwrotnic dodano ciagla podsypke
 z drobnym, bardzo subtelnym ziarnem, w kolorze probkowanym z tla danej
 planszy, bez jego wzoru. Test pokrycia sprawdzil 6519 polaczen na 108
 poziomach; osobny test obrazu sprawdza duchy bez podkladow.
+
+50h75. Szyny-duchy maja taki sam kolor i pelne krycie jak szyny aktywne,
+aby nie bylo ciemnych przeciec na laczeniach. Wybrany tor nadal odrozniaja
+podklady; duchy pozostaja bez podkladow. Test porownuje RGBA i ciaglosc
+na granicach czterokierunkowej zwrotnicy oraz brak podkladow Y i 4-way.

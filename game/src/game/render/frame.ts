@@ -229,7 +229,7 @@ export function renderFrame(
     if (pending) ctx.globalAlpha = 1
   }
 
-  // Dynamic switch tiles show the active connection and dim alternate route.
+  // Dynamic switch tiles show the active connection and a sleeper-free alternate.
   // A committed robot keeps its selected pair visible until it exits.
   resetFallbacks()
   committedAt.clear()
@@ -251,7 +251,7 @@ export function renderFrame(
         a1 = outIdx
       }
     }
-    // Draw the selected route and the dim alternate using the actual fixed
+    // Draw the selected route and its alternate using the actual fixed
     // stem. An atlas keyed only by open pair cannot encode both C64 stems.
     pushFallback(j, a0, a1)
   }

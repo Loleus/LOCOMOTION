@@ -18,25 +18,19 @@ for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci]
  *  ONE convention for both arms. PURE C64: rails
  *  only — the closed arm is simply a gap; the ballast comes from the
  *  per-edge layer. A curved pair uses the same quarter-circle as corner
- *  tiles; the alternate Y route is dimmed and a four-way switch stays straight. */
+ *  tiles; the alternate route has the same rails but no sleepers. */
 export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt, stem?: Pt, ghost = false) {
   const straight = oA.x * oB.x + oA.y * oB.y < -0.5
-  // Bright rails show the only traversable connection; dim rails preview
-  // the alternate setting without permitting a turn on a four-way switch.
-  // A three-arm switch has a common stem. Show its alternate route as
-  // subdued rails beneath the active route, so the tile reads as a Y while
-  // the bright uninterrupted rails identify the selected path.
+  // All rails use the same colour and opacity for seamless joins.
+  // Only the selected route has sleepers; the alternate is rails-only.
   if (stem && oC && !oD) {
     ctx.save()
-    ctx.globalAlpha *= 0.68
     drawYMerged(ctx, cx, cy, stem, oC, undefined, undefined, undefined, true)
     ctx.restore()
   }
-  // Four-way switches also preview the other straight track in the same
-  // subdued style. Only the bright pair is traversable in the current state.
+  // Four-way switches show the alternate straight route without sleepers.
   if (oC && oD) {
     ctx.save()
-    ctx.globalAlpha *= 0.68
     drawYMerged(ctx, cx, cy, oC, oD, undefined, undefined, undefined, true)
     ctx.restore()
   }
