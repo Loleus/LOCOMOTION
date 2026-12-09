@@ -3841,3 +3841,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h97. Biale kolko w centrum kazdej zwrotnicy na warstwie podsypki, pod dynamicznymi podkladami i szynami. Testy 1911 trojdroznych i 75 czterodroznych zwrotnic na 108 poziomach, kolejnosci warstw i torow duchow.
 
 50h98. Zmniejszono oznaczenia zwrotnic (promien 3 zamiast 4.1) i zamieniono wypelnienie na pusta, biala obrecz o grubosci 0.7 pod szynami i podkladami. Test 1986 zwrotnic na 108 poziomach.
+
+50h99. Wnetrze bialej obreczy zwrotnicy wypelniono kolorem tla logo LOCOBOTS (#dbaf76); pozostaje pod podkladami i szynami. Test zgodnosci z CSS i 1986 znacznikow na 108 poziomach.

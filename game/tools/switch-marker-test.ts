@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { createCanvas } from '@napi-rs/canvas'
+import { readFileSync } from 'node:fs'
 import { buildLevel, LEVEL_COUNT } from '../src/game/level'
 import { drawSwitchMarkers } from '../src/game/render/switchMarker'
 import { drawYMerged } from '../src/game/render/yatlas'
 ;(globalThis as any).document = { createElement: () => createCanvas(1,1) }
+assert.match(readFileSync('src/styles/04-menu.css','utf8'), /\.logoChip\s*\{[^}]*background:\s*#dbaf76/i, 'fill matches menu logo')
 let three=0,four=0
 for(let i=0;i<LEVEL_COUNT;i++) {
  const level=buildLevel(i)
@@ -11,9 +13,10 @@ for(let i=0;i<LEVEL_COUNT;i++) {
  drawSwitchMarkers(g as unknown as CanvasRenderingContext2D,level)
  for(const j of level.junctions) {
   const {px,py}=j.vertex
-  assert.equal(g.getImageData(px*2,py*2,1,1).data[3],0,`${level.name}: hollow centre`)
+  const centre=g.getImageData(px*2,py*2,1,1).data
+  assert.deepEqual([...centre],[219,175,118,255],`${level.name}: logo-coloured centre`)
   const edge=g.getImageData((px+3)*2,py*2,1,1).data
-  assert.ok(edge[0]>240 && edge[1]>240 && edge[2]>240 && edge[3]>90,`${level.name}: white ring`)
+  assert.ok(edge[0]>230 && edge[1]>220 && edge[2]>210 && edge[3]>90,`${level.name}: white ring`)
   if(j.vertex.deg===3)three++; else if(j.vertex.deg===4)four++
  }
 }
@@ -32,4 +35,4 @@ const all=g.getImageData(0,0,240,240).data
 let visible=0
 for(let i=0;i<all.length;i+=4) if(all[i]>245 && all[i+1]>245 && all[i+2]>245 && all[i+3]>100) visible++
 assert.ok(visible>15, `white ring visible under rails: ${visible}`)
-console.log(`Hollow rings under the track on ${three} three-way and ${four} four-way switches across ${LEVEL_COUNT} levels`)
+console.log(`Logo-coloured centres with white rings under the track on ${three} three-way and ${four} four-way switches across ${LEVEL_COUNT} levels`)
