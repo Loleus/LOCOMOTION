@@ -53,9 +53,10 @@ export class Engine {
   private stationCooldown: number[] = []
   private events: EngineEvents
   private rnd: () => number
-  private infiniteTime: boolean
+  infiniteTime: boolean
+  collisionsEnabled: boolean
   private ghost: boolean
-  /** false = training replay: score stays 0 (level-best recorded by the app) */
+  /** false = practice: score stays 0 and campaign progress is unchanged. */
   scoring = true
   /** SFX master switch (App mirrors the EFEKTY setting here): the ENGINE owns
    *  all game sounds so they can never double with UI-layer handlers.
@@ -75,11 +76,18 @@ export class Engine {
     this.events = events
     this.rnd = rnd
     this.infiniteTime = !!opts.infiniteTime
+    this.collisionsEnabled = opts.collisionsEnabled !== false
     this.ghost = !!opts.ghost
     this.scoring = opts.scoring !== false
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
     // board starts EMPTY (C64 $6C24=0); first announcement after ~2 s
     this.spawnTimer = 2
+  }
+
+  setTrainers(infiniteTime: boolean, collisionsEnabled: boolean) {
+    if (this.collisionsEnabled !== collisionsEnabled) this.vertexPass.clear()
+    this.infiniteTime = infiniteTime
+    this.collisionsEnabled = collisionsEnabled
   }
 
   restart() {
@@ -416,8 +424,10 @@ export class Engine {
       }
     }
 
-    if (!this.ghost) contactPass(live, (a, b) => this.crash(a, b))
-    approachPass(live, this.apprList, this.ghost, (a, b) => this.crash(a, b))
+    if (!this.ghost && this.collisionsEnabled) {
+      contactPass(live, (a, b) => this.crash(a, b))
+      approachPass(live, this.apprList, false, (a, b) => this.crash(a, b))
+    }
 
     {
       let w = 0
@@ -489,7 +499,7 @@ export class Engine {
     // moment ago — never for robots under entry protection (either side)
     const pass = this.vertexPass.get(v)
     const passId = pass === undefined ? -1 : Math.floor(pass / 1e7)
-    if (pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
+    if (!this.ghost && this.collisionsEnabled && pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
       let other: Robot | undefined
       for (const q of this.robots) {
         if (q.id === passId && !q.dead) {

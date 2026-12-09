@@ -6,6 +6,7 @@ import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
+import { effectiveTrainers } from './game/trainers'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
@@ -151,6 +152,13 @@ export default function App() {
   const saveRef = useRef(save)
   saveRef.current = save
 
+  // Live changes in the pause/settings screen apply to the current run.
+  useEffect(() => {
+    if (!engineRef.current || !run) return
+    const t = effectiveTrainers(save.settings, run.scoring)
+    engineRef.current.setTrainers(t.infiniteTime, t.collisionsEnabled)
+  }, [save.settings, run])
+
   // the engine owns game sfx: mirror the EFEKTY setting into the active engine
   useEffect(() => {
     if (engineRef.current) engineRef.current.sfxEnabled = save.settings.sfxOn
@@ -247,7 +255,7 @@ export default function App() {
     const scoring = isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
     const runState: RunState = { levelIdx1, score, startScore: score, scoring }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
-      infiniteTime: saveRef.current.settings.trainerTime,
+      ...effectiveTrainers(saveRef.current.settings, scoring),
       scoring,
     })
     engineRef.current = engine
@@ -486,6 +494,7 @@ export default function App() {
         screen={screen}
         setScreen={setScreen}
         save={save}
+        settingsScoredRun={settingsFromGame.current && !!run?.scoring}
         setSettings={setSettings}
         onPlayerName={(n) => {
           setSave((prev) => {
@@ -576,7 +585,7 @@ export default function App() {
       <div className="gameSide">
         {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
-        <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
+        <span className="stat">CZAS <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : '0:00'}</b></span>
         <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>

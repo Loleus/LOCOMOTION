@@ -100,6 +100,8 @@ export interface PendingEntry {
 export interface EngineOptions {
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
+  /** Whether robot collisions cause crashes (defaults to true). */
+  collisionsEnabled?: boolean
   /** Practice outside the campaign frontier: no campaign scoring. */
   scoring?: boolean
   /** PROF ONLY: no queueing, no junction blocking, no crashes — the

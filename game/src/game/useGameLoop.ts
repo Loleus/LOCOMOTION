@@ -105,7 +105,7 @@ export function useGameLoop(d: GameLoopDeps) {
       o.hoverJunction = hoverRef.current
       o.showTargets = saveRef.current.settings.trainerShowTargets
       o.showBoardCounter = true
-      o.infiniteTime = saveRef.current.settings.trainerTime
+      o.infiniteTime = engine.infiniteTime
       const d0 = performance.now()
       renderFrame(canvas, engine, alpha, o)
       const tDraw = performance.now() - d0
@@ -133,7 +133,7 @@ export function useGameLoop(d: GameLoopDeps) {
         if (scoreRef.current) scoreRef.current.textContent = String(engine.score)
         if (timeRef.current) {
           const tt = Math.ceil(engine.timeLeft)
-          timeRef.current.textContent = `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
+          timeRef.current.textContent = engine.infiniteTime ? '∞' : `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
         }
         if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())

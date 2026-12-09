@@ -35,6 +35,7 @@ function EqualTopGap({ children }: { children: ReactNode }) {
   return <div ref={gap} className="logoGap">{children}</div>
 }
 import { BUILD_ID } from '../game/build'
+import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
 
@@ -42,6 +43,7 @@ interface Props {
   screen: Screen
   setScreen: (s: Screen) => void
   save: SaveData
+  settingsScoredRun: boolean
   setSettings: (s: Partial<Settings>) => void
   onPlayerName: (n: string) => void
   onStart: (level: number) => void
@@ -56,7 +58,7 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -288,9 +290,9 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   }
 
   if (screen === 'settings') {
-    const t = (key: keyof Settings, label: string) => (
-      <button className={`wbtn ${save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
-        {label} {save.settings[key] ? 'ON' : 'OFF'}
+    const t = (key: keyof Settings, label: string, disabled = false) => (
+      <button disabled={disabled} className={`wbtn ${!disabled && save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
+        {label} {!disabled && save.settings[key] ? 'ON' : 'OFF'}
       </button>
     )
     return card('USTAWIENIA', null, onCloseSettings, (
@@ -303,43 +305,50 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
             {t('sfxOn', 'EFEKTY')}
           </div>
         </div>
-        <div className="wgrid2">
-          {t('trainerTime', 'INF CZAS')}
+        <div className="wgrid3 trainerRow">
+          {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}
+          <button disabled={settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME}
+            className={`wbtn ${save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'muted' : 'on-green'}`}
+            onClick={() => setSettings({ trainerNoCollisions: !save.settings.trainerNoCollisions })}>
+            KOLIZJE {save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'OFF' : 'ON'}
+          </button>
           {t('trainerShowTargets', 'CEL ROBOTA')}
         </div>
         <div className="wgrid2">
           {t('showFps', 'FPS')}
           {t('showDpad', 'DPAD')}
         </div>
-        <div className="wsel menuSel codeSel" ref={codeRef}>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={codeOpen}
-            className={`wselBtn ${codeOpen ? 'open' : ''}`}
-            onClick={() => setCodeOpen((v) => !v)}
-          >
-            <span>KOD — WYBIERZ GRĘ</span>
-            <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
-          </button>
-          {codeOpen && (
-            <div className="wlist" role="listbox" aria-label="Kody">
-              {PASSWORDS.map((pw, i) => (
-                <button
-                  key={pw}
-                  type="button"
-                  role="option"
-                  aria-selected={false}
-                  className="wopt"
-                  onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
-                >
-                  <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="settingsEditorRow">
+          <div className="wsel menuSel codeSel" ref={codeRef}>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={codeOpen}
+              className={`wselBtn ${codeOpen ? 'open' : ''}`}
+              onClick={() => setCodeOpen((v) => !v)}
+            >
+              <span>KOD — WYBIERZ GRĘ</span>
+              <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
+            </button>
+            {codeOpen && (
+              <div className="wlist" role="listbox" aria-label="Kody">
+                {PASSWORDS.map((pw, i) => (
+                  <button
+                    key={pw}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    className="wopt"
+                    onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
+                  >
+                    <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
         </div>
-        <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
           <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>

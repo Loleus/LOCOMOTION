@@ -4,6 +4,7 @@ export interface Settings {
   showFps: boolean
   showDpad: boolean
   trainerTime: boolean // TRAINER: timer frozen
+  trainerNoCollisions: boolean // TRAINER: trains cannot crash
   trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
 }
 
@@ -42,7 +43,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerShowTargets: false },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -60,6 +61,7 @@ export function loadSave(): SaveData {
     if (!raw) {
       const fresh = structuredClone(DEFAULTS)
       wipeJunkScoresOnce(fresh)
+      wipeHighScores50h84(fresh)
       return fresh
     }
     const parsed = JSON.parse(raw) as Partial<SaveData>
@@ -97,6 +99,7 @@ export function loadSave(): SaveData {
 export function loadSaveChecked(): SaveData {
   const data = loadSave()
   wipeJunkScoresOnce(data)
+  wipeHighScores50h84(data)
   return data
 }
 
@@ -127,6 +130,19 @@ function wipeJunkScoresOnce(data: SaveData): void {
     }
   } catch {
     /* ignore */
+  }
+}
+
+/** One-time requested leaderboard reset; campaign and other saves remain intact. */
+const HIGHSCORE_WIPE_KEY = 'locobots-highscore-wipe-50h84'
+function wipeHighScores50h84(data: SaveData): void {
+  try {
+    if (localStorage.getItem(HIGHSCORE_WIPE_KEY)) return
+    data.scores = []
+    persist(data)
+    localStorage.setItem(HIGHSCORE_WIPE_KEY, '1')
+  } catch {
+    /* storage unavailable */
   }
 }
 

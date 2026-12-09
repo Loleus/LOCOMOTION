@@ -3811,3 +3811,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h82. Przywrocono poprzedni rozmiar domku 11.2 x 6.3. Jeden sprite nad poziomym torem ma dach u gory; przy pionowym po prawej dach jest skierowany od toru. Przeciwne kierunki stacji maja identyczne polozenie i orientacje. Test 575 stacji na 108 planszach.
 
 50h83. Wynik i progres kampanii zmienia tylko przejscie aktualnego poziomu kampanii; poziomy poza nim (w tym po odblokowaniu wszystkich lub kodem) sa treningiem. Reset poziomow wraca do prawdziwego frontieru. Testy obejmuja start i poziom 62 oraz postep 24 i poziom 71.
+
+50h84. Jednorazowo wyczyszczono lokalna liste highscore; progres pozostaje. Ustawienia: edytor obok kodow, INF CZAS / KOLIZJE ON-OFF / CEL ROBOTA w jednym wierszu. Trener czasu i wylaczenie kolizji dzialaja takze w punktowanej grze, z natychmiastowa zmiana podczas pauzy. Flagi w game/src/game/trainers.ts pozwalaja osobno zablokowac trainery w punktowanej grze; wtedy przyciski sa nieaktywne. Testy obejmuja oba tryby, zmiany w trakcie i blokady.
