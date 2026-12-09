@@ -109,3 +109,25 @@ Probki co 0,5 s poczatku filmu: pociag widoczny ok. 4,5 s, stoi do ok.
 START. Pozostale dwa filmy Drive sa ponad limitem pobierania 100 MiB. Proba
 uruchomienia podanej witryny w przegladarce sandboxa zakonczyla sie bledem
 ERR_CONNECTION_CLOSED; nie twierdzimy, ze zagralismy w emulatorze.
+
+## 50h87 — przejscie na orientacyjne tempo Amigi
+
+Priorytetem jest teraz prosba o wolne normalne tempo z zegarem w sekundach,
+nie predkosc obliczona dla innego filmu C64. Mierzony fragment A1 Amigi
+(01:45,5–01:49,5, plansza 640x360) dawal ~0,4 kafla/s; stan turbo i montaz
+nie sa znane. Nowy mnoznik 0,65 daje w A1 ok. 0,35–0,45 kafla/s,
+srednio ok. 0,40. To przyblizenie, nie ustalenie stanu turbo oryginalu.
+
+Zapowiedz stacji skrocono na prosbe gracza do 2–2,4 s symulacji; wczesniejszy
+pomiar 6–7 s w jednym ujeciu Amigi (01:19–01:26) nie potwierdza tej liczby,
+a zrodel roznicy nie mozna ustalic z posiadanych klatek. Postoj 3 s pozostaje
+bez zmiany, za to usunieto specjalna 24–26 s przerwe pierwszego spawnu z C64;
+wszystkie spawny uzywaja istniejacej ogolnej formuly 2,6–5,42 s po pojawieniu.
+
+Przyjeto trzy wybierane kliknieciem tryby 1x/2x/4x jako PROPOZYCJE zgodna z
+obserwacja uzytkownika, nie potwierdzony pomiar wersji Amiga. Symulacja i zegar
+przyspieszaja razem, 1 sekunda gry to 1 sekunda rzeczywista tylko przy 1x.
+Koniec poziomu pozostaje 1,2 s czasu rzeczywistego. W probie Playwright
+1,2 s rzeczywiste dawalo 1,20 / 2,40 / 4,87 s symulacji i zegara.
+A1 bylo wykonalne w 30/30 probach przy idealnym routingu bez kolizji;
+to jedynie test mozliwosci, nie gwarancja balansu pozostalych plansz.

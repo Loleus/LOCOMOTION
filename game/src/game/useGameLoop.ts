@@ -31,10 +31,6 @@ export interface GameLoopDeps {
   hudOrders: { current: number }
 }
 
-// Provisional normal pace: slower than the previous remake; not a measured
-// Amiga/C64 timing. Turbo is 2x this pace, including the gameplay clock.
-export const NORMAL_PACE = 1
-export const TURBO_MULTIPLIER = 2
 
 export function useGameLoop(d: GameLoopDeps) {
   const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
@@ -75,7 +71,7 @@ export function useGameLoop(d: GameLoopDeps) {
       // degrades into smooth slow-motion (exactly how the C64 behaves when
       // it misses its 50 Hz frame), never a teleport.
       // Keep the short end-of-level presentation in real time, not turbo time.
-      const pace = engine.phase === 'running' ? NORMAL_PACE * (engine.turbo ? TURBO_MULTIPLIER : 1) : 1
+      const pace = engine.phase === 'running' ? engine.speedMultiplier : 1
       acc += dt * pace
       let tickN = 0
       let tStep = 0

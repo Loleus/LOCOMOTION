@@ -134,6 +134,7 @@ export default function App() {
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
+  const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2 | 4>(1)
   const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -259,6 +260,7 @@ export default function App() {
       scoring,
     })
     engineRef.current = engine
+    setSpeedMultiplier(1)
     engine.sfxEnabled = saveRef.current.settings.sfxOn
     engine.setPhase('running')
     setSummary(null)
@@ -348,7 +350,6 @@ export default function App() {
       const en = engineRef.current
       if (!en) return
       if (document.hidden) {
-        en.turbo = false
         if (en.phase === 'running' || en.phase === 'resolving') {
           en.setPhase('paused')
           visPausedRef.current = true
@@ -407,29 +408,18 @@ export default function App() {
     }
   }, [])
 
-  // Release even outside the canvas or on window blur so turbo cannot stick.
-  useEffect(() => {
-    const release = (e: PointerEvent) => {
-      if (e.button === 2 && engineRef.current) engineRef.current.turbo = false
-    }
-    const reset = () => { if (engineRef.current) engineRef.current.turbo = false }
-    window.addEventListener('pointerup', release)
-    window.addEventListener('pointercancel', reset)
-    window.addEventListener('blur', reset)
-    return () => {
-      reset()
-      window.removeEventListener('pointerup', release)
-      window.removeEventListener('pointercancel', reset)
-      window.removeEventListener('blur', reset)
-    }
-  }, [screen, run])
+  const cycleSpeed = useCallback(() => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running') return
+    setSpeedMultiplier(engine.cycleSpeed())
+  }, [])
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
     if (e.button === 2 && e.pointerType === 'mouse') {
       e.preventDefault()
-      engine.turbo = true
+      cycleSpeed()
       return
     }
     if (e.button !== 0) return
@@ -438,7 +428,7 @@ export default function App() {
     cursorRef.current = p
     const toggled = engine.toggleAt(p.x, p.y)
     if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
-  }, [pointerToBoard])
+  }, [pointerToBoard, cycleSpeed])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
@@ -589,6 +579,7 @@ export default function App() {
         <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
+        <button className="speedControl" onClick={cycleSpeed} title="Tempo: 1×, 2×, 4×" aria-label={`Tempo ${speedMultiplier} razy`}>TEMPO <b>{speedMultiplier}×</b></button>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">
             <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms

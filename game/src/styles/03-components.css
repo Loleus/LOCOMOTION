@@ -176,3 +176,6 @@
 .trainerRow .wbtn { min-width: 0; font-size: clamp(9px, 2.4vw, 14px); padding: 3px 2px; letter-spacing: 0.01em; }
 .wbtn:disabled { opacity: 0.35; cursor: not-allowed; }
 .wbtn:disabled:hover { background: transparent; }
+
+/* Also accessible on touch; does not replace any existing side counters. */
+.gameSide .speedControl { pointer-events: auto; display: flex; justify-content: space-between; gap: 8px; background: transparent; color: #6d1703; border: 1px solid #c65a11; border-radius: 4px; font: inherit; font-size: 12px; padding: 1px 3px; cursor: pointer; }

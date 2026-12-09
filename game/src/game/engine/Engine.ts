@@ -15,8 +15,12 @@ export class Engine {
   levelIdx1: number // 1-based
   params: LevelParams
   phase: Phase = 'ready'
-  /** Held right mouse button: momentary fast-forward during gameplay only. */
-  turbo = false
+  /** Right click cycles normal, double and quadruple simulation speed. */
+  speedMultiplier: 1 | 2 | 4 = 1
+  cycleSpeed(): 1 | 2 | 4 {
+    this.speedMultiplier = this.speedMultiplier === 1 ? 2 : this.speedMultiplier === 2 ? 4 : 1
+    return this.speedMultiplier
+  }
   private pendingResult: 'levelclear' | 'gameover' | null = null
   private resolveTimer = 0
   private pausedFrom: Phase = 'ready'
@@ -139,8 +143,8 @@ export class Engine {
       this.spawnStation = (this.spawnStation + 1) % n
       const st = this.level.stations[this.spawnStation]
       if (st.vertex.deg > 0) {
-        // C64 A1: about four seconds of warning at normal speed.
-        const total = 4 + this.rnd() * 0.4
+        // Shorter warning; all durations are simulation seconds.
+        const total = 2 + this.rnd() * 0.4
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
@@ -183,9 +187,9 @@ export class Engine {
       from,
       to,
       t: 0.02,
-      // C64 A1 footage: ~25 screen px/s on 24 px tiles; the
-      // earlier ~0.5 tiles/s estimate used an incorrect tile spacing.
-      speed: this.params.speed * 1.65 * (0.9 + this.rnd() * 0.25),
+      // Amiga A1 straight segment: approximately 0.4 tiles per second.
+      // The reference has uncertain turbo/editing; this is a starting fit.
+      speed: this.params.speed * 0.65 * (0.9 + this.rnd() * 0.25),
       dest,
       destLetter: this.level.stations[dest].letter,
       home: homeIdx,
@@ -293,13 +297,9 @@ export class Engine {
         if (pe.remaining <= 0) {
           if (this.liveCount() < this.params.maxRobots) {
             this.spawnRobotAt(pe.station)
-            // C64: each slot gets a random countdown $80-$FF game ticks
-            // (~2.6-5.1 s); traffic nudges it, never doubles it
-            // The C64 A1 recording leaves a long opening after the first
-            // train appears. Later trains use the regular traffic cadence.
-            this.spawnTimer = this.levelIdx1 === 1 && this.nextId === 2
-              ? 24 + this.rnd() * 2
-              : 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
+            // Regular cadence in simulation seconds, including the opening;
+            // the former special 24-second C64 gap is not an Amiga estimate.
+            this.spawnTimer = 2.6 + this.params.traffic * 0.8 + this.rnd() * 2.5
           }
         } else {
           this.pendingEntries[w++] = pe

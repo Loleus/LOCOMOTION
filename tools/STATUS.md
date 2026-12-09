@@ -3817,3 +3817,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h85. Poszerzono nasyp stacji symetrycznie do krawedzi domku; po przeciwnej stronie jeden wspolny sprite peronu o dlugosci 80% pola. Zachowano gradient krawedzi i ciaglosc nasypu. Testy: 575 stacji, 108 plansz, 6519 laczen.
 
 50h86. Pomniejszono sprite robota ze skali 0.75 do 0.55: widoczna podstawa 12.1 px wobec progu kolizji 12 px na standardowym odcinku 24 px. Test styku czolowego i dogonienia; geometria silnika niezmieniona.
+
+50h87. Zastapiono C64 tempo przyblizeniem Amigi: A1 srednio ok. 0.40 kafla/s, zapowiedz 2–2.4 s, bez specjalnej 24–26 s przerwy C64. Zegar w sekundach symulacji. Prawy klik i przycisk TEMPO cyklicznie 1x/2x/4x, wynikowy mnoznik niepotwierdzony w oryginale. Test A1 30/30 z idealnym routingiem bez kolizji; Playwright zmierzyl tempo zegara i symulacji. Szczegoly tools/TIMING_C64.md.
