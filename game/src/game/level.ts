@@ -238,10 +238,8 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
 
 const DATA = rawData as unknown as { boards: RawLevel[]; levels: RawLevelMeta[] }
 export const BOARDS = DATA.boards // 36 boards (12 games x BRETT 1-3)
-// The two Amiga reference limits supplied by the player. Other levels keep
-// their source values; the shared cycle rate controls the time available.
-const AMIGA_TIME_OVERRIDES: Record<string, number> = { A1: 135, A2: 270 }
-export const RAW_LEVELS = DATA.levels.map(level => ({ ...level, time: AMIGA_TIME_OVERRIDES[level.name] ?? level.time }))
+// Campaign limits are the original C64 20 + orders × time-per-order.
+export const RAW_LEVELS = DATA.levels
 export const LEVEL_COUNT = RAW_LEVELS.length
 export const LEVELS_PER_GAME = 9
 
@@ -255,7 +253,7 @@ const graphCache = new Map<number, LevelGraph>()
  *  they can never collide with the campaign (A1..L3). Updating a name
  *  invalidates its cached graph. */
 export function registerCustomLevel(raw: RawLevel): number {
-  const meta: RawLevelMeta = { name: raw.name, board: raw.name, orders: 1, time: 150, traffic: 0.5, maxRobots: 6, speed: 0.6, tick: 0.5 }
+  const meta: RawLevelMeta = { name: raw.name, board: raw.name, orders: 1, time: 150, traffic: 0.5, maxRobots: 6, speed: 0.6, tick: 0.02 }
   const existingBoard = boardIdxByName.get(raw.name)
   if (existingBoard !== undefined) {
     BOARDS[existingBoard] = raw

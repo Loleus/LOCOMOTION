@@ -6,7 +6,7 @@ import { music } from '../audio'
 import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from './collisions'
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
-import { CLOCK_CYCLES_PER_SIM_SECOND, TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
+import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
@@ -34,8 +34,9 @@ export class Engine {
   sparks: Spark[] = []
   floats: FloatText[] = []
   score = 0
-  /** The countdown starts only once a robot actually moves. */
-  firstTrainDeparted = false
+  /** C64 clock accumulator ($56), reset to 49 whenever a unit is consumed. */
+  private clockCounter = 49
+  private clockTickElapsed = 0
   delivered = 0
   crashes = 0
   /** C64 UNFALL-ZAEHLER: tolerated collisions LEFT this level (HUD KOLIZJE) */
@@ -280,10 +281,26 @@ export class Engine {
       return
     }
 
-    // Countdown is in cycles, deliberately slower than simulation seconds.
-    // Turbo speeds both movement and the countdown by the same factor.
-    this.timeLeft -= this.infiniteTime || !this.firstTrainDeparted ? 0 : dt * CLOCK_CYCLES_PER_SIM_SECOND
-    if (!this.infiniteTime && this.firstTrainDeparted && this.timeLeft <= 0) {
+    // C64 $7002: on each original PAL logic tick subtract the number of
+    // materialised, live trains. Underflow consumes one displayed unit and
+    // resets to 49 (discarding the remainder). Empty boards consume nothing.
+    // The modern simulation has its own 60 Hz step and speed; only this
+    // clock uses the per-level C64 cadence. Turbo scales dt at the loop.
+    const ticksPerSecond = 50 / (this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2)
+    this.clockTickElapsed += dt * ticksPerSecond
+    const clockTicks = Math.floor(this.clockTickElapsed + 1e-9)
+    this.clockTickElapsed -= clockTicks
+    if (!this.infiniteTime && this.timeLeft > 0) {
+      const active = this.liveCount()
+      for (let i = 0; i < clockTicks && this.timeLeft > 0; i++) {
+        this.clockCounter -= active
+        if (this.clockCounter < 0) {
+          this.clockCounter = 49
+          this.timeLeft--
+        }
+      }
+    }
+    if (!this.infiniteTime && this.timeLeft <= 0) {
       this.timeLeft = 0
       this.overCause = 'time'
       this.beginResult('gameover')
@@ -411,7 +428,7 @@ export class Engine {
         }
       }
 
-      if (stepLen > 0) { r.hasDeparted = true; this.firstTrainDeparted = true }
+      if (stepLen > 0) r.hasDeparted = true
       r.t += stepLen
       while (r.t >= 1) {
         r.t -= 1

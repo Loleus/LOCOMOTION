@@ -3,9 +3,6 @@
  *  every interface and function here is copied verbatim from the original). */
 import { levelMeta, type Edge, type Vertex } from '../level'
 
-// Slightly more time for routing: 0.45 countdown units per simulation second.
-// Turbo scales both movement and countdown together.
-export const CLOCK_CYCLES_PER_SIM_SECOND = 0.45
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
 
@@ -83,7 +80,7 @@ export interface LevelParams {
   speed: number // robot speed cells/s
   /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
   crashes: number
-  tick: number // C64 game-tick seconds ($6C11[w6]/100) — paces station announcements
+  tick: number // C64 divider / 100; original PAL logic tick is divider / 50 seconds
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {

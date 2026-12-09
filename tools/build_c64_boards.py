@@ -19,7 +19,7 @@ No emulation needed. Sources (all authentic):
 Field semantics (gameplay consumers, all verified in code):
   w0 BRETT-NUMMER      board/chunk index 0-2 ($6A38: LDX $13; LDA $6A6D,X)
   w1 AUFGTRAE          orders (deliveries required, $14)
-  w2 ZEIT/AUFTRAG      seconds per order ($888E; engine: total time = orders*w2)
+  w2 ZEIT/AUFTRAG      time units per order ($888E; initial budget = 20 + orders*w2)
   w3 UNFALL-ZAEHLER    crash counter ($15/$6C1A)
   w4 -> $6A70=[10,8,6,4,2,0] ticks: TRAIN SPAWN INTERVAL ($3D, spawner $6AB3)
   w5 -> $6C18: CONCURRENT TRAIN CAP (spawner compares $6C24 count vs $6C18)
@@ -27,7 +27,7 @@ Field semantics (gameplay consumers, all verified in code):
   w7 GESCHWINDIGKEIT   speed setting 0/1 ($3E, robot movement)
 Engine mapping: maxRobots = w5; traffic(s) = $6A70[w4]/10 (spawn pressure);
 speed = 0.45 + 0.15*w7 cells/s (C64 robots crawl — observed ~3x slower than
-the earlier 1.4+0.4*w7 guess); time = orders*w2.
+the earlier 1.4+0.4*w7 guess); time = 20 + orders*w2.
 
 Tile port bitmask (walker $9967 checks, mutually):
   $01 = open UP    (neighbor above must have $04)
@@ -128,7 +128,7 @@ def main():
                 'name': '%s%d' % (letter, lv + 1),
                 'board': letter + str(brett + 1),
                 'orders': w[1],
-                'time': w[1] * w[2],
+                'time': 20 + w[1] * w[2],
                 'tick': round(tick, 3),
                 'traffic': round(max(0.2, SPAWN_TABLE[w[4]] / 10) if w[4] < len(SPAWN_TABLE) else 1.0, 2),
                 'maxRobots': w[5],

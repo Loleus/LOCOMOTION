@@ -231,3 +231,26 @@ z komentarzami. Polecenia kontrolne: `python3 tools/dis2.py 86ba 27`,
 - Remake w 50i00 odejmuje stale 0,45 na sekunde symulacji po pierwszym
   ruchu, niezaleznie od liczby robotow. Nie odtwarza opisanej mechaniki C64;
   zmiana na nia wymagalaby osobnej kalibracji wobec Amigi i regresji.
+
+## 50i01 — wdrozenie licznika C64
+
+Remake stosuje inicjalny limit C64 `20 + orders*w2` (A1=145, A2=270;
+zastapiono poprzednie osobne wartosci Amiga). Skrypt eksportu poprawiono,
+a dane poziomow powiekszono o brakujace 20. Na pustej planszy licznik stoi;
+od materializacji kazdy zywy robot, rowniez podczas postoju na stacji,
+obciaza akumulator C64 49..0; po przepelnieniu odejmowane jest 1 i reszta
+jest odrzucana. Kroki zegara maja czestotliwosc PAL 50/N, gdzie N pochodzi
+z zapisanego dzielnika poziomu, takze podczas turbo zgodnie z symulacja.
+Czas ladowania, sama zapowiedz stacji i martwe roboty nie sa liczone.
+Trener nieskonczonego czasu zatrzymuje licznik. Poziom uzytkownika domyslnie
+ma dzielnik 2. Zachowano dotychczasowe tempo ruchu, generator i pipeline
+pojawiania: NIE sa to pelne procedury ruchu i spawnow oryginalnego C64.
+
+Regresja: jednostkowe 0, 1, 2, 3, 4 roboty, przelaczanie trenera, przegrana,
+postoj i smierc, rozne dzielniki; A1 i A2 po 30/30 idealnych przejazdow.
+Przy idealnych trasach i jednym losowaniu na poziom 104/108 zaliczone;
+D2, D5, E2, E5 zabraklo odpowiednio 1, 2, 1, 2 dostaw. Ten sygnal nie
+wykazuje niewykonalnosci wszystkich losowan, ale oznacza ryzyko balansu:
+oryginalny zegar polaczony z obecna predkoscia i generatorem moze zabrac
+zbyt wiele czasu. Nie zmieniano tego zegara ani limitow, by sztucznie
+poprawic wynik, i nie twierdzimy, ze to pelne odtworzenie C64.
