@@ -23,7 +23,7 @@ export interface Robot {
   home: number // station idx where spawned
   state: 'run' | 'blocked' | 'reversing'
   waitT: number
-  spawnGrace: number // ticks of spawn protection
+  spawnGrace: number // simulation seconds of spawn protection remaining
   bonus: boolean // EXTRA package
   dead: boolean
   wobble: number // animation phase

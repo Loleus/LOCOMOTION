@@ -9,6 +9,10 @@ import { CLOCK_CYCLES_PER_SIM_SECOND, TICK_RATE, TICK_MS, paramsForLevel, type P
 
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
+// At the old ~1.01-tile/s pace, protection lasted 1.5 seconds after the
+// 3-second station hold (~1.52 tiles). Preserve that distance at ~0.40 tiles/s.
+export const STATION_HOLD_SECONDS = 3
+export const SPAWN_PROTECTION_SECONDS = STATION_HOLD_SECONDS + 3.8
 
 export class Engine {
   level: LevelGraph
@@ -196,8 +200,8 @@ export class Engine {
       state: 'run',
       waitT: 0,
       // C64 recording: the locomotive pauses briefly before departing.
-      holdT: 3.0,
-      spawnGrace: 4.5, // covers the station hold plus a short departure margin
+      holdT: STATION_HOLD_SECONDS,
+      spawnGrace: SPAWN_PROTECTION_SECONDS, // simulation seconds, includes station hold
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
