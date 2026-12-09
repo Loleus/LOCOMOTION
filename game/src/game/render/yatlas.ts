@@ -21,9 +21,8 @@ for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci]
  *  tiles; the alternate Y route is dimmed and a four-way switch stays straight. */
 export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt, stem?: Pt) {
   const straight = oA.x * oB.x + oA.y * oB.y < -0.5
-  // Closed branches remain visible at the tile edge, but end in a clear gap.
-  // In particular, the two closed arms of a four-way tile must never look
-  // like a connected crossing.
+  // Bright rails show the only traversable connection; dim rails preview
+  // the alternate setting without permitting a turn on a four-way switch.
   // A three-arm switch has a common stem. Show its alternate route as
   // subdued rails beneath the active route, so the tile reads as a Y while
   // the bright uninterrupted rails identify the selected path.
@@ -33,7 +32,15 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
     drawYMerged(ctx, cx, cy, stem, oC)
     ctx.restore()
   }
-  for (const d of [stem && !oD ? undefined : oC, oD]) {
+  // Four-way switches also preview the other straight track in the same
+  // subdued style. Only the bright pair is traversable in the current state.
+  if (oC && oD) {
+    ctx.save()
+    ctx.globalAlpha *= 0.32
+    drawYMerged(ctx, cx, cy, oC, oD)
+    ctx.restore()
+  }
+  for (const d of [stem || oD ? undefined : oC]) {
     if (!d) continue
     ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
     ctx.beginPath(); ctx.moveTo(cx + d.x * 9.6 - d.y * 3.4, cy + d.y * 9.6 + d.x * 3.4)

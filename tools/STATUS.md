@@ -3763,3 +3763,10 @@ wybrana droga pociagu po przełączeniu pod nim. Ikony i pliki atlasow
 przebudowane `npm run export:assets`, takze kopie glowne `gfx/`.
 Test `game/tools/curve-test.ts` sprawdza konce i styczne dla wszystkich
 orientacji oraz odwrotny przejazd; test zwrotnic i smoke przegladarki OK.
+
+50h73. Licznik planszy zajmuje kwadrat 22x22 w jednym kaflu 24x24;
+wybierany jest caly kafel, a trzy liczby mieszcza sie w jego obrysie.
+W 108 poziomach test nie wykryl kolizji licznika z torami. Na zwrotnicy
+czteroramiennej alternatywny kierunek prosty jest teraz narysowany jako
+przygaszony tor; aktywny pozostaje jasny. Przebudowano ikone w edytorze.
+Test obrazu potwierdza oba ustawienia i odpowiedni kontrast torow.

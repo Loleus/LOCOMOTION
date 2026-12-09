@@ -45,10 +45,11 @@ const counterPositions = new WeakMap<LevelGraph, { x: number; y: number }>()
 export function boardCounterPosition(level: LevelGraph): { x: number; y: number } {
   const cached = counterPositions.get(level)
   if (cached) return cached
-  const w = 24, h = 33, pad = 3
-  let best = { x: 2, y: 2 }, bestScore = Infinity
-  for (let y = 2; y <= level.heightPx - h - 2; y += 4) {
-    for (let x = 2; x <= level.widthPx - w - 2; x += 4) {
+  const w = 22, h = 22, pad = 3
+  let best = { x: 1, y: 1 }, bestScore = Infinity
+  // The whole panel must fit inside a single 24x24 board tile.
+  for (let y = 1; y <= level.heightPx - h; y += 24) {
+    for (let x = 1; x <= level.widthPx - w; x += 24) {
       let conflicts = 0
       for (const edge of level.edges) {
         // All campaign tracks connect neighbouring cells; use conservative
@@ -132,20 +133,20 @@ export function renderFrame(
     const { x, y } = boardCounterPosition(level)
     ctx.save()
     ctx.fillStyle = 'rgba(8, 13, 17, 0.92)'
-    roundRect(ctx, x, y, 24, 33, 2.5)
+    roundRect(ctx, x, y, 22, 22, 2)
     ctx.fill()
     ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
     ctx.lineWidth = 0.7
     ctx.stroke()
-    ctx.font = 'bold 7px monospace'
+    ctx.font = 'bold 6px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = '#94ee9c'
-    ctx.fillText(String(Math.max(0, engine.params.orders - engine.delivered)), x + 12, y + 6.5)
+    ctx.fillText(String(Math.max(0, engine.params.orders - engine.delivered)), x + 11, y + 4, 19)
     ctx.fillStyle = '#83cbff'
-    ctx.fillText(String(engine.crashesLeft), x + 12, y + 16.5)
+    ctx.fillText(String(engine.crashesLeft), x + 11, y + 11, 19)
     ctx.fillStyle = '#ffdb75'
-    ctx.fillText(opts.infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engine.timeLeft))), x + 12, y + 26.5)
+    ctx.fillText(opts.infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engine.timeLeft))), x + 11, y + 18, 19)
     ctx.restore()
   }
 
