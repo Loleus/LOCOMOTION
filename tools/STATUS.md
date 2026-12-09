@@ -3823,3 +3823,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h88. Licznik w cyklach, nie sekundach: 0.5 cyklu na sekunde symulacji; turbo przyspiesza ruch i licznik proporcjonalnie. A1=135, A3=270 (korekta A7), pozostale limity z danych, menu i HUD pokazuja cykle. Szczegoly i ograniczenia kalibracji tools/TIMING_C64.md.
 
 50h89. Korekta wskazana przez uzytkownika: A1 = 135, A2 = 270, A3 wraca do 250. Reszta i tempo cykli bez zmian.
+
+50h90. RESET PROGRESU wymaga dwoch klikniec w 3,5 s bez window.confirm; zachowuje odblokowania i wyniki. Potwierdzenie wygasa przy wyjsciu. Taki sam bezsystemowy dwuklik zastosowano do resetu poziomow w edytorze. Test przegladarkowy obejmuje oba i brak dialogow.

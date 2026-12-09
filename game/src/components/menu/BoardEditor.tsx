@@ -60,6 +60,12 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
   const [palOpen, setPalOpen] = useState(true)
   const [name, setName] = useState(initial ? initial.name.slice(2) : (loadEditorDraft()?.name ?? 'PLAN 1'))
   const [version, setVersion] = useState(0)
+  const [confirmResetLevels, setConfirmResetLevels] = useState(false)
+  useEffect(() => {
+    if (!confirmResetLevels) return
+    const timer = window.setTimeout(() => setConfirmResetLevels(false), 3500)
+    return () => window.clearTimeout(timer)
+  }, [confirmResetLevels])
 
   const edges = edgesFromConns(conns, stations)
   const error = validateDraft(edges, stations)
@@ -473,15 +479,16 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
           }}
         />
         <button
-          className="wbtn small"
+          className={`wbtn small ${confirmResetLevels ? 'on-cyan' : ''}`}
           onClick={() => {
-            if (window.confirm('Zresetować poziomy odblokowane poza postępem gracza?')) {
+            if (confirmResetLevels) {
+              setConfirmResetLevels(false)
               onResetLevels()
               showToast('Dodatkowe odblokowania zresetowane — postęp gracza zostaje.')
-            }
+            } else setConfirmResetLevels(true)
           }}
         >
-          PRZYWRÓĆ ORYGINALNE
+          {confirmResetLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'PRZYWRÓĆ ORYGINALNE'}
         </button>
       </div>
       {/* exit = the LOCOBOTS logo chip, top-left, EXACTLY like in the game */}

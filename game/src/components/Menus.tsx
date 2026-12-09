@@ -63,12 +63,21 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
+  const [confirmProgress, setConfirmProgress] = useState(false)
   const codeRef = useRef<HTMLDivElement | null>(null)
   const [dropOpen, setDropOpen] = useState(false)
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
+
+  // Confirmations expire and cannot survive leaving/reopening settings.
+  useEffect(() => {
+    if (screen !== 'settings') { setConfirmLevels(false); setConfirmProgress(false); return }
+    if (!confirmLevels && !confirmProgress) return
+    const timer = window.setTimeout(() => { setConfirmLevels(false); setConfirmProgress(false) }, 3500)
+    return () => window.clearTimeout(timer)
+  }, [screen, confirmLevels, confirmProgress])
 
   // the selection follows the campaign FRONTIER whenever it moves: a reset
   // (progress/levels) visibly returns the select, the highlight and the
@@ -352,7 +361,13 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
           <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
-          <button className="wbtn" onClick={onResetProgress}>RESET PROGRESU</button>
+          <button className={`wbtn ${confirmProgress ? 'on-cyan' : ''}`}
+            onClick={() => {
+              if (confirmProgress) { setConfirmProgress(false); onResetProgress() }
+              else { setConfirmLevels(false); setConfirmProgress(true) }
+            }}
+            aria-label={confirmProgress ? 'Potwierdź reset progresu' : 'Reset progresu'}
+          >{confirmProgress ? 'POTWIERDŹ RESET' : 'RESET PROGRESU'}</button>
         </div>
         <button
           className={`wbtn ${confirmLevels ? 'on-cyan' : 'muted'}`}
@@ -361,8 +376,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               setConfirmLevels(false)
               resetLevels()
             } else {
+              setConfirmProgress(false)
               setConfirmLevels(true)
-              window.setTimeout(() => setConfirmLevels(false), 3500)
             }
           }}
         >

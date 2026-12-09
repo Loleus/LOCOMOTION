@@ -496,10 +496,8 @@ export default function App() {
         onStart={(lvl) => startLevel(lvl, 0)}
         onContinue={() => startLevel(save.progress.level, save.progress.score)}
         onResetProgress={() => {
-          if (window.confirm('Wyzerować punkty i pozycję kampanii? Odblokowane levele i wyniki zostają.')) {
-            setSave(resetProgress())
-            showToast('Progres wyzerowany — odblokowane levele zostają.')
-          }
+          setSave(resetProgress())
+          showToast('Progres wyzerowany — odblokowane levele zostają.')
         }}
         onResetLevels={() => {
           setSave(resetLevels())
