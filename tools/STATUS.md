@@ -3835,3 +3835,5 @@ poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
 50h94. Licznik startuje przy pierwszym rzeczywistym ruchu, nie podczas zapowiedzi i postoju; miganie ochronne zaczyna sie po ruszeniu kazdego robota. Kolizje na lukach korzystaja ze wspolnej z rendererem projekcji na tor i zachodza przy prawie calkowitym pokryciu srodkow (do 0.2 px), bez wyprzedzajacych kolizji na podstawie samego grafu; proste bez zmian. Testy czterech orientacji, luku na zwrotnicy Y, zegara, postoju, tarczy i regularyzacji odstepow; przegladarka i build OK.
 
 50h95. Kolizje na lukach powoduja zetkniecie widocznych krawedzi korpusow, z uwzglednieniem orientacji, krzywej i zaokraglonych rogow (bez cienia), a nie pokrycie srodkow. Testy czterech orientacji i luku Y wykazaly zetkniecie z minimalnym nakladaniem. Miganie ochrony od pojawienia robota, wolniejszy cykl 1 Hz w czasie rzeczywistym takze przy turbo; zegar nadal rusza przy pierwszym ruchu.
+
+50h96. Skrocono peron od strony litery do krawedzi domku; koniec od strony wjazdu pozostal bez zmian. Jeden wspolny sprite; test wszystkich czterech kierunkow i 575 stacji na 108 planszach.

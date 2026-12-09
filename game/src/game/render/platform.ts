@@ -1,14 +1,18 @@
 import type { LevelGraph } from '../level'
 import { STATION_BED_HALF_WIDTH } from './trackBed'
+import { DEPOT_WIDTH } from './depot'
 
-// A single platform image, reused on all stations. Length is 80% of a 24px tile.
-export const PLATFORM_LENGTH = 24 * 0.8
+// Keep the original 80%-tile platform's entry end, but align the other end
+// with the depot. One sprite is shared for all four directions.
+export const PLATFORM_ENTRY_REACH = 24 * 0.8 / 2
+export const PLATFORM_LETTER_REACH = DEPOT_WIDTH / 2
+export const PLATFORM_LENGTH = PLATFORM_ENTRY_REACH + PLATFORM_LETTER_REACH
 export const PLATFORM_WIDTH = 4.5
 let sprite: HTMLCanvasElement | null = null
 function platformSprite(): HTMLCanvasElement {
   if (sprite) return sprite
   const cv = document.createElement('canvas')
-  cv.width = 192; cv.height = 45
+  cv.width = Math.round(PLATFORM_LENGTH * 10); cv.height = 45
   const g = cv.getContext('2d')!
   g.scale(10, 10)
   // Upper edge faces the track. A pale safety line and subtle paving make it
@@ -29,15 +33,22 @@ export function platformAngle(dx: number, dy: number): number {
   return Math.abs(dx) >= Math.abs(dy) ? 0 : Math.PI / 2
 }
 
+/** In the rotated sprite frame, positive x is right or down along the rail. */
+export function platformStart(dx: number, dy: number): number {
+  const entry = Math.abs(dx) >= Math.abs(dy) ? dx : dy
+  return entry >= 0 ? -PLATFORM_LETTER_REACH : -PLATFORM_ENTRY_REACH
+}
+
 export function drawStationPlatforms(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   for (const station of level.stations) {
     const v = station.vertex
     if (v.edges.length !== 1) continue
     const e = v.edges[0], other = e.a === v ? e.b : e.a
+    const dx = other.px - v.px, dy = other.py - v.py
     ctx.save()
     ctx.translate(v.px, v.py)
-    ctx.rotate(platformAngle(other.px - v.px, other.py - v.py))
-    ctx.drawImage(platformSprite(), -PLATFORM_LENGTH / 2, STATION_BED_HALF_WIDTH, PLATFORM_LENGTH, PLATFORM_WIDTH)
+    ctx.rotate(platformAngle(dx, dy))
+    ctx.drawImage(platformSprite(), platformStart(dx, dy), STATION_BED_HALF_WIDTH, PLATFORM_LENGTH, PLATFORM_WIDTH)
     ctx.restore()
   }
 }

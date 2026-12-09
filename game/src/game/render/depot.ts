@@ -1,7 +1,8 @@
 import type { LevelGraph } from '../level'
 
 // One shared sprite at the original 11.2 x 6.3 size, with its roof at the top.
-const WIDTH = 11.2, HEIGHT = 6.3
+export const DEPOT_WIDTH = 11.2
+const WIDTH = DEPOT_WIDTH, HEIGHT = 6.3
 let sprite: HTMLCanvasElement | null = null
 function depotSprite(): HTMLCanvasElement {
   if (sprite) return sprite
