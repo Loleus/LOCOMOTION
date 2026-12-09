@@ -418,3 +418,9 @@ klikniecia oraz wspolny scheduler 50 Hz/oryginalny dzielnik i synchronizacja
 licznika. Dopiero wynik testu calego scenariusza przy tych samych stanach,
 zdarzeniach i klikach moze wykazac zgodnosc, a turbo jest rozszerzeniem.
 Grafika i dzwiek nie sa celem tej pracy.
+
+### Component integration progress (not playable integration)
+
+The experimental core now combines the original component ports in IRQ routine order. `tools/c64_core_oracle.py` initializes original A1 in the 6502 emulator and invokes the real routines each frame; `game/tools/c64-core-oracle-test.ts` compares the resulting component state against the TypeScript core for 7,800 frames across three seeded cases, with twelve accepted switch clicks. These traces include real creation and collisions, but no successful deliveries. Successful and wrong-station arrivals, collision pair ordering, crash cleanup and pool allocation also have separate original-routine comparisons (`c64-{arrival,collision,explosion,train-spawn}-oracle-test.ts`).
+
+This is not a full machine/IRQ/input or end-to-end gameplay oracle: raster reads are approximated by the emulator, input scanning and display/audio are not emulated, and the core begins from an original initialization snapshot. It has not been connected to the playable engine. Delivery-containing traces, other levels, real input timing, live memory interactions and rendering/coordinate integration remain to be checked before claiming 1:1 gameplay.
