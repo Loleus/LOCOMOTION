@@ -35,7 +35,7 @@ export interface ViewTheme {
   rail: string
 }
 
-export const SLEEPER_COLOR = '#86515a' // lighter burgundy-brown wooden sleepers
+export const SLEEPER_COLOR = '#684936' // dark warm brown wooden sleepers
 
 // MARS: transport routes of delivery rovers on the red planet.
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
