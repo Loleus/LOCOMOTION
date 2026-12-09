@@ -343,6 +343,7 @@ export default function App() {
       const en = engineRef.current
       if (!en) return
       if (document.hidden) {
+        en.turbo = false
         if (en.phase === 'running' || en.phase === 'resolving') {
           en.setPhase('paused')
           visPausedRef.current = true
@@ -401,9 +402,32 @@ export default function App() {
     }
   }, [])
 
+  // Release even outside the canvas or on window blur so turbo cannot stick.
+  useEffect(() => {
+    const release = (e: PointerEvent) => {
+      if (e.button === 2 && engineRef.current) engineRef.current.turbo = false
+    }
+    const reset = () => { if (engineRef.current) engineRef.current.turbo = false }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', reset)
+    window.addEventListener('blur', reset)
+    return () => {
+      reset()
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', reset)
+      window.removeEventListener('blur', reset)
+    }
+  }, [screen, run])
+
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
+    if (e.button === 2 && e.pointerType === 'mouse') {
+      e.preventDefault()
+      engine.turbo = true
+      return
+    }
+    if (e.button !== 0) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
@@ -556,8 +580,8 @@ export default function App() {
         {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
         <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
-        <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
-        <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
+        <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
+        <span className="stat" title="Dostawy pozostałe do końca poziomu">DO CELU <b ref={delRef}>0</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">
@@ -570,6 +594,7 @@ export default function App() {
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
+            onContextMenu={(e) => e.preventDefault()}
 
           />
           {save.settings.showDpad && hudPhase === 'running' && (

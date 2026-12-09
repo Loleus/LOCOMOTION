@@ -15,6 +15,8 @@ export class Engine {
   levelIdx1: number // 1-based
   params: LevelParams
   phase: Phase = 'ready'
+  /** Held right mouse button: momentary fast-forward during gameplay only. */
+  turbo = false
   private pendingResult: 'levelclear' | 'gameover' | null = null
   private resolveTimer = 0
   private pausedFrom: Phase = 'ready'

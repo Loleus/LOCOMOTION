@@ -3702,3 +3702,15 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     po kolizji w treningu i pauzowanie fazy wyniku w ustawieniach.
     Testy silnika i przegladarki: wygrana, porazka treningowa, pauza i punktacja.
     BUILD_ID '50h64'.
+
+50h65. Tempo i turbo: zapis nagrania Amiga (91cdYQ2IyAs) potwierdza
+    przytrzymanie prawego przycisku oraz dwukrotne przyspieszenie zegara.
+    Nie mamy dostepu do klatek filmu ani pomiaru czasu oryginalu; tempo
+    podstawowe 0.75 poprzedniego jest PROWIZORYCZNYM przyblizeniem, nie
+    pomiarem C64/Amigi. Przez skalowanie zegara symulacji zachowano proporcje
+    ruchu, zapowiedzi i czasu na poziom; turbo 2x, tylko gdy przycisk trzymany.
+    Wynik nadal pojawia sie po 1.2 s czasu rzeczywistego. HUD DO CELU =
+    pozostale dostawy, KOLIZJE = pozostala pula (dane poziomow C64, A1=10).
+    Test Playwright: 1.2 s normalnie 0.90 s symulacji, turbo 1.82 s,
+    zwolnienie poza plansza i blur, brak przelaczenia zwrotnicy, HUD OK.
+    BUILD_ID '50h65'.

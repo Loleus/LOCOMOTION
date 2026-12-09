@@ -31,6 +31,11 @@ export interface GameLoopDeps {
   hudOrders: { current: number }
 }
 
+// Provisional normal pace: slower than the previous remake; not a measured
+// Amiga/C64 timing. Turbo is 2x this pace, including the gameplay clock.
+export const NORMAL_PACE = 0.75
+export const TURBO_MULTIPLIER = 2
+
 export function useGameLoop(d: GameLoopDeps) {
   const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
   useEffect(() => {
@@ -65,14 +70,16 @@ export function useGameLoop(d: GameLoopDeps) {
       // per frame (clamp 0.25s = 15 ticks = ~216px of robot travel in ONE
       // rendered frame) — every GC pause / battery-throttle hiccup made ALL
       // robots visibly jump across the board after a few minutes of play.
-      // Now: at most 4 logic ticks (~66ms of sim) per rendered frame, the
+      // Now: at most 8 logic ticks per rendered frame, the
       // excess backlog is DROPPED — on a slow/throttled machine the game
       // degrades into smooth slow-motion (exactly how the C64 behaves when
       // it misses its 50 Hz frame), never a teleport.
-      acc += dt
+      // Keep the short end-of-level presentation in real time, not turbo time.
+      const pace = engine.phase === 'running' ? NORMAL_PACE * (engine.turbo ? TURBO_MULTIPLIER : 1) : 1
+      acc += dt * pace
       let tickN = 0
       let tStep = 0
-      while (acc >= TICK_MS / 1000 && tickN < 4) {
+      while (acc >= TICK_MS / 1000 && tickN < 8) {
         acc -= TICK_MS / 1000
         const s0 = performance.now()
         engine.step(TICK_MS / 1000)
@@ -126,7 +133,7 @@ export function useGameLoop(d: GameLoopDeps) {
           const tt = Math.ceil(engine.timeLeft)
           timeRef.current.textContent = `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
         }
-        if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
+        if (delRef.current) delRef.current.textContent = String(Math.max(0, hudOrders.current - engine.delivered))
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())
         if (kolRef.current) kolRef.current.textContent = String(engine.crashesLeft)
         if (now - worstAt > 60000) worstGap = 0
