@@ -3753,3 +3753,13 @@ ustawienia poczatkowego i wyboru wlasciwego wspolnego ramienia. W edytorze
 bez ID wybrany jest deterministyczny wspolny tor; nie ma osobnego wariantu
 orientacji w palecie. Czteroramienne maja tylko E-W lub N-S. Test porownuje
 ustawienia z tablica C64 na 108 poziomach i sprawdza blokowanie/commit.
+
+50h72. Luki na kaflach: zakrety i przełączane zwrotnice korzystaja ze
+wspolnej geometrii cwiercokola; dla Y jasna jest wybrana trasa, druga
+przyciemniona. Czterokierunkowa nie pozwala skrecac. Widoczny robot porusza
+sie po tym samym luku i kieruje przod wzdluz stycznej, z subtelnym kolysaniem;
+logika kolizji i przełączania nadal pracuje na grafie krawedzi. Zachowana
+wybrana droga pociagu po przełączeniu pod nim. Ikony i pliki atlasow
+przebudowane `npm run export:assets`, takze kopie glowne `gfx/`.
+Test `game/tools/curve-test.ts` sprawdza konce i styczne dla wszystkich
+orientacji oraz odwrotny przejazd; test zwrotnic i smoke przegladarki OK.

@@ -534,6 +534,7 @@ export class Engine {
         r.from = v
         r.to = back
         r.t = 0
+        r.previousVertex = undefined
         return
       }
     }
@@ -548,6 +549,7 @@ export class Engine {
       r.t = 0
       r.committed = false
       r.forcedExit = undefined
+      r.previousVertex = undefined
       return
     }
 
@@ -588,10 +590,12 @@ export class Engine {
       r.t = 0
       r.committed = false
       r.forcedExit = undefined
+      r.previousVertex = undefined
       return
     }
 
     this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
+    r.previousVertex = r.from
     r.from = v
     r.to = exitEdge.a === v ? exitEdge.b : exitEdge.a
     r.edge = exitEdge

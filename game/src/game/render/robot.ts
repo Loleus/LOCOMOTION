@@ -120,10 +120,11 @@ export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destL
 
 /** Draw one derelict robot — sprite blit + the live rolling tread marks. */
 export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
-  const ang = r.angle ?? Math.atan2(uy, ux)
-  // NO rocking tilt: the robot drives steady (the old sinusoid tilt made
-  // the whole game feel like it ran on an oscillator). r.wobble survives
-  // only as the rolling tread-marks phase.
+  // Tangent comes from the visible rail curve; subtle oscillation never
+  // changes which way the front faces. Keep the stored heading while parked.
+  const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
+  const ang = (moving && Math.hypot(ux, uy) > 0.5 ? Math.atan2(uy, ux) : (r.angle ?? Math.atan2(uy, ux)))
+    + (moving ? Math.sin(r.wobble) * 0.025 : 0)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)

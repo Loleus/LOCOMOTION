@@ -9,10 +9,11 @@ import { fileReady, ASSETS } from './assets'
 import { TILE_K } from './tiles'
 import { buildStatic } from './staticLayer'
 import { nrmKey } from './util'
-import { Y_CLASS, Y_CLASSES, Y_INDEX, JGEO, pushFallback, resetFallbacks, fallbackCount, fallbackAt, ensureYAtlas, drawYMerged } from './yatlas'
+import { pushFallback, resetFallbacks, fallbackCount, fallbackAt, drawYMerged } from './yatlas'
 import type { Pt } from './util'
 import { roundRect } from './util'
 import { drawRobot } from './robot'
+import { curvePoint } from './trackCurve'
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
 function stationAxes(level: LevelGraph) {
@@ -227,21 +228,13 @@ export function renderFrame(
     if (pending) ctx.globalAlpha = 1
   }
 
-  // junctions = CANONICAL TILES from the Y-ATLAS (the REVOLVE generator
-  // model: one tile per (orientation, open-pair), connections run from the
-  // tile CENTRE to the edge midpoints, joint mitered at the centre with
-  // INTERIOR normals). The tile interior owns the junction; static rails
-  // stop at the boundary. A committed robot renders its frozen pair.
+  // Dynamic switch tiles show the active connection and dim alternate route.
+  // A committed robot keeps its selected pair visible until it exits.
   resetFallbacks()
   committedAt.clear()
   for (const q of engine.robots) {
     if (!q.dead && q.committed && !committedAt.has(q.to)) committedAt.set(q.to, q)
   }
-  // junctions: the arm geometry NEVER changes per junction, so the arm keys
-  // and the Y class are computed once and cached (the old code mapped/sorted/
-  // joined arrays and built a Set PER JUNCTION PER FRAME — GC fodder). The
-  // active pair rides in two plain indices; fallback entries reuse pooled
-  // objects.
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
@@ -257,53 +250,11 @@ export function renderFrame(
         a1 = outIdx
       }
     }
-    let geo = JGEO.get(j)
-    if (geo === undefined) {
-      const arms = v.edges.map((e) => {
-        const o = e.a === v ? e.b : e.a
-        return nrmKey(o.px - v.px, o.py - v.py)
-      })
-      const cls0: number | undefined = Y_CLASS[[...arms].sort().join('')]
-      const distinct = arms.length === 3 && arms[0] !== arms[1] && arms[0] !== arms[2] && arms[1] !== arms[2]
-      geo = { arms, cls: cls0, distinct }
-      JGEO.set(j, geo)
-    }
-    const cls = geo!.cls
-    if (cls === undefined || !geo!.distinct) {
-      pushFallback(j, a0, a1)
-      continue
-    }
-    // closed arm = the present arm NOT in the active pair (plain scan)
-    let closedArm: string | undefined
-    for (let i = 0; i < 3; i++) {
-      if (i !== a0 && i !== a1) {
-        closedArm = geo.arms[i]
-        break
-      }
-    }
-    if (closedArm === undefined) {
-      pushFallback(j, a0, a1)
-      continue
-    }
-    // Y_INDEX is keyed by the closed arm's POSITION within the class string
-    // (tiles were baked with closed = arms[k]); a letter key here used to
-    // yield undefined -> drawImage(NaN) -> the tile silently never drew.
-    const clsArr = Y_CLASSES[cls]
-    const closedIdx = clsArr.indexOf(closedArm)
-    const idx = closedIdx < 0 ? undefined : Y_INDEX[clsArr + closedIdx]
-    if (idx === undefined) {
-      pushFallback(j, a0, a1)
-      continue
-    }
-    const yAtlasImg = ensureYAtlas()
-    const sdY = scale * dpr
-    const jx0 = Math.round((v.px - 12) * sdY) / sdY
-    const jy0 = Math.round((v.py - 12) * sdY) / sdY
-    const jx1 = Math.round((v.px + 12) * sdY) / sdY
-    const jy1 = Math.round((v.py + 12) * sdY) / sdY
-    ctx.drawImage(yAtlasImg, idx * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, jx0, jy0, jx1 - jx0, jy1 - jy0)
+    // Draw the selected route and the dim alternate using the actual fixed
+    // stem. An atlas keyed only by open pair cannot encode both C64 stems.
+    pushFallback(j, a0, a1)
   }
-  // non-canonical junctions (should be none on the 108 boards): inline Y
+  // Render junctions with their actual common stem and selected pair.
   for (let fi = 0; fi < fallbackCount(); fi++) {
     const { j, pair } = fallbackAt(fi)
     const v = j.vertex
@@ -320,7 +271,9 @@ export function renderFrame(
     }
     const closed = v.edges.filter((_, i) => i !== pair[0] && i !== pair[1])
     const arm = (e: typeof ea | undefined) => e ? outU(e.a === v ? e.b : e.a) : undefined
-    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]))
+    const stemIdx = v.deg === 3 ? j.pairings[0].find(i => j.pairings[1].includes(i)) : undefined
+    const stem = stemIdx === undefined ? undefined : arm(v.edges[stemIdx])
+    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]), stem)
   }
 
   // robots (interpolated positions)
@@ -380,6 +333,45 @@ export function renderFrame(
       y = pys + (qys - pys) * f
       hdx = qxs - pxs
       hdy = qys - pys
+    }
+    // Convert the underlying graph position to the quarter-circle drawn in
+    // each corner tile. Keep simulation/collision state on graph edges; this
+    // transform is continuous across the vertex and uses the committed exit.
+    const applyCurve = (v: Vertex, incoming: Vertex, outgoing: Vertex, progress: number) => {
+      const al = Math.hypot(incoming.px - v.px, incoming.py - v.py) || 1
+      const bl = Math.hypot(outgoing.px - v.px, outgoing.py - v.py) || 1
+      const ax = (incoming.px - v.px) / al, ay = (incoming.py - v.py) / al
+      const bx = (outgoing.px - v.px) / bl, by = (outgoing.py - v.py) / bl
+      if (Math.abs(ax * bx + ay * by) > 0.01) return false
+      const p = curvePoint(v.px, v.py, ax, ay, bx, by, progress)
+      x = p.x; y = p.y; hdx = p.ux; hdy = p.uy
+      return true
+    }
+    let curved = false
+    const from = r.from, to = r.to
+    if (r.previousVertex && from.stationIdx < 0) {
+      const outLen = Math.hypot(to.px - from.px, to.py - from.py) || 1
+      const ox = (to.px - from.px) / outLen, oy = (to.py - from.py) / outLen
+      const d = (x - from.px) * ox + (y - from.py) * oy
+      // A frame crossing the vertex can still interpolate on the incoming edge.
+      const incomingLen = Math.hypot(r.previousVertex.px - from.px, r.previousVertex.py - from.py) || 1
+      const ix = (r.previousVertex.px - from.px) / incomingLen, iy = (r.previousVertex.py - from.py) / incomingLen
+      const incomingDist = (x - from.px) * ix + (y - from.py) * iy
+      if (d >= -0.01 && d <= 12 && incomingDist < 0.01) curved = applyCurve(from, r.previousVertex, to, 0.5 + d / 24)
+      else if (r.bendN > 0 && incomingDist >= 0 && incomingDist <= 12) curved = applyCurve(from, r.previousVertex, to, 0.5 - incomingDist / 24)
+    }
+    if (!curved && to.stationIdx < 0) {
+      const len = Math.hypot(to.px - from.px, to.py - from.py) || 1
+      const d = Math.hypot(to.px - x, to.py - y)
+      let exit = r.forcedExit
+      if (!exit && to.junctionIdx >= 0) {
+        const j = level.junctions[to.junctionIdx], pair = j.pairings[j.state], i = to.edges.indexOf(r.edge)
+        if (pair.includes(i)) exit = to.edges[pair[0] === i ? pair[1] : pair[0]]
+      } else if (!exit && to.deg === 2) exit = to.edges.find(e => e !== r.edge)
+      if (exit && d <= Math.min(12, len) && (r.state !== 'blocked' || r.committed)) {
+        const next = exit.a === to ? exit.b : exit.a
+        applyCurve(to, from, next, 0.5 - d / 24)
+      }
     }
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx

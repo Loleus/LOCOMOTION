@@ -5,6 +5,7 @@ import { TILE_K } from './tiles'
 import { THEME } from './palette'
 import { fileReady, ASSETS } from './assets'
 import { DIRS, Pt } from './util'
+import { drawTrackCurve } from './trackCurve'
 
 export const Y_CLASSES = ['ENW', 'ENS', 'NSW', 'ESW'] // 3-of-4 arm sets (sorted)
 export const Y_CLASS: Record<string, number> = {}
@@ -16,156 +17,51 @@ for (let ci = 0; ci < 4; ci++) for (let k = 0; k < 3; k++) Y_INDEX[Y_CLASSES[ci]
  *  oA/oB: OUTWARD unit directions of the open arms (toward the tile edges),
  *  ONE convention for both arms. PURE C64: rails
  *  only — the closed arm is simply a gap; the ballast comes from the
- *  per-edge layer. The joint is mitered at the centre with INTERIOR normals,
- *  the same IP math as the corner tiles (offset ±1.7), so all tiles connect
- *  by construction. */
-export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt) {
-  let nA = { x: -oA.y, y: oA.x } // perpendicular of A...
-  if (nA.x * oB.x + nA.y * oB.y < 0) nA = { x: -nA.x, y: -nA.y } // ...pointing TOWARD arm B
-  let nB = { x: -oB.y, y: oB.x }
-  if (nB.x * oA.x + nB.y * oA.y < 0) nB = { x: -nB.x, y: -nB.y } // ...pointing TOWARD arm A
-  const straight = oA.x * oB.x + oA.y * oB.y < -0.5 // opposite arms: straight through
-  const bn = straight ? nA : nB // across the centre the side flips for a straight pair
-
-  // BED UNDER THE RAILS (switch tiles only): a dark soil channel that
-  // FOLLOWS the track centreline — the d34d97f shape (centre stroke under
-  // the rails), NOT a full-tile slab (never wanted). Warm dark brown,
-  // clearly darker than the texture but never black; the grain reads through.
-  // ALL THREE arms get the channel: the two open ones under the rails AND
-  // the CLOSED branch (rails only gap there) — the dark channel is what
-  // tells the player the route continues that way once the switch is
-  // thrown; bare texture read as "no way through".
-  // OPAQUE warm brown (never black): a translucent channel would stack
-  // darker where the arm strokes overlap at the joint. Each arm is stroked
-  // separately with a BUTT cap so the bed ends FLUSH at the tile edge —
-  // round caps would bulge half-discs of soil onto the neighbouring tiles.
-  // A filled disc at the centre rounds the joint. Width 6.4px: the soil rim
-  // shows LESS past the rails than the tie ends do (ties reach ±3.4).
-  ctx.strokeStyle = '#4a331d'
-  ctx.fillStyle = '#4a331d'
-  ctx.lineWidth = 4.8
-  ctx.lineCap = 'butt'
-  for (const o of [oA, oB, oC, oD] as const) {
-    if (!o) continue
-    ctx.beginPath()
-    ctx.moveTo(cx, cy)
-    ctx.lineTo(cx + o.x * 12, cy + o.y * 12)
-    ctx.stroke()
+ *  per-edge layer. A curved pair uses the same quarter-circle as corner
+ *  tiles; the alternate Y route is dimmed and a four-way switch stays straight. */
+export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: number, oA: Pt, oB: Pt, oC?: Pt, oD?: Pt, stem?: Pt) {
+  const straight = oA.x * oB.x + oA.y * oB.y < -0.5
+  // Closed branches remain visible at the tile edge, but end in a clear gap.
+  // In particular, the two closed arms of a four-way tile must never look
+  // like a connected crossing.
+  // A three-arm switch has a common stem. Show its alternate route as
+  // subdued rails beneath the active route, so the tile reads as a Y while
+  // the bright uninterrupted rails identify the selected path.
+  if (stem && oC && !oD) {
+    ctx.save()
+    ctx.globalAlpha *= 0.32
+    drawYMerged(ctx, cx, cy, stem, oC)
+    ctx.restore()
   }
-  ctx.beginPath()
-  ctx.arc(cx, cy, 2.4, 0, Math.PI * 2)
-  ctx.fill()
-
-  // ROTATOR HUB (the revolve turntable cue): a round plate centred on the
-  // switch's centre point — flat disc, two-tone NW-lit rim, four lug bolts
-  // on the diagonals, centre axle. Perfectly symmetric (no offset shadow
-  // blob); reads as "this element rotates" like revolve's rotator tiles.
-  ctx.fillStyle = '#4e3318'
-  ctx.beginPath()
-  ctx.arc(cx, cy, 4.6, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = '#6d4b26'
-  ctx.lineWidth = 0.9
-  ctx.beginPath()
-  ctx.arc(cx, cy, 4.1, Math.PI * 0.75, Math.PI * 1.85) // lit NW rim
-  ctx.stroke()
-  ctx.strokeStyle = '#2a180b'
-  ctx.beginPath()
-  ctx.arc(cx, cy, 4.1, Math.PI * 1.85, Math.PI * 2.75) // shaded SE rim
-  ctx.stroke()
-  for (const k of [0, 1, 2, 3]) {
-    const a = Math.PI / 4 + (k * Math.PI) / 2
-    const lx = cx + Math.cos(a) * 2.7
-    const ly = cy + Math.sin(a) * 2.7
-    ctx.fillStyle = '#241407'
-    ctx.beginPath()
-    ctx.arc(lx, ly, 0.8, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = 'rgba(255,214,170,0.45)' // bolt glint, NW
-    ctx.beginPath()
-    ctx.arc(lx - 0.25, ly - 0.25, 0.3, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  ctx.fillStyle = '#1c1108'
-  ctx.beginPath()
-  ctx.arc(cx, cy, 0.95, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = 'rgba(255,222,180,0.6)'
-  ctx.beginPath()
-  ctx.arc(cx - 0.3, cy - 0.3, 0.32, 0, Math.PI * 2)
-  ctx.fill()
-
-  // C64 SLEEPERS: sparse brown ties under the open track — the switch
-  // tile's distinguishing feature (plain straight/corner tiles stay bare).
-  // Two ties per open arm, rails drawn ON TOP of them; the closed arm keeps
-  // its pure rail gap. Drawn under the rails, so they never read as bars.
-  // Mid warm brown: clearly visible ON the dark bed (a near-black tie would
-  // vanish into it).
-  // Ties DARKER than the bed (#664422); length back to the long-standing
-  // half 3.4 — the +2px-per-side experiment read as massively longer on
-  // screen (~4x display scale) and was reverted.
-  ctx.strokeStyle = '#241407'
-  ctx.lineWidth = 2.2
-  ctx.lineCap = 'butt'
-  const tie = (d: Pt, dist: number) => {
-    const tx = cx + d.x * dist
-    const ty = cy + d.y * dist
-    const half = 3.4
-    ctx.beginPath()
-    ctx.moveTo(tx - d.y * half, ty + d.x * half)
-    ctx.lineTo(tx + d.y * half, ty - d.x * half)
-    ctx.stroke()
-  }
-  tie(oA, 5.2)
-  tie(oA, 9.8)
-  tie(oB, 5.2)
-  tie(oB, 9.8)
-
-  // switch rails: THE SAME light metallic steel as every other rail —
-  // always referenced from THEME so plain and switch rails can never drift
-  // into two different colours again
-  ctx.strokeStyle = THEME.rail
-  ctx.lineWidth = 1.1
-  if (straight) {
+  for (const d of [stem && !oD ? undefined : oC, oD]) {
+    if (!d) continue
+    ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
+    ctx.beginPath(); ctx.moveTo(cx + d.x * 9.6 - d.y * 3.4, cy + d.y * 9.6 + d.x * 3.4)
+    ctx.lineTo(cx + d.x * 9.6 + d.y * 3.4, cy + d.y * 9.6 - d.x * 3.4); ctx.stroke()
+    ctx.strokeStyle = THEME.rail; ctx.lineWidth = 1.1
     for (const side of [-1.7, 1.7]) {
-      const ax = cx + oA.x * 12 + nA.x * side
-      const ay = cy + oA.y * 12 + nA.y * side
-      const bx = cx + oB.x * 12 + bn.x * side
-      const by = cy + oB.y * 12 + bn.y * side
-      ctx.beginPath()
-      ctx.moveTo(ax, ay)
-      ctx.lineTo(cx + nA.x * side, cy + nA.y * side)
-      ctx.lineTo(bx, by)
-      ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(cx + d.x * 12 - d.y * side, cy + d.y * 12 + d.x * side)
+      ctx.lineTo(cx + d.x * 8 - d.y * side, cy + d.y * 8 + d.x * side); ctx.stroke()
     }
+  }
+  if (!straight) {
+    drawTrackCurve(ctx, cx, cy, oA, oB)
   } else {
-    // TURNING SWITCH — the bend stays centre-anchored (the bed channels and
-    // the rotator hub live at the centre): each rail ONE continuous path
-    // with a tangent fillet at the joint — outer r=3.4 (vertex = the outer
-    // corner where the two edge rays meet), inner r=1.7; no miter, no
-    // butt-cap joint.
-    const IP = { x: cx + (nA.x + nB.x) * 1.7, y: cy + (nA.y + nB.y) * 1.7 }
-    const OC = { x: IP.x - (nA.x + nB.x) * 3.4, y: IP.y - (nA.y + nB.y) * 3.4 }
-    const ea = { x: cx + oA.x * 12 + nA.x * 1.7, y: cy + oA.y * 12 + nA.y * 1.7 }
-    const eb = { x: cx + oB.x * 12 + nB.x * 1.7, y: cy + oB.y * 12 + nB.y * 1.7 }
-    ctx.beginPath()
-    ctx.moveTo(ea.x, ea.y)
-    ctx.arcTo(IP.x, IP.y, eb.x, eb.y, 1.7)
-    ctx.lineTo(eb.x, eb.y)
-    ctx.stroke()
-    const fa = { x: cx + oA.x * 12 - nA.x * 1.7, y: cy + oA.y * 12 - nA.y * 1.7 }
-    const fb = { x: cx + oB.x * 12 - nB.x * 1.7, y: cy + oB.y * 12 - nB.y * 1.7 }
-    ctx.beginPath()
-    ctx.moveTo(fa.x, fa.y)
-    ctx.arcTo(OC.x, OC.y, fb.x, fb.y, 3.4)
-    ctx.lineTo(fb.x, fb.y)
-    ctx.stroke()
+    ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
+    for (const dist of [-9.6, -4.8, 0, 4.8, 9.6]) {
+      ctx.beginPath(); ctx.moveTo(cx + oA.x * dist - oA.y * 3.4, cy + oA.y * dist + oA.x * 3.4)
+      ctx.lineTo(cx + oA.x * dist + oA.y * 3.4, cy + oA.y * dist - oA.x * 3.4); ctx.stroke()
+    }
+    ctx.strokeStyle = THEME.rail; ctx.lineWidth = 1.1
+    for (const side of [-1.7, 1.7]) {
+      ctx.beginPath(); ctx.moveTo(cx - oA.x * 12 - oA.y * side, cy - oA.y * 12 + oA.x * side)
+      ctx.lineTo(cx + oA.x * 12 - oA.y * side, cy + oA.y * 12 + oA.x * side); ctx.stroke()
+    }
   }
 }
 // per-junction cached geometry (arm keys + Y class) — computed once
 export const JGEO = new Map<Junction, { arms: string[]; cls: number | undefined; distinct: boolean }>()
-// reusable fallback-entry pool (fallbacks should never fire on real boards;
-// four slots are ample and the objects are never reallocated)
+// Reused draw entries: up to 80 tile centres per board.
 const FALLBACK_POOL: { j: Junction; pair: [number, number] }[] = Array.from({ length: 128 }, () => ({ j: null as unknown as Junction, pair: [0, 0] as [number, number] }))
 let fallbackN = 0
 export function pushFallback(j: Junction, p0: number, p1: number) {
@@ -189,7 +85,9 @@ export function buildYAtlas(): HTMLCanvasElement {
       const open = arms.filter((d) => d !== closed)
       ctx.save()
       ctx.setTransform(TILE_K, 0, 0, TILE_K, (ci * 3 + k) * 24 * TILE_K, 0)
-      drawYMerged(ctx, centre.x, centre.y, DIRS[open[0]], DIRS[open[1]], DIRS[closed])
+      const stem = arms.includes('N') && arms.includes('S') ? 'N' : 'W'
+      const shownStem = open.includes(stem) ? DIRS[stem] : undefined
+      drawYMerged(ctx, centre.x, centre.y, DIRS[open[0]], DIRS[open[1]], DIRS[closed], undefined, shownStem)
       ctx.restore()
     }
   }

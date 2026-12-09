@@ -27,6 +27,7 @@ export interface Robot {
   angle?: number // displayed heading (radians) — lerped for smooth turns
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
+  previousVertex?: Vertex // previous edge, for the outgoing half of a curved tile
   // baked paint strings (the identity hue never changes per robot): the
   // renderer must not build hsl() strings every frame
   paintDome: string
