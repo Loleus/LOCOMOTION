@@ -17,8 +17,8 @@ r.holdT=0
 const b={...r,id:r.id+1,holdT:0,spawnGrace:0,t:r.t+0.1}
 let hits=0;contactPass([r,b],()=>hits++);assert.equal(hits,0)
 r.spawnGrace=0;contactPass([r,b],()=>hits++);assert.equal(hits,1)
-function imageInk(grace:number,time:number){
- r.spawnGrace=grace
+function imageInk(grace:number,time:number, departed=true){
+ r.spawnGrace=grace; r.hasDeparted=departed
  const cv=createCanvas(160,160),ctx=cv.getContext('2d');ctx.scale(4,4)
  drawRobot(ctx as unknown as CanvasRenderingContext2D,r,20,20,1,0,1,time)
  assert.equal(ctx.globalAlpha,1,'drawing restores caller alpha')
@@ -34,6 +34,7 @@ assert.ok(protectedRobot.spawnGrace>0, 'protection remains active near the end')
 for(let i=0;i<20;i++) sim.step(1/60)
 assert.ok(protectedRobot.spawnGrace<=0, 'protection expires after its allotted simulation time')
 const low=imageInk(2,0),high=imageInk(2,.2),normal=imageInk(0,0)
+assert.equal(imageInk(2,0,false),normal,'stationary robot is fully visible')
 assert.ok(low<high && high<normal,`sprite alpha low=${low}, high=${high}, normal=${normal}`)
 assert.ok(low>0 && high/normal<.9, 'protected sprite remains visible and translucent')
 console.log({protectedDistance, duration:SPAWN_PROTECTION_SECONDS, ink:[low,high,normal]})

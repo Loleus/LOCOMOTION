@@ -22,6 +22,7 @@ assert.deepEqual(effectiveTrainers(settings, false, false, false), {infiniteTime
 for (const scoring of [true, false]) {
  const events = {onDeliver() {}, onCrash() {}, onTick() {}, onLevelClear() {}, onGameOver() {}}
  const engine = new Engine(1, 0, events, () => 0.5, {scoring, infiniteTime:true, collisionsEnabled:false})
+ engine.firstTrainDeparted = true
  engine.setPhase('running')
  const start = engine.timeLeft
  engine.step(1/60)

@@ -20,7 +20,7 @@ const custom = { name:'U:time-test', W:2,H:2,tiles:[],edges:[],junctions:[],cros
 const id = registerCustomLevel(custom)
 assert.equal(levelMeta(id).time, 150)
 assert.equal(paramsForLevel(id).time, 150)
-const e = new Engine(1,0,events,()=>0.1);e.setPhase('running');e.step(1)
+const e = new Engine(1,0,events,()=>0.1);e.firstTrainDeparted=true;e.setPhase('running');e.step(1)
 assert.equal(CLOCK_CYCLES_PER_SIM_SECOND, 0.5)
 assert.equal(e.timeLeft, 134.5, 'one normal simulation second consumes half a cycle')
 e.setTrainers(true,true);e.step(1);assert.equal(e.timeLeft,134.5,'infinite clock still freezes')

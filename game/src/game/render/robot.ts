@@ -133,7 +133,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   ctx.save()
   // While protected, both the body and its live letter/dome blink at
   // translucent opacities; save/restore prevents leaking alpha to the HUD.
-  if (r.spawnGrace > 0) ctx.globalAlpha *= Math.floor(time * 6) % 2 === 0 ? 0.3 : 0.65
+  if (r.spawnGrace > 0 && r.hasDeparted) ctx.globalAlpha *= Math.floor(time * 6) % 2 === 0 ? 0.3 : 0.65
   ctx.translate(x, y)
   ctx.rotate(ang)
   ctx.scale(ROBOT_DRAW_SCALE, ROBOT_DRAW_SCALE)

@@ -3,7 +3,8 @@
 import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from '../level'
 import { stationHue } from '../render'
 import { music } from '../audio'
-import { contactPass, approachPass, queueBlocked } from './collisions'
+import { contactPass, approachPass, curveContactPass, queueBlocked } from './collisions'
+import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { CLOCK_CYCLES_PER_SIM_SECOND, TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
@@ -32,6 +33,8 @@ export class Engine {
   sparks: Spark[] = []
   floats: FloatText[] = []
   score = 0
+  /** The countdown starts only once a robot actually moves. */
+  firstTrainDeparted = false
   delivered = 0
   crashes = 0
   /** C64 UNFALL-ZAEHLER: tolerated collisions LEFT this level (HUD KOLIZJE) */
@@ -202,6 +205,7 @@ export class Engine {
       // C64 recording: the locomotive pauses briefly before departing.
       holdT: STATION_HOLD_SECONDS,
       spawnGrace: SPAWN_PROTECTION_SECONDS, // simulation seconds, includes station hold
+      hasDeparted: false,
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
@@ -278,8 +282,8 @@ export class Engine {
 
     // Countdown is in cycles, deliberately slower than simulation seconds.
     // Turbo speeds both movement and the countdown by the same factor.
-    this.timeLeft -= this.infiniteTime ? 0 : dt * CLOCK_CYCLES_PER_SIM_SECOND
-    if (!this.infiniteTime && this.timeLeft <= 0) {
+    this.timeLeft -= this.infiniteTime || !this.firstTrainDeparted ? 0 : dt * CLOCK_CYCLES_PER_SIM_SECOND
+    if (!this.infiniteTime && this.firstTrainDeparted && this.timeLeft <= 0) {
       this.timeLeft = 0
       this.overCause = 'time'
       this.beginResult('gameover')
@@ -408,6 +412,7 @@ export class Engine {
         }
       }
 
+      if (stepLen > 0) { r.hasDeparted = true; this.firstTrainDeparted = true }
       r.t += stepLen
       while (r.t >= 1) {
         r.t -= 1
@@ -430,8 +435,9 @@ export class Engine {
     }
 
     if (!this.ghost && this.collisionsEnabled) {
-      contactPass(live, (a, b) => this.crash(a, b))
-      approachPass(live, this.apprList, false, (a, b) => this.crash(a, b))
+      contactPass(live, (a, b) => this.crash(a, b), this.level)
+      approachPass(live, this.apprList, false, (a, b) => this.crash(a, b), this.level)
+      curveContactPass(live, this.level, (a, b) => this.crash(a, b))
     }
 
     {
@@ -504,7 +510,7 @@ export class Engine {
     // moment ago — never for robots under entry protection (either side)
     const pass = this.vertexPass.get(v)
     const passId = pass === undefined ? -1 : Math.floor(pass / 1e7)
-    if (!this.ghost && this.collisionsEnabled && pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
+    if (!this.ghost && this.collisionsEnabled && !takesCurveAt(this.level, r, v) && pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
       let other: Robot | undefined
       for (const q of this.robots) {
         if (q.id === passId && !q.dead) {
@@ -512,7 +518,7 @@ export class Engine {
           break
         }
       }
-      if (other && r.spawnGrace <= 0 && other.spawnGrace <= 0) {
+      if (other && !robotCurvePosition(this.level, other).curved && r.spawnGrace <= 0 && other.spawnGrace <= 0) {
         this.crash(r, other)
         return
       }

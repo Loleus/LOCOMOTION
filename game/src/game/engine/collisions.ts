@@ -3,10 +3,12 @@
  *  CONTACT model, like the original: robots that touch crash (head-on,
  *  rear-end, merged convoys), trains with a visible gap ride safely. */
 import type { Robot } from './types'
+import type { LevelGraph } from '../level'
+import { robotCurvePosition } from '../render/robotPath'
 
 /** same-edge contact scan: rear-end/merged convoys and head-on hits.
  *  (ghost mode skips the call entirely — the engine guards it.) */
-export function contactPass(live: Robot[], onCrash: (a: Robot, b: Robot) => void) {
+export function contactPass(live: Robot[], onCrash: (a: Robot, b: Robot) => void, level?: LevelGraph) {
   for (let i = 0; i < live.length; i++) {
     const a = live[i]
     if (a.dead) continue
@@ -14,6 +16,8 @@ export function contactPass(live: Robot[], onCrash: (a: Robot, b: Robot) => void
       const b = live[j]
       if (b.dead || b.edge !== a.edge) continue
       if (a.spawnGrace > 0 || b.spawnGrace > 0) continue
+      // On a curve the graph positions are not the visible positions.
+      if (level && (robotCurvePosition(level, a).curved || robotCurvePosition(level, b).curved)) continue
       const sameDir = a.from === b.from
       if (sameDir) {
         // rear-end / merged convoy: both MOVING and overlapping
@@ -30,7 +34,7 @@ export function contactPass(live: Robot[], onCrash: (a: Robot, b: Robot) => void
 /** (b) junction conflicts — two robots arriving at the same vertex from
  *  different edges at (nearly) the same moment; pass-throughs are fatal.
  *  `scratch` is the engine's REUSED arrival list (no per-tick allocation). */
-export function approachPass(live: Robot[], scratch: Robot[], ghost: boolean, onCrash: (a: Robot, b: Robot) => void) {
+export function approachPass(live: Robot[], scratch: Robot[], ghost: boolean, onCrash: (a: Robot, b: Robot) => void, level?: LevelGraph) {
   const appr = scratch
   appr.length = 0
   if (ghost) appr.length = 0
@@ -44,11 +48,29 @@ export function approachPass(live: Robot[], scratch: Robot[], ghost: boolean, on
       const b = appr[j]
       if (b.dead || a.dead || a.to !== b.to || a.edge === b.edge) continue
       if (a.spawnGrace > 0 || b.spawnGrace > 0) continue // entry protection
+      if (level && (robotCurvePosition(level, a).curved || robotCurvePosition(level, b).curved)) continue
       const ta = (1 - a.t) / a.speed
       const tb = (1 - b.t) / b.speed
       if (Math.abs(ta - tb) < 0.12) {
         onCrash(a, b)
       }
+    }
+  }
+}
+
+/** On curves, collide only at almost identical rendered centres (roughly full
+ * overlap), rather than using graph-edge distances or predicted arrival times. */
+export function curveContactPass(live: Robot[], level: LevelGraph, onCrash: (a: Robot, b: Robot) => void) {
+  for (let i=0; i<live.length; i++) {
+    const a=live[i]
+    if (a.dead || a.spawnGrace>0) continue
+    const pa=robotCurvePosition(level,a)
+    for (let j=i+1; j<live.length; j++) {
+      const b=live[j]
+      if (b.dead || b.spawnGrace>0 || a.dead) continue
+      const pb=robotCurvePosition(level,b)
+      if (!pa.curved && !pb.curved) continue
+      if (Math.hypot(pa.x-pb.x,pa.y-pb.y)<=0.2) onCrash(a,b)
     }
   }
 }
