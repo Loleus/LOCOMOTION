@@ -20,12 +20,34 @@ a nie zrodlo wersji Amiga. Nie sa to pomiary z filmu.
   Od rozpoczecia tego stanu do proby materializacji A1 (N=2) wychodzi ok.
   99*2/50 = 3,96 s PAL bez turbo; to nie obejmuje wczytywania dyskietki,
   czasu przed pierwsza zapowiedzia ani nie dowodzi takiego samego czasu Amigi.
-- W obecnym remake'u timer pierwszej zapowiedzi to sztuczne 2 s symulacji,
-  a sama zapowiedz to 2–2,8 s symulacji. Przy NORMAL_PACE=0,75 daje to
-  odpowiednio ok. 2,67 s i 2,67–3,73 s rzeczywiste; nie obejmuje to czasu
-  ladowania. Te parametry nie sa wierna emulacja C64.
+- Przed pomiarem filmu remake mial sztuczny timer pierwszej zapowiedzi 2 s
+  symulacji i zapowiedz 2–2,8 s symulacji. Przy NORMAL_PACE=0,75 dawalo to
+  odpowiednio ok. 2,67 s i 2,67–3,73 s rzeczywiste, bez ladowania. Nowsza
+  korekta na podstawie filmu jest opisana ponizej; nie jest to emulacja C64.
 
 Nie skalowac automatycznie wszystkich poziomow na podstawie powyzszego:
 remake ma inny spawner (tylko jedna jednoczesna zapowiedz), stoper i ruch,
 zas film referencyjny jest wersja Amiga. Brak dostepu do klatek longplaya
 uniemozliwia pomiar jego tempa i oddzielenie turbo od normalnej gry.
+
+## Pomiar filmu Amiga (plik 360p z Drive, A1)
+
+Probkowanie klatek z czasu nagrania, nie od klikniecia START ani ladowania:
+- plansza jest widoczna ok. 01:14, litera stacji B zaczyna migac ok. 01:19;
+- pociag pojawia sie na B ok. 01:26, poczatek odjazdu ok. 01:34–01:35.
+  Zapowiedz wynosi wiec ok. 6–7 s, postoj ok. 8–9 s w tym fragmencie.
+  Mozliwe jest przyspieszanie/edycja nagrania, dlatego to oszacowanie dla
+  tego przykladu, nie dowod jednakowych stalych we wszystkich poziomach.
+- W przyblizeniu 01:45,5–01:49,5 pociag przesuwa sie wzdluz gornej prostej
+  z x~112 do x~216 w obrazie o szerokosci 640 px, tj. ~26 px/s lub ~0,4
+  kafla/s (przy odleglosci srodkow kafli ~64 px). Aktualne tempo remake'u
+  wynosi srednio ok. 0,44 kafla/s przy NORMAL_PACE=0,75 i typowym speed=0,6;
+  nie zmieniano go ponownie bez pomiaru innych odcinkow i stanu turbo.
+- W tym fragmencie licznik spada mniej wiecej z 133 do 129 przez kilkanascie
+  sekund; nie jest to dowod, ze zawsze odlicza 1 na sekunde rzeczywista.
+  Kod C64 `$7008–$7014` odejmuje liczbe aktywnych pociagow od akumulatora,
+  a nie czas scienny. Mechanika zegara Amigi i jego zachowanie przy roznej
+  liczbie pociagow wymaga osobnego pomiaru; w remake'u dotad jest inne.
+- Przejrzano probki calego filmu co 20 s oraz geste klatki wybranego odcinka;
+  nie ustalono, czy predkosc zalezy od odleglosci do celu ani kiedy trzymane
+  bylo turbo. Nie nalezy twierdzic, ze to potwierdzono.

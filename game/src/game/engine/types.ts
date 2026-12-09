@@ -33,7 +33,7 @@ export interface Robot {
   paintBorder: string
   paintLetter: string
   routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
-  holdT?: number // standing at the station before departing (C64: ~1 s)
+  holdT?: number // simulated seconds standing at the station before departing
   justSpawned: boolean
   // render state, ALL SCALARS (the old per-tick objects/arrays fed the GC
   // and hitched the frame rate): previous tick position + up to 2 crossed
@@ -88,8 +88,8 @@ export function paramsForLevel(levelIdx1: number): LevelParams {
 }
 
 
-/** A station blink: the C64 announces an incoming train (~3 s) before it
- *  materialises ON the station, stands a beat, then departs. */
+/** A station blink announces an incoming train before it materialises,
+ *  waits on the station, then departs. Durations use simulation seconds. */
 export interface PendingEntry {
   station: number
   remaining: number

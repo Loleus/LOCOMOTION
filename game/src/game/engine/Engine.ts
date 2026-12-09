@@ -131,11 +131,10 @@ export class Engine {
       this.spawnStation = (this.spawnStation + 1) % n
       const st = this.level.stations[this.spawnStation]
       if (st.vertex.deg > 0) {
-        // C64: 100 game ticks ($6C6A=$64...=$100) between the announcement
-        // blink and the train materialising on the station
-        // C64: ~100 game ticks ($6C6A) between the blink and materialising
-        // (~2 s at PAL speed) — no six-second waits
-        const total = 2 + this.rnd() * 0.8
+        // Amiga reference, A1 at 01:19–01:26: the station blinks for roughly
+        // six real seconds before the locomotive appears. These are simulation
+        // seconds; the normal 0.75 pace makes this approximately 6–6.5 s.
+        const total = 4.5 + this.rnd() * 0.4
         this.pendingEntries.push({ station: this.spawnStation, remaining: total, total })
         return
       }
@@ -184,10 +183,10 @@ export class Engine {
       home: homeIdx,
       state: 'run',
       waitT: 0,
-      // C64: the train appears ON the station and stands ~1 s (you can preset
-      // switches), then departs; protection covers entry + hold + margin
-      holdT: 0.7, // C64: stands a beat (~1 s); the user wants it snappier
-      spawnGrace: 4.0,
+      // Amiga A1 reference: the first locomotive remains on the platform
+      // roughly eight real seconds before moving at normal pace.
+      holdT: 6.0,
+      spawnGrace: 7.5, // covers the station hold plus a short departure margin
       bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
@@ -274,7 +273,7 @@ export class Engine {
 
     // spawning — C64 pipeline: ONE global clock ($6AB3), round-robin station,
     // the station BLINKS for a few seconds (slot countdown $6C7E/$6C6A), then
-    // the train appears ON the station, stands ~1 s and departs. Max one train
+    // the train appears ON the station, waits, and departs. Max one train
     // in the entry pipeline at a time — the board fills up gradually.
     {
       // allocation-free entry pipeline: single pass decrements, spawns

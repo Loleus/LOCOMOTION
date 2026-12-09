@@ -3723,3 +3723,12 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     zapowiedz to ok. 3.96 s od jej rozpoczecia, nie od wczytywania. Na razie
     bez dalszej zgadywanej zmiany tempa Amigi. Test przegladarki: HUD 0/5,
     zmiany licznika na planszy, turbo, brak bledow. BUILD_ID '50h66'.
+
+50h67. Uzytkownik dostarczyl film Amiga 360p; z klatek A1 zmierzono od
+    rozpoczecia migania do pojawienia pociagu ok. 6–7 s, postoj ok. 8–9 s.
+    W remake'u zapowiedz 4.5–4.9 s i postoj 6 s w czasie symulacji (przy
+    normalnym 0.75 odpowiednio 6–6.53 s i 8 s rzeczywiste); ochrona spawnu
+    pokrywa postoj. Predkosci nie zmieniano: pomiar prostej ok. 0.4 kafla/s
+    jest bliski obecnej sredniej ~0.44; zakres i stan turbo niepewne. Zegar
+    w oryginale wymaga dalszego porownania. Szczegoly tools/TIMING_C64.md.
+    Test silnika + Playwright HUD/turbo, build OK. BUILD_ID '50h67'.
