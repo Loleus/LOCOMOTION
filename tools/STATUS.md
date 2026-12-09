@@ -3794,3 +3794,10 @@ alfy, lagodnie przechodzac do 100% przy jego brzegach, zeby nie tworzyc
 ciemnego ciecia na sasiednich kaflach. Kafelki duchow sa cache'owane.
 Test sprawdza gradient, obie orientacje, styki i brak podkladow; ikony i
 atlasy przebudowano z tego samego kodu.
+
+50h78. Na kazdej stacji dodano male depot przy torze (platforma, ceglana
+sciana, czerwony dach, okna) i lekko powiekszono tlo litery. Ciemne szyny
+kontrastuja z podsypka E, podklady sa jasniejsze, brązowo-bordowe. Podsypka
+ma nieprzezroczysty srodek i waska, gradientowa krawedz alfa. Eksportowano
+nowe atlasy i zaktualizowano wersje zasobow. Test sprawdzil 575 stacji / 108
+poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.

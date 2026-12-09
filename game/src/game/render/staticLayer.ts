@@ -7,7 +7,8 @@ import { groundSheet, scaledGround } from './ground'
 import { fileReady, ASSETS } from './assets'
 import { ensureTileset, TILE_K } from './tiles'
 import { robotSprite } from './robot'
-import { drawTrackBed, trackBedTexture } from './trackBed'
+import { drawFeatheredTrackBed, trackBedTexture } from './trackBed'
+import { drawStationDepots } from './depot'
 import { nrmKey, roundRect } from './util'
 
 
@@ -40,7 +41,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
   // board background above remains specific to its own game. The E image
   // has the same async load/invalidation path as all other ground tiles.
   const referenceGround = groundSheet(level, 'E')
-  drawTrackBed(ctx, level, trackBedTexture(ctx, referenceGround, 'rgb(152,137,135)'))
+  drawFeatheredTrackBed(ctx, level, trackBedTexture(ctx, referenceGround, 'rgb(152,137,135)'), scale)
 
   // ---- KAFLE: one canonical tile per object, vertex-centred ----
   // Every tile is SELF-CONTAINED: its rails always meet the tile edges at
@@ -99,9 +100,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, x0, y0, x1 - x0, y1 - y0)
   }
 
-    // NO DEPOT BLOCK: the brown 16x16 building was the "brown blocks" the
-    // user ordered removed from stations — the station is the rails + ties
-    // + the NAMEPLATE CHIP only (the chip carries the letter and state)
+  drawStationDepots(ctx, level)
 
   return cv
 }

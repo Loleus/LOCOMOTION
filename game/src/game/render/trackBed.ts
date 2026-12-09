@@ -41,10 +41,10 @@ export function trackBedTexture(ctx: CanvasRenderingContext2D, image: HTMLImageE
 }
 
 /** Paint the union of all possible track routes under the tile artwork. */
-export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, color: CanvasPattern | string) {
+export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, color: CanvasPattern | string, width = 8.4) {
   ctx.save()
   ctx.strokeStyle = color
-  ctx.lineWidth = 8.4
+  ctx.lineWidth = width
   ctx.lineCap = 'butt'
   const direction = (v: Vertex, e: Edge) => {
     const o = e.a === v ? e.b : e.a
@@ -78,4 +78,24 @@ export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, c
     }
   }
   ctx.restore()
+}
+
+/** Opaque core and a narrow blurred alpha fringe, composited as one union. */
+export function drawFeatheredTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, paint: CanvasPattern | string, scale: number) {
+  const width = ctx.canvas.width, height = ctx.canvas.height
+  const mask = document.createElement('canvas'); mask.width = width; mask.height = height
+  const mg = mask.getContext('2d')!; mg.scale(scale, scale)
+  drawTrackBed(mg, level, '#fff')
+  const layer = document.createElement('canvas'); layer.width = width; layer.height = height
+  const g = layer.getContext('2d')!
+  g.filter = `blur(${0.8 * scale}px)`
+  g.drawImage(mask, 0, 0)
+  g.filter = 'none'
+  g.scale(scale, scale)
+  drawTrackBed(g, level, '#fff', 6.2)
+  g.globalCompositeOperation = 'source-in'
+  g.fillStyle = paint
+  g.fillRect(0, 0, level.widthPx, level.heightPx)
+  g.globalCompositeOperation = 'source-over'
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0); ctx.restore()
 }

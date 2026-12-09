@@ -1,6 +1,6 @@
 /** CANONICAL TILESET (split from render.ts verbatim): C64 charset model — one
  *  24x24 tile per object, connections at FIXED edge offsets, baked at TILE_K. */
-import { THEME, chipIdle } from './palette'
+import { THEME, SLEEPER_COLOR, chipIdle } from './palette'
 import { fileReady, ASSETS } from './assets'
 import { DIRS, Pt, roundRect } from './util'
 import { drawTrackCurve } from './trackCurve'
@@ -11,7 +11,7 @@ function drawStraightTile(ctx: CanvasRenderingContext2D, vertical: boolean, stat
   // SLEEPERS under the rails — switch-tie geometry (half 3.4, width 2.2,
   // same colour) at 12±5.2 and 12±9.8 PLUS one on the tile centre (12):
   // every track gets ties, INCLUDING the station rails
-  ctx.strokeStyle = '#241407'
+  ctx.strokeStyle = SLEEPER_COLOR
   ctx.lineWidth = 2.2
   ctx.lineCap = 'butt'
   // EVEN 4.8px pitch: gaps identical WITHIN the tile (4.8) and ACROSS the

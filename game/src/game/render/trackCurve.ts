@@ -1,5 +1,5 @@
 import type { Pt } from './util'
-import { THEME } from './palette'
+import { THEME, SLEEPER_COLOR } from './palette'
 
 /** Quarter-circle centerline between edge midpoints, with radial sleepers. */
 export function drawTrackCurve(ctx: CanvasRenderingContext2D, cx: number, cy: number, a: Pt, b: Pt, sleepers = true) {
@@ -7,7 +7,7 @@ export function drawTrackCurve(ctx: CanvasRenderingContext2D, cx: number, cy: nu
   const start = Math.atan2(-b.y, -b.x), end = Math.atan2(-a.y, -a.x)
   const cross = b.x * a.y - b.y * a.x
   ctx.lineCap = 'butt'
-  ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
+  ctx.strokeStyle = SLEEPER_COLOR; ctx.lineWidth = 2.2
   if (sleepers) for (const p of [0.16, 0.38, 0.62, 0.84]) {
     const t = start + (cross < 0 ? -1 : 1) * Math.PI / 2 * p
     const ux = Math.cos(t), uy = Math.sin(t)

@@ -43,7 +43,7 @@ export function stripMatchesCode(img: HTMLCanvasElement | HTMLImageElement, tile
       let colDark = 0
       for (let y = 0; y < 64; y++) {
         const i = (y * 240 + x) * 4
-        if (d[i + 3] > 100 && d[i] < 95 && d[i + 1] < 85) colDark++
+        if (d[i + 3] > 100 && d[i] > 110 && d[i] < 160 && d[i + 1] < 105 && d[i + 2] < 115) colDark++
       }
       if (colDark > 10) dark++
     }

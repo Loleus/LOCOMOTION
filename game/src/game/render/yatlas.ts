@@ -2,7 +2,7 @@
  *  classes, the merged-Y rail drawing and the runtime atlas bake. */
 import type { Junction } from '../level'
 import { TILE_K } from './tiles'
-import { THEME } from './palette'
+import { THEME, SLEEPER_COLOR } from './palette'
 import { fileReady, ASSETS } from './assets'
 import { DIRS, Pt } from './util'
 import { drawTrackCurve } from './trackCurve'
@@ -72,7 +72,7 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
   if (!straight) {
     drawTrackCurve(ctx, cx, cy, oA, oB, !ghost)
   } else {
-    ctx.strokeStyle = '#241407'; ctx.lineWidth = 2.2
+    ctx.strokeStyle = SLEEPER_COLOR; ctx.lineWidth = 2.2
     if (!ghost) for (const dist of [-9.6, -4.8, 0, 4.8, 9.6]) {
       ctx.beginPath(); ctx.moveTo(cx + oA.x * dist - oA.y * 3.4, cy + oA.y * dist + oA.x * 3.4)
       ctx.lineTo(cx + oA.x * dist + oA.y * 3.4, cy + oA.y * dist - oA.x * 3.4); ctx.stroke()
