@@ -153,6 +153,12 @@ w tej samej komórce w obu modelach.
   prosty (`$03`/`$05`/`$07`/`$09`/`$14` pionowo, `$01`/`$0B`/`$0F`/`$11`/
   `$13` poziomo, `$15`/`$16`/`$17`/`$18` luki, `$23`..`$26` skrzyzowania)
   oraz stacje. Nie wykonano pelnej tabeli 256 kodow.
+  **Rozstrzygniete 50i21: pelna tabela 256 kodow.** `tools/c64_tile_table.py`
+  dekoduje wszystkie kody z trzech tabel ROM-u (maska portow `$9A21`,
+  skrypty `$C979 + 8*kod`, partner `$6D10`) i porownuje z produkcyjna
+  tabela HD `TILE_PAIRS` — **zgadzaja sie dla kazdego kodu**. Kody `$22`+
+  nie sa torem (ich skrypt wskazuje w RAM, `$2A08`). Pelna tabela:
+  `tools/C64_TILE_TABLE.md`, regresja `cd game && npm run test:tiles`.
 - **Wybór wyjscia na skrzyzowaniu.** HD w skrzyzowaniu (a nie na zwrotnicy)
   wybiera wyjscie BFS w kierunku celu, preferujac prosto. Oryginal na
   skrzyzowaniu uzywa skryptu kafla, a ten nie zalezy od celu. Czy skrypt
