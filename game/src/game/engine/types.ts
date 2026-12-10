@@ -101,7 +101,9 @@ export interface PendingEntry {
 export interface EngineOptions {
   /** Independent entropy for the source-derived station scheduler. */
   trafficRandom?: () => number
-  /** Test/oracle only: use the entropy byte as the literal controlled C64 seed. */
+  /** Test/oracle only: explicit values from the two original VIC reads. */
+  trafficRaster?: { low: number; control: number }
+  /** Test/oracle only: disable the HD empty-board time compression. */
   trafficBootstrapRaw?: boolean
   /** Test/oracle only: supply subsequent original $71F1 outputs. */
   trafficRandomByte?: () => number

@@ -10,7 +10,7 @@ const rows=JSON.parse(out.stdout) as Row[]
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 let matches=0
 for(const row of rows){
- const e=new Engine(row.level,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>row.seed/256})
+ const e=new Engine(row.level,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRaster:{low:row.seed,control:0x1b}})
  e.setPhase('running');const skipped=accelerateOpening(row.initial,row.interval,row.divider).skipped*(row.interval+1)*row.divider
  const actual:Birth[]=[]
  for(let frame=1;frame<=12000&&actual.length<row.births.length;frame++){

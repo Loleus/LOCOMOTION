@@ -13,7 +13,7 @@ let overlap1=0,overlap2=0
 for(const row of rows){
  const counters=sourceBootstrapCounters(row.initial.length,row.seed)
  assert.deepEqual(counters,row.initial,`initial ${row.level}/${row.seed}`)
- const e=new Engine(row.level,0,{onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}},()=>.5,{trafficRandom:()=>row.seed/256,trafficBootstrapRaw:true})
+ const e=new Engine(row.level,0,{onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}},()=>.5,{trafficRaster:{low:row.seed,control:0x1b},trafficBootstrapRaw:true})
  assert.deepEqual(e.traffic!.spawner.counters,row.initial,`engine ${row.level}/${row.seed}`)
  let event=0
  const p=new C64Spawner(row.interval,counters,e.params.maxRobots,()=>row.events[event].resetCounter)

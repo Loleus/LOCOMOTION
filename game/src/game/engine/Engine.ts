@@ -12,6 +12,7 @@ import { C64Traffic } from './c64Traffic'
 import { sourceBootstrapCounters } from './c64TrafficBootstrap'
 import { C64Random } from './c64Random'
 import { sourceRandomSnapshotByte } from './c64RandomSnapshot'
+import { sourceTrafficMemoryByte } from './c64RandomMemory'
 import { accelerateOpening } from './c64Opening'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
@@ -148,16 +149,25 @@ export class Engine {
     const stationCount = this.level.stations.length
     if (interval !== undefined && stationCount > 0) {
       const divider = this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2
-      const seed = randomByte()
-      const originalCounters = sourceBootstrapCounters(stationCount, seed)
+      // The original reads $D012 and $D011 separately while the display is
+      // blank. We cannot know VIC phase in a browser: sample a PAL line as a
+      // bounded entropy surrogate, not a claim about hardware distribution or
+      // boundary-crossing reads. Tests can supply the two actual read bytes.
+      const line = opts.trafficRaster ? 0 : Math.min(311, Math.max(0, Math.floor(entropy() * 312)))
+      const seed = opts.trafficRaster ? opts.trafficRaster.low & 255 : line & 255
+      const control = opts.trafficRaster ? opts.trafficRaster.control & 255 : line >= 256 ? 0x80 : 0
+      const originalCounters = sourceBootstrapCounters(stationCount, seed, control)
       const opening = opts.trafficBootstrapRaw
         ? { counters: originalCounters, destination: 0 }
         : accelerateOpening(originalCounters, interval, divider)
-      // $6A76 has already consumed one $71F1 draw per station. The snapshot
-      // is static, not live C64 RAM; outside it, browser entropy is injected.
+      // $6A76 has consumed one draw per station. Read the scheduler's known
+      // mutable fields live; other bytes remain an approximate snapshot or
+      // browser entropy, not a complete model of C64 memory.
       const rng = new C64Random((0x6800 + seed + stationCount) & 0xffff,
-        (seed + stationCount) & 255, (0x1b + stationCount) & 255,
-        address => sourceRandomSnapshotByte(address, randomByte))
+        (seed + stationCount) & 255, (control + stationCount) & 255,
+        address => this.traffic
+          ? sourceTrafficMemoryByte(address, this.traffic, divider, () => sourceRandomSnapshotByte(address, randomByte))
+          : sourceRandomSnapshotByte(address, randomByte))
       this.trafficNextRandom = opts.trafficRandomByte ?? (() => rng.next())
       this.traffic = new C64Traffic(interval, stationCount, this.params.maxRobots,
         this.trafficNextRandom, opening.counters)

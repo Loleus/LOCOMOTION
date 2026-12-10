@@ -16,9 +16,11 @@ i postojow wyjazdu z rzeczywistych stacji; caly ruch nie jest jeszcze dowiedzion
 Pusta plansza na starcie i po ostatniej dostawie jest skracana przez
 pominiecie pustych prob generatora: kolejne ostrzezenie do 2 sekund symulacji,
 bez zmiany licznika, fazy celu lub losowania poza pominietym czasem.
-Przeniesiono arytmetyke $71F1, lecz snapshot zrodlowych bajtow nie jest zywa
-pamiecia C64. Oryginalny kod dopuszcza rowniez kolejne trasy A→A; czestotliwosc
-w prawdziwej grze pozostaje nieustalona.
+Przeniesiono arytmetyke $71F1 i wybrane zywe pola planisty. Start uwzglednia
+9. bit rastra przy umownym wyborze linii PAL; nie modeluje rozkladu fazy ani
+pelnej zywej pamieci. Testy i ograniczenia: `tools/C64_RASTER_MEMORY_AUDIT.md`.
+Oryginalny kod dopuszcza rowniez kolejne trasy A→A; czestotliwosc w prawdziwej
+grze pozostaje nieustalona.
 
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 

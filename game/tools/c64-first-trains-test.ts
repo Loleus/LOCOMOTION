@@ -11,7 +11,7 @@ const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 let self=0,consecutive=0
 for(const row of rows){
  let randomIndex=0
- const e=new Engine(row.level,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>row.seed/256,trafficRandomByte:()=>{
+ const e=new Engine(row.level,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRaster:{low:row.seed,control:0x1b},trafficRandomByte:()=>{
   assert.ok(randomIndex<row.randoms.length,`unexpected RNG draw ${row.level}/${row.seed}`)
   return row.randoms[randomIndex++]
  }})
