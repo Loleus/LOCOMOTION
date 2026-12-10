@@ -149,6 +149,24 @@ w tej samej komórce w obu modelach.
   ktory bufora w ogole nie modeluje. Bufor jest wiec czyms innym niz opis
   trasy (prawdopodobnie dane animacji), a sama trasa jest wylacznie
   skryptami kafli.
+  **Rozstrzygniete 50i30: bufor trasy jest zapisem bez odczytu.**
+  `tools/c64_cfg.py` buduje graf sterowania od punktow wejscia (nie
+  liniowy sweep, bo obraz miesza kod z danymi) i `tools/c64_route_buffer_audit.py`
+  wykonuje prawdziwy 6502 dla **wszystkich 108 poziomow i 575 tras**
+  stacji, logujac kazdy odczyt i zapis regionu `$0E40-$0FFF`. Wynik:
+  **0 odczytow** bufora trasy, a zapisy pochodza wylacznie z dwoch
+  miejsc: `$6B61` (`$6B50`, wypelnienie przy materializacji) i `$754D`
+  (`$7540`, czyszczenie co 80 tickow logiki). W osiągalnym kodzie nie ma
+  ani jednego odczytu regionu adresowanego bezwzglednie. Odczyty przez
+  `$5C/$5D` w `$C88B`-`$C96C` naleza do procedury `$C875`, ktora kopiuje
+  64-bajtowy rekord pociagu z szablonu `$0D00` do slotu `$0E40+64*slot`:
+  tam `$5C/$5D` jest **zrodlem**, a `$5E/$5F` **celem**, wiec te odczyty
+  nie dotycza bufora trasy. Regresja: `cd game && npm run test:buffer`.
+  Z tego wynika, ze **zapisany bufor nie jest nigdzie czytany** przez
+  oryginal: ma wiec najpewniej znaczenie tylko dla obrazu (VIC) albo jest
+  polem zarezerwowanym na wersje, ktora go uzywa. Regresja trzyma
+  575 tras, 35 526 zapisow, 0 odczytow i jedno miejsce odczytu flagi
+  `$3E`.
 - **Skrypty wszystkich kodow kafli** nie sa zdekodowane; ustalono
   prosty (`$03`/`$05`/`$07`/`$09`/`$14` pionowo, `$01`/`$0B`/`$0F`/`$11`/
   `$13` poziomo, `$15`/`$16`/`$17`/`$18` luki, `$23`..`$26` skrzyzowania)
@@ -173,6 +191,14 @@ w tej samej komórce w obu modelach.
   pochodza z oryginalu.
 - **Wspolczynnik `$3E`** z rekordu poziomu i czyszczenie bufora trasy w
   `$7540` nie maja ustalonego znaczenia.
+  **Rozstrzygniete 50i30: `$3E` ma dokladnie jedno znaczenie.** W calym
+  osiągalnym kodzie flaga `$3E` jest zapisywana tylko w `$6A6A` (z rekordu
+  poziomu, przez `$19`) i czytana tylko w `$753A`. `$753A` porownuje ja
+  z 1: przy `$3E = 1` `$7540` **nie zeruje** bufora trasy, przy `$3E = 0`
+  zeruje go. W kampanii `$3E = 1` na **98 poziomach**, `$3E = 0` na
+  **10 poziomach** (79-81, 88-90, 97-99, 107). Skoro bufor nie jest
+  nigdzie czytany, `$3E` nie ma wplywu na zachowanie gry w oryginale —
+  jest flaga obrazu albo pozostaloscia wersji programu.
 
 ## Zgodnosci HD
 
