@@ -24,7 +24,7 @@ bot.edge=edge;bot.from=edge.a===v?edge.b:edge.a;bot.to=v;bot.t=.999;bot.holdT=0
 const xi=x as unknown as Intern
 const p=x.traffic!.spawner;p.timer=0;p.counters.splice(0,p.counters.length,...p.counters.map((_,i)=>i===0?1:100));p.warnings.fill(0)
 let values:number[]=[]
-;(p as unknown as {randomByte:()=>number}).randomByte=()=>{values=[0x6c19,0x6c24].map(a=>xi.readC64RandomMemory(a,2,()=>0));return 128}
+;(p as unknown as {randomByte:()=>number}).randomByte=()=>{values=[0x6c19,0x6c24,0x6c25].map(a=>xi.readC64RandomMemory(a,2,()=>0));return 128}
 x.step(.04)
 assert.equal(x.delivered,1)
 const order=spawnSync('python3',['../tools/c64_delivery_rng_order_oracle.py'],{encoding:'utf8'})

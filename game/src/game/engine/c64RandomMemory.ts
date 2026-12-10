@@ -7,6 +7,7 @@ export interface C64RandomGameState {
   remainingOrders: number
   crashesLeft: number
   timeLeft: number
+  activeTrains: number
 }
 
 export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, divider: number, fallback: () => number, game?: C64RandomGameState): number {
@@ -14,6 +15,7 @@ export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, di
   if (game) {
     if (address === 0x6c19) return game.remainingOrders & 255
     if (address === 0x6c1a) return game.crashesLeft & 255
+    if (address === 0x6c25) return game.activeTrains & 255
     const seconds = Math.max(0, Math.floor(game.timeLeft))
     if (address === 0x6c1f) return Math.floor(seconds / 100) % 10
     if (address === 0x6c20) return Math.floor(seconds / 10) % 10

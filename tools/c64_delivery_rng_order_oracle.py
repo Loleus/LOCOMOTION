@@ -13,7 +13,7 @@ def call(c,pc,x=None,y=None):
   c.step()
  raise RuntimeError(hex(pc))
 rows=[]
-for address in (0x6c19,0x6c24):
+for address in (0x6c19,0x6c24,0x6c25):
  c=CPU(memory);c.mem[1]=0x36;c.mem[0x3c]=0;c.mem[0x3d]=4
  c.mem[0x6c18]=3;c.mem[0x6c19]=5;c.mem[0x6c23]=2;c.mem[0x6c24]=1;c.mem[0x6c25]=1
  c.mem[0x6c7e:0x6c81]=bytes([1,100,100]);c.mem[0x58]=address&255;c.mem[0x59]=address>>8;c.mem[0x5a]=c.mem[0x5b]=0

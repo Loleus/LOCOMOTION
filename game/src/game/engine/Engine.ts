@@ -189,6 +189,11 @@ export class Engine {
       remainingOrders: this.params.orders - this.delivered + (this.trafficDrawingBeforeMotion ? this.trafficDeferredCountedDeliveries : 0),
       crashesLeft: this.crashesLeft,
       timeLeft: this.timeLeft,
+      // $70CF draws before subtracting the two colliding slots from $6C25.
+      // HD collisions can happen between PAL boundaries, so restore all
+      // pending pairs until each queued draw has actually been consumed.
+      activeTrains: this.liveCount() + this.pendingCollisionRandomDraws * 2
+        + (this.trafficDrawingBeforeMotion ? this.trafficDeferredDeliveries : 0),
     })
   }
 
