@@ -113,6 +113,8 @@ export class Engine {
   private stationCooldown: number[] = []
   private trafficNextRandom: (() => number) | null = null
   private pendingCollisionRandomDraws = 0
+  /** Preserve unmodified source timing for controlled original-code oracles. */
+  private readonly trafficCompressIdle: boolean
   private events: EngineEvents
   private rnd: () => number
   infiniteTime: boolean
@@ -137,6 +139,7 @@ export class Engine {
     this.timeLeft = this.params.time
     this.events = events
     this.rnd = rnd
+    this.trafficCompressIdle = !opts.trafficBootstrapRaw
     const interval = levelMeta(levelIdx1).spawnInterval
     // Entropy selects an original startup tuple. To avoid an apparently
     // frozen empty board, HD fast-forwards idle scheduler attempts at startup.
@@ -383,6 +386,23 @@ export class Engine {
 
     if (this.phase !== 'running') {
       return
+    }
+
+    // After a delivery or crash, the original timer can leave the board empty
+    // for many seconds. Skip only scheduler attempts that cannot warn, spawn
+    // or draw RNG, keeping counters, destination and timer phase consistent.
+    // Do not skip while anything is active, reserved or still being resolved.
+    if (this.trafficCompressIdle && this.traffic && this.sourceTrafficEnabled &&
+        this.liveCount() === 0 && this.crashingSlots.length === 0 &&
+        this.trafficDeferredDeliveries === 0 && this.pendingCollisionRandomDraws === 0 &&
+        this.traffic.spawner.warnings.every(w => w === 0)) {
+      const p = this.traffic.spawner
+      const divider = this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2
+      const idle = accelerateOpening(p.counters, p.interval, divider)
+      if (idle.skipped) {
+        for (let i = 0; i < p.counters.length; i++) p.counters[i] = idle.counters[i]
+        p.destination = (p.destination + idle.destination) % p.counters.length
+      }
     }
 
     // Accumulate PAL logic ticks here; apply the clock after movement,
