@@ -24,7 +24,7 @@ dowodowy — dokument lub regresję, która je rozstrzyga.
 | 11 | Znaczenie flagi `$3E` (jedno miejsce odczytu) | `npm run test:buffer`; `$6A6A` zapis, `$753A` odczyt, 98/10 poziomów |
 | 11a | `$6F1F → JSR $EA87` i brak zależności od KERNAL-a | `python3 tools/c64_kernal_audit.py`; `$EA87` = `UDTIM`, 0 odczytów `TI`, 0 illegal opcodów, 0 raster-splitów (`tools/C64_KERNAL_EA87.md`) |
 | 11b | Faza IRQ nie wpływa na wynik gry | `python3 tools/c64_irq_frame.py`; wektor `$FFFE` = `$6DBE`, `$68A4` = `RTI`, `Engine` tnie krok na obu osiach (`tools/C64_IRQ_FRAME.md`) |
-| 11d | Klawisz `T` **nie jest** turbo; turbo nie istnieje w oryginale | `python3 tools/c64_irq_frame.py`; `$6C17` zapisywany tylko w `$6A5B`, `T` = efekt + delay 65 tys. iteracji (`tools/C64_IRQ_FRAME.md`) |
+| 11d | **Turbo istnieje**: `$6DF5` omija `DEC $3F`, gdy przycisk `$53`=$FF **i** bramka `$37`=$FF; klawisz `T` to **nie** turbo (efekt + delay 65 tys. iteracji) | `python3 tools/c64_turbo_gate_oracle.py` (24/24 kombinacji); `npm run test:turbo:gate`; `$7183` zamyka bramkę przy zwrotnicy (`tools/C64_IRQ_FRAME.md`) |
 | 11e | Produkt jest samodzielny — emulator nie jest podłączony | `npm run test:product`; 0 trafień w `src/` i `dist/`, `exclude: tools` (`tools/C64_PRODUKT_VS_NARZEDZIA.md`) |
 | 11c | `Engine` zgadza się ze `C64Core` i z 6502 | `npm run test:engine:core`; scheduler zgodny do klatki 1239/913/873 z 2600, dalej granica ruchu |
 

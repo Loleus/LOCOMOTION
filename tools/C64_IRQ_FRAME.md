@@ -142,13 +142,70 @@ samomodyfikujący się kod — instrukcje pozostają nietknięte.
 **Efekt: 65 025 iteracji bez obsługi przerwań, czyli ok. 0,15–0,3 s
 zablokowanego CPU.** Gra w tym czasie **zwalnia**, nie przyspiesza.
 
-### Czy klawisz T to turbo? Nie — i turbo nie istnieje w oryginale
+### Klawisz T to nie turbo — ale turbo w oryginale JEST
 
-Sprawdziłem wszystkie zapisy do `$6C17`, dzielnika logiki:
+**Poprawka do wcześniejszej analizy.** Napisałem, że „turbo nie istnieje
+w oryginale”, bo sprawdziłem tylko zapisy do `$6C17` (dzielnika). To
+było **niepełne**: turbo nie zmienia dzielnika, tylko **omija `DEC $3F`**
+warunkowym skokiem. Ten warunek jest w `$6DF5`:
 
-**`$6C17` jest zapisywany tylko w jednym miejscu: `$6A5B`, przy starcie
-poziomu.** Pętla przerwania (`$6E05: DEC $3F / BNE`) dzieli stałą
-wartością — nie ma wariantu „szybciej”. Żaden klawisz nie zmienia tempa.
+```
+6DF5  LDA $53        ; $53 = $FF gdy przycisk trzymany
+6DF7  BEQ $6E05      ; brak przycisku -> normalne tempo
+6DF9  LDA $37        ; $37 = $FF gdy bramka otwarta
+6DFB  BEQ $6E05      ; bramka zamknieta -> normalne tempo
+6DFD  LDA #$50
+6DFF  STA $7D08
+6E02  JMP $6E09      ; >>> OMIJA DEC $3F <<< turbo
+6E05  DEC $3F        ; tylko sciezka normalna
+6E07  BNE $6E23      ; dzielnik
+6E09  LDA $6C17      ; przeladuj dzielnik
+6E0C  STA $3F
+6E0E  ...            ; krok logiki (spawn, ruch, kolizje, zegar)
+```
+
+**Turbo wymaga OBU warunków jednocześnie:**
+
+| Flaga | Ustawiana przez | Znaczenie |
+|-------|-----------------|-----------|
+| `$53` | `$6E44` z `$DC00` bit 4 (`AND #$10`, active low) | przycisk ognia **trzymany** |
+| `$37` | `$7183`/`$71A0` przy kliknięciu zwrotnicy | bramka: świeże naciśnięcie |
+
+Dokładny przebieg kliknięcia (`$7183`):
+
+```
+7183  LDA #$00 / STA $37   ; klikniecie ZAWSZE najpierw zamyka bramke
+7187  LDY $52 / STY $4B
+718B  LDX $78E5 / LDA $6D10,X
+7191  BEQ $71A0             ; pod kursorem nie ma zwrotnicy -> skok
+7193  STA $4A / STA $78E5,X ; zwrotnica przelaczona
+719A  ...  JMP $7465        ; koniec obslugi, $37 pozostaje 0
+71A0  LDA #$FF / STA $37   ; klikniecie w tlo -> bramka otwarta
+```
+
+Czyli **kliknięcie w zwrotnicę zamyka turbo** (`$37` = 0) i tam
+zostaje. Turbo wraca dopiero po kliknięciu, które **nie** trafiło w
+zwrotnicę (`$71A0`). Dlatego na nagraniu trzeba po przełączeniu
+zwrotnicy kliknąć obok, zanim przytrzymanie przycisku znów przyspieszy.
+
+**Dowód na prawdziwym 6502** (`tools/c64_turbo_gate_oracle.py`, 24
+kombinacje: 6 dzielników × 2 stany przycisku × 2 stany bramki):
+
+| przycisk | bramka | kroki logiki w 48 klatkach (dzielnik 6) |
+|----------|--------|----------------------------------------|
+| 0 | 0 | 8 (normalne) |
+| 0 | 1 | 8 (normalne) |
+| 1 | 0 | 8 (normalne) |
+| 1 | 1 | **48 (turbo)** |
+
+Dla dzielnika 6 turbo daje **6× szybciej** — dokładnie tyle, ile widać
+na nagraniu. Model w produkcie (`TurboGate` + `c64TurboMultiplier`)
+odtwarza to w 24/24 przypadkach (`npm run test:turbo:gate`).
+
+### Klawisz T to co innego
+
+Klawisz `T` (`$54`) **nie jest turbo** — to osobna ścieżka w handlerze
+klawiatury, z efektami sprite'ów i pętlą opóźnienia (patrz wyżej).
 
 | Klawisz | Adres | Efekt |
 |---------|-------|-------|

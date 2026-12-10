@@ -51,9 +51,15 @@ export function c64StraightSpeed(tick: number): number {
 
 /** Original turbo bypasses the level logic divider (one logic tick per PAL frame).
  * Scaling the smooth simulation by that divider approximates its pace; it does
- * not reproduce the original independent video-frame/IRQ timing. */
+ * not reproduce the original independent video-frame/IRQ timing.
+ *
+ * The divider is $6C17, an integer from the table $6C11; `tick` is that
+ * value divided by 100.  A divider of 0 is not in the campaign (the levels
+ * use 2..5), but if one ever appeared the level would already run one tick
+ * per frame, so the multiplier must be 1 -- not 2. */
 export function c64TurboMultiplier(tick: number): number {
-  return tick > 0 ? Math.round(tick * 100) : 2
+  const divider = Math.round(tick * 100)
+  return divider >= 1 ? divider : 1
 }
 
 export class Engine {

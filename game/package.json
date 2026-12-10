@@ -21,7 +21,11 @@
     "build:all": "node scripts/build.mjs all",
     "test:core": "esbuild tools/c64-core-oracle-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-core.mjs && node node_modules/.tmp/c64-core.mjs",
     "test:engine:core": "esbuild tools/c64-engine-core-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-engine-core.mjs && node node_modules/.tmp/c64-engine-core.mjs",
-    "test:product": "esbuild tools/product-clean-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/product-clean.mjs && node node_modules/.tmp/product-clean.mjs"
+    "test:product": "esbuild tools/product-clean-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/product-clean.mjs && node node_modules/.tmp/product-clean.mjs",
+    "test:turbo:gate": "esbuild tools/c64-turbo-gate-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-turbo-gate.mjs && node node_modules/.tmp/c64-turbo-gate.mjs",
+    "test:turbo:rate": "esbuild tools/c64-turbo-rate-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-turbo-rate.mjs && node node_modules/.tmp/c64-turbo-rate.mjs",
+    "test:turbo:engine": "esbuild tools/c64-turbo-engine-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-turbo-engine.mjs && node node_modules/.tmp/c64-turbo-engine.mjs",
+    "test:pointer": "esbuild tools/pointer-input-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/pointer-input.mjs && node node_modules/.tmp/pointer-input.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

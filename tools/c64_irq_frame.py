@@ -118,8 +118,39 @@ def main():
     if 0x0318 not in seen and 0xFFFA not in seen:
         raise SystemExit('the trap no longer writes $0318/$FFFA')
 
-    # 6. The T key is NOT turbo: the logic divider $6C17 is written in
-    #    exactly one place, at level start, and no key touches it.
+    # 6a. The TURBO is a conditional bypass of DEC $3F at $6DF5.  It needs
+    #     BOTH $53 (the held fire) and $37 (the gate); the divider is never
+    #     rewritten, which is why looking only at $6C17 misses it.
+    if MEMORY[0x6DF5] != 0xA5 or MEMORY[0x6DF6] != 0x53:
+        raise SystemExit('$6DF5 is no longer LDA $53 (turbo button test)')
+    if MEMORY[0x6DF7] != 0xF0:
+        raise SystemExit('$6DF7 is no longer the BEQ that leaves the bypass')
+    if MEMORY[0x6DF9] != 0xA5 or MEMORY[0x6DFA] != 0x37:
+        raise SystemExit('$6DF9 is no longer LDA $37 (turbo gate test)')
+    if MEMORY[0x6DFB] != 0xF0:
+        raise SystemExit('$6DFB is no longer the BEQ that leaves the bypass')
+    if MEMORY[0x6E02] != 0x4C or operand(0x6E02) != 0x6E09:
+        raise SystemExit('$6E02 is no longer JMP $6E09 (the turbo bypass)')
+    if MEMORY[0x6E05] != 0xC6 or operand(0x6E05) != 0x003F:
+        raise SystemExit('$6E05 is no longer DEC $3F')
+    # The fire bit: $6E44 LDA $DC00 / AND #$10, then $53 = $FF when held.
+    if MEMORY[0x6E44] != 0xAD or operand(0x6E44) != 0xDC00:
+        raise SystemExit('$6E44 no longer reads $DC00')
+    if MEMORY[0x6E47] != 0x29 or MEMORY[0x6E48] != 0x10:
+        raise SystemExit('$6E47 is no longer AND #$10 (the fire bit)')
+    if MEMORY[0x6E51] != 0x85 or MEMORY[0x6E52] != 0x53:
+        raise SystemExit('$6E51 is no longer STA $53 = $FF, button held')
+    # The gate: a click closes $37 at $7183 unconditionally, and only a
+    # click that misses a switch opens it again at $71A0.
+    if MEMORY[0x7185] != 0x85 or MEMORY[0x7186] != 0x37:
+        raise SystemExit('$7185 is no longer STA $37 (the gate close)')
+    if MEMORY[0x71A2] != 0x85 or MEMORY[0x71A3] != 0x37:
+        raise SystemExit('$71A2 is no longer STA $37 (the gate open)')
+    if MEMORY[0x7191] != 0xF0:
+        raise SystemExit('$7191 is no longer the BEQ down to the gate open')
+
+    # 6b. The T key is NOT turbo: the logic divider $6C17 is written in
+    #     exactly one place, at level start, and no key touches it.
     divider_writes = []
     for pc in range(0x6000, 0xD000):
         op = MEMORY[pc]
@@ -155,6 +186,9 @@ def main():
         'levelTableValues': sorted(set(table)),
         'frameSplit': ['untilTick', 'untilFrame'],
         'dividerWrites': [f'${pc:04X}' for pc in divider_writes],
+        'turboBypass': '$6DF5-$6E02 (needs $53 and $37)',
+        'turboGateCloses': '$7185 (a switch click)',
+        'turboGateOpens': '$71A2 (a click that misses a switch)',
         'tKeyIsTurbo': False,
         'tKeyDelayCounters': ['$68DE', '$68DF'],
     }, indent=2))
