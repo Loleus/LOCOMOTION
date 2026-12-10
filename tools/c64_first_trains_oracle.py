@@ -21,11 +21,20 @@ def call(c,a):
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--seeds',type=int,default=64,choices=range(1,257),metavar='1..256')
 parser.add_argument('--control',type=lambda s:int(s,0),default=0x1b,choices=range(256),metavar='BYTE')
+parser.add_argument('--trace-rng',action='store_true',help='include original RNG source addresses and live bytes')
 args=parser.parse_args()
+class TracedCPU(CPU):
+ def __init__(self,mem):
+  super().__init__(mem);self.draws=[]
+ def step(self):
+  if args.trace_rng and self.PC==0x71f5:
+   address=self.mem[0x58] | self.mem[0x59]<<8
+   self.draws.append([address,self.rd(address),memory[address]])
+  super().step()
 rows=[]
 for lv in range(2):
  for seed in range(args.seeds):
-  c=CPU(memory);c.mem[1]=0x36;c.mem[0x7b00:0x7cc8]=data.mem[0x7b00:0x7cc8];call(c,0x69d8)
+  c=TracedCPU(memory);c.mem[1]=0x36;c.mem[0x7b00:0x7cc8]=data.mem[0x7b00:0x7cc8];call(c,0x69d8)
   record=0x7bf0+24*lv;w=[c.mem[record+2*i+1] for i in range(8)]
   for a,v in zip([0x13,0x14,0x15,0x16,0x17,0x18,0x19],[w[0],w[1],w[3],w[4],w[5],w[6],w[7]]):c.mem[a]=v
   c.mem[0x58]=seed;c.mem[0x5a]=seed;c.mem[0x5b]=args.control
@@ -47,5 +56,7 @@ for lv in range(2):
       randoms.append(c.mem[0x6c7e+station])
     call(c,0x6ba0)
    if len(births)>=3:break
-  rows.append({'level':lv+1,'seed':seed,'initial':initial,'interval':c.mem[0x3d],'divider':divider,'births':births,'randoms':randoms})
+  row={'level':lv+1,'seed':seed,'initial':initial,'interval':c.mem[0x3d],'divider':divider,'births':births,'randoms':randoms}
+  if args.trace_rng:row['draws']=c.draws
+  rows.append(row)
 print(json.dumps(rows,separators=(',',':')))
