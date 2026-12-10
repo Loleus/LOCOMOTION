@@ -236,8 +236,10 @@ export function renderFrame(
   for (const j of level.junctions) {
     const v = j.vertex
     const pairing = j.pairings[j.state]
-    let a0 = pairing[0]
-    let a1 = pairing[1]
+    // A two-arm stop signal keeps its rails visible even when closed;
+    // the closed state itself is indicated beside the track below.
+    let a0 = v.deg === 2 && pairing[0] < 0 ? 0 : pairing[0]
+    let a1 = v.deg === 2 && pairing[1] < 0 ? 1 : pairing[1]
     const trav = committedAt.get(j.vertex) ?? null
     const fex = trav?.forcedExit
     if (trav && fex) {
@@ -272,6 +274,16 @@ export function renderFrame(
     const stemIdx = v.deg === 3 ? j.pairings[0].find(i => j.pairings[1].includes(i)) : undefined
     const stem = stemIdx === undefined ? undefined : arm(v.edges[stemIdx])
     drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]), stem)
+    if (v.deg === 2) {
+      // A small red/green signal alongside the sleepers makes both states
+      // readable in HD; it does not affect the C64 route logic or marker.
+      const d = outU(fa)
+      ctx.beginPath()
+      ctx.arc(v.px - d.y * 7, v.py + d.x * 7, 2, 0, Math.PI * 2)
+      ctx.fillStyle = j.pairings[j.state][0] < 0 ? '#d92822' : '#39a852'
+      ctx.fill()
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.7; ctx.stroke()
+    }
   }
 
   // Flash at a comfortable real-time rate even when simulation is sped up.

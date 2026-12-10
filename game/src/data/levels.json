@@ -20568,7 +20568,7 @@
    "name": "B8",
    "board": "B2",
    "orders": 20,
-   "time": 300,
+   "time": 160,
    "tick": 0.03,
    "traffic": 0.8,
    "maxRobots": 6,

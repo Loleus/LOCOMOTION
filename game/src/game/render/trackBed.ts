@@ -74,6 +74,7 @@ export function drawTrackBed(ctx: CanvasRenderingContext2D, level: LevelGraph, c
       continue
     }
     for (const [i, j] of pairs) {
+      if (i < 0 || j < 0 || !v.edges[i] || !v.edges[j]) continue
       const a = direction(v, v.edges[i]), b = direction(v, v.edges[j])
       ctx.beginPath()
       if (a.x*b.x + a.y*b.y < -0.5) {

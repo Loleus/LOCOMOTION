@@ -146,18 +146,26 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
   const junctions: Junction[] = []
   for (const v of vertices) {
     const named = raw.junctions.some(([x, y]) => polyKey(x) === v.kx && polyKey(y) === v.ky)
-    if (!(v.deg === 4 || (v.deg === 3 && named))) continue
+    // $6D10 also toggles straight stop signals 25↔26 and 27↔28.
+    // Unlike a Y switch, these have two arms and a fully closed state.
+    const tile = raw.tiles[Math.floor(v.ky / 2)]?.[Math.floor(v.kx / 2)]
+    const signal = v.deg === 2 && tile >= 25 && tile <= 28
+    if (!(signal || v.deg === 4 || (v.deg === 3 && named))) continue
     const directions: string[] = v.edges.map((e) => {
       const o = e.a === v ? e.b : e.a
       const dx = o.px - v.px, dy = o.py - v.py
       return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N')
     })
     const pair = (a: string, b: string): [number, number] => [directions.indexOf(a), directions.indexOf(b)]
-    const tile = raw.tiles[Math.floor(v.ky / 2)]?.[Math.floor(v.kx / 2)]
     const initial = tilePairs[tile]
     const alternate = tilePairs[tile % 2 === 1 ? tile + 1 : tile - 1]
     let pairings: [number, number][]
-    if (initial && alternate && [...initial, ...alternate].every((d) => directions.includes(d))) {
+    if (signal) {
+      // $C979: 25/27 have null pointers in both directions; 26/28
+      // permit the straight path. -1 denotes no open route, not an edge.
+      const closed: [number, number] = [-1, -1], open: [number, number] = [0, 1]
+      pairings = tile === 25 || tile === 27 ? [closed, open] : [open, closed]
+    } else if (initial && alternate && [...initial, ...alternate].every((d) => directions.includes(d))) {
       pairings = [pair(...initial), pair(...alternate)]
     } else if (v.deg === 4) {
       pairings = [pair('E', 'W'), pair('N', 'S')]

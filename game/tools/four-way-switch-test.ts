@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { buildLevel, LEVEL_COUNT } from '../src/game/level'
 import { Engine } from '../src/game/engine/Engine'
 
-let four = 0, three = 0
+let four = 0, three = 0, signals = 0
 // $C979 movement-pointer pairs, in tile-ID order (01–12).
 const original = ['EW','NS','NS','ES','NS','SW','NS','EN','NS','NW','EW','SW','EW','NW','EW','ES','EW','EN']
 const dirs = (j: ReturnType<typeof buildLevel>['junctions'][number], p: [number, number]) => p.map(i => {
@@ -22,6 +22,11 @@ for (let i = 0; i < LEVEL_COUNT; i++) {
       assert.deepEqual(j.pairings.map(p => dirs(j,p)).sort(), ['EW','NS'])
       assert.equal(j.vertex.crossing, false)
       four++
+    } else if (j.vertex.deg === 2) {
+      assert.ok(tile >= 25 && tile <= 28)
+      assert.deepEqual(j.pairings.filter(p => p[0] < 0), [[-1,-1]])
+      assert.deepEqual(j.pairings.filter(p => p[0] >= 0), [[0,1]])
+      signals++
     } else {
       assert.equal(j.vertex.deg, 3)
       assert.equal(j.pairings[0].filter(n => j.pairings[1].includes(n)).length, 1, 'fixed common stem')
@@ -52,4 +57,4 @@ assert.ok(chosen)
 e.toggleJunction(j.idx)
 ;(e as any).arriveVertex(r)
 assert.equal(r.edge, chosen, 'train keeps committed exit after toggle')
-console.log(`Verified ${four} four-way and ${three} three-way level switches; blocking, wakeup and committed route`)
+console.log(`Verified ${four} four-way, ${three} three-way switches and ${signals} straight stop signals; blocking, wakeup and committed route`)
