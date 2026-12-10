@@ -20,7 +20,8 @@
     "build:platforms": "node scripts/build.mjs poki crazygames yandex gryfek itch",
     "build:all": "node scripts/build.mjs all",
     "test:core": "esbuild tools/c64-core-oracle-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-core.mjs && node node_modules/.tmp/c64-core.mjs",
-    "test:engine:core": "esbuild tools/c64-engine-core-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-engine-core.mjs && node node_modules/.tmp/c64-engine-core.mjs"
+    "test:engine:core": "esbuild tools/c64-engine-core-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-engine-core.mjs && node node_modules/.tmp/c64-engine-core.mjs",
+    "test:product": "esbuild tools/product-clean-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/product-clean.mjs && node node_modules/.tmp/product-clean.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

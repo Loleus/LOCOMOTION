@@ -118,7 +118,28 @@ def main():
     if 0x0318 not in seen and 0xFFFA not in seen:
         raise SystemExit('the trap no longer writes $0318/$FFFA')
 
-    # 6. The frame phase: the engine splits on both axes.  That is a
+    # 6. The T key is NOT turbo: the logic divider $6C17 is written in
+    #    exactly one place, at level start, and no key touches it.
+    divider_writes = []
+    for pc in range(0x6000, 0xD000):
+        op = MEMORY[pc]
+        if op in (0x8D, 0x9D) and (MEMORY[pc + 1] | MEMORY[pc + 2] << 8) == 0x6C17:
+            divider_writes.append(pc)
+    if divider_writes != [0x6A5B]:
+        raise SystemExit(
+            'the logic divider $6C17 is written at ' +
+            ', '.join(f'${pc:04X}' for pc in divider_writes))
+    # The T handler installs a 255*255 busy wait on two zero bytes that sit
+    # in the padding at $68DE/$68DF.  Those bytes must still be zero.
+    if MEMORY[0x68DE] != 0 or MEMORY[0x68DF] != 0:
+        raise SystemExit('$68DE/$68DF are no longer the zero counters')
+    # And it must keep touching the sprite registers, not the divider.
+    if MEMORY[0x6F7B] != 0x8D or (MEMORY[0x6F7C] | MEMORY[0x6F7D] << 8) != 0xD017:
+        raise SystemExit('$6F7B no longer writes $D017')
+    if MEMORY[0x6F86] != 0xCE or (MEMORY[0x6F87] | MEMORY[0x6F88] << 8) != 0x68DE:
+        raise SystemExit('$6F86 is no longer DEC $68DE')
+
+    # 7. The frame phase: the engine splits on both axes.  That is a
     #    source check of the product code, not of the image.
     engine = (ROOT / 'game/src/game/engine/Engine.ts').read_text()
     for needle in ('untilTick', 'untilFrame', 'clockTickElapsed', 'videoFrameElapsed'):
@@ -133,6 +154,9 @@ def main():
         'workingVectorTouched': False,
         'levelTableValues': sorted(set(table)),
         'frameSplit': ['untilTick', 'untilFrame'],
+        'dividerWrites': [f'${pc:04X}' for pc in divider_writes],
+        'tKeyIsTurbo': False,
+        'tKeyDelayCounters': ['$68DE', '$68DF'],
     }, indent=2))
 
 

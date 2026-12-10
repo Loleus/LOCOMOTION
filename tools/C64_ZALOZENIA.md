@@ -7,7 +7,7 @@ wymagan z README (sekcja zgodności z C64) oraz zastrzeżenia zapisane w
 `tools/TIMING_C64.md`. Każde założenie ma przypisany jeden adres
 dowodowy — dokument lub regresję, która je rozstrzyga.
 
-## Rozstrzygnięte (14)
+## Rozstrzygnięte (16)
 
 | # | Założenie | Dowód |
 |---|----------|-------|
@@ -24,6 +24,8 @@ dowodowy — dokument lub regresję, która je rozstrzyga.
 | 11 | Znaczenie flagi `$3E` (jedno miejsce odczytu) | `npm run test:buffer`; `$6A6A` zapis, `$753A` odczyt, 98/10 poziomów |
 | 11a | `$6F1F → JSR $EA87` i brak zależności od KERNAL-a | `python3 tools/c64_kernal_audit.py`; `$EA87` = `UDTIM`, 0 odczytów `TI`, 0 illegal opcodów, 0 raster-splitów (`tools/C64_KERNAL_EA87.md`) |
 | 11b | Faza IRQ nie wpływa na wynik gry | `python3 tools/c64_irq_frame.py`; wektor `$FFFE` = `$6DBE`, `$68A4` = `RTI`, `Engine` tnie krok na obu osiach (`tools/C64_IRQ_FRAME.md`) |
+| 11d | Klawisz `T` **nie jest** turbo; turbo nie istnieje w oryginale | `python3 tools/c64_irq_frame.py`; `$6C17` zapisywany tylko w `$6A5B`, `T` = efekt + delay 65 tys. iteracji (`tools/C64_IRQ_FRAME.md`) |
+| 11e | Produkt jest samodzielny — emulator nie jest podłączony | `npm run test:product`; 0 trafień w `src/` i `dist/`, `exclude: tools` (`tools/C64_PRODUKT_VS_NARZEDZIA.md`) |
 | 11c | `Engine` zgadza się ze `C64Core` i z 6502 | `npm run test:engine:core`; scheduler zgodny do klatki 1239/913/873 z 2600, dalej granica ruchu |
 
 ## Częściowe (4)
@@ -47,8 +49,8 @@ przypadku, jaki dopuszcza oryginał.
 
 ## Podsumowanie
 
-**14 rozstrzygniętych, 4 częściowe, 2 otwarte — razem 20 pozycji.**
-Z 20 pozycji **18** ma dowód w postaci regresji uruchamianej jednym
+**16 rozstrzygniętych, 4 częściowe, 2 otwarte — razem 22 pozycje.**
+Z 22 pozycji **20** ma dowód w postaci regresji uruchamianej jednym
 poleceniem (`npm run test:*` albo `python3 tools/c64_*`), a pozostałe 2
 mają dowód w dokumentach (`C64_IMAGE_DIFF.md`,
 `C64_RASTER_MEMORY_AUDIT.md`).

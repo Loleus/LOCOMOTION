@@ -117,19 +117,60 @@ zamierzone** — to pozostałość po wersji, w której `$785F` trzymało
 kod klawisza, a `$8000` było procedurą obsługi. W obecnej wersji
 kod klawisza jest w `$0277`, a `$785F` dostało inne znaczenie.
 
+### Co klawisz T robi naprawdę — poprawka do poprzedniej analizy
+
+Wcześniej napisałem, że to „martwy kod z poprzedniej wersji”. To było
+**błędne**. Ścieżka jest żywa i ma konkretny efekt:
+
+```
+6F68  LDA $725C ; STA $D00E   ; sprite 7, pozycja X
+6F6E  LDA $7266 ; STA $D00F
+6F74  LDA #$0E  ; STA $07FF
+6F79  LDA #$FF  ; STA $D017   ; Y-EXPAND wszystkich sprite'ow
+6F7E  LDA #$00  ; STA $68DE
+6F83  LDA #$00  ; STA $68DF
+6F86  DEC $68DE ; BNE -5      ; 255 iteracji
+6F8B  DEC $68DF ; BNE -10     ; 255 x 255 = 65 025 iteracji
+6F90  RTS
+```
+
+`$68DE`/`$68DF` to **dwa bajty `$00` w paddingu** pod `$68DB JMP $6852`,
+tuż przed procedurą `$68E0`. Kod zapisuje tam zera (czyli to, co już tam
+jest) i używa ich jako **liczników pętli czasowej**. To nie jest
+samomodyfikujący się kod — instrukcje pozostają nietknięte.
+
+**Efekt: 65 025 iteracji bez obsługi przerwań, czyli ok. 0,15–0,3 s
+zablokowanego CPU.** Gra w tym czasie **zwalnia**, nie przyspiesza.
+
+### Czy klawisz T to turbo? Nie — i turbo nie istnieje w oryginale
+
+Sprawdziłem wszystkie zapisy do `$6C17`, dzielnika logiki:
+
+**`$6C17` jest zapisywany tylko w jednym miejscu: `$6A5B`, przy starcie
+poziomu.** Pętla przerwania (`$6E05: DEC $3F / BNE`) dzieli stałą
+wartością — nie ma wariantu „szybciej”. Żaden klawisz nie zmienia tempa.
+
+| Klawisz | Adres | Efekt |
+|---------|-------|-------|
+| `?` (`$03`) | `$6F44` | `LDA #$10 / STA $1E` — koniec gry (flaga wyniku) |
+| `P` (`$50`) | `$6F4D` | przełącza `$D015` — włącza/wyłącza sprite'y |
+| `T` (`$54`) | `$6F5A` | efekty sprite 7 + `$D017` + delay 65 tys. iteracji |
+
+Gdyby `T` miało być turbo, spodziewalibyśmy się zapisu do `$6C17` albo
+do `$3F`. **Nie ma żadnego.**
+
 ### Dlaczego to nie psuje gry
 
-1. Ścieżka wymaga `$20 != 0` **i** klawisza `'T'` — w normalnej grze
-   `$20` jest licznikiem, który gaśnie, więc warunek prawie nigdy nie
-   zachodzi.
-2. Nawet gdy zachodzi, uszkadza `$0318/$0319` (kopię, której KERNAL nie
-   czyta) oraz `$FFFA/$FFFB` (NMI). **Wektor IRQ `$FFFE/$FFFF` zostaje
-   nietknięty**, więc pętla gry działa dalej.
+1. Ścieżka wymaga klawisza `'T'` **i** `$20 != 0`; `$20` jest zerowane
+   w `$815F` przy każdym nowym poziomie, więc w normalnej grze warunek
+   prawie nigdy nie zachodzi.
+2. Uszkadza `$0318/$0319` (kopię, której KERNAL nie czyta) oraz
+   `$FFFA/$FFFB` (NMI). **Wektor IRQ `$FFFE/$FFFF` zostaje nietknięty**,
+   więc pętla gry działa dalej.
 3. Gra nie używa NMI — `$FFFA` nie jest nigdzie czytany poza zapisem.
 
-**Wniosek: to martwy kod z poprzedniej wersji programu, nie mechanizm
-gry.** Wyjaśnia on, dlaczego ślad IRQ „uciekał” do `$8003` — nie było
-to ani KERNAL, ani depacker, ani trick rastrowy.
+**Wniosek: to ukryty efekt demo/debug, nie mechanizm gry i nie turbo.**
+Wyjaśnia on, dlaczego ślad IRQ „uciekał” do `$8003`.
 
 ## 4. Regresja
 
