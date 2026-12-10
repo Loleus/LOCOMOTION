@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Controlled actual C64 startup through first three materializations.
+"""Controlled C64 startup through the first three materializations.
 Real initialization, $6BAF, $6AB3, $6BA0, $6AE5, $71F1. No movement,
 collisions, slot releases or hardware raster/IRQ phase are modeled.
+Defaults to A1/A2; --level accepts a campaign number from 1 to 108.
 """
 import argparse
 import json
@@ -10,8 +11,6 @@ from depack4 import run
 from emu6502 import CPU
 root=Path(__file__).resolve().parent.parent
 memory=(root/'tools/unpacked_game.bin').read_bytes()
-data,_,_,_,_,_,ok,note=run(str(root/'asm/LOCOMOTION DATAA.PRG'),False)
-if not ok:raise RuntimeError(note)
 def call(c,a):
  c.SP=255;c.push(1);c.push(255);c.PC=a
  for _ in range(400000):
@@ -22,7 +21,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--seeds',type=int,default=64,choices=range(1,257),metavar='1..256')
 parser.add_argument('--control',type=lambda s:int(s,0),default=0x1b,choices=range(256),metavar='BYTE')
 parser.add_argument('--trace-rng',action='store_true',help='include original RNG source addresses and live bytes')
-parser.add_argument('--level',type=int,choices=(1,2),help='limit to one of A1/A2')
+parser.add_argument('--level',type=int,choices=range(1,109),metavar='1..108',help='limit to one campaign level')
 parser.add_argument('--births',type=int,choices=(1,2,3),default=3,help='stop after this many births')
 parser.add_argument('--full-init',action='store_true',help='execute full $6909 game initialization instead of abbreviated setup')
 args=parser.parse_args()
@@ -36,10 +35,13 @@ class TracedCPU(CPU):
   super().step()
 rows=[]
 for lv in ([args.level - 1] if args.level else range(2)):
+ group, level_in_group = divmod(lv,9)
+ data,_,_,_,_,_,ok,note=run(str(root/f'asm/LOCOMOTION DATA{chr(65+group)}.PRG'),False)
+ if not ok:raise RuntimeError(note)
  for seed in range(args.seeds):
   c=TracedCPU(memory);c.mem[1]=0x36;c.mem[0x7b00:0x7cc8]=data.mem[0x7b00:0x7cc8]
   if not args.full_init:call(c,0x69d8)
-  record=0x7bf0+24*lv;w=[c.mem[record+2*i+1] for i in range(8)]
+  record=0x7bf0+24*level_in_group;w=[c.mem[record+2*i+1] for i in range(8)]
   for a,v in zip([0x13,0x14,0x15,0x16,0x17,0x18,0x19],[w[0],w[1],w[3],w[4],w[5],w[6],w[7]]):c.mem[a]=v
   c.mem[0x58]=seed;c.mem[0x5a]=seed;c.mem[0x5b]=args.control
   if args.full_init:
@@ -63,7 +65,7 @@ for lv in ([args.level - 1] if args.level else range(2)):
       randoms.append(c.mem[0x6c7e+station])
     call(c,0x6ba0)
    if len(births)>=args.births:break
-  if len(births)<args.births:raise RuntimeError(f'A{lv+1} seed {seed}: only {len(births)} births')
+  if len(births)<args.births:raise RuntimeError(f'level {lv+1} seed {seed}: only {len(births)} births')
   stations=[{'x':c.mem[0x6c92+i]%13,'y':c.mem[0x6c92+i]//13} for i in range(size)]
   row={'level':lv+1,'seed':seed,'initial':initial,'interval':c.mem[0x3d],'divider':divider,'births':births,'randoms':randoms,'stations':stations}
   if args.trace_rng:row['draws']=c.draws
