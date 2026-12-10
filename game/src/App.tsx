@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
 import { c64TurboMultiplier } from './game/engine/Engine'
+import { junctionAtTile } from './game/engine/routing'
 import { useGameLoop } from './game/useGameLoop'
 import { invalidateStatic, preloadTileFiles } from './game/render'
 import { preloadGrounds } from './game/render/ground'
@@ -137,8 +138,6 @@ export default function App() {
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
-  const [turboLevel, setTurboLevel] = useState<'c64' | '4x'>('c64')
-  const turboLevelRef = useRef<'c64' | '4x'>('c64')
   const turboPointerRef = useRef<number | null>(null)
   const [summary, setSummary] = useState<{ level: number; timePoints: number; crashPoints: number; deliveryPoints: number; turboPoints: number; cumulative: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
@@ -396,7 +395,7 @@ export default function App() {
           y: Math.max(0, Math.min(engine.level.heightPx, c.y + move[1])),
         }
         // snap to nearest junction for hover
-        hoverRef.current = nearestJunction(engine, cursorRef.current.x, cursorRef.current.y)
+        hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -437,19 +436,13 @@ export default function App() {
     if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
     turboPointerRef.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
-    engine.speedMultiplier = turboLevelRef.current === 'c64' ? c64TurboMultiplier(engine.params.tick) : 4
+    engine.speedMultiplier = c64TurboMultiplier(engine.params.tick)
     setSpeedMultiplier(engine.speedMultiplier)
   }, [])
 
   const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
     if (turboPointerRef.current === e.pointerId) stopTurbo()
   }, [stopTurbo])
-
-  const selectTurboLevel = useCallback(() => {
-    const next = turboLevelRef.current === 'c64' ? '4x' : 'c64'
-    turboLevelRef.current = next
-    setTurboLevel(next)
-  }, [])
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
@@ -459,7 +452,7 @@ export default function App() {
     if (!p) return
     cursorRef.current = p
     const toggled = engine.toggleAt(p.x, p.y)
-    if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
+    if (toggled) hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
     else beginTurbo(e)
   }, [pointerToBoard, beginTurbo])
 
@@ -468,7 +461,7 @@ export default function App() {
     if (!engine) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
-    hoverRef.current = nearestJunction(engine, p.x, p.y)
+    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
     if (e.pointerType === 'mouse') cursorRef.current = p
   }, [pointerToBoard])
 
@@ -480,7 +473,7 @@ export default function App() {
       x: Math.max(0, Math.min(engine.level.widthPx, c.x + dx * 24)),
       y: Math.max(0, Math.min(engine.level.heightPx, c.y + dy * 24)),
     }
-    hoverRef.current = nearestJunction(engine, cursorRef.current.x, cursorRef.current.y)
+    hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
   }, [])
 
   const dpadToggle = useCallback(() => {
@@ -611,8 +604,7 @@ export default function App() {
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
         <span className="stat" title="Punkty naliczane za turbo">BONUS TURBO <b ref={turboRef}>0</b></span>
-        <button className="speedControl" onClick={selectTurboLevel} title="Wybierz turbo C64 lub dodatkowy tryb 4×">TURBO <b>{turboLevel === 'c64' ? 'C64' : '4×'}</b></button>
-        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title="Przytrzymaj, aby przyspieszyć">{speedMultiplier === 1 ? 'TRZYMAJ' : `${speedMultiplier}×`}</button>
+        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title="Przytrzymaj, aby przyspieszyć">{speedMultiplier === 1 ? 'TURBO · TRZYMAJ' : `TURBO ${speedMultiplier}×`}</button>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">
             <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms
@@ -692,19 +684,4 @@ export default function App() {
         </div>
     </div>
   )
-}
-
-function nearestJunction(engine: Engine, x: number, y: number): number {
-  let best = -1
-  let bestD = 40 * 40
-  for (const j of engine.level.junctions) {
-    const dx = j.vertex.px - x
-    const dy = j.vertex.py - y
-    const d = dx * dx + dy * dy
-    if (d < bestD) {
-      bestD = d
-      best = j.idx
-    }
-  }
-  return best
 }

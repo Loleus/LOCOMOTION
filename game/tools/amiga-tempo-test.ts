@@ -16,7 +16,6 @@ assert.ok(spawn - blink >= STATION_WARNING_SECONDS - 0.02 && spawn - blink < STA
 assert.ok(depart - spawn >= STATION_HOLD_SECONDS - 0.02 && depart - spawn < STATION_HOLD_SECONDS + 0.04)
 assert.ok(second - spawn >= 24 && second - spawn < 26)
 assert.ok(speed > 1.03 && speed < 1.05, `A1 average tiles/s: ${speed}`)
-assert.deepEqual([e.speedMultiplier, e.cycleSpeed(), e.cycleSpeed(), e.cycleSpeed()], [1, 2, 4, 1])
 let successes=0, deliveries=0
 for (let seed=1; seed<=30; seed++) {
  let state=seed; const rnd=()=> {state=(Math.imul(state,1664525)+1013904223)>>>0; return state/4294967296}

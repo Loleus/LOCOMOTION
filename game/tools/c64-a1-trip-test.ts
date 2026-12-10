@@ -37,14 +37,14 @@ for(const orig of original.transitions){
 console.log(`A1 B→A: ${original.transitions.length} tile entry times within two PAL ticks; first movement and delivery within one`)
 
 
-// Turbo advances the same fixed 60 Hz steps at two/four times the real rate.
-for(const multiplier of [2,4]){
+// C64 A1 turbo advances the smooth simulation twice as fast.
+for(const multiplier of [2]){
  const sim=new Engine(1,0,events,()=>0,{infiniteTime:true});sim.sourceTrafficEnabled=false;sim.spawnTimer=1e6;sim.setPhase('running')
  for(const sw of original.switches){
   const j=sim.level.junctions.find(j=>j.vertex.px===(sw.x+.5)*24&&j.vertex.py===(sw.y+.5)*24)!
   j.state=sim.level.tiles[sw.y][sw.x]===sw.tile?0:1
  }
- assert.ok(sim.spawnRobot());sim.cycleSpeed();if(multiplier===4)sim.cycleSpeed()
+ assert.ok(sim.spawnRobot());sim.speedMultiplier=multiplier
  assert.equal(sim.speedMultiplier,multiplier)
  let wall=0
  for(let frame=0;frame<60*20&&!sim.delivered;frame++){
@@ -54,4 +54,4 @@ for(const multiplier of [2,4]){
  assert.equal(sim.delivered,1,`${multiplier}x must deliver`)
  assert.ok(Math.abs(wall-delivery/multiplier)<=1/60+1e-8,`${multiplier}x wall time ${wall}`)
 }
-console.log('Same trip also takes 1/2 and 1/4 real time at 2x and 4x')
+console.log('Same trip also takes 1/2 real time at C64 A1 turbo')

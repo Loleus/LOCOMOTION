@@ -1,20 +1,13 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Aktualny silnik kampanii (50i18)
+## Aktualny silnik kampanii (50i19)
 
-Turbo dziala tylko podczas przytrzymania; mozna wybrac tempo C64 lub
-dodatkowe 4×. C64 przyspiesza wedlug dzielnika poziomu (2–5×).
-Ostatnia dostawa uwzglednia jeszcze kolizje i zegar na granicy kroku.
-Oryginal C64 mial jeden tryb turbo uruchamiany przytrzymanym fire poza
-zwrotnica; drugi poziom jest dodatkiem remake'u. Szczegoly: `tools/TIMING_C64.md`.
-
-Reguly generatora stacji z kodu C64 sa podlaczone do gry: liczniki stacji,
-nakladajace sie ostrzezenia, rezerwacja miejsc i wspolny cel w chwili
-materializacji. Losowanie pochodzi z przegladarki, bez emulacji procesora
-lub rastra; ruch i grafika pozostaja plynne HD. Testy porownuja kontrolowane
-przypadki ze zdezasemblowanym oryginalem, ale nie dowodza pelnej zgodnosci
-przebiegu gry ani rzeczywistego rozkladu losowania. Szczegoly i ograniczenia:
-`tools/TIMING_C64.md`, sekcja 50i16. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
+Zwrotnica jest wybierana tylko w obrebie swojego kafla; poza nim dziala
+przytrzymywane turbo C64. Dodatkowy tryb z Amigi zostal usuniety. Oryginal C64
+pozwala na trase do stacji startowej, ale remake celowo przekierowuje taki cel
+na kolejna stacje, zgodnie z uwaga uzytkownika. Pozostala logika generatora
+pozostaje oparta na oryginale. Szczegoly i ograniczenia: `tools/TIMING_C64.md`,
+sekcja 50i19. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
 
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 

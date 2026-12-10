@@ -5,7 +5,7 @@ import { stationHue } from '../render'
 import { music } from '../audio'
 import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from './collisions'
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
-import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
+import { bfsDistances, chooseCrossingExit, junctionAtTile } from './routing'
 import { c64SmoothTravelDistance } from './c64CurvePace'
 import { calculateC64Score } from './c64Score'
 import { C64Traffic } from './c64Traffic'
@@ -58,10 +58,6 @@ export class Engine {
   phase: Phase = 'ready'
   /** Effective simulation speed; the interface activates turbo while held. */
   speedMultiplier: number = 1
-  cycleSpeed(): number {
-    this.speedMultiplier = this.speedMultiplier === 1 ? 2 : this.speedMultiplier === 2 ? 4 : 1
-    return this.speedMultiplier
-  }
   private pendingResult: 'levelclear' | 'gameover' | null = null
   /** Final delivery awaits the next original-order logic boundary. */
   private completionPending = false
@@ -173,9 +169,9 @@ export class Engine {
     this.phase = p
   }
 
-  /** toggle the junction nearest to pixel position; returns true if toggled */
-  toggleAt(px: number, py: number, radius = CELL * 1.2): boolean {
-    const best = nearestJunction(this.level, px, py, radius)
+  /** Toggle only the switch in the selected tile. */
+  toggleAt(px: number, py: number): boolean {
+    const best = junctionAtTile(this.level, px, py)
     if (best < 0) return false
     this.toggleJunction(best)
     return true
@@ -229,6 +225,10 @@ export class Engine {
     // $6AE5 reads the current global destination at materialization, which
     // may equal the departure station. Debug/custom spawn keeps its old rule.
     let dest = c64Destination ?? homeIdx
+    // Remake safeguard: unlike C64, do not assign the origin as destination.
+    // Keep the original global scheduler destination unchanged.
+    if (c64Destination !== undefined && dest === homeIdx && this.level.stations.length > 1)
+      dest = (dest + 1) % this.level.stations.length
     if (c64Destination === undefined) {
       let guard = 0
       while (dest === homeIdx && guard++ < 20) dest = Math.floor(this.rnd() * this.level.stations.length)
@@ -568,7 +568,7 @@ export class Engine {
         if (this.clockCounter < 0) {
           this.clockCounter = 49
           // $7002 increments the bonus counter on this same underflow when
-          // turbo is active. HD's explicit 2x/4x modes both map to that flag;
+          // turbo is active. The held C64 mode maps to that flag;
           // the render loop already advances more simulation ticks per second.
           if (this.speedMultiplier !== 1) this.turboCount = (this.turboCount + 1) % 1000
           if (this.timeLeft > 0) this.timeLeft--

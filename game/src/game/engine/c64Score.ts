@@ -1,5 +1,5 @@
 /** Original C64 result-screen arithmetic ($84C9 and $9B14).
- * HD maps either 2x or 4x to the original binary turbo-enabled flag;
+ * HD maps held C64 turbo to the original binary turbo-enabled flag;
  * exact 50 Hz input phase and C64's single acceleration mode differ. */
 export interface C64ScoreInput {
   success: boolean

@@ -31,8 +31,8 @@ e.setPhase('running');e.setTrainers(true,true);for(let i=0;i<100;i++)e.step(.04)
 e.setTrainers(false,true);for(let i=0;i<50;i++)e.step(.04);assert.equal(e.turboCount,1)
 e.speedMultiplier=1;for(let i=0;i<50;i++)e.step(.04);assert.equal(e.turboCount,1)
 // Each mode changes simulation rate in useGameLoop, not the per-underflow
-// award: after equal SIMULATED time, 2x and 4x have identical counts.
-for (const speed of [2,4] as const) {
+// award: after equal SIMULATED time, all level-dependent rates have identical counts.
+for (const speed of [2,3,4,5] as const) {
  const x=new Engine(1,0,ev,()=>.8,{ghost:true});x.sourceTrafficEnabled=false;x.spawnTimer=1e6;x.setPhase('running');x.speedMultiplier=speed
  assert.ok(x.spawnRobot());x.robots[0].holdT=1000
  for(let realFrame=0;realFrame<120;realFrame++)for(let sim=0;sim<speed;sim++)x.step(1/60)
@@ -72,4 +72,4 @@ for(const success of [false,true])for(const scoring of [false,true]){
  assert.equal(x.score,scoring?expected.cumulative:123)
  if(success)assert.deepEqual(summary,expected);else assert.equal(gameOver,x.score)
 }
-console.log('1920 original clock cases match HD turbo counter; both modes, pause, trainer, success/failure scoring and practice verified')
+console.log('1920 original clock cases match HD turbo counter; level-dependent speeds, pause, trainer, success/failure scoring and practice verified')

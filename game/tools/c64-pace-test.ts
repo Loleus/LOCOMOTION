@@ -18,5 +18,4 @@ const start=r.from.px+r.t*24
 for(let i=0;i<60;i++)e.step(1/60)
 const end=r.from.px+(r.to.px-r.from.px)*r.t
 assert.ok(Math.abs(end-start-25)<1e-6,`one real second at 1x moves 25 pixels, got ${end-start}`)
-assert.deepEqual([e.speedMultiplier,e.cycleSpeed(),e.cycleSpeed(),e.cycleSpeed()],[1,2,4,1])
 console.log(`A1/A2 normal speed 25 px/s, all ${LEVEL_COUNT} levels use original PAL divider, uniform train speed`)

@@ -20,10 +20,10 @@ for(let group=0;group<400;group++){
  if(a.robots.some(r=>r.home===r.dest))sawSameStation=true
 }
 assert.ok(sawOverlap,'several warnings can coexist')
-assert.ok(sawSameStation,'the original can set the departure station as destination')
+assert.equal(sawSameStation,false,'the remake prevents same-station destinations')
 // Turbo changes how many ordinary smooth simulation steps are consumed per
 // wall-clock frame, not the traffic rules themselves.
-for(const speed of [2,4] as const){
+for(const speed of [2,3,4,5] as const){
  const fast=setup(),normal=setup();fast.speedMultiplier=speed
  for(let frame=0;frame<500;frame++){
   for(let i=0;i<speed;i++){fast.step(1/60);hold(fast);normal.step(1/60);hold(normal)}
@@ -49,4 +49,4 @@ for(const speed of [2,4] as const){
   assert.deepEqual({timer:p.timer,destination:p.destination,active:e.liveCount(),warnings:p.warnings,delivered:e.delivered},original,`reservation tick ${tick}`)
  }
 }
-console.log('Integrated traffic remains equivalent across 50/60 Hz, pause and 2x/4x; reservations obey tick order')
+console.log('Integrated traffic remains equivalent across 50/60 Hz, pause and C64 level-dependent turbo rates; reservations obey tick order')

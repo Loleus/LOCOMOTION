@@ -9,7 +9,7 @@ type Init={interval:number;cap:number;divider:number;counters:number[];pointer:n
 type Row=[number[][],number,number,number,number,number[],number[],number,number,number,number,number]
 const cases=JSON.parse(out.stdout) as {name:string;init:Init;trace:Row[]}[]
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-let frames=0,created=0,overlap=0
+let frames=0,created=0,overlap=0,remapped=0
 for(const [idx,c] of cases.entries()){
  let liveByte=0, initDone=false
  const rng=new C64Random(c.init.pointer,c.init.a,c.init.b,()=>liveByte)
@@ -21,13 +21,18 @@ for(const [idx,c] of cases.entries()){
   liveByte=byte
   if(released>=0){const bot=slots[released];assert.ok(bot,`${c.name} ${frame} release slot ${released}`);e.robots=e.robots.filter(x=>x!==bot);slots[released]=null}
   const known=new Set(e.robots);e.step(.02)
-  const births:number[][]=[]
+  const births:number[][]=[], homes:number[]=[]
   for(const bot of e.robots){
-   if(!known.has(bot)){const slot=slots.indexOf(null);assert.ok(slot>=0);slots[slot]=bot;births.push([slot,bot.dest]);created++}
+   if(!known.has(bot)){const slot=slots.indexOf(null);assert.ok(slot>=0);slots[slot]=bot;births.push([slot,bot.dest]);homes.push(bot.home);created++}
    bot.holdT=1e9 // synthetic releases, not a movement or gameplay test
   }
   const p=traffic.spawner
-  assert.deepEqual(births,expectedCreated,`${c.name} ${frame} births`)
+  const adjusted=expectedCreated.map(([slot,dest],i)=>{
+   if(dest===homes[i]) { remapped++; return [slot,(dest+1)%c.init.counters.length] }
+   return [slot,dest]
+  })
+  assert.deepEqual(births,adjusted,`${c.name} ${frame} births (same-station safeguard)`)
+  assert.ok(homes.every((home,i)=>births[i][1]!==home))
   assert.equal(p.timer,timer,`${c.name} ${frame} timer`);assert.equal(p.destination,destination,`${c.name} ${frame} destination`)
   assert.deepEqual(p.counters,counters,`${c.name} ${frame} counters`);assert.deepEqual(p.warnings,warnings,`${c.name} ${frame} warnings`)
   assert.equal(e.pendingEntries.length+e.liveCount(),reserved,`${c.name} ${frame} reserved`)
@@ -37,4 +42,5 @@ for(const [idx,c] of cases.entries()){
   if(e.pendingEntries.length>1)overlap++;frames++
  }
 }
-console.log(`HD integrated traffic matches original for ${frames} controlled PAL frames on 108 levels, ${created} births, ${overlap} overlapping-warning frames; RNG bytes and releases injected, movement/collisions excluded`)
+assert.ok(remapped>0,'controlled oracle exercises safeguard')
+console.log(`HD traffic matches original scheduler for ${frames} controlled PAL frames, ${created} births, ${remapped} intentionally remapped same-station destinations, ${overlap} overlapping-warning frames; synthetic releases, no motion/collisions`)
