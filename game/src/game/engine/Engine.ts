@@ -9,6 +9,7 @@ import { bfsDistances, chooseCrossingExit, junctionAtTile } from './routing'
 import { c64SmoothTravelDistance } from './c64CurvePace'
 import { calculateC64Score } from './c64Score'
 import { C64Traffic } from './c64Traffic'
+import { sourceBootstrapCounters } from './c64TrafficBootstrap'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
@@ -136,8 +137,13 @@ export class Engine {
     // does not emulate the C64 raster/RAM random sequence or distribution.
     const trafficRandom = opts.trafficRandom ?? Math.random
     const randomByte = () => Math.min(255, Math.max(0, Math.floor(trafficRandom() * 256)))
-    this.traffic = interval !== undefined && this.level.stations.length > 0
-      ? new C64Traffic(interval, this.level.stations.length, this.params.maxRobots, randomByte) : null
+    const stationCount = this.level.stations.length
+    // Seed one source-derived initial counter tuple, not independent random
+    // station counters. The tuple is a snapshot of original $6A76 behavior;
+    // later resets still use independent browser entropy, not simulated RAM.
+    this.traffic = interval !== undefined && stationCount > 0
+      ? new C64Traffic(interval, stationCount, this.params.maxRobots, randomByte,
+          sourceBootstrapCounters(stationCount, randomByte())) : null
     this.infiniteTime = !!opts.infiniteTime
     this.collisionsEnabled = opts.collisionsEnabled !== false
     this.ghost = !!opts.ghost

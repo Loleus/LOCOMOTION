@@ -1,12 +1,17 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Aktualny silnik kampanii (50i20)
+## Aktualny silnik kampanii (50i21)
 
 Zwrotnica jest wybierana tylko w obrebie swojego kafla; poza nim dziala
 przytrzymywane turbo C64. Dodatkowy tryb z Amigi zostal usuniety. Oryginal C64 pozwala na trase do stacji startowej i zgodnie z decyzja
 uzytkownika remake znowu ja zachowuje. Plynne ruszanie uwzglednia reszte
 czasu po zakonczeniu postoju; nie emuluje ruchu sprite'ow. Szczegoly i ograniczenia: `tools/TIMING_C64.md`,
-sekcja 50i20. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
+sekcja 50i21. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
+
+Liczniki poczatkowe stacji pochodza teraz z probek oryginalnego $6A76;
+pozniejsze losowanie i prawdziwy rozklad rastra nie sa emulowane. Oryginalny
+kod dopuszcza jednoczesne ostrzezenia wielu stacji. Sprawdzono 575 kierunkow
+i postojow wyjazdu z rzeczywistych stacji; caly ruch nie jest jeszcze dowiedziony.
 
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 
