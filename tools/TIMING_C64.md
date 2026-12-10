@@ -631,7 +631,11 @@ one byte per draw. A level creates at most `orders + maxRobots` trains, each
 with one warning draw and one draw per two colliding trains, so the pointer
 cannot pass `$6943` even with the worst raster byte `$FF`. The static HD RNG
 snapshot (`$6800-$71FF`) therefore covers the whole read path of every
-campaign level; the observed pointer range is `$6802-$690C`.
+campaign level; the observed pointer range is `$6802-$690C`. `$6B93` is the
+first byte the original changes at runtime, so in a normal level the
+generator reads program memory only: the HD RNG is exact for the whole
+campaign, and the live-field model matters only for artificially positioned
+pointers.
 
 The control byte is 0 in the original because `$8591` zeroes `$D011` before
 every `$6800` call; the HD production start uses 0 accordingly. Controlled

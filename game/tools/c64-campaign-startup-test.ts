@@ -139,13 +139,19 @@ assert.equal(transitions,107)
 // pointer is reset by the seeding routine at every level start and advances
 // by one per draw; a level can create at most orders+maxRobots trains, each
 // with one warning draw and at most one collision draw per two trains.
+// $6B93 is the first byte the original changes at runtime, so a level that
+// stays below it reads program memory only.
 const SNAPSHOT_END=0x7200
+const FIRST_LIVE_BYTE=0x6B93
 for(const c of cases){
   const meta=levelMeta(c.level)
   const trains=meta.orders+meta.maxRobots
   const draws=c.stations+trains+Math.ceil(trains/2)
   assert.ok(0x6800+255+draws<SNAPSHOT_END,`the RNG pointer could leave the snapshot in ${c.name}`)
-  for(const s of c.seeds)
+  assert.ok(0x6800+255+draws<FIRST_LIVE_BYTE,`the RNG pointer could reach live memory in ${c.name}`)
+  for(const s of c.seeds){
     assert.ok(s.warning.pointer<SNAPSHOT_END,`the RNG draw left the snapshot in ${c.name}/${s.seed}`)
+    assert.ok(s.warning.pointer<FIRST_LIVE_BYTE,`the RNG draw reached live memory in ${c.name}/${s.seed}`)
+  }
 }
 console.log(`${cases.length} campaign levels x 256 raster bytes match the original start ($6802 seeding, $6A76 counters, RNG pointer/$5A/$5B, program bytes, first draw); ${engineCases} playable-engine starts reproduce the first station warning; ${transitions} level transitions re-seed the generator; no hardware probability claimed`)

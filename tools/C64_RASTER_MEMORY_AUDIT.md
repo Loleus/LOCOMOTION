@@ -76,4 +76,6 @@ Wskaźnik `$58/$59` jest zerowany przy każdym starcie poziomu (seeding `$6802`)
 
 **Statyczny zrzut RNG HD (`$6800-$71FF`, 2560 bajtów) pokrywa więc w całości ścieżkę odczytu każdego poziomu kampanii** — obserwowany zakres wskaźnika to `$6802-$690C`. Regresja `game/tools/c64-campaign-startup-test.ts` wylicza to ograniczenie z danych poziomów i pilnuje, żeby wskaźnik nie wyszedł poza okno zrzutu.
 
+**Wniosek mocniejszy: w normalnym poziomie generator czyta wyłącznie pamięć programu.** `$6B93` to pierwszy bajt, który oryginał zmienia w trakcie gry (pierścień wartości robota). Wskaźnik nie może do niego dotrzeć (maksymalnie `$6943`), więc w całej kampanii odczyty `$71F1` zawsze trafiają w kod programu, który jest bajt w bajt taki sam w HD. Żadna aproksymacja żywej pamięci nie jest potrzebna — model żywych pól (`$6C19-$6C25`, cyfry HUD, tabele stacji `$6C92-$6D0D`, pierścień `$6B93-$6B9F`) ma znaczenie tylko dla sztucznie ustawionego wskaźnika w testach kontrolowanych, nie dla normalnej rozgrywki. Nadal nie znamy rozkładu seeda rastra, czyli nie znamy częstości losowań.
+
 To dotyczy tylko ścieżki odczytu. Wskaźnik nigdy nie wychodzi poza `$71FF` *w obrębie poziomu*; między poziomami jest zerowany, więc nie dziedziczy poprzedniego poziomu. Nadal nie modelujemy rozkładu seeda rastra ani zawartości żywej pamięci poza wymienionymi w tym dokumencie adresami.
