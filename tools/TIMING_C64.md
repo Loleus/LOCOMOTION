@@ -626,6 +626,13 @@ station and its drawn counter. The campaign transition was checked as well:
 starting the next level on the same machine re-seeds the generator and
 rebuilds the station counters (107 transitions; level 108 has no successor).
 
+The pointer is reset by the seeding routine at every level start and moves
+one byte per draw. A level creates at most `orders + maxRobots` trains, each
+with one warning draw and one draw per two colliding trains, so the pointer
+cannot pass `$6943` even with the worst raster byte `$FF`. The static HD RNG
+snapshot (`$6800-$71FF`) therefore covers the whole read path of every
+campaign level; the observed pointer range is `$6802-$690C`.
+
 The control byte is 0 in the original because `$8591` zeroes `$D011` before
 every `$6800` call; the HD production start uses 0 accordingly. Controlled
 VIC values are inputs, not a raster timing model: no hardware distribution of

@@ -69,3 +69,11 @@ Dalszy krok: zweryfikować pełne ścieżki początek/restart/kolejny poziom, po
 **Przejście kampanii resetuje generator.** Wszystkie trzy miejsca wywołania `$6800` (`$8271`, `$83F2`, `$84B2`) wywołują najpierw `$8591`, który zeruje `$D011`, a potem seeding z rastra. Każdy start poziomu — również kolejny poziom w kampanii — reseeduje więc wskaźnik i liczniki `$5A`/`$5B` oraz przebudowuje liczniki stacji `$6A76`. Sprawdzone na 107 przejściach (poziom 108 nie ma następnika): po reseedzie wskaźnik to `$6800 + seed + liczba stacji`, `$5A = seed + liczba stacji`, `$5B = liczba stacji` (bajt kontrolny 0). HD tworzy nowy `Engine` na poziom, czyli robi to samo.
 
 Kontrolowane wartości rejestrów VIC są wejściami testu, a nie modelem czasu rastra: nie znamy rozkładu seeda w prawdziwej grze i nie twierdzimy żadnej częstości.
+
+## Zasięg wskaźnika generatora w jednym poziomie (50i24)
+
+Wskaźnik `$58/$59` jest zerowany przy każdym starcie poziomu (seeding `$6802`), a `$71F1` przesuwa go o jeden na losowanie. W jednym poziomie oryginał losuje: raz na stację przy starcie (`$6A76`), raz na każde ostrzeżenie stacji (`$6AD4`) i raz na każdą parę zderzających się pociągów (`$714E`). Poziom tworzy najwyżej `zamówienia + maxRobotów` pociągów (tyle można zdążyć, zanim ostatnie zamówienie zostanie dostarczone), a każda para zderzeń zużywa dwa pociągi. Przy maksymalnych danych kampanii (30 zamówień, 7 robotów, 12 stacji) to najwyżej 68 losowań, czyli wskaźnik sięga najwyżej `$6943` przy najgorszym ziarnie `$FF`.
+
+**Statyczny zrzut RNG HD (`$6800-$71FF`, 2560 bajtów) pokrywa więc w całości ścieżkę odczytu każdego poziomu kampanii** — obserwowany zakres wskaźnika to `$6802-$690C`. Regresja `game/tools/c64-campaign-startup-test.ts` wylicza to ograniczenie z danych poziomów i pilnuje, żeby wskaźnik nie wyszedł poza okno zrzutu.
+
+To dotyczy tylko ścieżki odczytu. Wskaźnik nigdy nie wychodzi poza `$71FF` *w obrębie poziomu*; między poziomami jest zerowany, więc nie dziedziczy poprzedniego poziomu. Nadal nie modelujemy rozkładu seeda rastra ani zawartości żywej pamięci poza wymienionymi w tym dokumencie adresami.

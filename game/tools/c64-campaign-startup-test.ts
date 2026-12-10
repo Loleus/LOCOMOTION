@@ -134,4 +134,18 @@ for(const c of cases){
   transitions++
 }
 assert.equal(transitions,107)
+
+// The static RNG snapshot must cover the whole read path of a level. The
+// pointer is reset by the seeding routine at every level start and advances
+// by one per draw; a level can create at most orders+maxRobots trains, each
+// with one warning draw and at most one collision draw per two trains.
+const SNAPSHOT_END=0x7200
+for(const c of cases){
+  const meta=levelMeta(c.level)
+  const trains=meta.orders+meta.maxRobots
+  const draws=c.stations+trains+Math.ceil(trains/2)
+  assert.ok(0x6800+255+draws<SNAPSHOT_END,`the RNG pointer could leave the snapshot in ${c.name}`)
+  for(const s of c.seeds)
+    assert.ok(s.warning.pointer<SNAPSHOT_END,`the RNG draw left the snapshot in ${c.name}/${s.seed}`)
+}
 console.log(`${cases.length} campaign levels x 256 raster bytes match the original start ($6802 seeding, $6A76 counters, RNG pointer/$5A/$5B, program bytes, first draw); ${engineCases} playable-engine starts reproduce the first station warning; ${transitions} level transitions re-seed the generator; no hardware probability claimed`)
