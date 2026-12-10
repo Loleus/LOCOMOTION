@@ -10,6 +10,7 @@
     "generate:assets": "python3 ../tools/generate_ground.py",
     "export:assets": "esbuild tools/export_assets.ts --bundle --platform=node --external:@napi-rs/canvas --outfile=tools/export_assets.tmp.cjs --format=cjs && node tools/export_assets.tmp.cjs",
     "test:routes": "esbuild tools/c64-route-parity-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-route-parity.mjs && node node_modules/.tmp/c64-route-parity.mjs",
+    "test:routes:execution": "esbuild tools/c64-route-execution-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-route-execution.mjs && node node_modules/.tmp/c64-route-execution.mjs",
     "build:pwa": "node scripts/build.mjs pwa",
     "build:platforms": "node scripts/build.mjs poki crazygames yandex gryfek itch",
     "build:all": "node scripts/build.mjs all"

@@ -108,6 +108,12 @@ Potwierdzone przez `tools/c64_wrong_station_oracle.py` i test
   odczytem, a nie zapisem. **Znaczenie tych 6 bajtow nie jest ustalone.**
   Tablica `$C678` jest statyczna i indeksowana **tylko numerem celu**, nie
   stacja startowa, wiec nie opisuje trasy od stacji do stacji.
+  **Rozstrzygniete 50i18: bufor trasy NIE wplywa na trase.** `tools/c64_route_execution.py`
+  prowadzi pociag prawdziwym kodem 6502 (`$6AE5` + `$750E`) i dla wszystkich
+  575 stacji kampanii odwiedzone komorki sa identyczne z trasami oracle'a,
+  ktory bufora w ogole nie modeluje. Bufor jest wiec czyms innym niz opis
+  trasy (prawdopodobnie dane animacji), a sama trasa jest wylacznie
+  skryptami kafli.
 - **Skrypty wszystkich kodow kafli** nie sa zdekodowane; ustalono
   prosty (`$03`/`$05`/`$07`/`$09`/`$14` pionowo, `$01`/`$0B`/`$0F`/`$11`/
   `$13` poziomo, `$15`/`$16`/`$17`/`$18` luki, `$23`..`$26` skrzyzowania)
@@ -117,6 +123,13 @@ Potwierdzone przez `tools/c64_wrong_station_oracle.py` i test
   skrzyzowaniu uzywa skryptu kafla, a ten nie zalezy od celu. Czy skrypt
   skrzyzowania zawsze prowadzi na wprost, nie zostalo jeszcze sprawdzone
   dla wszystkich skrzyzowan kampanii.
+  **Rozstrzygniete 50i17: w kampanii nie ma skrzyzowan.** Wszystkie komorki
+  4-portowe kampanii maja kod `$01`, a to zwrotnica z dwoma stanami
+  (E-W / N-S), nie skrzyzowanie z wyborem wyjscia. Wszystkie komorki
+  3-portowe maja kody `$03`/`$05`/`$07`/`$09`/`$0B`/`$0D`/`$0F`/`$11`, wiec
+  w kampanii nie wystepuje ani jeden przypadek, w ktorym HD musialby wybrac
+  wyjscie BFS. Regula BFS HD dotyczy tylko 36 planszow edytora, ktore nie
+  pochodza z oryginalu.
 - **Wspolczynnik `$3E`** z rekordu poziomu i czyszczenie bufora trasy w
   `$7540` nie maja ustalonego znaczenia.
 

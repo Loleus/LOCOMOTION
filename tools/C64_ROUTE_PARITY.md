@@ -73,6 +73,36 @@ Trzy elementy:
    Test bundluje się przez `esbuild` (już jest w `devDependencies`, więc
    nic nie dochodzi z sieci) i kończy się **błędem przy każdej niezgodności**.
 
+## Łańcuch dowodu: ROM → interpreter → HD
+
+Regresja z punktu 2 porównuje HD z **oracle'em** (`tools/c64_route_oracle.py`),
+czyli z moją reimplementacją interpretera skryptów w Pythonie. Żeby domknąć
+łańcuch, oracle trzeba porównać z **prawdziwym kodem 6502**:
+
+| krok | narzędzie | co porównuje |
+|---|---|---|
+| 1 | `tools/c64_route_execution.py` | kod ROM-u vs oracle |
+| 2 | `game/tools/c64-route-parity-test.ts` | oracle vs graf HD |
+
+**Krok 1** uruchamia oryginalny kod 6502: `$6AE5` materializuje pociąg na
+stacji (argument X = indeks stacji, cel z `$6C22`), `$750E` przesuwa każdy
+pociąg o jeden krok, a narzędzie zapisuje indeks mapy ($A2 + 4*slot), który
+pociąg faktycznie odwiedza. Pociąg dostaje cel = stacja, na której kończy
+się trasa oracle'a (żeby dostawa zgadzała się co do komórki); trasa
+kończąca się na zamkniętej zwrotnicy dostaje cel, którego trasa nie
+odwiedza. Oczekiwanie na zwrotnicy (`$FD` czeka na licznik `$77`) nie
+zmienia trasy, więc w walidacji jest skracane do jednego kroku.
+
+Wynik: **575 tras, 4060 komórek, 0 niezgodności** — kod oryginału prowadzi
+pociąg dokładnie przez komórki, które podaje oracle. Regresja w repo:
+```bash
+cd game && npm run test:routes:execution     # ok. 1 min
+```
+
+To rozstrzyga też, że **bufor trasy** (`$0E45` + 64*slot, wypełniany z tablicy
+`$C678` zależnie od celu) **nie wpływa na trasę** — oracle go w ogóle nie
+modeluje, a mimo to zgadza się z wykonaniem oryginału dla każdej stacji.
+
 ## Adresy w ROM-ie
 
 | Adres | Znaczenie |
@@ -178,8 +208,10 @@ celu i od przełączników ustawionych przez gracza.
 |---|---|
 | `tools/c64_route_export.py` | eksporter tras + tabeli wiringu z ROM-u |
 | `tools/c64_route_oracle.py` | oracle: interpreter skryptów, `source_wiring`, stacje |
+| `tools/c64_route_execution.py` | **walidacja oracle'a na prawdziwym kodzie 6502** |
 | `tools/c64_tile_scripts.py` | dekoder skryptów kafelka (adresy ROM-u) |
 | `tools/c64_hd_route_compare.py` | porównanie ścisłe source↔HD (python) |
 | `tools/c64_route_trace.py` | tracer runtime do walidacji oracle'a |
-| `game/tools/c64-route-parity-test.ts` | regresja w repozytorium |
+| `game/tools/c64-route-parity-test.ts` | regresja w repozytorium (oracle ↔ HD) |
+| `game/tools/c64-route-execution-test.ts` | regresja w repozytorium (ROM ↔ oracle) |
 | `game/src/game/level.ts` | model HD: `TILE_PAIRS`, `buildGraph` |
