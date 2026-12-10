@@ -49,7 +49,7 @@ export class Engine {
   levelIdx1: number // 1-based
   params: LevelParams
   phase: Phase = 'ready'
-  /** Right click cycles normal, double and quadruple simulation speed. */
+  /** Effective simulation speed; the interface activates turbo while held. */
   speedMultiplier: 1 | 2 | 4 = 1
   cycleSpeed(): 1 | 2 | 4 {
     this.speedMultiplier = this.speedMultiplier === 1 ? 2 : this.speedMultiplier === 2 ? 4 : 1

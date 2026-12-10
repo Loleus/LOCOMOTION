@@ -1,6 +1,10 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Aktualny silnik kampanii (50i16)
+## Aktualny silnik kampanii (50i17)
+
+Turbo dziala tylko podczas przytrzymania; poziom 2×/4× wybiera sie osobno.
+Oryginal C64 mial jeden tryb turbo uruchamiany przytrzymanym fire poza
+zwrotnica; drugi poziom jest dodatkiem remake'u. Szczegoly: `tools/TIMING_C64.md`.
 
 Reguly generatora stacji z kodu C64 sa podlaczone do gry: liczniki stacji,
 nakladajace sie ostrzezenia, rezerwacja miejsc i wspolny cel w chwili

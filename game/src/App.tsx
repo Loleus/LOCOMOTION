@@ -136,6 +136,9 @@ export default function App() {
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2 | 4>(1)
+  const [turboLevel, setTurboLevel] = useState<2 | 4>(2)
+  const turboLevelRef = useRef<2 | 4>(2)
+  const turboPointerRef = useRef<number | null>(null)
   const [summary, setSummary] = useState<{ level: number; timePoints: number; crashPoints: number; deliveryPoints: number; turboPoints: number; cumulative: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -261,6 +264,7 @@ export default function App() {
       scoring,
     })
     engineRef.current = engine
+    turboPointerRef.current = null
     setSpeedMultiplier(1)
     engine.sfxEnabled = saveRef.current.settings.sfxOn
     engine.setPhase('running')
@@ -409,27 +413,54 @@ export default function App() {
     }
   }, [])
 
-  const cycleSpeed = useCallback(() => {
+  const stopTurbo = useCallback(() => {
+    turboPointerRef.current = null
+    if (engineRef.current) engineRef.current.speedMultiplier = 1
+    setSpeedMultiplier(1)
+  }, [])
+
+  useEffect(() => {
+    if (hudPhase !== 'running') stopTurbo()
+  }, [hudPhase, stopTurbo])
+
+  useEffect(() => {
+    const cancel = () => stopTurbo()
+    const onVisibility = () => { if (document.hidden) cancel() }
+    window.addEventListener('blur', cancel)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { window.removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', onVisibility) }
+  }, [stopTurbo])
+
+  const beginTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
     const engine = engineRef.current
-    if (!engine || engine.phase !== 'running') return
-    setSpeedMultiplier(engine.cycleSpeed())
+    if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
+    turboPointerRef.current = e.pointerId
+    e.currentTarget.setPointerCapture(e.pointerId)
+    engine.speedMultiplier = turboLevelRef.current
+    setSpeedMultiplier(engine.speedMultiplier)
+  }, [])
+
+  const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (turboPointerRef.current === e.pointerId) stopTurbo()
+  }, [stopTurbo])
+
+  const selectTurboLevel = useCallback(() => {
+    const next = turboLevelRef.current === 2 ? 4 : 2
+    turboLevelRef.current = next
+    setTurboLevel(next)
   }, [])
 
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
-    if (!engine || engine.phase !== 'running') return
-    if (e.button === 2 && e.pointerType === 'mouse') {
-      e.preventDefault()
-      cycleSpeed()
-      return
-    }
-    if (e.button !== 0) return
+    if (!engine || engine.phase !== 'running' || (e.button !== 0 && e.button !== 2)) return
+    e.preventDefault()
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
     const toggled = engine.toggleAt(p.x, p.y)
     if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
-  }, [pointerToBoard, cycleSpeed])
+    else beginTurbo(e)
+  }, [pointerToBoard, beginTurbo])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
@@ -579,7 +610,8 @@ export default function App() {
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
         <span className="stat" title="Punkty naliczane za turbo">BONUS TURBO <b ref={turboRef}>0</b></span>
-        <button className="speedControl" onClick={cycleSpeed} title="Tempo: 1×, 2×, 4×" aria-label={`Tempo ${speedMultiplier} razy`}>TEMPO <b>{speedMultiplier}×</b></button>
+        <button className="speedControl" onClick={selectTurboLevel} title="Wybierz siłę turbo">TURBO <b>{turboLevel}×</b></button>
+        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title="Przytrzymaj, aby przyspieszyć">{speedMultiplier === 1 ? 'TRZYMAJ' : `${speedMultiplier}×`}</button>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">
             <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms
@@ -591,6 +623,9 @@ export default function App() {
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
+            onPointerUp={endTurbo}
+            onPointerCancel={endTurbo}
+            onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
 
           />
