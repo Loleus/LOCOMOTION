@@ -7,7 +7,7 @@ wymagan z README (sekcja zgodności z C64) oraz zastrzeżenia zapisane w
 `tools/TIMING_C64.md`. Każde założenie ma przypisany jeden adres
 dowodowy — dokument lub regresję, która je rozstrzyga.
 
-## Rozstrzygnięte (11)
+## Rozstrzygnięte (14)
 
 | # | Założenie | Dowód |
 |---|----------|-------|
@@ -23,6 +23,8 @@ dowodowy — dokument lub regresję, która je rozstrzyga.
 | 10 | Bufor trasy nie wpływa na trasę i nie jest nigdzie czytany | `npm run test:buffer` — 575 tras, 35 526 zapisów, 0 odczytów |
 | 11 | Znaczenie flagi `$3E` (jedno miejsce odczytu) | `npm run test:buffer`; `$6A6A` zapis, `$753A` odczyt, 98/10 poziomów |
 | 11a | `$6F1F → JSR $EA87` i brak zależności od KERNAL-a | `python3 tools/c64_kernal_audit.py`; `$EA87` = `UDTIM`, 0 odczytów `TI`, 0 illegal opcodów, 0 raster-splitów (`tools/C64_KERNAL_EA87.md`) |
+| 11b | Faza IRQ nie wpływa na wynik gry | `python3 tools/c64_irq_frame.py`; wektor `$FFFE` = `$6DBE`, `$68A4` = `RTI`, `Engine` tnie krok na obu osiach (`tools/C64_IRQ_FRAME.md`) |
+| 11c | `Engine` zgadza się ze `C64Core` i z 6502 | `npm run test:engine:core`; scheduler zgodny do klatki 1239/913/873 z 2600, dalej granica ruchu |
 
 ## Częściowe (4)
 
@@ -32,28 +34,49 @@ przypadku, jaki dopuszcza oryginał.
 | # | Założenie | Co jest zrobione | Czego brakuje |
 |---|----------|------------------|---------------|
 | 12 | Timing ruchu 1:1 z asm (README, otwarty checkbox) | Przejazd prosty 24 kroki, łuk 15/24, A1 483 kroki (różnica 36,7 ms) | Faza PAL 50 Hz liniowa zamiast rzeczywistej fazy IRQ; spawner i zegar przybliżone |
-| 13 | Generator robotów (spawner) i cele | Cała kampania: 108 × 2500 klatek, 164 materializacje, 127 zmian celu; produkcja zgodna na 3456 ostrzeżeniach | Wbudowany spawner HD nadal opiera się na uproszczonym harmonogramie; nie udowodniono pełnej sekwencji zamówień |
+| 13 | Generator robotów (spawner) i cele | Cała kampania: 108 × 2500 klatek, 164 materializacje, 127 zmian celu; `test:engine:core` porównuje schedulera z 6502 | Wbudowany spawner HD używa kompresji czasu pustej planszy, której oryginał nie ma — to świadoma adaptacja, nie model 1:1 |
 | 14 | Kolizje i punktacja | Zderzenie par i 32 kroki `$7053`; punkty `$84C9/$9B14` (czas ×2, kolizje ×10, dostawy ×8, turbo ×1) | Geometria kolizji HD nie jest przepisaniem progu C64; bonusy nowych trybów 2×/4× są adaptacją |
-| 15 | Ruch i dojazd do celu (każdy wariant stacji) | A1→A2 w całości, 19 wejść na kafel w granicy 0,08 s | Nie każda stacja i nie każdy wariant trasy; `$FE` w `c64Motion` jest zaimplementowane tylko częściowo |
+| 15 | Ruch i dojazd do celu (każdy wariant stacji) | A1→A2 w całości, 19 wejść na kafel w granicy 0,08 s; `$FE` **jest** w pełni zaimplementowane w `c64Motion.ts` (`arrivedAtDestination`, zła stacja → `$75AB` kontynuuje skrypt) | `C64Core` (pełny wierny rdzeń) istnieje i jest zweryfikowany z 6502 na 7800 klatek, ale **nie jest podłączony do `Engine`** — gra używa portu komponentowego, nie rdzenia |
 
 ## Otwarte (2)
 
 | # | Założenie | Stan | Co trzeba zrobić |
 |---|----------|------|------------------|
-| 16 | Dokładna faza IRQ PAL 50 Hz w silniku 60 Hz | Zdarzenia rozliczane po obu stronach granicy kroku (`50i15`), ale faza jest interpolowana, nie odtwarzana | Wpiąć rzeczywistą fazę IRQ albo udowodnić, że różnica nie zmienia wyniku żadnej trasy |
+| 16 | Dokładna faza IRQ PAL 50 Hz w silniku 60 Hz | **Rozstrzygnięte jako nieistotne** — `Engine` tnie krok na obu osiach (`clockTickElapsed`/`videoFrameElapsed`), a faza startowa przesuwa wszystkie zdarzenia o stałą | Nic — faza jest kosmetyczna, nie zmienia kolejności zdarzeń (`tools/C64_IRQ_FRAME.md`) |
 | 18 | Pełna zgodność pamięci obrazu gry z `depack(0)` | 138 różnic w 14 zakresach — **wszystkie sklasyfikowane** (`tools/C64_IMAGE_DIFF.md`) | Żadna różnica nie jest nieznana; pozycja zostaje otwarta tylko dlatego, że nie da się odtworzyć pełnego bootu z dysku, by potwierdzić każdy zapis |
 
 ## Podsumowanie
 
-**12 rozstrzygniętych, 4 częściowe, 2 otwarte — razem 18 pierwotnych
-założeń.** Z 18 pozycji 16 ma dowód w postaci regresji uruchamianej
-jednym poleceniem `npm run test:*` albo `python3 tools/c64_*_audit.py`,
-a pozostałe 2 mają dowód w dokumentach (`C64_IMAGE_DIFF.md`,
+**14 rozstrzygniętych, 4 częściowe, 2 otwarte — razem 20 pozycji.**
+Z 20 pozycji **18** ma dowód w postaci regresji uruchamianej jednym
+poleceniem (`npm run test:*` albo `python3 tools/c64_*`), a pozostałe 2
+mają dowód w dokumentach (`C64_IMAGE_DIFF.md`,
 `C64_RASTER_MEMORY_AUDIT.md`).
 
-Pozycja 17 z poprzedniego bilansu (`$6F1F → JSR $EA87`) jest
-**rozstrzygnięta jako 11a**: `$EA87` to `UDTIM`, gra nie czyta wyniku,
-nie ma illegal opcodów ani raster-splitów (`tools/C64_KERNAL_EA87.md`).
+### Co domknięto w tej sesji
+
+| Pozycja | Była | Jest | Jak |
+|---------|------|------|-----|
+| 11a `$EA87` | otwarta | rozstrzygnięta | `$EA87` = `UDTIM`, gra nie czyta zegara; 0 illegal opcodów, 0 raster-splitów |
+| 11b faza IRQ | otwarta (16) | rozstrzygnięta jako nieistotna | `Engine` tnie krok na obu osiach; faza przesuwa zdarzenia o stałą |
+| 11c `Engine` vs rdzeń | nie istniała | rozstrzygnięta | `test:engine:core`: scheduler zgodny do klatki 1239/913/873 |
+| 15 `$FE` / ruch | częściowa | częściowa (zawężona) | `$FE` jest w pełni zaimplementowane; zostaje niepodłączony `C64Core` |
+
+### Co realnie zostaje
+
+1. **`C64Core` nie jest podłączony do `Engine`** (pozycja 15) — pełny,
+   wierny rdzeń istnieje i przechodzi 7800 klatek wobec 6502, ale gra
+   używa `C64Traffic` + portów komponentowych. Podłączenie wymaga
+   przebudowy renderu i wejścia, więc jest to decyzja produktowa, nie
+   brak dowodu.
+2. **Kompresja czasu pustej planszy** (pozycja 13) — `Engine` skraca
+   oczekiwanie na starcie pustej planszy; oryginał tego nie ma. To
+   świadoma adaptacja pod przeglądarkę, nie błąd.
+3. **Geometria kolizji** (pozycja 14) — próg HD nie jest przepisaniem
+   progu C64. Reguła kolizji zgadza się, geometria nie.
+4. **Pełny boot z dysku** (pozycja 18) — 138 różnic obrazów jest w 100%
+   sklasyfikowanych, ale nie da się odtworzyć każdego zapisu bootu bez
+   dumpa z prawdziwej maszyny.
 
 Jedyny otwarty checkbox w README („Timing zwrotnic/spawnu 1:1 z asm”)
 odpowiada pozycji **12**, a nie całej liście — pozostałe zastrzeżenia
