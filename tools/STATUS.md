@@ -1,13 +1,12 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Aktualny silnik kampanii (50i19)
+## Aktualny silnik kampanii (50i20)
 
 Zwrotnica jest wybierana tylko w obrebie swojego kafla; poza nim dziala
-przytrzymywane turbo C64. Dodatkowy tryb z Amigi zostal usuniety. Oryginal C64
-pozwala na trase do stacji startowej, ale remake celowo przekierowuje taki cel
-na kolejna stacje, zgodnie z uwaga uzytkownika. Pozostala logika generatora
-pozostaje oparta na oryginale. Szczegoly i ograniczenia: `tools/TIMING_C64.md`,
-sekcja 50i19. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
+przytrzymywane turbo C64. Dodatkowy tryb z Amigi zostal usuniety. Oryginal C64 pozwala na trase do stacji startowej i zgodnie z decyzja
+uzytkownika remake znowu ja zachowuje. Plynne ruszanie uwzglednia reszte
+czasu po zakonczeniu postoju; nie emuluje ruchu sprite'ow. Szczegoly i ograniczenia: `tools/TIMING_C64.md`,
+sekcja 50i20. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
 
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 

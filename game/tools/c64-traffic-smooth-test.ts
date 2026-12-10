@@ -20,7 +20,7 @@ for(let group=0;group<400;group++){
  if(a.robots.some(r=>r.home===r.dest))sawSameStation=true
 }
 assert.ok(sawOverlap,'several warnings can coexist')
-assert.equal(sawSameStation,false,'the remake prevents same-station destinations')
+assert.ok(sawSameStation,'original same-station destinations are preserved')
 // Turbo changes how many ordinary smooth simulation steps are consumed per
 // wall-clock frame, not the traffic rules themselves.
 for(const speed of [2,3,4,5] as const){

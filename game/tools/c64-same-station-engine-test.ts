@@ -13,9 +13,21 @@ for(let n=1;n<=108;n++){
  const spawn=e as unknown as {spawnRobotAt(home:number,dest:number):boolean}
  for(let home=0;home<count;home++)for(let dest=0;dest<count;dest++){
   e.robots=[];assert.ok(spawn.spawnRobotAt(home,dest));const r=e.robots[0]
-  assert.equal(r.home,home);assert.notEqual(r.dest,home)
-  assert.equal(r.dest,dest===home?(dest+1)%count:dest)
+  assert.equal(r.home,home);assert.equal(r.dest,dest)
   assert.equal(r.destLetter,e.level.stations[r.dest].letter)
  }
 }
-console.log('Original C64 explicitly permits A→A/B→B/C→C; remake safeguard redirects only same-station targets across all 108 levels')
+// A train assigned its own station is not delivered at creation or while held.
+// Inject a later return to the original station; the full route is not modeled here.
+for(const row of rows){
+ const e=new Engine(1,0,ev,()=>.5,{ghost:true,infiniteTime:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
+ const spawn=e as unknown as {spawnRobotAt(home:number,dest:number):boolean}
+ assert.ok(spawn.spawnRobotAt(row.origin,row.origin));const r=e.robots[0]
+ for(let i=0;i<80;i++)e.step(.04)
+ assert.equal(e.delivered,0);assert.equal(e.liveCount(),1)
+ e.step(.04);assert.ok(r.hasDeparted)
+ const station=e.level.stations[row.origin].vertex,edge=station.edges[0]
+ r.edge=edge;r.from=edge.a===station?edge.b:edge.a;r.to=station;r.t=.999;r.holdT=0;r.justSpawned=false
+ e.step(.04);assert.equal(e.delivered,1);assert.equal(e.liveCount(),0)
+}
+console.log('Original C64 explicitly permits A→A/B→B/C→C; all original destination choices are preserved across 108 levels')

@@ -9,7 +9,7 @@ type Init={interval:number;cap:number;divider:number;counters:number[];pointer:n
 type Row=[number[][],number,number,number,number,number[],number[],number,number,number,number,number]
 const cases=JSON.parse(out.stdout) as {name:string;init:Init;trace:Row[]}[]
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-let frames=0,created=0,overlap=0,remapped=0
+let frames=0,created=0,overlap=0,sameStation=0
 for(const [idx,c] of cases.entries()){
  let liveByte=0, initDone=false
  const rng=new C64Random(c.init.pointer,c.init.a,c.init.b,()=>liveByte)
@@ -27,12 +27,8 @@ for(const [idx,c] of cases.entries()){
    bot.holdT=1e9 // synthetic releases, not a movement or gameplay test
   }
   const p=traffic.spawner
-  const adjusted=expectedCreated.map(([slot,dest],i)=>{
-   if(dest===homes[i]) { remapped++; return [slot,(dest+1)%c.init.counters.length] }
-   return [slot,dest]
-  })
-  assert.deepEqual(births,adjusted,`${c.name} ${frame} births (same-station safeguard)`)
-  assert.ok(homes.every((home,i)=>births[i][1]!==home))
+  assert.deepEqual(births,expectedCreated,`${c.name} ${frame} births`)
+  sameStation += homes.filter((home,i)=>births[i][1]===home).length
   assert.equal(p.timer,timer,`${c.name} ${frame} timer`);assert.equal(p.destination,destination,`${c.name} ${frame} destination`)
   assert.deepEqual(p.counters,counters,`${c.name} ${frame} counters`);assert.deepEqual(p.warnings,warnings,`${c.name} ${frame} warnings`)
   assert.equal(e.pendingEntries.length+e.liveCount(),reserved,`${c.name} ${frame} reserved`)
@@ -42,5 +38,5 @@ for(const [idx,c] of cases.entries()){
   if(e.pendingEntries.length>1)overlap++;frames++
  }
 }
-assert.ok(remapped>0,'controlled oracle exercises safeguard')
-console.log(`HD traffic matches original scheduler for ${frames} controlled PAL frames, ${created} births, ${remapped} intentionally remapped same-station destinations, ${overlap} overlapping-warning frames; synthetic releases, no motion/collisions`)
+assert.ok(sameStation>0,'controlled oracle includes same-station destinations')
+console.log(`HD traffic matches original scheduler for ${frames} controlled PAL frames, ${created} births, ${sameStation} same-station destinations, ${overlap} overlapping-warning frames; synthetic releases, no motion/collisions`)

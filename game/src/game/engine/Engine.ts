@@ -225,10 +225,6 @@ export class Engine {
     // $6AE5 reads the current global destination at materialization, which
     // may equal the departure station. Debug/custom spawn keeps its old rule.
     let dest = c64Destination ?? homeIdx
-    // Remake safeguard: unlike C64, do not assign the origin as destination.
-    // Keep the original global scheduler destination unchanged.
-    if (c64Destination !== undefined && dest === homeIdx && this.level.stations.length > 1)
-      dest = (dest + 1) % this.level.stations.length
     if (c64Destination === undefined) {
       let guard = 0
       while (dest === homeIdx && guard++ < 20) dest = Math.floor(this.rnd() * this.level.stations.length)
@@ -446,15 +442,20 @@ export class Engine {
         r.bendN = 0
       }
 
+      // Hold for exactly 80 original logic periods, but preserve any part of
+      // this continuous HD slice after the hold ends. Dropping it made the
+      // departure depend on 50/60 Hz subdivision and materialization phase.
+      let moveDt = dt
       if ((r.holdT ?? 0) > 0) {
-        // standing at the station before departing
-        r.holdT = (r.holdT ?? 0) - dt
-        r.wobble += dt * 3
-        continue
+        const held = Math.min(r.holdT!, dt)
+        r.holdT = Math.max(0, r.holdT! - held)
+        r.wobble += held * 3
+        moveDt -= held
+        if (moveDt <= 1e-10) continue
       }
 
       if (r.state === 'blocked') {
-        r.waitT += dt
+        r.waitT += moveDt
         continue
       }
 
@@ -466,12 +467,12 @@ export class Engine {
           let d = dir - r.angle
           while (d > Math.PI) d -= 2 * Math.PI
           while (d < -Math.PI) d += 2 * Math.PI
-          const maxTurn = 8.6 * dt
+          const maxTurn = 8.6 * moveDt
           r.angle += Math.max(-maxTurn, Math.min(maxTurn, d))
         }
       }
 
-      const stepLen = c64SmoothTravelDistance(this.level, r, dt) // graph units; HD arc stays smooth
+      const stepLen = c64SmoothTravelDistance(this.level, r, moveDt) // graph units; HD arc stays smooth
 
       // $75B6/$75CA: the original selects a route when the train reaches the
       // tile boundary. A null route leaves it at that boundary and retries;
