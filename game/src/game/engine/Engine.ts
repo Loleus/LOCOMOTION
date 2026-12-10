@@ -406,41 +406,25 @@ export class Engine {
 
       const stepLen = c64SmoothTravelDistance(this.level, r, dt) // graph units; HD arc stays smooth
 
-      // ORIGINAL BEHAVIOR: the switch is read when the robot reaches the
-      // switch tile. Closed against us -> the robot halts right BEFORE the
-      // closed road, nose just outside the switch tile (like the trains in
-      // the original that queue up against the signal). On a standard grid
-      // edge the robot cannot fully fit between the tiles, so it stops at
-      // the previous tile's centre — never inside the closed tile. Open at
-      // the tile boundary -> committed: the exit branch is chosen THEN and
-      // frozen (mid-tile toggles cannot reroute or snap the robot back).
+      // $75B6/$75CA: the original selects a route when the train reaches the
+      // tile boundary. A null route leaves it at that boundary and retries;
+      // once selected, the path pointer is retained until the next tile.
       if (r.to.junctionIdx >= 0 && !r.committed && !this.ghost) {
         const blen = Math.hypot(r.to.px - r.from.px, r.to.py - r.from.py) || 1
-        const blockDist = Math.min(CELL / 2 + 10, blen - 2) // nose at/just past the tile boundary, never on the previous vertex
-        const blockT = Math.max(0, 1 - blockDist / blen)
-        const commitT = 1 - (CELL / 2) / blen // the tile boundary itself
-        if (r.t < commitT) {
+        const boundaryT = 1 - (CELL / 2) / blen
+        if (r.t <= boundaryT && r.t + stepLen >= boundaryT) {
           const jj = this.level.junctions[r.to.junctionIdx]
           const entryIdx = r.to.edges.indexOf(r.edge)
           if (!jj.pairings[jj.state].includes(entryIdx)) {
-            // Do not park a follower at the same early stop line: it must
-            // continue towards a robot already blocked ahead and can collide.
-            const blockedAhead = live.some(q => q !== r && !q.dead && q.state === 'blocked' && q.edge === r.edge && q.from === r.from && q.t > r.t)
-            if (!blockedAhead && r.t + stepLen >= blockT) {
-              // FREEZE IN PLACE: the old code rewound r.t to blockT, which
-              // TELEPORTED the robot backward (~5px) whenever the player
-              // closed the switch while the robot was already in the
-              // approach zone (0.083..0.5) — a visible jump at the same
-              // junction every time. The robot stops exactly where it is.
-              if (r.t < blockT) r.t = blockT
-              r.state = 'blocked'
-              continue
-            }
-          } else if (r.t + stepLen >= commitT) {
-            r.committed = true
-            const exitIdx = jj.pairings[jj.state][0] === entryIdx ? jj.pairings[jj.state][1] : jj.pairings[jj.state][0]
-            r.forcedExit = r.to.edges[exitIdx]
+            // Move only up to the entry boundary; never rewind a robot that
+            // was already beyond it. Collisions remain active while stopped.
+            if (r.t < boundaryT) { r.t = boundaryT; r.hasDeparted = true }
+            r.state = 'blocked'
+            continue
           }
+          r.committed = true
+          const exitIdx = jj.pairings[jj.state][0] === entryIdx ? jj.pairings[jj.state][1] : jj.pairings[jj.state][0]
+          r.forcedExit = r.to.edges[exitIdx]
         }
       }
 
