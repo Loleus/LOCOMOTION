@@ -59,6 +59,7 @@ export function c64TurboMultiplier(tick: number): number {
 export class Engine {
   level: LevelGraph
   levelIdx1: number // 1-based
+  private readonly sourceStationTiles: number[]
   params: LevelParams
   phase: Phase = 'ready'
   /** Effective simulation speed; the interface activates turbo while held. */
@@ -138,6 +139,9 @@ export class Engine {
   constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random, opts: EngineOptions = {}) {
     this.levelIdx1 = levelIdx1
     this.level = buildLevel(levelIdx1 - 1)
+    // C64 DATA is mapped into an 8×13 grid; HD station coordinates are in
+    // board-cell units. This preserves the original station lookup tables.
+    this.sourceStationTiles = this.level.stations.map(st => Math.floor(st.py / CELL) * 13 + Math.floor(st.px / CELL))
     // boards are cached/shared across levels — reset junction states for a fresh run
     for (const j of this.level.junctions) j.state = 0
     this.params = paramsForLevel(levelIdx1)
@@ -201,6 +205,7 @@ export class Engine {
         + (this.trafficDrawingBeforeMotion ? this.trafficDeferredDeliveries : 0),
       displayedOrders: this.trafficDisplayedOrders,
       displayedCrashes: this.trafficDisplayedCrashes,
+      stationTiles: this.sourceStationTiles,
     })
   }
 

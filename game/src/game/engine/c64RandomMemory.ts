@@ -10,6 +10,7 @@ export interface C64RandomGameState {
   activeTrains: number
   displayedOrders: number
   displayedCrashes: number
+  stationTiles: readonly number[]
 }
 
 export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, divider: number, fallback: () => number, game?: C64RandomGameState): number {
@@ -24,6 +25,13 @@ export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, di
     if (address === 0x6c1c) return game.displayedOrders % 10
     if (address === 0x6c1d) return Math.floor(game.displayedCrashes / 10)
     if (address === 0x6c1e) return game.displayedCrashes % 10
+    // $7321 writes station index -> 13-column tile and tile -> station.
+    // $69D8 clears the unused entries; they are not arbitrary snapshot RAM.
+    if (address >= 0x6c92 && address < 0x6ca6) return game.stationTiles[address - 0x6c92] ?? 0
+    if (address >= 0x6ca6 && address < 0x6d0e) {
+      const station = game.stationTiles.indexOf(address - 0x6ca6)
+      return station < 0 ? 0 : station
+    }
     const seconds = Math.max(0, Math.floor(game.timeLeft))
     if (address === 0x6c1f) return Math.floor(seconds / 100) % 10
     if (address === 0x6c20) return Math.floor(seconds / 10) % 10
