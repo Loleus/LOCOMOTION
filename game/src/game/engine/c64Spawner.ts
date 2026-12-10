@@ -1,6 +1,5 @@
-/** Experimental direct port of C64 $6AB3. This is not wired into the game
- *  loop yet: the warning pipeline, train creation and RNG need their own
- *  cycle-by-cycle validation first. `randomByte` supplies the byte from $71F1. */
+/** Game-rule model of C64 $6AB3. The caller supplies a random byte; the
+ * browser deliberately does not emulate C64 raster/RAM to generate it. */
 export class C64Spawner {
   timer: number
   destination = 0

@@ -1,6 +1,6 @@
 /** Engine — the fixed 60Hz simulation (verbatim class; types and the pure
  *  collision/routing helpers live in sibling modules of this directory). */
-import { buildLevel, CELL, type Edge, type LevelGraph, type Vertex } from '../level'
+import { buildLevel, CELL, levelMeta, type Edge, type LevelGraph, type Vertex } from '../level'
 import { stationHue } from '../render'
 import { music } from '../audio'
 import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from './collisions'
@@ -8,6 +8,7 @@ import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { c64SmoothTravelDistance } from './c64CurvePace'
 import { calculateC64Score } from './c64Score'
+import { C64Traffic } from './c64Traffic'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
@@ -64,6 +65,14 @@ export class Engine {
   /** C64 clock accumulator ($56), reset to 49 whenever a unit is consumed. */
   private clockCounter = 49
   private clockTickElapsed = 0
+  private videoFrameElapsed = 0
+  /** Deliveries between logic ticks release their traffic slot only after
+   * the next $6AB3 attempt (which precedes C64 movement/delivery). */
+  private trafficDeferredDeliveries = 0
+  /** Source-derived campaign scheduler; editor boards retain their own. */
+  readonly traffic: C64Traffic | null
+  /** Tool/debug opt-out for manual scheduler tests. */
+  sourceTrafficEnabled = true
   /** $21–$23: decimal turbo units awarded on clock underflow, modulo 1000. */
   turboCount = 0
   delivered = 0
@@ -117,6 +126,13 @@ export class Engine {
     this.timeLeft = this.params.time
     this.events = events
     this.rnd = rnd
+    const interval = levelMeta(levelIdx1).spawnInterval
+    // Independent entropy: cosmetic draws do not perturb traffic. The browser
+    // does not emulate the C64 raster/RAM random sequence or distribution.
+    const trafficRandom = opts.trafficRandom ?? Math.random
+    const randomByte = () => Math.min(255, Math.max(0, Math.floor(trafficRandom() * 256)))
+    this.traffic = interval !== undefined && this.level.stations.length > 0
+      ? new C64Traffic(interval, this.level.stations.length, this.params.maxRobots, randomByte) : null
     this.infiniteTime = !!opts.infiniteTime
     this.collisionsEnabled = opts.collisionsEnabled !== false
     this.ghost = !!opts.ghost
@@ -200,12 +216,16 @@ export class Engine {
     return false
   }
 
-  private spawnRobotAt(homeIdx: number): boolean {
-    // destination: any other station
-    let dest = homeIdx
-    let guard = 0
-    while (dest === homeIdx && guard++ < 20) dest = Math.floor(this.rnd() * this.level.stations.length)
-    if (dest === homeIdx) return false
+  private spawnRobotAt(homeIdx: number, c64Destination?: number): boolean {
+    // $6AE5 reads the current global destination at materialization, which
+    // may equal the departure station. Debug/custom spawn keeps its old rule.
+    let dest = c64Destination ?? homeIdx
+    if (c64Destination === undefined) {
+      let guard = 0
+      while (dest === homeIdx && guard++ < 20) dest = Math.floor(this.rnd() * this.level.stations.length)
+      if (dest === homeIdx) return false
+    }
+    if (!this.level.stations[dest] || !this.level.stations[homeIdx]) return false
     const st = this.level.stations[homeIdx]
     const v = st.vertex
     if (v.deg === 0) return false
@@ -281,7 +301,8 @@ export class Engine {
       }
       const hz = 50 / (this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2)
       const untilTick = (1 - this.clockTickElapsed) / hz
-      const slice = Math.min(left, untilTick)
+      const untilFrame = this.traffic && this.sourceTrafficEnabled ? (1 - this.videoFrameElapsed) / 50 : Infinity
+      const slice = Math.min(left, untilTick, untilFrame)
       this.stepSlice(slice, firstSlice)
       left -= slice
       firstSlice = false
@@ -345,12 +366,17 @@ export class Engine {
     this.clockTickElapsed += dt * ticksPerSecond
     const clockTicks = Math.floor(this.clockTickElapsed + 1e-9)
     this.clockTickElapsed -= clockTicks
+    let videoFrames = 0
+    if (this.traffic && this.sourceTrafficEnabled) {
+      this.videoFrameElapsed += dt * 50
+      videoFrames = Math.floor(this.videoFrameElapsed + 1e-9)
+      this.videoFrameElapsed -= videoFrames
+    }
 
-    // spawning — C64 pipeline: ONE global clock ($6AB3), round-robin station,
-    // the station BLINKS for a few seconds (slot countdown $6C7E/$6C6A), then
-    // the train appears ON the station, waits, and departs. Max one train
-    // in the entry pipeline at a time — the board fills up gradually.
-    {
+    // The editor/manual fallback predates C64 traffic and allows only one
+    // warning. Campaign boards use the source-derived scheduler below.
+    if (!this.traffic || !this.sourceTrafficEnabled) {
+      // Editor/manual fallback, not the campaign C64 scheduler.
       // allocation-free entry pipeline: single pass decrements, spawns
       // ready entries and compacts the arrays in place (filter() allocated
       // several arrays every tick; robots were re-counted with filter too)
@@ -380,13 +406,21 @@ export class Engine {
     if (this.phase !== 'running') {
       return
     }
-    this.spawnTimer -= dt
-    if (this.spawnTimer <= 0) {
-      const used = this.liveCount() + this.crashingSlots.length + this.pendingEntries.length
-      if (used < this.params.maxRobots && this.pendingEntries.length === 0) {
-        this.queueStationEntry()
+    if (!this.traffic || !this.sourceTrafficEnabled) {
+      this.spawnTimer -= dt
+      if (this.spawnTimer <= 0) {
+        const used = this.liveCount() + this.crashingSlots.length + this.pendingEntries.length
+        if (used < this.params.maxRobots && this.pendingEntries.length === 0) this.queueStationEntry()
       }
     }
+
+    // $6AB3 runs before the movement/delivery/collision routines on a
+    // logic tick, so a slot freed by this slice cannot be reused until the
+    // next attempt. Materialization only converts one reservation to active.
+    const trafficReservedBeforeMotion = this.traffic && this.sourceTrafficEnabled
+      ? this.liveCount() + this.crashingSlots.length + this.trafficDeferredDeliveries
+        + this.traffic.spawner.warnings.reduce((n, count) => n + (count ? 1 : 0), 0)
+      : 0
 
     // robots — REUSED scratch list (length reset, capacity persists): the
     // per-tick filter() array was GC fodder
@@ -474,6 +508,21 @@ export class Engine {
       }
     }
 
+    if (this.traffic && this.sourceTrafficEnabled) {
+      // PAL frame comes after smooth motion up to this boundary and before
+      // collision/cleanup/clock. No processor or sprite coordinates run here.
+      for (let i = 0; i < videoFrames; i++) {
+        this.traffic.frame((station, destination) => {
+          if (this.liveCount() + this.crashingSlots.length < this.params.maxRobots && this.spawnRobotAt(station, destination))
+            live.push(this.robots[this.robots.length - 1])
+        })
+      }
+      for (let i = 0; i < clockTicks; i++) {
+        this.traffic.beginLogic(trafficReservedBeforeMotion)
+        this.trafficDeferredDeliveries = 0
+      }
+    }
+
     if (!this.ghost && this.collisionsEnabled) {
       contactPass(live, (a, b) => this.crash(a, b), this.level)
       adjacentRearEndPass(live, this.level, (a, b) => this.crash(a, b))
@@ -521,6 +570,24 @@ export class Engine {
             break
           }
         }
+      }
+    }
+    if (this.traffic && this.sourceTrafficEnabled) {
+      for (let i = 0; i < clockTicks; i++) this.traffic.endLogic()
+      // Rendering view only: scheduling lives in the traffic model, and
+      // several stations may warn concurrently.
+      if (videoFrames || clockTicks) {
+        let n = 0
+        const total = c64WarningSeconds(this.params.tick)
+        const tickSeconds = this.params.tick > 0 ? Math.round(this.params.tick * 100) / 50 : 0.04
+        for (let i = 0; i < this.traffic.spawner.warnings.length; i++) {
+          const count = this.traffic.spawner.warnings[i]
+          if (!count) continue
+          const entry = this.pendingEntries[n] ?? {station:i, remaining:0, total}
+          entry.station = i; entry.remaining = count * tickSeconds; entry.total = total
+          this.pendingEntries[n++] = entry
+        }
+        this.pendingEntries.length = n
       }
     }
     {
@@ -604,6 +671,7 @@ export class Engine {
         const counted = this.delivered < this.params.orders
         if (counted) this.delivered++
         this.recentArrivals.push({ station: v.stationIdx, t: this.time })
+        if (this.traffic && this.sourceTrafficEnabled) this.trafficDeferredDeliveries++
         r.dead = true
         if (counted) this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: '#7dff9a' })
         this.sfx(() => music.deliver(false))

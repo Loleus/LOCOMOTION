@@ -4,7 +4,7 @@ import {LEVEL_COUNT} from '../src/game/level'
 const events={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(let level=1;level<=LEVEL_COUNT;level++){
  const e=new Engine(level,0,events,()=>.8,{infiniteTime:true,ghost:true})
- assert.ok(e.spawnRobot());e.spawnTimer=1e6;e.setPhase('running')
+ assert.ok(e.spawnRobot());e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  const bot=e.robots[0], t0=bot.t, hold=c64StationHoldSeconds(e.params.tick)
  let elapsed=0
  while(bot.t===t0 && elapsed<hold+0.1){e.step(1/60);elapsed+=1/60}

@@ -8,7 +8,7 @@ type Row={kind:'spawn'|'delivery';before:boolean;counter:number;time:number;acti
 const rows=JSON.parse(out.stdout) as Row[]
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(const c of rows){
- const e=new Engine(1,0,ev,()=>0,{ghost:true});e.setPhase('running');e.spawnTimer=1e6
+ const e=new Engine(1,0,ev,()=>0,{ghost:true});e.setPhase('running');e.sourceTrafficEnabled=false;e.spawnTimer=1e6
  // Two 60 Hz frames place us at 0.0333 s, just before the 0.040 s
  // A1 logic boundary. The next web step ends at 0.050 s.
  e.step(1/60);e.step(1/60)
@@ -28,7 +28,7 @@ for(const c of rows){
 {
  const center=[1.5,1.5],a=[.5,1.5],b=[1.5,.5]
  const graph=buildGraph(-1,{name:'U:phase-curve',W:3,H:3,tiles:[],edges:[[...a,...center,...b]],junctions:[],crossings:[],deadends:[],stations:[a as [number,number],b as [number,number]]})
- const e=new Engine(1,0,ev,()=>.8,{ghost:true,infiniteTime:true});e.setPhase('running');e.spawnTimer=1e6;e.step(1/60);e.step(1/60)
+ const e=new Engine(1,0,ev,()=>.8,{ghost:true,infiniteTime:true});e.setPhase('running');e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.step(1/60);e.step(1/60)
  assert.ok(e.spawnRobot());e.level=graph
  const r=e.robots[0],v=graph.vertices.find(v=>v.px===36&&v.py===36)!,start=graph.stations[0].vertex
  r.edge=start.edges[0];r.from=start;r.to=v;r.t=.997;r.dest=-1;r.holdT=0;r.bendN=0;r.previousVertex=undefined
@@ -40,13 +40,13 @@ for(const c of rows){
 // Splitting an outer frame must not duplicate the public onTick callback.
 {
  let ticks=0
- const e=new Engine(1,0,{...ev,onTick(){ticks++}},()=>.8,{ghost:true});e.spawnTimer=1e6;e.setPhase('running')
+ const e=new Engine(1,0,{...ev,onTick(){ticks++}},()=>.8,{ghost:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  e.step(.03);e.step(1/60);assert.equal(ticks,2)
  e.step(.1);assert.equal(ticks,3)
 }
 // Pauses do not move the boundary; resuming preserves its phase.
 {
- const e=new Engine(1,0,ev,()=>.8,{ghost:true});e.spawnTimer=1e6;e.setPhase('running');e.step(.03)
+ const e=new Engine(1,0,ev,()=>.8,{ghost:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running');e.step(.03)
  const phase=(e as unknown as {clockTickElapsed:number}).clockTickElapsed
  e.setPhase('paused');e.step(20);assert.equal((e as unknown as {clockTickElapsed:number}).clockTickElapsed,phase)
  e.setPhase('running');e.step(.01);assert.ok(Math.abs((e as unknown as {clockTickElapsed:number}).clockTickElapsed)<1e-8)

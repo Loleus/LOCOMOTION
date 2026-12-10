@@ -7,7 +7,7 @@ assert.equal(oracle.status,0,oracle.stderr)
 const cases=JSON.parse(oracle.stdout) as {budget:number;trace:{reserved:number;crashesLeft:number;result:number}[]}[]
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(const c of cases){
- const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true,ghost:true});e.spawnTimer=1e6;e.setPhase('running');e.crashesLeft=c.budget
+ const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true,ghost:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running');e.crashesLeft=c.budget
  assert.ok(e.spawnRobot());const a=e.robots[0],b={...a,id:a.id+1};e.robots.push(b)
  const internal=e as unknown as {crash(a:Robot,b:Robot):void;crashingSlots:{ticksLeft:number}[]}
  internal.crash(a,b)
@@ -23,7 +23,7 @@ for(const c of cases){
 const cap=new Engine(1,0,ev,()=>.8,{infiniteTime:true,ghost:true});cap.setPhase('running');cap.params.maxRobots=2
 assert.ok(cap.spawnRobot());const first=cap.robots[0],second={...first,id:first.id+1};cap.robots.push(second)
 const privateCap=cap as unknown as {crash(a:Robot,b:Robot):void;crashingSlots:{ticksLeft:number}[]}
-privateCap.crash(first,second);cap.spawnTimer=0
+privateCap.crash(first,second);cap.sourceTrafficEnabled=false;cap.spawnTimer=0
 for(let i=0;i<31;i++){cap.step(.04);assert.equal(cap.pendingEntries.length,0,`crash slots still reserved tick ${i+1}`)}
 cap.setPhase('paused');cap.step(1);assert.equal(privateCap.crashingSlots.length,2,'pause freezes crash cleanup')
 cap.setPhase('running');cap.step(.04);assert.equal(privateCap.crashingSlots.length,0)

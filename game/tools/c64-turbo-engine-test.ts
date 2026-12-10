@@ -9,7 +9,7 @@ const rows=JSON.parse(out.stdout) as Row[]
 assert.equal(rows.length,1920)
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(const [i,c] of rows.entries()){
- const e=new Engine(1,0,ev,()=>.8,{ghost:true});e.spawnTimer=1e6;e.setPhase('running')
+ const e=new Engine(1,0,ev,()=>.8,{ghost:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  if(c.active){
   assert.ok(e.spawnRobot());const template=e.robots[0];template.holdT=1000
   e.robots=Array.from({length:c.active},(_,j)=>({...template,id:j+1}))
@@ -22,7 +22,7 @@ for(const [i,c] of rows.entries()){
  assert.deepEqual(actual,c.expected,JSON.stringify(c))
 }
 // Count only during active turbo; paused, idle and infinite-time trainer do not accrue.
-const e=new Engine(1,100,ev,()=>.8,{ghost:true});e.spawnTimer=1e6;e.setPhase('running');e.speedMultiplier=4
+const e=new Engine(1,100,ev,()=>.8,{ghost:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running');e.speedMultiplier=4
 for(let i=0;i<100;i++)e.step(.04)
 assert.equal(e.turboCount,0,'no active trains')
 assert.ok(e.spawnRobot());e.robots[0].holdT=10000
@@ -33,7 +33,7 @@ e.speedMultiplier=1;for(let i=0;i<50;i++)e.step(.04);assert.equal(e.turboCount,1
 // Each mode changes simulation rate in useGameLoop, not the per-underflow
 // award: after equal SIMULATED time, 2x and 4x have identical counts.
 for (const speed of [2,4] as const) {
- const x=new Engine(1,0,ev,()=>.8,{ghost:true});x.spawnTimer=1e6;x.setPhase('running');x.speedMultiplier=speed
+ const x=new Engine(1,0,ev,()=>.8,{ghost:true});x.sourceTrafficEnabled=false;x.spawnTimer=1e6;x.setPhase('running');x.speedMultiplier=speed
  assert.ok(x.spawnRobot());x.robots[0].holdT=1000
  for(let realFrame=0;realFrame<120;realFrame++)for(let sim=0;sim<speed;sim++)x.step(1/60)
  assert.equal(x.turboCount,speed,`2 real seconds at ${speed}x`)
@@ -41,7 +41,7 @@ for (const speed of [2,4] as const) {
 }
 // Delivery after the final order is removed but cannot add another delivery.
 {
- const x=new Engine(1,0,ev,()=>.8,{ghost:true,infiniteTime:true});x.spawnTimer=1e6;x.setPhase('running');x.params.orders=1
+ const x=new Engine(1,0,ev,()=>.8,{ghost:true,infiniteTime:true});x.sourceTrafficEnabled=false;x.spawnTimer=1e6;x.setPhase('running');x.params.orders=1
  assert.ok(x.spawnRobot());const a=x.robots[0],station=x.level.stations[a.dest].vertex,edge=station.edges[0]
  a.edge=edge;a.from=edge.a===station?edge.b:edge.a;a.to=station;a.t=.999;a.holdT=0
  const b={...a,id:a.id+1};x.robots.push(b);x.step(1/60)
@@ -52,7 +52,7 @@ for (const speed of [2,4] as const) {
 {
  let summary:any
  const x=new Engine(1,100,{...ev,onLevelClear(s){summary=s}},()=>.8,{ghost:true})
- x.spawnTimer=1e6;x.params.orders=1;x.timeLeft=74;x.crashesLeft=8;x.turboCount=9;x.setPhase('running')
+ x.sourceTrafficEnabled=false;x.spawnTimer=1e6;x.params.orders=1;x.timeLeft=74;x.crashesLeft=8;x.turboCount=9;x.setPhase('running')
  assert.ok(x.spawnRobot());const a=x.robots[0],station=x.level.stations[a.dest].vertex,edge=station.edges[0]
  a.edge=edge;a.from=edge.a===station?edge.b:edge.a;a.to=station;a.t=.999;a.holdT=0;a.bonus=true
  x.step(1/60);assert.equal(x.delivered,1);assert.equal(x.score,100);assert.equal(x.phase,'resolving')

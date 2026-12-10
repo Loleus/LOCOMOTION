@@ -11,7 +11,7 @@ for(const c of JSON.parse(oracle.stdout) as {divider:number;frames:number;statio
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(let i=1;i<=LEVEL_COUNT;i++){
  let seed=i;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- const e=new Engine(i,0,ev,random,{infiniteTime:true,ghost:true});e.setPhase('running');e.spawnTimer=0
+ const e=new Engine(i,0,ev,random,{infiniteTime:true,ghost:true});e.setPhase('running');e.sourceTrafficEnabled=false;e.spawnTimer=0
  e.step(1/60);assert.equal(e.pendingEntries.length,1,`level ${i}: warning`)
  const expected=c64WarningSeconds(e.params.tick);let elapsed=0
  while(e.robots.length===0 && elapsed<expected+0.1){e.step(1/60);elapsed+=1/60}

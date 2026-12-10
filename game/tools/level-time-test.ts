@@ -14,7 +14,7 @@ for(let i=1;i<=LEVEL_COUNT;i++) {
 const custom={name:'U:time-test',W:2,H:2,tiles:[],edges:[],junctions:[],crossings:[],deadends:[],stations:[]} as RawLevel
 assert.equal(levelMeta(registerCustomLevel(custom)).time,150)
 function make(n:number,level=1) {
- const e=new Engine(level,0,ev,()=>.8,{ghost:true});e.setPhase('running');e.spawnTimer=1e6
+ const e=new Engine(level,0,ev,()=>.8,{ghost:true});e.setPhase('running');e.sourceTrafficEnabled=false;e.spawnTimer=1e6
  for(let i=0;i<n;i++) {assert.ok(e.spawnRobot());const r=e.robots[e.robots.length-1];r.holdT=1e6;r.speed=0}
  return e
 }

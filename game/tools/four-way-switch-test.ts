@@ -35,7 +35,7 @@ for (let i = 0; i < LEVEL_COUNT; i++) {
   }
 }
 const e = new Engine(1, 0, {onDeliver(){}, onCrash(){}, onTick(){}, onLevelClear(){}, onGameOver(){}}, () => 0.1, {infiniteTime:true})
-e.setPhase('running'); e.spawnTimer = 999; e.spawnRobot()
+e.setPhase('running'); e.sourceTrafficEnabled=false;e.spawnTimer=999; e.spawnRobot()
 const r = e.robots[0], j = e.level.junctions.find(j => j.vertex.deg === 4)!, v = j.vertex
 assert.ok(j, 'A1 has a four-way switch')
 assert.equal(dirs(j, j.pairings[0]), 'EW', 'A1 original tile 01 starts horizontal')

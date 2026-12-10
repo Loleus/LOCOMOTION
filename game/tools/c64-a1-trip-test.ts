@@ -5,7 +5,7 @@ const out=spawnSync('python3',['../tools/c64_a1_trip_oracle.py'],{encoding:'utf8
 assert.equal(out.status,0,out.stderr)
 const original=JSON.parse(out.stdout) as {route:number[][];switches:{x:number;y:number;tile:number}[];firstMoveTick:number;deliveryTick:number;transitions:{tick:number;tile:number}[]}
 const events={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-const e=new Engine(1,0,events,()=>0,{infiniteTime:true});e.spawnTimer=1e6;e.setPhase('running')
+const e=new Engine(1,0,events,()=>0,{infiniteTime:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
 for(const sw of original.switches){
  const j=e.level.junctions.find(j=>j.vertex.px===(sw.x+.5)*24&&j.vertex.py===(sw.y+.5)*24)
  assert.ok(j,`junction ${sw.x},${sw.y}`)
@@ -39,7 +39,7 @@ console.log(`A1 B→A: ${original.transitions.length} tile entry times within tw
 
 // Turbo advances the same fixed 60 Hz steps at two/four times the real rate.
 for(const multiplier of [2,4]){
- const sim=new Engine(1,0,events,()=>0,{infiniteTime:true});sim.spawnTimer=1e6;sim.setPhase('running')
+ const sim=new Engine(1,0,events,()=>0,{infiniteTime:true});sim.sourceTrafficEnabled=false;sim.spawnTimer=1e6;sim.setPhase('running')
  for(const sw of original.switches){
   const j=sim.level.junctions.find(j=>j.vertex.px===(sw.x+.5)*24&&j.vertex.py===(sw.y+.5)*24)!
   j.state=sim.level.tiles[sw.y][sw.x]===sw.tile?0:1

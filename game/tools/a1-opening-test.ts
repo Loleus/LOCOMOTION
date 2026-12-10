@@ -5,7 +5,7 @@ let waitMin=Infinity,waitMax=0
 for(let seed=1;seed<=100;seed++) {
  let state=seed, calls=0
  const rnd=()=>{if(calls++===0)return 0;state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}
- const e=new Engine(1,0,ev,rnd,{ghost:true,infiniteTime:true});e.setPhase('running')
+ const e=new Engine(1,0,ev,rnd,{ghost:true,infiniteTime:true});e.sourceTrafficEnabled=false;e.setPhase('running')
  let first=-1,arrival=-1,secondWarning=-1,second=-1,blink=-1
  for(let i=0;i<90*60&&second<0;i++) {
   e.step(1/60);const t=(i+1)/60
@@ -21,7 +21,7 @@ for(let seed=1;seed<=100;seed++) {
 }
 // The opening is not hard-gated on delivery; the game must not deadlock if
 // the player stops, misroutes or crashes the first robot.
-const stalled=new Engine(1,0,ev,()=>.1,{infiniteTime:true,ghost:true});stalled.setPhase('running')
+const stalled=new Engine(1,0,ev,()=>.1,{infiniteTime:true,ghost:true});stalled.sourceTrafficEnabled=false;stalled.setPhase('running')
 for(let i=0;i<50*60&&stalled.nextId<3;i++) {stalled.step(1/60);if(stalled.robots[0])stalled.robots[0].holdT=1000}
 assert.ok(stalled.nextId>=3,'second robot still appears if first is stuck')
-console.log(`100 A1 first B→A ideal routes finish before next warning; wait ${waitMin.toFixed(2)}–${waitMax.toFixed(2)} s; no deadlock`)
+console.log(`Legacy scheduler: 100 A1 first B→A ideal routes finish before next warning; wait ${waitMin.toFixed(2)}–${waitMax.toFixed(2)} s; no deadlock`)

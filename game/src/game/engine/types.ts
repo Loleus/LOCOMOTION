@@ -99,6 +99,8 @@ export interface PendingEntry {
 }
 
 export interface EngineOptions {
+  /** Independent entropy for the source-derived station scheduler. */
+  trafficRandom?: () => number
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
   /** Whether robot collisions cause crashes (defaults to true). */

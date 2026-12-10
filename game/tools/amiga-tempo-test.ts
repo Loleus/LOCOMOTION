@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { Engine, STATION_WARNING_SECONDS, STATION_HOLD_SECONDS } from '../src/game/engine/Engine'
 const events = { onDeliver() {}, onCrash() {}, onTick() {}, onLevelClear() {}, onGameOver() {} }
 const e = new Engine(1, 0, events, () => 0.1, { infiniteTime: true, ghost: true })
-e.setPhase('running')
+e.sourceTrafficEnabled=false;e.setPhase('running')
 let blink = -1, spawn = -1, depart = -1, second = -1, initial = 0, speed = 0
 for (let i = 0; i < 3600; i++) {
  e.step(1/60); const t = (i+1)/60

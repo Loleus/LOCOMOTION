@@ -11,7 +11,7 @@ const graph=buildGraph(-1,{name:'U:curve-test',W:3,H:3,tiles:[],edges:[[1.5+ax,1
 const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot())
 const template=e.robots[0], v=graph.vertices.find(v=>v.deg===2)!, [ea,eb]=v.edges
 function incoming(edge:typeof ea,id:number):Robot {const from=edge.a===v?edge.b:edge.a;return {...template,id,edge,from,to:v,t:.5,dest:-1,holdT:0,hasDeparted:true,dead:false,state:'run',committed:false,forcedExit:undefined,previousVertex:undefined,justSpawned:false,bendN:0,rpX:from.px+(v.px-from.px)*.5,rpY:from.py+(v.py-from.py)*.5}}
-const a=incoming(ea,1), b=incoming(eb,2);e.level=graph;e.robots=[a,b];e.spawnTimer=1000;e.setPhase('running')
+const a=incoming(ea,1), b=incoming(eb,2);e.level=graph;e.robots=[a,b];e.sourceTrafficEnabled=false;e.spawnTimer=1000;e.setPhase('running')
 let previousOverlap=-Infinity, first=0
 for(let i=0;i<300 && !e.crashes;i++) {
  const pa=robotCurvePosition(graph,a),pb=robotCurvePosition(graph,b)
@@ -39,7 +39,7 @@ console.log({first,previousOverlap,overlap,centreDistance:last})
  const [ea,eb]=j.pairings[j.state].map(i=>j.vertex.edges[i]),v=j.vertex
  const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot());const template=e.robots[0]
  const make=(edge:typeof ea,exit:typeof ea,id:number):Robot=>{const from=edge.a===v?edge.b:edge.a;return {...template,id,edge,from,to:v,t:.5,dest:-1,holdT:0,hasDeparted:true,dead:false,state:'run',committed:true,forcedExit:exit,previousVertex:undefined,justSpawned:false,bendN:0,rpX:from.px+(v.px-from.px)*.5,rpY:from.py+(v.py-from.py)*.5}}
- const a=make(ea,eb,1),b=make(eb,ea,2);e.level=graph;e.robots=[a,b];e.spawnTimer=1000;e.setPhase('running')
+ const a=make(ea,eb,1),b=make(eb,ea,2);e.level=graph;e.robots=[a,b];e.sourceTrafficEnabled=false;e.spawnTimer=1000;e.setPhase('running')
  for(let i=0;i<300&&!e.crashes;i++) e.step(1/60)
  assert.equal(e.crashes,1,'curved switch collision')
  const pa=robotCurvePosition(graph,a),pb=robotCurvePosition(graph,b)

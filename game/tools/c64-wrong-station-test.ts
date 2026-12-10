@@ -21,7 +21,7 @@ const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
  const center=[1.5,1.5],station=[center[0]+dx,center[1]+dy]
  const graph=buildGraph(-1,{name:'U:wrong-station',W:3,H:3,tiles:[],edges:[[...center,...station]],junctions:[],crossings:[],deadends:[],stations:[station as [number,number],center as [number,number]]})
- const e=new Engine(1,0,ev,()=>0,{infiniteTime:true,ghost:true});assert.ok(e.spawnRobot());e.level=graph;e.spawnTimer=1e6;e.setPhase('running')
+ const e=new Engine(1,0,ev,()=>0,{infiniteTime:true,ghost:true});assert.ok(e.spawnRobot());e.level=graph;e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  const r=e.robots[0],target=graph.stations[0].vertex,origin=graph.stations[1].vertex
  r.edge=target.edges[0];r.from=origin;r.to=target;r.t=.999;r.dest=-1;r.holdT=0;r.justSpawned=false;r.previousVertex=undefined
  const expected=r.t+r.speed/60-1

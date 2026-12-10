@@ -13,7 +13,7 @@ assert.equal(c64StationHoldSeconds(.03),4.8)
 assert.equal(c64StationHoldSeconds(.04),6.4)
 const graph=buildGraph(-1,{name:'U:pace',W:10,H:2,tiles:[],edges:[[.5,.5,1.5,.5,2.5,.5,3.5,.5,4.5,.5,5.5,.5,6.5,.5,7.5,.5,8.5,.5,9.5,.5]],junctions:[],crossings:[],deadends:[],stations:[[.5,.5],[9.5,.5]]})
 const e=new Engine(2,0,ev,()=>.8,{infiniteTime:true,ghost:true});assert.ok(e.spawnRobot())
-const r=e.robots[0],edge=graph.edges[0];e.level=graph;r.edge=edge;r.from=edge.a;r.to=edge.b;r.t=0;r.dest=-1;r.holdT=0;r.speed=c64StraightSpeed(.02);e.spawnTimer=1000;e.setPhase('running')
+const r=e.robots[0],edge=graph.edges[0];e.level=graph;r.edge=edge;r.from=edge.a;r.to=edge.b;r.t=0;r.dest=-1;r.holdT=0;r.speed=c64StraightSpeed(.02);e.sourceTrafficEnabled=false;e.spawnTimer=1000;e.setPhase('running')
 const start=r.from.px+r.t*24
 for(let i=0;i<60;i++)e.step(1/60)
 const end=r.from.px+(r.to.px-r.from.px)*r.t

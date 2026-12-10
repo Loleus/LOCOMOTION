@@ -32,7 +32,7 @@ for(const tile of [25,26,27,28])for(const incoming of [0,1]){
  assert.ok(j);assert.equal(j.state,0);assert.equal(j.pairings[0][0]<0,tile%2===1)
  // Start closed independent of original initial state.
  j.state=tile%2===1?0:1
- const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot());e.level=graph;e.spawnTimer=1e6;e.setPhase('running')
+ const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot());e.level=graph;e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  const r=e.robots[0],edge=v.edges[incoming];r.edge=edge;r.from=edge.a===v?edge.b:edge.a;r.to=v;r.t=.49;r.dest=-1;r.holdT=0;r.state='run';r.committed=false;r.justSpawned=false
  e.step(1/60);assert.equal(r.state,'blocked');assert.ok(Math.abs(r.t-.5)<1e-9)
  for(let n=0;n<10;n++)e.step(1/60)
@@ -47,7 +47,7 @@ for(const tile of [25,26,27,28])for(const incoming of [0,1]){
  const raw={name:'U:rear-signal',W:5,H:3,tiles:[[0,0,0,0,0],[0,0,0,25,0],[0,0,0,0,0]],edges:[[.5,1.5,1.5,1.5,2.5,1.5,3.5,1.5,4.5,1.5]],junctions:[],crossings:[],deadends:[],stations:[[.5,1.5],[4.5,1.5]] as [number,number][]}
  const graph=buildGraph(-1,raw),v=graph.vertices.find(v=>v.px===3.5*24)!,edge=v.edges.find(e=>(e.a===v?e.b:e.a).px<v.px)!
  const from=edge.a===v?edge.b:edge.a
- const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot());e.level=graph;e.spawnTimer=1e6;e.setPhase('running')
+ const e=new Engine(1,0,ev,()=>.8,{infiniteTime:true});assert.ok(e.spawnRobot());e.level=graph;e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  const template=e.robots[0],leader={...template,id:1,edge,from,to:v,t:.5,dest:-1,state:'blocked' as const,holdT:0,justSpawned:false},follower={...template,id:2,edge,from,to:v,t:0,dest:-1,state:'run' as const,holdT:0,justSpawned:false}
  e.robots=[leader,follower]
  for(let i=0;i<60&&!e.crashes;i++)e.step(1/60)

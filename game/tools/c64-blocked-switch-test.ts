@@ -9,7 +9,7 @@ assert.ok(original.wait.every(([x,y,p])=>x===original.blocked.x&&y===original.bl
 assert.ok(original.opened.pointer>0&&original.closedAfterEntry.pointer>0)
 assert.notEqual(original.opened.x,original.blocked.x)
 const events={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-const e=new Engine(1,0,events,()=>0,{infiniteTime:true});e.spawnTimer=1e6;e.setPhase('running')
+const e=new Engine(1,0,events,()=>0,{infiniteTime:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
 const find=(x:number,y:number)=>e.level.junctions.find(j=>j.vertex.px===(x+.5)*24&&j.vertex.py===(y+.5)*24)!
 const first=find(2,3),closed=find(0,4);assert.ok(first&&closed)
 first.state=1;closed.state=0

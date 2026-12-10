@@ -1,7 +1,7 @@
 /** Station warning countdown $6BA0 and per-frame animation $6BAF.
  * `timers` are shared with C64Spawner; the caller supplies train creation.
  * Frame cadence is C64 PAL (50 Hz); logic ticks have their own divider.
- * Isolated port only — not yet wired into gameplay. */
+ * Used by campaign traffic; rendering remains independent and smooth. */
 export class C64Warnings {
   phase: number
   constructor(readonly timers: number[], phase = 2) { this.phase = phase }

@@ -14,7 +14,7 @@ for(const c of cases){
 }
 const events={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 function setup(collisionsEnabled:boolean){
- const e=new Engine(1,0,events,()=>.8,{infiniteTime:true,collisionsEnabled});e.spawnTimer=1e6;e.setPhase('running')
+ const e=new Engine(1,0,events,()=>.8,{infiniteTime:true,collisionsEnabled});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
  assert.ok(e.spawnRobot());const r=e.robots[0];assert.ok((r.holdT??0)>0)
  const q={...r,id:r.id+1,t:r.t+0.1};e.robots.push(q)
  return e
@@ -23,7 +23,7 @@ const e=setup(true);e.step(1/60)
 assert.equal(e.crashes,1,'two newly materialised robots collide during the station hold')
 // A robot already approaching B contacts a new robot on the very step its
 // warning expires. Neither can wait for the station hold or departure.
-const arrival=new Engine(1,0,events,()=>.8,{infiniteTime:true});arrival.setPhase('running');arrival.spawnTimer=1e6
+const arrival=new Engine(1,0,events,()=>.8,{infiniteTime:true});arrival.setPhase('running');arrival.sourceTrafficEnabled=false;arrival.spawnTimer=1e6
 assert.ok(arrival.spawnRobot());const incoming=arrival.robots[0],home=incoming.home
 const origin=incoming.from;incoming.from=incoming.to;incoming.to=origin;incoming.t=.6;incoming.holdT=0;incoming.dest=-1
 arrival.pendingEntries.push({station:home,remaining:0,total:1})

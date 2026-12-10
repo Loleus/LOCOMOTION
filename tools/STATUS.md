@@ -1,5 +1,17 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Aktualny silnik kampanii (50i16)
+
+Reguly generatora stacji z kodu C64 sa podlaczone do gry: liczniki stacji,
+nakladajace sie ostrzezenia, rezerwacja miejsc i wspolny cel w chwili
+materializacji. Losowanie pochodzi z przegladarki, bez emulacji procesora
+lub rastra; ruch i grafika pozostaja plynne HD. Testy porownuja kontrolowane
+przypadki ze zdezasemblowanym oryginalem, ale nie dowodza pelnej zgodnosci
+przebiegu gry ani rzeczywistego rozkladu losowania. Szczegoly i ograniczenia:
+`tools/TIMING_C64.md`, sekcja 50i16. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
+
+Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
+
 ## Gra: dane v12 = ROADMAP STEP 1 ZAKOŃCZONY (SMOKE OK 108/108)
 **tools/build_c64_boards.py v2 — EXACT grafy + parametry z oryginalnych danych,
 zero heurystyk.** Zasada: graf planszy = chunk 80B (kafle) + tabela masek portów

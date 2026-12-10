@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {Engine} from '../src/game/engine/Engine'
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
-const e=new Engine(1,0,ev,()=>.8);e.setPhase('running');e.spawnTimer=1000
+const e=new Engine(1,0,ev,()=>.8);e.setPhase('running');e.sourceTrafficEnabled=false;e.spawnTimer=1000
 for(let i=0;i<300;i++)e.step(1/60)
 assert.equal(e.timeLeft,145,'empty board does not consume time')
 assert.ok(e.spawnRobot());const r=e.robots[0]
