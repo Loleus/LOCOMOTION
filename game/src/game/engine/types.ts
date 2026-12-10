@@ -2,6 +2,7 @@
  *  simulation class stays under the 500-code-line listing limit (pure moves:
  *  every interface and function here is copied verbatim from the original). */
 import { levelMeta, type Edge, type Vertex } from '../level'
+import type { C64ScoreResult } from './c64Score'
 
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
@@ -21,7 +22,7 @@ export interface Robot {
   state: 'run' | 'blocked' | 'reversing'
   waitT: number
   hasDeparted?: boolean // has actually moved since appearing at the station
-  bonus: boolean // EXTRA package
+  bonus: boolean // decorative parcel; no scoring effect
   dead: boolean
   wobble: number // animation phase
   angle?: number // displayed heading (radians) — lerped for smooth turns
@@ -113,7 +114,7 @@ export interface EngineEvents {
   onResultPending?(result: 'levelclear' | 'gameover'): void
   onDeliver(points: number, extra: boolean): void
   onCrash(penalty: number): void
-  onLevelClear(summary: { timeBonus: number; orderPoints: number; crashPenalty: number; total: number; extraPoints: number }): void
+  onLevelClear(summary: C64ScoreResult): void
   onGameOver(score: number): void
   onTick(): void
 }

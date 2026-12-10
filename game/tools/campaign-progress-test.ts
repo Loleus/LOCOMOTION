@@ -38,8 +38,8 @@ assert.equal(save.maxLevel, 25)
 let summary: any
 const en = new Engine(62, 0, { onResultPending() {}, onDeliver() {}, onCrash() {}, onTick() {}, onGameOver() {}, onLevelClear(s) { summary = s } }, Math.random, { scoring: false })
 ;(en as any).pendingResult = 'levelclear'
-;(en as any).orderPoints = 500
+;en.delivered = 5
 ;(en as any).finishPendingResult()
 assert.equal(en.score, 0)
-assert.equal(summary.timeBonus, 0)
+assert.equal(summary.deliveryPoints, 40)
 console.log('Campaign progression, unlock-all/reset, practice score, replay and sequential frontier verified')

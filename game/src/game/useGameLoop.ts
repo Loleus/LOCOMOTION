@@ -22,6 +22,7 @@ export interface GameLoopDeps {
   phaseRef: { current: Phase }
   setHudPhase: (p: Phase) => void
   scoreRef: { current: HTMLElement | null }
+  turboRef: { current: HTMLElement | null }
   timeRef: { current: HTMLElement | null }
   delRef: { current: HTMLElement | null }
   botsRef: { current: HTMLElement | null }
@@ -33,7 +34,7 @@ export interface GameLoopDeps {
 
 
 export function useGameLoop(d: GameLoopDeps) {
-  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
+  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
   useEffect(() => {
     if (screen !== 'game' || !run) return
     let last = performance.now()
@@ -127,6 +128,7 @@ export function useGameLoop(d: GameLoopDeps) {
       if (now - lastHudPush > 250) {
         lastHudPush = now
         if (scoreRef.current) scoreRef.current.textContent = String(engine.score)
+        if (turboRef.current) turboRef.current.textContent = String(engine.turboCount)
         if (timeRef.current) {
           const tt = Math.ceil(engine.timeLeft)
           timeRef.current.textContent = engine.infiniteTime ? '∞' : String(tt)

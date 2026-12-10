@@ -7,6 +7,7 @@ import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, nearestJunction } from './routing'
 import { c64SmoothTravelDistance } from './c64CurvePace'
+import { calculateC64Score } from './c64Score'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
@@ -63,6 +64,8 @@ export class Engine {
   /** C64 clock accumulator ($56), reset to 49 whenever a unit is consumed. */
   private clockCounter = 49
   private clockTickElapsed = 0
+  /** $21–$23: decimal turbo units awarded on clock underflow, modulo 1000. */
+  turboCount = 0
   delivered = 0
   crashes = 0
   /** C64 UNFALL-ZAEHLER: tolerated collisions LEFT this level (HUD KOLIZJE) */
@@ -72,9 +75,6 @@ export class Engine {
   private crashingSlots: { ticksLeft: number }[] = []
   /** what ended the run: 'time' (countdown) or 'crashes' (UNFALL-ZAEHLER hit 0) */
   overCause: 'time' | 'crashes' = 'time'
-  orderPoints = 0
-  extraPoints = 0
-  crashPenalty = 0
   timeLeft: number
   /** global spawn clock — the C64 had ONE spawner ($6AB3), not one per station */
   spawnTimer = 0
@@ -485,6 +485,10 @@ export class Engine {
         this.clockCounter -= active
         if (this.clockCounter < 0) {
           this.clockCounter = 49
+          // $7002 increments the bonus counter on this same underflow when
+          // turbo is active. HD's explicit 2x/4x modes both map to that flag;
+          // the render loop already advances more simulation ticks per second.
+          if (this.speedMultiplier !== 1) this.turboCount = (this.turboCount + 1) % 1000
           if (this.timeLeft > 0) this.timeLeft--
           else {
             this.timeLeft = 0
@@ -535,13 +539,9 @@ export class Engine {
         style: `hsl(${shue},95%,60%)`,
       })
     }
-    this.crashPenalty += 50 // real stat in EVERY mode (shown on the summary)
     this.sfx(() => music.crash())
-    this.events.onCrash(50)
-    if (this.scoring) {
-      this.score = Math.max(0, this.score - 50)
-      this.floats.push({ x: ax, y: ay, text: '-50', life: 1.2, color: '#ff5d5d' })
-    }
+    this.events.onCrash(0) // C64 charges the crash budget, not an immediate score penalty
+
     {
       // in-place compaction — the old filter() allocated an array per crash
       let w = 0
@@ -577,19 +577,15 @@ export class Engine {
       const st = this.level.stations[v.stationIdx]
       if (v.stationIdx === r.dest) {
         // delivered!
-        const pts = r.bonus ? 200 : 100
-        this.orderPoints += pts // real stat in EVERY mode (shown on the summary)
-        if (r.bonus) this.extraPoints += 100
-        if (this.scoring) {
-          this.score += pts
-        }
-        this.delivered++
+        const pts = 8 // $9B14 awards eight points per delivery at result time
+        const counted = this.delivered < this.params.orders
+        if (counted) this.delivered++
         this.recentArrivals.push({ station: v.stationIdx, t: this.time })
         r.dead = true
-        this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: r.bonus ? '#ffd34d' : '#7dff9a' })
-        this.sfx(() => music.deliver(r.bonus))
-        this.events.onDeliver(pts, r.bonus)
-        if (this.delivered >= this.params.orders) {
+        if (counted) this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: '#7dff9a' })
+        this.sfx(() => music.deliver(false))
+        if (counted) this.events.onDeliver(pts, false)
+        if (counted && this.delivered >= this.params.orders) {
           this.beginResult('levelclear')
         }
         return
@@ -692,32 +688,20 @@ export class Engine {
     if (!result) return
     this.pendingResult = null
     this.phase = result
+    // $84C9/$9B14 scores at the result screen; failures discard the
+    // remaining-time and crash-budget components but keep deliveries/turbo.
+    const breakdown = calculateC64Score({
+      success: result === 'levelclear', time: Math.floor(this.timeLeft),
+      crashes: this.crashesLeft, delivered: this.delivered,
+      turbo: this.turboCount, prior: this.score,
+    })
+    if (this.scoring) this.score = breakdown.cumulative
     if (result === 'levelclear') {
       this.sfx(() => music.win())
-      if (!this.scoring) {
-        // training replay: the summary shows the REAL session stats (no time
-        // bonus - that is campaign-only)
-        this.events.onLevelClear({
-          timeBonus: 0,
-          orderPoints: this.orderPoints,
-          extraPoints: this.extraPoints,
-          crashPenalty: this.crashPenalty,
-          total: this.orderPoints + this.extraPoints - this.crashPenalty,
-        })
-        return
-      }
-      const timeBonus = Math.floor(this.timeLeft) * 5
-      const total = this.orderPoints + this.extraPoints - this.crashPenalty + timeBonus
-      this.score += timeBonus
-      this.events.onLevelClear({
-        timeBonus,
-        orderPoints: this.orderPoints,
-        crashPenalty: this.crashPenalty,
-        extraPoints: this.extraPoints,
-        total,
-      })
+      this.events.onLevelClear(breakdown)
       return
     }
+
     this.sfx(() => music.gameOver())
     this.events.onGameOver(this.score)
   }

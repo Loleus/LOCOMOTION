@@ -125,6 +125,7 @@ export default function App() {
   // robot spawns.
   const [hudPhase, setHudPhase] = useState<Phase>('ready')
   const scoreRef = useRef<HTMLSpanElement | null>(null)
+  const turboRef = useRef<HTMLSpanElement | null>(null)
   const timeRef = useRef<HTMLSpanElement | null>(null)
   const delRef = useRef<HTMLSpanElement | null>(null)
   const botsRef = useRef<HTMLSpanElement | null>(null)
@@ -135,7 +136,7 @@ export default function App() {
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2 | 4>(1)
-  const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
+  const [summary, setSummary] = useState<{ level: number; timePoints: number; crashPoints: number; deliveryPoints: number; turboPoints: number; cumulative: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
@@ -338,7 +339,7 @@ export default function App() {
   // ===== main loop: fixed 60Hz logic + interpolated render (in
   // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
   // keeps zero state dependencies =====
-  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
+  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
   // seen; Chrome suspends rAF in occluded/hidden pages — without this the
@@ -577,6 +578,7 @@ export default function App() {
         <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
+        <span className="stat" title="Punkty naliczane za turbo">BONUS TURBO <b ref={turboRef}>0</b></span>
         <button className="speedControl" onClick={cycleSpeed} title="Tempo: 1×, 2×, 4×" aria-label={`Tempo ${speedMultiplier} razy`}>TEMPO <b>{speedMultiplier}×</b></button>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">
@@ -603,12 +605,12 @@ export default function App() {
               <div className="panelbox bigmsg">
                 <h1>POZIOM ZALICZONY!</h1>
                 {run?.scoring ? <>
-                  <div className="score">{summary.total}</div>
+                  <div className="score">{summary.level}</div>
                   <p>
-                    Punkty za dostawy: {summary.orderPoints}<br />
-                    Punkty EXTRA: {summary.extraPoints}<br />
-                    Bonus czasowy: {summary.timeBonus}<br />
-                    Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}
+                    Punkty za dostawy: {summary.deliveryPoints}<br />
+                    Pozostały czas: {summary.timePoints}<br />
+                    Pozostały limit kolizji: {summary.crashPoints}<br />
+                    Bonus turbo: {summary.turboPoints}
                   </p>
                 </> : <p>Trening — bez punktów i zmiany postępu kampanii.</p>}
                 <p>

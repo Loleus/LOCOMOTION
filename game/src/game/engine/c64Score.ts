@@ -1,6 +1,6 @@
 /** Original C64 result-screen arithmetic ($84C9 and $9B14).
- * This pure calculation is not wired to HD scoring: the HD 2x/4x controls
- * and result timing do not yet establish the original turbo-counter input. */
+ * HD maps either 2x or 4x to the original binary turbo-enabled flag;
+ * exact 50 Hz input phase and C64's single acceleration mode differ. */
 export interface C64ScoreInput {
   success: boolean
   time: number
