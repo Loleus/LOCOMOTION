@@ -641,3 +641,42 @@ The control byte is 0 in the original because `$8591` zeroes `$D011` before
 every `$6800` call; the HD production start uses 0 accordingly. Controlled
 VIC values are inputs, not a raster timing model: no hardware distribution of
 the seed is claimed, and no IRQ, movement, delivery or drawing runs here.
+
+### Tile timing is one pixel per tick; the second script byte is not a delay (50i35)
+
+The tile scripts in `$C979` store **pairs**: a movement byte and a second
+byte that `$7631` writes into `$70,X`. That byte looks like a per-step
+delay and the previous balance sheet listed it as the missing piece of
+"timing 1:1". It is not a delay.
+
+`$7053` is the only caller of the movement routine and it runs **once per
+logic tick** from `$6E17`. Inside `$75F0` the movement byte's four
+direction bits are walked at `$7613`..`$7628`, one pixel per set bit, and
+the next script byte is fetched at `$762E`. Nothing in that path waits on
+`$70,X`: a run of the real handler on tile 1 (straight) performs
+**24 movements in 24 ticks**, and tile 4 (right-angle) **15 in 15**.
+
+So the original already moves exactly one pixel per logic tick and the
+"acceleration" visible inside a tile script (`$2A $29 $29 $28 $27 $26 …`)
+is the **animation frame** written to `$70,X`, not a movement delay. The
+step count per tile is what matters, and HD matches it.
+
+`tools/c64_tile_trace_oracle.py` records the full per-tick position for
+all 48 open tile entries, which makes the shape of the motion checkable
+and not just its duration:
+
+| tile kind | ticks | net | Manhattan | diagonal ticks | max step |
+|-----------|-------|-----|-----------|----------------|----------|
+| straight  | 24 | 24 px on one axis | 24 | 0 | 1 px |
+| curve     | 15 | 12 px on each axis | 24 | 9 | 1 px |
+
+A curve covers the same one cell of distance in 15 ticks instead of 24 by
+taking **nine diagonal steps**, which is why the original's curves are
+visibly "faster" than its straights. HD renders a smooth arc rather than
+the staircase, so per-tick pixel positions differ, but the tick count,
+the distance and the absence of jumps now match — checked by
+`npm run test:c64:tile-trace` (negative-tested by changing
+`C64_CURVE_TICKS` to 16, which fails on the first curve entry).
+
+Remaining difference in assumption 12 is only the rendering shape (smooth
+arc versus C64 staircase), not the timing.

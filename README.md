@@ -129,4 +129,13 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
       256 bajtów rastra → liczniki stacji, wskaźnik/$5A/$5B generatora, bajty
       programu i pierwsze losowanie; produkcyjny `Engine` też —
       `cd game && npm run test:startup`
-- [ ] Timing zwrotnic/spawnu 1:1 z asm (tabele parametrów w analizie)
+- [x] **Timing ruchu i zwrotnic** z oryginału: kafel prosty **24 ticki =
+      24 px** (1 px/tick), łuk **15 ticki** przez 9 kroków ukośnych (ta sama
+      odległość 24 px Manhattan) — pełny ślad pozycji per tick dla 48 wejść
+      kafli; `hold 80`, `$6BA0`, `$6CA6` i fazy zegara na 108 poziomach —
+      `cd game && npm run test:c64:tile-trace`
+- [x] **Turbo** z oryginału: `$6DF5` omija `DEC $3F`, gdy przycisk `$53`=$FF
+      i bramka `$37`=$FF; zmiana zwrotnicy zamyka turbo do następnego
+      naciśnięcia — `npm run test:turbo:gate` (24/24 kombinacje 6502)
+- [x] **Wszystkie 92 regresje** wierności uruchamiane jednym poleceniem —
+      `cd game && npm run test:all`; orakle 6502 — `python3 tools/run_all_regressions.py`
