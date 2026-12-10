@@ -263,6 +263,33 @@ export class Engine {
   }
 
   step(dt: number) {
+    // Keep HD motion continuous, but never apply a C64 clock/cleanup tick
+    // using events that happen *after* its time boundary inside a 60 Hz step.
+    // A long debug/test step may cross several boundaries. Paused/result
+    // phases do not advance the gameplay clock.
+    let left = dt
+    let firstSlice = true
+    if (left <= 0 || this.phase !== 'running') {
+      this.stepSlice(left, firstSlice)
+      this.events.onTick()
+      return
+    }
+    while (left > 1e-10) {
+      if (this.phase !== 'running') {
+        this.stepSlice(left, firstSlice)
+        break
+      }
+      const hz = 50 / (this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2)
+      const untilTick = (1 - this.clockTickElapsed) / hz
+      const slice = Math.min(left, untilTick)
+      this.stepSlice(slice, firstSlice)
+      left -= slice
+      firstSlice = false
+    }
+    this.events.onTick()
+  }
+
+  private stepSlice(dt: number, firstSlice: boolean) {
     this.time += dt
     // flashes & particles decay (size guard: the Map iterator + destructuring
     // allocate — skip the whole block on the common empty-map tick)
@@ -303,18 +330,17 @@ export class Engine {
     if (this.phase === 'resolving') {
       this.resolveTimer -= dt
       if (this.resolveTimer <= 0) this.finishPendingResult()
-      this.events.onTick()
       return
     }
 
     if (this.phase !== 'running') {
-      this.events.onTick()
       return
     }
 
     // Accumulate PAL logic ticks here; apply the clock after movement,
     // deliveries and collisions, as $7002 does in the original IRQ. The HD
-    // engine remains a continuous 60 Hz simulation, so phases are approximate.
+    // engine remains continuous; the outer step splits at PAL logic boundaries.
+    // Spawn scheduling and event/IRQ phases remain approximations.
     const ticksPerSecond = 50 / (this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2)
     this.clockTickElapsed += dt * ticksPerSecond
     const clockTicks = Math.floor(this.clockTickElapsed + 1e-9)
@@ -352,7 +378,6 @@ export class Engine {
       this.pendingEntries.length = w
     }
     if (this.phase !== 'running') {
-      this.events.onTick()
       return
     }
     this.spawnTimer -= dt
@@ -370,26 +395,25 @@ export class Engine {
     for (const r of this.robots) if (!r.dead) live.push(r)
     for (const r of live) {
       r.wobble += dt * 9
+      // Interpolation spans the entire outer 60 Hz step, not just the last
+      // PAL slice. Accumulate any bends across slices so turns remain smooth.
+      if (firstSlice) {
+        r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
+        r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
+        r.bendN = 0
+      }
 
       if ((r.holdT ?? 0) > 0) {
         // standing at the station before departing
         r.holdT = (r.holdT ?? 0) - dt
-        r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
-        r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
         r.wobble += dt * 3
         continue
       }
 
       if (r.state === 'blocked') {
-        r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
-        r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
         r.waitT += dt
         continue
       }
-
-      r.rpX = r.from.px + (r.to.px - r.from.px) * r.t
-      r.rpY = r.from.py + (r.to.py - r.from.py) * r.t
-      r.bendN = 0
 
       // smooth turning: chase the current segment heading (max ~8.6 rad/s)
       {
@@ -507,7 +531,6 @@ export class Engine {
       }
       this.robots.length = w
     }
-    this.events.onTick()
   }
 
   private sfx(fn: () => void) {
