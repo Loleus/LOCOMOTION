@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import {spawnSync} from 'node:child_process'
+import {Engine} from '../src/game/engine/Engine'
+import {CELL} from '../src/game/level'
+import {accelerateOpening} from '../src/game/engine/c64Opening'
+type Row={seed:number;initial:number[];interval:number;divider:number;stations:{x:number;y:number}[];births:{frame:number;home:number;dest:number}[]}
+const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
+const counts=new Map<string,number>()
+let total=0
+for(const [control,n] of [[0,256],[128,56]] as const){
+ const out=spawnSync('python3',['../tools/c64_first_trains_oracle.py','--level','1','--births','1','--full-init','--seeds',String(n),'--control',String(control)],{encoding:'utf8',maxBuffer:2*1024*1024})
+ assert.equal(out.status,0,out.stderr)
+ const rows=JSON.parse(out.stdout) as Row[];assert.equal(rows.length,n)
+ for(const row of rows){
+  // Production's line selection, not the controlled-seed override.
+  const line=row.seed+(control?256:0)
+  const e=new Engine(1,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>(line+0.1)/312})
+  e.setPhase('running')
+  assert.deepEqual(e.level.stations.map(s=>({x:s.px/CELL-.5,y:s.py/CELL-.5})),row.stations,'source station ordering')
+  assert.deepEqual(e.level.stations.map(s=>s.letter),['A','B','C'])
+  const skipped=accelerateOpening(row.initial,row.interval,row.divider).skipped*(row.interval+1)*row.divider
+  let birth:{frame:number;home:number;dest:number}|undefined
+  for(let frame=1;frame<=1000&&!birth;frame++){
+   e.step(.02)
+   if(e.robots.length){const r=e.robots[0];assert.equal(r.destLetter,e.level.stations[r.dest].letter);birth={frame,home:r.home,dest:r.dest}}
+  }
+  assert.deepEqual(birth,{...row.births[0],frame:row.births[0].frame-skipped},`line ${line}`)
+  const source=row.births[0], key='ABC'[source.home]+'→'+'ABC'[source.dest]
+  counts.set(key,(counts.get(key)??0)+1);total++
+ }
+}
+assert.equal(total,312)
+assert.ok((counts.get('B→A')??0)>0)
+assert.ok(['A→A','B→B','C→C'].some(k=>(counts.get(k)??0)>0))
+console.log('312 controlled A1 first routes: full $6909 source startup matches HD, station labels and skipped idle time; no VIC/IRQ timing modeled')
+console.log([...counts].sort().map(([k,v])=>`${k} ${v}`).join('; '))
