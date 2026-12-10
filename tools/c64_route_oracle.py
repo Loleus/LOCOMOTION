@@ -235,6 +235,55 @@ def walk(map_cells, start_index, heading, script=None, limit=400):
     return route
 
 
+def reactive_route(map_cells, start_index, heading, script=None, limit=600,
+                   max_flips=4):
+    """The cells a train visits when the player flips the switch it faces.
+
+    This is the core mechanic of the original: a train that reaches a
+    closed arm waits at the tile boundary, the player flips that switch
+    and the train continues through the other arm.  The original reads
+    the tile code again whenever the train is stopped, so the switch
+    state is seen at the moment the train needs it.
+
+    Returns the visited map indices, the map indices of the flipped
+    switches, the positions of the flips in the visited list and why the
+    walk stopped (``arrive``, ``blocked``, ``loop``).
+    """
+    effective = list(map_cells)
+    visited = []
+    flips = []
+    flip_at = []
+    index = start_index
+    for _ in range(limit):
+        tile = effective[index]
+        if script is None:
+            script = script_for(tile, heading)
+        if not visited or visited[-1] != index:
+            visited.append(index)
+        if script is None:
+            # a closed arm: the train waits, the player flips the switch
+            partner = switch_partner(tile)
+            if not partner or len(flips) >= max_flips:
+                return visited, flips, flip_at, 'blocked'
+            effective[index] = partner
+            flips.append(index)
+            flip_at.append(len(visited) - 1)
+            script = None
+            continue
+        moved = False
+        for op in script:
+            if op[0] == 'next':
+                index = (index + op[1]) & 0xFF
+                heading = op[2]
+                moved = True
+                break
+        if not moved:
+            # the script ends with the arrival at a station
+            return visited, flips, flip_at, 'arrive'
+        script = None
+    return visited, flips, flip_at, 'loop'
+
+
 def route_cells(map_cells, start_index, heading, script=None, limit=400):
     """Plain list of the map indices a train visits."""
     cells = []

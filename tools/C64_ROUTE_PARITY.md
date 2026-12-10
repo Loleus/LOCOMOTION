@@ -119,6 +119,40 @@ każdego robota przez dokładnie te same komórki co oryginał. Regresja w repo:
 cd game && npm run test:routes:engine     # ok. 1 min
 ```
 
+## Przełączenie zwrotnicy w locie: oryginał, oracle i silnik HD
+
+Rdzeniem gry nie jest trasa, tylko **zwrotnica**. Pociąg, który wjedzie na
+zamknięte ramię, zatrzymuje się na granicy kafla i czeka, aż gracz przełączy
+tę zwrotnicę. Oryginał czyta kod kafla ponownie, gdy pociąg stoi, więc
+widzi nowy stan dokładnie wtedy, kiedy pociąg go potrzebuje (`$75CA` po
+`$75F0`; przełączenie to `$7183`, które zapisuje kod partnera z `$6D10` do
+`$78E5`).
+
+Model ten odtworzono w trzech miejscach:
+
+| model | narzędzie | co robi |
+|---|---|---|
+| oryginał | `tools/c64_route_execution.py --flip` | prawdziwy kod 6502: `$6AE5` + `$750E` + `$7183` |
+| oracle | `reactive_route()` w `tools/c64_route_oracle.py` | interpreter skryptów z przełączeniem |
+| silnik HD | `game/tools/c64-engine-flip-test.ts` | prawdziwy silnik HD z `toggleJunction()` |
+
+Reguła porównania: pociąg startuje ze stacji, jedzie do pierwszego
+zamkniętego ramienia, gracz przełączy tę zwrotnicę (jedna zmiana na trasę),
+a porównanie obejmuje trasę do ramienia, samo przełączenie i **30 komórek
+po** nim. Pociąg, który jedzie w kółko, jest ucinany w tej samej komórce w
+obu modelach, żeby porównanie było dobrze określone.
+
+Wynik: **575 tras, 9063 komórek, 407 przełączeń, 0 niezgodności** — kod
+6502, oracle i silnik HD przełączają tę samą zwrotnicę w tym samym miejscu
+i pociąg jedzie dalej tą samą drogą. Regresja w repo:
+```bash
+cd game && npm run test:routes:flip     # ok. 2 min
+```
+
+Sprawdzone negatywnie: gdy `toggleJunction()` nie wypuszcza robota, który
+stoi przed zwrotnicą, trasa HD skraca się (30 komórek zamiast 39) i
+regresja pada.
+
 ## Adresy w ROM-ie
 
 | Adres | Znaczenie |

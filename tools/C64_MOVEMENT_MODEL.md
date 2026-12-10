@@ -99,6 +99,41 @@ kierunek powrotu jest zapisany w danych oryginalu, a nie wyliczany.
 Potwierdzone przez `tools/c64_wrong_station_oracle.py` i test
 `game/tools/c64-wrong-station-test.ts`.
 
+## Przełączenie zwrotnicy: co robi oryginał i co robi HD
+
+Zwrotnica to rdzeń gry: pociąg, który wjedzie na zamknięte ramię, stoi
+i czeka, aż gracz ją przełączy.
+
+Oryginał:
+
+```
+75C6: LDA $A1,X / BNE $75F0    ; skrypt jeszcze trwa -> interpretuj
+75CA: LDY $A2,X / LDA $78E5,Y  ; inaczej: czytaj kod kafla PO RAZ
+      ...                        ; skrypt dla kierunku $A3
+75EB: LDA $A1,X / BNE $75F0
+75EF: RTS                        ; brak skryptu -> pociag stoi
+```
+
+Ten sam kod kafla (`$78E5`) jest czytany **przy każdym kroku**, dopóki
+pociąg stoi. Przełączenie zwrotnicy to `$7183`: czyta kod kafla z `$78E5`,
+bierze partnera z `$6D10` i zapisuje go z powrotem do `$78E5`. Pociąg
+stojący przed zamkniętym ramieniem widzi więc nowy stan przy najbliższym
+kroku i rusza.
+
+W HD: `Junction.pairings[state]` to para ramion w danym stanie, a
+`Engine.toggleJunction()` zmienia stan i wypuszcza robota, który stoi
+przed tą zwrotnicą (`r.to === j.vertex`, `r.state = 'run'`).
+
+**Rozstrzygniete 50i20.** `tools/c64_route_execution.py --flip` uruchamia
+prawdziwy kod 6502 z przełączeniem (`$7183`), `reactive_route()` w
+`tools/c64_route_oracle.py` modeluje to samo w interpreterze, a
+`game/tools/c64-engine-flip-test.ts` porównuje oba z prawdziwym silnikiem
+HD. Wynik dla 575 stacji kampanii: **9063 komórki, 407 przełączeń,
+0 niezgodności** — oryginał, oracle i HD przełączają tę samą zwrotnicę w
+tym samym miejscu. Reguła porównania: jedno przełączenie na trasę, dalej
+30 komórek po przełączeniu; pętla (pociąg jeżdżący w kółko) jest ucinana
+w tej samej komórce w obu modelach.
+
 ## Co pozostaje nierozstrzygniete
 
 - **Skrypt stacji nie zawiera trasy.** `$6B5C` wypelnia 6 rekordow (po 3
