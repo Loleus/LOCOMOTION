@@ -161,6 +161,8 @@ def main() -> None:
     ap.add_argument('--level', type=int, default=0,
                     help='one campaign level (1..108), default: all')
     ap.add_argument('--out', default=None, help='write the JSON report here')
+    ap.add_argument('--full', action='store_true',
+                    help='include every route of the report, not only the mismatches')
     args = ap.parse_args()
 
     levels = json.loads((ROOT / 'game/src/data/levels.json').read_text())['levels']
@@ -182,7 +184,7 @@ def main() -> None:
         'cells': sum(len(r['executed']) for r in rows),
         'mismatch': sum(0 if r['same'] else 1 for r in rows),
         'digest': digest.hexdigest(),
-        'rows': [r for r in rows if not r['same']],
+        'rows': rows if args.full else [r for r in rows if not r['same']],
     }
     text = json.dumps(report, separators=(',', ':'))
     if args.out:

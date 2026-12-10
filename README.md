@@ -92,6 +92,7 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 | `game/tools/smoke.ts` | testy dymne silnika (wszystkie 108 poziomów): `npx esbuild tools/smoke.ts --bundle --platform=node --outfile=/tmp/s.mjs && node /tmp/s.mjs` |
 | `game/tools/c64-route-parity-test.ts` | regresja tras oryginał↔HD (575 stacji kampanii × 2313 konfiguracji zwrotnic = 13 050 tras): `cd game && npm run test:routes` — opis w `tools/C64_ROUTE_PARITY.md` |
 | `game/tools/c64-route-execution-test.ts` | regresja interpretera tras na **prawdziwym kodzie 6502** (575 tras): `cd game && npm run test:routes:execution` |
+| `game/tools/c64-engine-route-test.ts` | regresja **silnika HD** wobec kodu 6502 (575 tras, 4060 komórek): `cd game && npm run test:routes:engine` |
 | `asm/`, `prg/` | oryginalne PRG C64 (DE/EN): main, 12× DATA (plansze), HIGH-SCORE, SHAPES |
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |
@@ -114,4 +115,6 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
       tras w 2313 konfiguracjach zwrotnic — `cd game && npm run test:routes`
 - [x] Interpreter tras sprawdzony na **prawdziwym kodzie 6502** oryginału
       (575 tras, 0 niezgodności) — `cd game && npm run test:routes:execution`
+- [x] **Silnik HD** prowadzi robota przez te same komórki co oryginał
+      (575 tras, 4060 komórek) — `cd game && npm run test:routes:engine`
 - [ ] Timing zwrotnic/spawnu 1:1 z asm (tabele parametrów w analizie)

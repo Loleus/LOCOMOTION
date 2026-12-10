@@ -73,16 +73,17 @@ Trzy elementy:
    Test bundluje się przez `esbuild` (już jest w `devDependencies`, więc
    nic nie dochodzi z sieci) i kończy się **błędem przy każdej niezgodności**.
 
-## Łańcuch dowodu: ROM → interpreter → HD
+## Łańcuch dowodu: ROM → interpreter → graf HD → silnik HD
 
 Regresja z punktu 2 porównuje HD z **oracle'em** (`tools/c64_route_oracle.py`),
 czyli z moją reimplementacją interpretera skryptów w Pythonie. Żeby domknąć
-łańcuch, oracle trzeba porównać z **prawdziwym kodem 6502**:
+łańcuch, trzeba sprawdzić jeszcze dwa ogniwa:
 
 | krok | narzędzie | co porównuje |
 |---|---|---|
 | 1 | `tools/c64_route_execution.py` | kod ROM-u vs oracle |
 | 2 | `game/tools/c64-route-parity-test.ts` | oracle vs graf HD |
+| 3 | `game/tools/c64-engine-route-test.ts` | kod ROM-u vs **silnik HD** |
 
 **Krok 1** uruchamia oryginalny kod 6502: `$6AE5` materializuje pociąg na
 stacji (argument X = indeks stacji, cel z `$6C22`), `$750E` przesuwa każdy
@@ -102,6 +103,21 @@ cd game && npm run test:routes:execution     # ok. 1 min
 To rozstrzyga też, że **bufor trasy** (`$0E45` + 64*slot, wypełniany z tablicy
 `$C678` zależnie od celu) **nie wpływa na trasę** — oracle go w ogóle nie
 modeluje, a mimo to zgadza się z wykonaniem oryginału dla każdej stacji.
+
+**Krok 3** porównuje wykonanie oryginału z **silnikiem HD**: robot jest
+materializowany na stacji (`spawnRobotAt`), a silnik prowadzi go przez
+prawdziwy ruch, prawdziwą decyzję zwrotnicy (`Junction.pairings`), prawdziwą
+dostawę i prawdziwe odwrócenie na złej stacji. Porównywane są komórki, nie
+czasy. Jedyna różnica interpretacyjna: silnik HD zatrzymuje robota **przed**
+zamkniętą zwrotnicą (na granicy komórki), a oryginał zmienia już indeks mapy
+na tę komórkę — dlatego komórka, na którą patrzy zatrzymany robot, należy do
+jego trasy.
+
+Wynik: **575 tras, 4060 komórek, 0 niezgodności** — silnik HD prowadzi
+każdego robota przez dokładnie te same komórki co oryginał. Regresja w repo:
+```bash
+cd game && npm run test:routes:engine     # ok. 1 min
+```
 
 ## Adresy w ROM-ie
 
@@ -214,4 +230,5 @@ celu i od przełączników ustawionych przez gracza.
 | `tools/c64_route_trace.py` | tracer runtime do walidacji oracle'a |
 | `game/tools/c64-route-parity-test.ts` | regresja w repozytorium (oracle ↔ HD) |
 | `game/tools/c64-route-execution-test.ts` | regresja w repozytorium (ROM ↔ oracle) |
+| `game/tools/c64-engine-route-test.ts` | regresja w repozytorium (ROM ↔ silnik HD) |
 | `game/src/game/level.ts` | model HD: `TILE_PAIRS`, `buildGraph` |
