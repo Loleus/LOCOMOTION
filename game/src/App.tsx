@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
+import { c64TurboMultiplier } from './game/engine/Engine'
 import { useGameLoop } from './game/useGameLoop'
 import { invalidateStatic, preloadTileFiles } from './game/render'
 import { preloadGrounds } from './game/render/ground'
@@ -135,9 +136,9 @@ export default function App() {
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
-  const [speedMultiplier, setSpeedMultiplier] = useState<1 | 2 | 4>(1)
-  const [turboLevel, setTurboLevel] = useState<2 | 4>(2)
-  const turboLevelRef = useRef<2 | 4>(2)
+  const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
+  const [turboLevel, setTurboLevel] = useState<'c64' | '4x'>('c64')
+  const turboLevelRef = useRef<'c64' | '4x'>('c64')
   const turboPointerRef = useRef<number | null>(null)
   const [summary, setSummary] = useState<{ level: number; timePoints: number; crashPoints: number; deliveryPoints: number; turboPoints: number; cumulative: number } | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
@@ -436,7 +437,7 @@ export default function App() {
     if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
     turboPointerRef.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
-    engine.speedMultiplier = turboLevelRef.current
+    engine.speedMultiplier = turboLevelRef.current === 'c64' ? c64TurboMultiplier(engine.params.tick) : 4
     setSpeedMultiplier(engine.speedMultiplier)
   }, [])
 
@@ -445,7 +446,7 @@ export default function App() {
   }, [stopTurbo])
 
   const selectTurboLevel = useCallback(() => {
-    const next = turboLevelRef.current === 2 ? 4 : 2
+    const next = turboLevelRef.current === 'c64' ? '4x' : 'c64'
     turboLevelRef.current = next
     setTurboLevel(next)
   }, [])
@@ -610,7 +611,7 @@ export default function App() {
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
         <span className="stat" title="Punkty naliczane za turbo">BONUS TURBO <b ref={turboRef}>0</b></span>
-        <button className="speedControl" onClick={selectTurboLevel} title="Wybierz siłę turbo">TURBO <b>{turboLevel}×</b></button>
+        <button className="speedControl" onClick={selectTurboLevel} title="Wybierz turbo C64 lub dodatkowy tryb 4×">TURBO <b>{turboLevel === 'c64' ? 'C64' : '4×'}</b></button>
         <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title="Przytrzymaj, aby przyspieszyć">{speedMultiplier === 1 ? 'TRZYMAJ' : `${speedMultiplier}×`}</button>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">

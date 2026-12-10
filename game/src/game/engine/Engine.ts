@@ -44,18 +44,27 @@ export function c64StraightSpeed(tick: number): number {
   return 50 / divider / C64_TILE_PIXELS
 }
 
+/** Original turbo bypasses the level logic divider (one logic tick per PAL frame).
+ * Scaling the smooth simulation by that divider approximates its pace; it does
+ * not reproduce the original independent video-frame/IRQ timing. */
+export function c64TurboMultiplier(tick: number): number {
+  return tick > 0 ? Math.round(tick * 100) : 2
+}
+
 export class Engine {
   level: LevelGraph
   levelIdx1: number // 1-based
   params: LevelParams
   phase: Phase = 'ready'
   /** Effective simulation speed; the interface activates turbo while held. */
-  speedMultiplier: 1 | 2 | 4 = 1
-  cycleSpeed(): 1 | 2 | 4 {
+  speedMultiplier: number = 1
+  cycleSpeed(): number {
     this.speedMultiplier = this.speedMultiplier === 1 ? 2 : this.speedMultiplier === 2 ? 4 : 1
     return this.speedMultiplier
   }
   private pendingResult: 'levelclear' | 'gameover' | null = null
+  /** Final delivery awaits the next original-order logic boundary. */
+  private completionPending = false
   private resolveTimer = 0
   private pausedFrom: Phase = 'ready'
   robots: Robot[] = []
@@ -572,6 +581,13 @@ export class Engine {
         }
       }
     }
+    // $7559 signals completion during movement, but the original IRQ still
+    // runs collision cleanup and the clock before the main loop sees it.
+    // An exhausted crash budget or timeout on that boundary overrides success.
+    if (clockTicks && this.completionPending) {
+      this.completionPending = false
+      if (this.phase === 'running') this.beginResult('levelclear')
+    }
     if (this.traffic && this.sourceTrafficEnabled) {
       for (let i = 0; i < clockTicks; i++) this.traffic.endLogic()
       // Rendering view only: scheduling lives in the traffic model, and
@@ -677,7 +693,8 @@ export class Engine {
         this.sfx(() => music.deliver(false))
         if (counted) this.events.onDeliver(pts, false)
         if (counted && this.delivered >= this.params.orders) {
-          this.beginResult('levelclear')
+          if (this.traffic && this.sourceTrafficEnabled) this.completionPending = true
+          else this.beginResult('levelclear')
         }
         return
       }

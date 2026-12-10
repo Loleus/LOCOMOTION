@@ -1,8 +1,10 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Aktualny silnik kampanii (50i17)
+## Aktualny silnik kampanii (50i18)
 
-Turbo dziala tylko podczas przytrzymania; poziom 2×/4× wybiera sie osobno.
+Turbo dziala tylko podczas przytrzymania; mozna wybrac tempo C64 lub
+dodatkowe 4×. C64 przyspiesza wedlug dzielnika poziomu (2–5×).
+Ostatnia dostawa uwzglednia jeszcze kolizje i zegar na granicy kroku.
 Oryginal C64 mial jeden tryb turbo uruchamiany przytrzymanym fire poza
 zwrotnica; drugi poziom jest dodatkiem remake'u. Szczegoly: `tools/TIMING_C64.md`.
 
