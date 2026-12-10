@@ -9,33 +9,36 @@ class CPU:
         self.C=0; self.Z=0; self.I=1; self.D=0; self.V=0; self.N=0
 
     def rd(self,a):
-        a&=0xFFFF
-        b=self.mem[1]
-        hiram=b&2; loram=b&1; charen=b&4
-        if a==0xD012:
-            self.raster=(getattr(self,'raster',0)+1)%313
-            return self.raster
-        if a==0xD011:
-            return 0x1B
-        if a in (0xDC00,0xDC01):
-            return getattr(self,'keyval',0xFF)
-        if 0xA000<=a<0xC000 and hiram and loram:
-            return self.basic[a-0xA000]
-        if 0xD000<=a<0xE000:
-            if hiram:
-                return self.char[a-0xD000] if not charen else 0
-            return self.mem[a]
-        if 0xE000<=a<0x10000 and hiram:
-            return self.kernal[a-0xE000]
+        a &= 0xFFFF
+        b = self.mem[1]
+        hiram, loram, charen = b & 2, b & 1, b & 4
+        # 6510 memory configuration: I/O or character ROM appears at
+        # $D000-$DFFF when either HIRAM or LORAM is set, not only HIRAM.
+        io_visible = bool((hiram or loram) and charen)
+        if io_visible:
+            if a == 0xD012:
+                self.raster = (getattr(self, 'raster', 0) + 1) % 313
+                return self.raster & 255
+            if a == 0xD011:
+                return 0x1B
+            if a in (0xDC00, 0xDC01):
+                return getattr(self, 'keyval', 0xFF)
+        if 0xA000 <= a < 0xC000 and hiram and loram:
+            return self.basic[a - 0xA000]
+        if 0xD000 <= a < 0xE000 and (hiram or loram):
+            return 0 if charen else self.char[a - 0xD000]
+        if 0xE000 <= a < 0x10000 and hiram:
+            return self.kernal[a - 0xE000]
         return self.mem[a]
 
     def wr(self,a,v):
-        a&=0xFFFF; v&=0xFF
-        b=self.mem[1]
-        hiram=b&2; charen=b&4
-        if 0xD000<=a<0xE000 and hiram and charen:
-            return  # I/O write, discard
-        self.mem[a]=v
+        a &= 0xFFFF; v &= 0xFF
+        b = self.mem[1]
+        hiram, loram, charen = b & 2, b & 1, b & 4
+        if 0xD000 <= a < 0xE000 and (hiram or loram) and charen:
+            return  # I/O write: peripheral not modeled
+        # Writes go to RAM underneath visible BASIC/KERNAL/character ROM.
+        self.mem[a] = v
     def rd16(self,a): return self.rd(a)|(self.rd(a+1)<<8)
     def push(self,v): self.wr(0x100+self.SP, v); self.SP=(self.SP-1)&0xFF
     def pop(self): self.SP=(self.SP+1)&0xFF; return self.rd(0x100+self.SP)
