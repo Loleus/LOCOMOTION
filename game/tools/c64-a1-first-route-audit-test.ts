@@ -35,6 +35,9 @@ for(const [control,n] of [[0,256],[128,56]] as const){
 }
 assert.equal(total,312)
 assert.ok((counts.get('B→A')??0)>0)
-assert.ok(['A→A','B→B','C→C'].some(k=>(counts.get(k)??0)>0))
+// The original never forbids a train to its own station. The regression pins
+// the routes the source produces, it does not forbid A→A.
+for(const key of ['A→A','A→B','A→C','B→B','B→C','C→A','C→B','C→C'])
+  assert.ok((counts.get(key)??0)>0,`${key} occurs in the controlled source startup`)
 console.log('312 controlled A1 first routes: full $6909 source startup matches HD, station labels and skipped idle time; no VIC/IRQ timing modeled')
 console.log([...counts].sort().map(([k,v])=>`${k} ${v}`).join('; '))

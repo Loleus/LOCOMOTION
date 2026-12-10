@@ -6,6 +6,12 @@
 
 Uwaga: test `c64_a1_trip_oracle.py`, wymieniany w starszych notatkach, **ręcznie tworzy** B→A (`$6C22=0`, X=1). Jest pomiarem tej wybranej trasy, nie dowodem, że oryginalny generator zawsze ją wybiera.
 
+## Kolejność i częstotliwość w oryginale
+
+`$6DC0` to obsługa przerwania (kończy się `RTI`), nie pętla główna. W każdej klatce wywołuje `$6BAF` (materializacja), a co `$6C17` klatek (`$6E05–$6E0C`) także `$6AB3` (planista), `$750E` (ruch), `$70CF` (kolizje), `$7053` (awarie), `$7002` (zegar) i `$6BA0` (odliczanie ostrzeżenia). Sam `$6AB3` wykonuje jedno „ciało” planisty co `$3D+1` wywołań, a w nim przesuwa cel przez `$71E0`. Dla A1: `$3D=4`, `$6C17=2`, więc cel przesuwa się co 10 klatek, a pierwszy pociag wychodzi ze stacji z najmniejszym licznikiem (przy remisie o najwyższym indeksie). Szczegóły: `tools/C64_STARTUP_ORDER.md`.
+
+Prawdziwa obsługa `$6DC0` uruchamiana po inicjalizacji daje te same liczniki, klatki i trasy co uproszczony oracle, więc oba narzędzia opisują ten sam oryginał.
+
 ## Kontrolowane wejścia, oryginalne instrukcje
 
 `npx tsx tools/c64-a1-first-route-audit-test.ts` (z katalogu `game`) wykonuje pełne `$6909` i oryginalne procedury planisty/materializacji dla 312 par bajtów, odpowiadających liniom PAL 0–311, jeśli oba odczyty przypadają w tej samej linii. Porównuje je z produkcyjnym wyborem linii HD, w tym pozycję i literę stacji, literę celu i czas po pominięciu bezczynnych prób. Wynik:
@@ -23,6 +29,24 @@ Uwaga: test `c64_a1_trip_oracle.py`, wymieniany w starszych notatkach, **ręczni
 | C→C | 32 |
 
 Wszystkie 312 kontrolowanych wyników HD zgodziło się z oryginalnymi procedurami. Przykłady: przy `$D012=9, $D011=0` pierwszy jest B→A, a przy `$D012=5, $D011=0` B→B. To są kontrolowane wartości wejściowe, **nie dowód**, że obie występują podczas prawdziwego uruchomienia konkretnego wydania C64. W tej sztucznej próbce 101/312 pierwszych tras jest do własnej stacji; to nie uzasadnia twierdzenia, że tak powinno być zawsze, ani że rozkład prawdziwych uruchomień jest taki sam.
+
+## Rozkład produkcyjny HD identyczny jak w źródle
+
+`npx tsx tools/c64-production-startup-test.ts` uruchamia produkcyjny start A1 dla wszystkich 256 nasion entropii (ziarno produkcyjne to `linia PAL & 255`) i porównuje rozkład pierwszych tras z rozkładem 256 kontrolowanych faz źródła:
+
+| Pierwsza trasa | Oryginał | HD (produkcja) |
+|---|---:|---:|
+| A→A | 24 | 24 |
+| A→B | 25 | 25 |
+| A→C | 27 | 27 |
+| B→A | 34 | 34 |
+| B→B | 30 | 30 |
+| B→C | 29 | 29 |
+| C→A | 26 | 26 |
+| C→B | 35 | 35 |
+| C→C | 26 | 26 |
+
+Rozkłady są identyczne ziarno po ziarnie, więc HD nie ma własnego „klastra” pierwszej trasy: klaster B→A z kilku obserwacji to statystyka małej próby, a nie cecha silnika. Test wymaga wystąpienia wszystkich dziewięciu tras, w tym A→A, której nie wolno blokować.
 
 ## Co wciąż może tłumaczyć obserwację B→A
 

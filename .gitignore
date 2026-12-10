@@ -27,6 +27,7 @@ tools/*.png
 # perf/verification probes (local only, never tracked)
 game/tools/prof_*
 game/tools/export_assets.tmp.cjs
+game/tools/tmp/
 
 # platform build artifacts (scripts/build.mjs)
 game/builds/
