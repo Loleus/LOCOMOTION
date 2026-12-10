@@ -3,6 +3,7 @@
 Real initialization, $6BAF, $6AB3, $6BA0, $6AE5, $71F1. No movement,
 collisions, slot releases or hardware raster/IRQ phase are modeled.
 """
+import argparse
 import json
 from pathlib import Path
 from depack4 import run
@@ -17,13 +18,17 @@ def call(c,a):
   if c.PC==0x200:return
   c.step()
  raise RuntimeError(hex(a))
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--seeds',type=int,default=64,choices=range(1,257),metavar='1..256')
+parser.add_argument('--control',type=lambda s:int(s,0),default=0x1b,choices=range(256),metavar='BYTE')
+args=parser.parse_args()
 rows=[]
 for lv in range(2):
- for seed in range(64):
+ for seed in range(args.seeds):
   c=CPU(memory);c.mem[1]=0x36;c.mem[0x7b00:0x7cc8]=data.mem[0x7b00:0x7cc8];call(c,0x69d8)
   record=0x7bf0+24*lv;w=[c.mem[record+2*i+1] for i in range(8)]
   for a,v in zip([0x13,0x14,0x15,0x16,0x17,0x18,0x19],[w[0],w[1],w[3],w[4],w[5],w[6],w[7]]):c.mem[a]=v
-  c.mem[0x58]=seed;c.mem[0x5a]=seed;c.mem[0x5b]=27
+  c.mem[0x58]=seed;c.mem[0x5a]=seed;c.mem[0x5b]=args.control
   for a in (0x6a29,0x7856,0x7321,0x6a76):call(c,a)
   size=c.mem[0x6c23]+1;initial=list(c.mem[0x6c7e:0x6c7e+size]);divider=c.mem[0x6c17]
   c.mem[0x6c0f]=2;births=[];randoms=[];timer=divider
