@@ -602,7 +602,12 @@ export class Engine {
         const back = r.from
         r.from = v
         r.to = back
-        r.t = 0
+        // $7559 skips the station marker and immediately executes the
+        // outgoing instruction when the destination does not match. The
+        // caller already subtracted the incoming edge, leaving any fractional
+        // movement in r.t; retain it instead of inserting a 60 Hz pause.
+        r.committed = false
+        r.forcedExit = undefined
         r.previousVertex = undefined
         return
       }
