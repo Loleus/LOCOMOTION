@@ -31,6 +31,7 @@ export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, di
   }
   // $6BAF advances the shared station blink phase every PAL frame.
   if (address === 0x6c0f) return traffic.warnings.phase & 255
+  if (address === 0x6c10) return traffic.warnings.lastStation & 255
   if (address === 0x6c17) return divider & 255
   if (address === 0x6c18) return p.cap & 255
   if (address === 0x6c22) return p.destination & 255

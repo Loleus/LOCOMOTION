@@ -3,6 +3,7 @@
  *  every interface and function here is copied verbatim from the original). */
 import { levelMeta, type Edge, type Vertex } from '../level'
 import type { C64ScoreResult } from './c64Score'
+import type { C64WarningMemory } from './c64Warnings'
 
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
@@ -99,6 +100,8 @@ export interface PendingEntry {
 }
 
 export interface EngineOptions {
+  /** Warning phase/last station persist between in-session source levels. */
+  trafficWarningMemory?: C64WarningMemory
   /** Independent entropy for the source-derived station scheduler. */
   trafficRandom?: () => number
   /** Test/oracle only: explicit values from the two original VIC reads. */

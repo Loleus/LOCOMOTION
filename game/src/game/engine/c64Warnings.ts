@@ -2,9 +2,19 @@
  * `timers` are shared with C64Spawner; the caller supplies train creation.
  * Frame cadence is C64 PAL (50 Hz); logic ticks have their own divider.
  * Used by campaign traffic; rendering remains independent and smooth. */
-export class C64Warnings {
+export interface C64WarningMemory {
   phase: number
-  constructor(readonly timers: number[], phase = 2) { this.phase = phase }
+  lastStation: number
+}
+
+export class C64Warnings {
+  readonly memory: C64WarningMemory
+  constructor(readonly timers: number[], phase = 2, memory?: C64WarningMemory) {
+    this.memory = memory ?? { phase, lastStation: 0 }
+  }
+  get phase(): number { return this.memory.phase }
+  set phase(value: number) { this.memory.phase = value & 255 }
+  get lastStation(): number { return this.memory.lastStation }
 
   /** $6BAF, called every original video frame, before the logic tick. */
   frame(onReady: (station: number) => void): (number | null)[] {
@@ -14,6 +24,8 @@ export class C64Warnings {
       if (!count) continue
       if (count === 1) {
         this.timers[i] = 0
+        // $6BCB records X before $6AE5, even if no slot is free.
+        this.memory.lastStation = i
         onReady(i)
         colours[i] = 7
       } else {

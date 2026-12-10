@@ -176,7 +176,7 @@ export class Engine {
         address => this.readC64RandomMemory(address, divider, randomByte))
       this.trafficNextRandom = opts.trafficRandomByte ?? (() => rng.next())
       this.traffic = new C64Traffic(interval, stationCount, this.params.maxRobots,
-        this.trafficNextRandom, opening.counters)
+        this.trafficNextRandom, opening.counters, opts.trafficWarningMemory)
       this.traffic.spawner.destination = opening.destination
     } else this.traffic = null
     this.infiniteTime = !!opts.infiniteTime

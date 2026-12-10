@@ -25,7 +25,7 @@ commit przez `git status -sb` oraz `git log -1 --oneline`. Wypchnięcie zmian na
 osobną gałąź nie aktualizuje `develop` ani osobno hostowanej strony. Jeżeli
 korzystasz z zainstalowanej aplikacji PWA, może być potrzebne połączenie z siecią
 oraz powrót do menu/odświeżenie, aby pobrała nowy build. Numer działającej
-wersji widoczny jest w menu na dole jako `BUILD 50i24`; jeżeli widzisz inny,
+wersji widoczny jest w menu na dole jako `BUILD 50i25`; jeżeli widzisz inny,
 to może być starszy albo nowszy build z innego wdrożenia.
 
 ## 🎨 Kafle tła — źródło prawdy

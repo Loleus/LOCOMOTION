@@ -148,6 +148,9 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
+  // $6C0F/$6C10 are not cleared by C64 level initialization. Keep this
+  // small gameplay state across retries, next levels and returning to menu.
+  const trafficWarningMemory = useRef({ phase: 2, lastStation: 0 })
   const rafRef = useRef(0)
   const lastFrameRef = useRef(0)
   const fpsRef = useRef({ frames: 0, last: 0, value: 0 })
@@ -261,6 +264,7 @@ export default function App() {
     const runState: RunState = { levelIdx1, score, startScore: score, scoring }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       ...effectiveTrainers(saveRef.current.settings, scoring),
+      trafficWarningMemory: trafficWarningMemory.current,
       scoring,
     })
     engineRef.current = engine
