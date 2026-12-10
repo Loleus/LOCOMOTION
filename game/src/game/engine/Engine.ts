@@ -82,6 +82,9 @@ export class Engine {
   /** Counted deliveries not yet visible to the source-order scheduler. */
   private trafficDeferredCountedDeliveries = 0
   private trafficDrawingBeforeMotion = false
+  /** Cached decimal HUD digits produced before motion on each PAL frame. */
+  private trafficDisplayedOrders = 0
+  private trafficDisplayedCrashes = 0
   /** Source-derived campaign scheduler; editor boards retain their own. */
   readonly traffic: C64Traffic | null
   /** Tool/debug opt-out for manual scheduler tests. */
@@ -139,6 +142,8 @@ export class Engine {
     for (const j of this.level.junctions) j.state = 0
     this.params = paramsForLevel(levelIdx1)
     this.crashesLeft = this.params.crashes
+    this.trafficDisplayedOrders = this.params.orders
+    this.trafficDisplayedCrashes = this.params.crashes
     this.score = startScore
     this.timeLeft = this.params.time
     this.events = events
@@ -194,6 +199,8 @@ export class Engine {
       // pending pairs until each queued draw has actually been consumed.
       activeTrains: this.liveCount() + this.pendingCollisionRandomDraws * 2
         + (this.trafficDrawingBeforeMotion ? this.trafficDeferredDeliveries : 0),
+      displayedOrders: this.trafficDisplayedOrders,
+      displayedCrashes: this.trafficDisplayedCrashes,
     })
   }
 
@@ -589,6 +596,11 @@ export class Engine {
       // PAL frame comes after smooth motion up to this boundary and before
       // collision/cleanup/clock. No processor or sprite coordinates run here.
       for (let i = 0; i < videoFrames; i++) {
+        // $6D96 formats counters before $6BAF/$6AB3 and source movement.
+        // Smooth HD may already have delivered in this slice; compensate
+        // until the next source logic boundary processes that delivery.
+        this.trafficDisplayedOrders = this.params.orders - this.delivered + this.trafficDeferredCountedDeliveries
+        this.trafficDisplayedCrashes = this.crashesLeft
         this.traffic.frame((station, destination) => {
           if (this.liveCount() + this.crashingSlots.length < this.params.maxRobots && this.spawnRobotAt(station, destination))
             live.push(this.robots[this.robots.length - 1])

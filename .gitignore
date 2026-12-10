@@ -9,6 +9,7 @@ render_*.png
 crop_*.png
 # local playable build (regenerate: bash tools/sync_root_build.sh)
 /index.html
+/build.json
 /assets/
 /icons/
 /sw.js

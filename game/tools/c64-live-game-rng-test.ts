@@ -24,12 +24,14 @@ bot.edge=edge;bot.from=edge.a===v?edge.b:edge.a;bot.to=v;bot.t=.999;bot.holdT=0
 const xi=x as unknown as Intern
 const p=x.traffic!.spawner;p.timer=0;p.counters.splice(0,p.counters.length,...p.counters.map((_,i)=>i===0?1:100));p.warnings.fill(0)
 let values:number[]=[]
-;(p as unknown as {randomByte:()=>number}).randomByte=()=>{values=[0x6c19,0x6c24,0x6c25].map(a=>xi.readC64RandomMemory(a,2,()=>0));return 128}
+;(p as unknown as {randomByte:()=>number}).randomByte=()=>{values=[0x6c19,0x6c24,0x6c25,0x6c1b,0x6c1c,0x6c1d,0x6c1e].map(a=>xi.readC64RandomMemory(a,2,()=>0));return 128}
 x.step(.04)
 assert.equal(x.delivered,1)
 const order=spawnSync('python3',['../tools/c64_delivery_rng_order_oracle.py'],{encoding:'utf8'})
 assert.equal(order.status,0,order.stderr)
-const expected=JSON.parse(order.stdout) as {address:number;scheduler:number;after:number}[]
+const expected=JSON.parse(order.stdout) as {address:number;scheduler:number;after:number;nextFrame:number}[]
 assert.deepEqual(values,expected.map(r=>r.scheduler),'scheduler reads before same-tick delivery')
-assert.deepEqual(expected.map(r=>xi.readC64RandomMemory(r.address,2,()=>0)),expected.map(r=>r.after),'later reads see completed delivery')
+assert.deepEqual(expected.map(r=>xi.readC64RandomMemory(r.address,2,()=>0)),expected.map(r=>r.after),'later reads see completed delivery and previous HUD digits')
+x.step(.02)
+assert.deepEqual(expected.map(r=>xi.readC64RandomMemory(r.address,2,()=>0)),expected.map(r=>r.nextFrame),'next PAL frame refreshes HUD digits')
 console.log(`${rows.length*addresses.length} real $7002/$7559/$7053/$71F1 reads match live HD counters; same-tick delivery ordering verified`)

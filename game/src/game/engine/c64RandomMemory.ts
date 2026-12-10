@@ -8,6 +8,8 @@ export interface C64RandomGameState {
   crashesLeft: number
   timeLeft: number
   activeTrains: number
+  displayedOrders: number
+  displayedCrashes: number
 }
 
 export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, divider: number, fallback: () => number, game?: C64RandomGameState): number {
@@ -16,6 +18,12 @@ export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, di
     if (address === 0x6c19) return game.remainingOrders & 255
     if (address === 0x6c1a) return game.crashesLeft & 255
     if (address === 0x6c25) return game.activeTrains & 255
+    // $6D96 prepares decimal display digits once per PAL frame, before
+    // $6AB3, motion and collision cleanup; they can lag their counters.
+    if (address === 0x6c1b) return Math.floor(game.displayedOrders / 10)
+    if (address === 0x6c1c) return game.displayedOrders % 10
+    if (address === 0x6c1d) return Math.floor(game.displayedCrashes / 10)
+    if (address === 0x6c1e) return game.displayedCrashes % 10
     const seconds = Math.max(0, Math.floor(game.timeLeft))
     if (address === 0x6c1f) return Math.floor(seconds / 100) % 10
     if (address === 0x6c20) return Math.floor(seconds / 10) % 10

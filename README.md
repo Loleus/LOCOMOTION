@@ -18,6 +18,15 @@ bash tools/sync_root_build.sh && python3 -m http.server 8000
 ```
 
 Build NIE jest commitowany do repo (gitignore) — repo trzyma tylko źródła.
+Uruchomienie `game/` przez Vite korzysta ze źródeł **aktualnie pobranej
+gałęzi**. Lokalny build w `dist/` lub w rootcie trzeba przebudować po zmianach;
+nie aktualizuje się automatycznie po samym pobraniu commitów. Sprawdź gałąź i
+commit przez `git status -sb` oraz `git log -1 --oneline`. Wypchnięcie zmian na
+osobną gałąź nie aktualizuje `develop` ani osobno hostowanej strony. Jeżeli
+korzystasz z zainstalowanej aplikacji PWA, może być potrzebne połączenie z siecią
+oraz powrót do menu/odświeżenie, aby pobrała nowy build. Numer działającej
+wersji widoczny jest w menu na dole jako `BUILD 50i24`; jeżeli widzisz inny,
+to może być starszy albo nowszy build z innego wdrożenia.
 
 ## 🎨 Kafle tła — źródło prawdy
 
