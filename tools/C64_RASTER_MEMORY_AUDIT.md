@@ -59,3 +59,13 @@ Dodatkowo `$6C25` jest liczbą aktywnych robotów, nie liczbą rezerwacji. Orygi
 Pozostałe pola pamięci pozostają aproksymacją; reprezentacja ruchu, zwolnień i kolizji HD jest ciągła i może nie odzwierciedlać dokładnie wszystkich wartości w każdej fazie IRQ. To częściowe przeniesienie logiki pamięci, nie model RAM C64 ani dowód zgodności pełnej rozgrywki. W testach wskaźniki celowo kierowane są na te adresy; nie dowodzi to, jak często pojawiają się one w normalnym poziomie. W szczególności nie jest to poprawka, która miałaby tłumaczyć ani zmieniać pierwszy pociąg.
 
 Dalszy krok: zweryfikować pełne ścieżki początek/restart/kolejny poziom, pozostałe zmienne pola i wpływ granicy dwóch odczytów. Nie wprowadzać zakazu A→A bez dowodu w źródle.
+
+## Start poziomu w całej kampanii (50i24)
+
+**Ścieżka odczytu RNG nie zależy od poziomu.** Po wykonaniu oryginalnego startu poziomu (`$69D8` → `$6A29` → `$7856` → `$7321`) bajty `$6800–$6BFF` są identyczne we wszystkich 108 poziomach kampanii (ten sam SHA-256 regionu). Generator czyta w tym obszarze tylko kod programu, więc liczniki startowe stacji zależą wyłącznie od trzech rzeczy: dolnego bajtu rastra, bajtu kontrolnego i liczby stacji na planszy. To właśnie uzasadnia jedną tabelę bootstrapu dla całej kampanii, a nie tylko dla planszy z dwunastoma stacjami.
+
+`tools/c64_campaign_startup_oracle.py` wykonuje dla każdego poziomu i każdego z 256 dolnych bajtów rastra prawdziwe `$6802` (seeding), prawdziwy start poziomu, prawdziwe `$6A76` i prawdziwy `$6AB3` aż do pierwszego ostrzeżenia stacji. Wynik: 27 648 przypadków zgodnych co do liczników stacji, wskaźnika `$58/$59`, `$5A`, `$5B`, bajtów programu odczytanych z `$6800+seed` i pierwszego losowania generatora. `game/tools/c64-campaign-startup-test.ts` porównuje to z produkcyjnym `sourceBootstrapCounters()`, `C64Random` i statycznym zrzutem RAM, a dla 216 przypadków również z prawdziwym `Engine` (numer stacji i wylosowany licznik pierwszego ostrzeżenia).
+
+**Przejście kampanii resetuje generator.** Wszystkie trzy miejsca wywołania `$6800` (`$8271`, `$83F2`, `$84B2`) wywołują najpierw `$8591`, który zeruje `$D011`, a potem seeding z rastra. Każdy start poziomu — również kolejny poziom w kampanii — reseeduje więc wskaźnik i liczniki `$5A`/`$5B` oraz przebudowuje liczniki stacji `$6A76`. Sprawdzone na 107 przejściach (poziom 108 nie ma następnika): po reseedzie wskaźnik to `$6800 + seed + liczba stacji`, `$5A = seed + liczba stacji`, `$5B = liczba stacji` (bajt kontrolny 0). HD tworzy nowy `Engine` na poziom, czyli robi to samo.
+
+Kontrolowane wartości rejestrów VIC są wejściami testu, a nie modelem czasu rastra: nie znamy rozkładu seeda w prawdziwej grze i nie twierdzimy żadnej częstości.

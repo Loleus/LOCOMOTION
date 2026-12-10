@@ -592,3 +592,41 @@ Original `$69D8` sets `$56=49`. `$6AE5/$6B70` marks a newly materialized train a
 For constant active counts 1–7 the decrement periods are 50, 25, 17, 13, 10, 9 and 8 logic ticks, because the original resets to 49 and does not carry overshoot. At A1 normal divider 2, one tick is 0.04 s: one, two and three active trains produce one decrement every 2.00 s, 1.00 s and 0.68 s respectively, once the accumulator is aligned. Changing counts preserves the current accumulator, so the next individual decrement can occur sooner or later than those steady-state periods. Turbo changes wall-clock pace; infinite-time trainer freezes the HD accumulator and displayed budget and is a remake feature.
 
 `tools/c64_clock_lifecycle_oracle.py` executes actual initialization, `$6AE5`, `$750E`, `$75CA`, `$70CF`, `$7053`, `$7559` and `$7002` under controlled conditions. `game/tools/c64-clock-lifecycle-test.ts` compares 293 successive lifecycle observations against the HD engine: empty board, flashing-only, materialization, 80 held ticks, first movement, closed-signal waiting, 1–3 active trains, collision reservations, final delivery, 60 empty ticks and resumption from the preserved accumulator. It separately exercises the actual campaign warning/materialization/hold/delivery path on all 108 levels, plus pause/trainer. `tools/c64_clock_rate_oracle.py` runs original `$7002` for fixed counts 0–7 and compares three underflows (or 300 empty ticks) with the HD engine. The tests control inputs and do not reproduce full original game timing or prove every motion/collision trace. The source-derived empty-board scheduler fast-forward from 50i23 is a remake usability adaptation and does not subtract from the stopped clock.
+
+### Campaign-wide level start and generator state (50i24)
+
+The start of a level was previously proved only for A1 and A2, and the HD
+bootstrap table was checked on all 108 levels for two raster bytes only.
+`tools/c64_campaign_startup_oracle.py` now executes, for every campaign level
+and every raster low byte, the original's own seeding routine (`$6802`:
+`$D012` into `$5A`/`$58`, `$D011` into `$5B`), the original level start
+(`$69D8` → `$6A29` → `$7856` → `$7321`), the original station counters
+(`$6A76`) and the original scheduler (`$6AB3`) up to the first station
+warning. The scheduler is fired by forcing `$3C` to 0 before each call, which
+changes only the number of logic ticks between firings, never their order.
+
+Result: **108 levels × 256 raster bytes = 27 648 cases** agree on the station
+counters, the RNG pointer `$58/$59`, the counters `$5A`/`$5B`, the program
+bytes read at `$6800+seed`, and the first draw of the scheduler. Two runs per
+level are used: a perturbed run (every counter set to 1) that reaches the
+warning on the first firing, so the draw is observable for every raster byte,
+and a natural run on 32 bytes per level that waits for the first counter to
+reach zero exactly as the original does.
+
+New fact: the whole RNG read path `$6800-$6BFF` is **byte-identical for all
+108 campaign levels**, so the start-up counters depend only on the raster
+byte, the control byte and the number of stations. That is what allows one
+bootstrap table to describe the whole campaign.
+
+`game/tools/c64-campaign-startup-test.ts` compares the original with the
+production `sourceBootstrapCounters()`, `C64Random` and the static RNG
+snapshot, and for 216 cases (the two fastest raster bytes per level) with the
+real `Engine`: the playable engine reproduces the first station warning, its
+station and its drawn counter. The campaign transition was checked as well:
+starting the next level on the same machine re-seeds the generator and
+rebuilds the station counters (107 transitions; level 108 has no successor).
+
+The control byte is 0 in the original because `$8591` zeroes `$D011` before
+every `$6800` call; the HD production start uses 0 accordingly. Controlled
+VIC values are inputs, not a raster timing model: no hardware distribution of
+the seed is claimed, and no IRQ, movement, delivery or drawing runs here.

@@ -95,6 +95,7 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 | `game/tools/c64-engine-route-test.ts` | regresja **silnika HD** wobec kodu 6502 (575 tras, 4060 komórek): `cd game && npm run test:routes:engine` |
 | `game/tools/c64-engine-flip-test.ts` | regresja **przełączania zwrotnicy w locie** (575 tras, 9063 komórek, 407 przełączeń): `cd game && npm run test:routes:flip` |
 | `game/tools/c64-tile-table-test.ts` | regresja **pełnej tabeli kafli**: produkcyjne `TILE_PAIRS` wobec dekodowanego ROM-u (256 kodów): `cd game && npm run test:tiles` |
+| `game/tools/c64-campaign-startup-test.ts` | regresja **startu poziomu w całej kampanii**: 108 poziomów × 256 bajtów rastra wobec oryginalnego `$6802`/`$6A76`/`$6AB3` (liczniki, stan RNG, bajty programu, pierwsze losowanie) + przejścia między poziomami: `cd game && npm run test:startup` |
 | `asm/`, `prg/` | oryginalne PRG C64 (DE/EN): main, 12× DATA (plansze), HIGH-SCORE, SHAPES |
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |
@@ -124,4 +125,8 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 - [x] **Pełna tabela kafli** oryginału (256 kodów) odtworzona z ROM-u;
       produkcyjne `TILE_PAIRS` zgadza się z nią dla każdego kodu —
       `cd game && npm run test:tiles`
+- [x] **Start poziomu w całej kampanii** zgodny z oryginałem: 108 poziomów ×
+      256 bajtów rastra → liczniki stacji, wskaźnik/$5A/$5B generatora, bajty
+      programu i pierwsze losowanie; produkcyjny `Engine` też —
+      `cd game && npm run test:startup`
 - [ ] Timing zwrotnic/spawnu 1:1 z asm (tabele parametrów w analizie)
