@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Controlled actual C64 startup through first three materializations.
+Real initialization, $6BAF, $6AB3, $6BA0, $6AE5, $71F1. No movement,
+collisions, slot releases or hardware raster/IRQ phase are modeled.
+"""
+import json
+from pathlib import Path
+from depack4 import run
+from emu6502 import CPU
+root=Path(__file__).resolve().parent.parent
+memory=(root/'tools/unpacked_game.bin').read_bytes()
+data,_,_,_,_,_,ok,note=run(str(root/'asm/LOCOMOTION DATAA.PRG'),False)
+if not ok:raise RuntimeError(note)
+def call(c,a):
+ c.SP=255;c.push(1);c.push(255);c.PC=a
+ for _ in range(400000):
+  if c.PC==0x200:return
+  c.step()
+ raise RuntimeError(hex(a))
+rows=[]
+for lv in range(2):
+ for seed in range(64):
+  c=CPU(memory);c.mem[1]=0x36;c.mem[0x7b00:0x7cc8]=data.mem[0x7b00:0x7cc8];call(c,0x69d8)
+  record=0x7bf0+24*lv;w=[c.mem[record+2*i+1] for i in range(8)]
+  for a,v in zip([0x13,0x14,0x15,0x16,0x17,0x18,0x19],[w[0],w[1],w[3],w[4],w[5],w[6],w[7]]):c.mem[a]=v
+  c.mem[0x58]=seed;c.mem[0x5a]=seed;c.mem[0x5b]=27
+  for a in (0x6a29,0x7856,0x7321,0x6a76):call(c,a)
+  size=c.mem[0x6c23]+1;initial=list(c.mem[0x6c7e:0x6c7e+size]);divider=c.mem[0x6c17]
+  c.mem[0x6c0f]=2;births=[];randoms=[];timer=divider
+  for frame in range(1,12000):
+   if any(c.mem[0x6c6a+i]==1 for i in range(size)):
+    old=list(c.mem[0x6c26:0x6c2d]);call(c,0x6baf)
+    for slot in range(7):
+     if old[slot]==1 and c.mem[0x6c26+slot]==2:
+      home=c.mem[0x6ca6+c.mem[0xa2+4*slot]]
+      births.append({'frame':frame,'home':home,'dest':c.mem[0x6c2d+slot]})
+   timer-=1
+   if timer==0:
+    timer=divider;before=list(c.mem[0x6c6a:0x6c6a+size]);call(c,0x6ab3)
+    for station in range(size):
+     if not before[station] and c.mem[0x6c6a+station]==100:
+      randoms.append(c.mem[0x6c7e+station])
+    call(c,0x6ba0)
+   if len(births)>=3:break
+  rows.append({'level':lv+1,'seed':seed,'initial':initial,'interval':c.mem[0x3d],'divider':divider,'births':births,'randoms':randoms})
+print(json.dumps(rows,separators=(',',':')))

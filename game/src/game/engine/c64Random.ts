@@ -1,6 +1,6 @@
 /** Port of the C64 $71F1 routine. Memory must be the live C64 address space,
  * not a standalone pseudo-random seed: the original reads successive bytes
- * and XORs two wrapping zero-page counters. Not yet wired to gameplay. */
+ * and XORs two wrapping zero-page counters. The host supplies memory bytes. */
 export class C64Random {
   constructor(public pointer: number, public counterA: number, public counterB: number, private readonly read: (address: number) => number) {
     this.pointer &= 0xffff

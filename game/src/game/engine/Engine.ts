@@ -10,6 +10,9 @@ import { c64SmoothTravelDistance } from './c64CurvePace'
 import { calculateC64Score } from './c64Score'
 import { C64Traffic } from './c64Traffic'
 import { sourceBootstrapCounters } from './c64TrafficBootstrap'
+import { C64Random } from './c64Random'
+import { sourceRandomSnapshotByte } from './c64RandomSnapshot'
+import { accelerateOpening } from './c64Opening'
 import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
@@ -108,6 +111,8 @@ export class Engine {
   // packed (id, timeMs) as ONE number — crossing records allocate nothing
   private vertexPass = new Map<Vertex, number>()
   private stationCooldown: number[] = []
+  private trafficNextRandom: (() => number) | null = null
+  private pendingCollisionRandomDraws = 0
   private events: EngineEvents
   private rnd: () => number
   infiniteTime: boolean
@@ -133,17 +138,28 @@ export class Engine {
     this.events = events
     this.rnd = rnd
     const interval = levelMeta(levelIdx1).spawnInterval
-    // Independent entropy: cosmetic draws do not perturb traffic. The browser
-    // does not emulate the C64 raster/RAM random sequence or distribution.
-    const trafficRandom = opts.trafficRandom ?? Math.random
-    const randomByte = () => Math.min(255, Math.max(0, Math.floor(trafficRandom() * 256)))
+    // Entropy selects an original startup tuple. To avoid an apparently
+    // frozen empty board, HD fast-forwards idle scheduler attempts at startup.
+    const entropy = opts.trafficRandom ?? Math.random
+    const randomByte = () => Math.min(255, Math.max(0, Math.floor(entropy() * 256)))
     const stationCount = this.level.stations.length
-    // Seed one source-derived initial counter tuple, not independent random
-    // station counters. The tuple is a snapshot of original $6A76 behavior;
-    // later resets still use independent browser entropy, not simulated RAM.
-    this.traffic = interval !== undefined && stationCount > 0
-      ? new C64Traffic(interval, stationCount, this.params.maxRobots, randomByte,
-          sourceBootstrapCounters(stationCount, randomByte())) : null
+    if (interval !== undefined && stationCount > 0) {
+      const divider = this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2
+      const seed = randomByte()
+      const originalCounters = sourceBootstrapCounters(stationCount, seed)
+      const opening = opts.trafficBootstrapRaw
+        ? { counters: originalCounters, destination: 0 }
+        : accelerateOpening(originalCounters, interval, divider)
+      // $6A76 has already consumed one $71F1 draw per station. The snapshot
+      // is static, not live C64 RAM; outside it, browser entropy is injected.
+      const rng = new C64Random((0x6800 + seed + stationCount) & 0xffff,
+        (seed + stationCount) & 255, (0x1b + stationCount) & 255,
+        address => sourceRandomSnapshotByte(address, randomByte))
+      this.trafficNextRandom = opts.trafficRandomByte ?? (() => rng.next())
+      this.traffic = new C64Traffic(interval, stationCount, this.params.maxRobots,
+        this.trafficNextRandom, opening.counters)
+      this.traffic.spawner.destination = opening.destination
+    } else this.traffic = null
     this.infiniteTime = !!opts.infiniteTime
     this.collisionsEnabled = opts.collisionsEnabled !== false
     this.ghost = !!opts.ghost
@@ -546,6 +562,15 @@ export class Engine {
       curveContactPass(live, this.level, (a, b) => this.crash(a, b))
     }
 
+    // $70CF consumes one $71F1 byte per collision after $6AB3. A smooth
+    // collision between boundaries is charged at the next logic boundary.
+    if (clockTicks && this.traffic && this.sourceTrafficEnabled) {
+      while (this.pendingCollisionRandomDraws > 0) {
+        this.trafficNextRandom?.()
+        this.pendingCollisionRandomDraws--
+      }
+    }
+
     // $7053 processes each crashing slot after collision detection and before
     // the clock. A collision starts two 32-tick timers; each freed slot
     // costs one crash unit. Sparks do not determine the gameplay timing.
@@ -631,6 +656,7 @@ export class Engine {
     a.dead = true
     b.dead = true
     this.crashes++
+    if (this.traffic && this.sourceTrafficEnabled) this.pendingCollisionRandomDraws++
     // Original $70CF marks both slots as crashing; $7053 frees and charges
     // each one after its 32-tick cleanup. The sparks remain HD-only.
     this.crashingSlots.push({ ticksLeft: 32 }, { ticksLeft: 32 })

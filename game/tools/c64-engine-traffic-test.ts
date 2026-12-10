@@ -13,7 +13,7 @@ let frames=0,created=0,overlap=0,sameStation=0
 for(const [idx,c] of cases.entries()){
  let liveByte=0, initDone=false
  const rng=new C64Random(c.init.pointer,c.init.a,c.init.b,()=>liveByte)
- const e=new Engine(idx+1,0,ev,()=>.8,{infiniteTime:true,ghost:true,trafficRandom:()=>initDone?rng.next()/256:0})
+ const e=new Engine(idx+1,0,ev,()=>.8,{infiniteTime:true,ghost:true,trafficRandom:()=>0,trafficBootstrapRaw:true,trafficRandomByte:()=>initDone?rng.next():0})
  const traffic=e.traffic!;traffic.spawner.counters.splice(0,traffic.spawner.counters.length,...c.init.counters);initDone=true
  e.setPhase('running');const slots:(Robot|null)[]=Array(c.init.cap).fill(null)
  for(const [frame,row] of c.trace.entries()){

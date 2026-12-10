@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process'
 import {Engine} from '../src/game/engine/Engine'
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 function setup(){
- const e=new Engine(1,0,ev,()=>.3,{ghost:true,infiniteTime:true,trafficRandom:()=>.75});e.setPhase('running')
+ const e=new Engine(1,0,ev,()=>.3,{ghost:true,infiniteTime:true,trafficRandom:()=>.75,trafficBootstrapRaw:true});e.setPhase('running')
  const p=e.traffic!.spawner;p.counters.splice(0,p.counters.length,1,1,1);p.timer=0
  return e
 }

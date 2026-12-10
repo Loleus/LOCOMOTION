@@ -101,6 +101,10 @@ export interface PendingEntry {
 export interface EngineOptions {
   /** Independent entropy for the source-derived station scheduler. */
   trafficRandom?: () => number
+  /** Test/oracle only: use the entropy byte as the literal controlled C64 seed. */
+  trafficBootstrapRaw?: boolean
+  /** Test/oracle only: supply subsequent original $71F1 outputs. */
+  trafficRandomByte?: () => number
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
   /** Whether robot collisions cause crashes (defaults to true). */
