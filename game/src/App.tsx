@@ -8,6 +8,7 @@ import {
   isTouchGeneratedMouse,
   boardPointerEffects,
   applyPointerEffects,
+  TurboGate,
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
 import { invalidateStatic, preloadTileFiles } from './game/render'
@@ -148,6 +149,8 @@ export default function App() {
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
+  // The original turbo gate ($37): a switch change closes it.
+  const turboGateRef = useRef(new TurboGate())
   const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -453,9 +456,24 @@ export default function App() {
     setSpeedMultiplier(engine.speedMultiplier)
   }, [])
 
+  // Original $717E: with the cursor over a switch tile the press toggles the
+  // switch and clears the turbo gate ($37 = 0). The turbo decision at $6DF5
+  // needs the held fire AND $37 = $FF, so changing a switch releases the
+  // turbo and the turbo needs a fresh press afterwards.
+  const toggleSwitchAt = useCallback((x: number, y: number) => {
+    const engine = engineRef.current
+    if (!engine) return
+    if (!engine.toggleAt(x, y)) return
+    hoverRef.current = junctionAtTile(engine.level, x, y)
+    turboGateRef.current.switchChanged()
+    stopTurbo()
+  }, [stopTurbo])
+
   const beginTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
+    // A fresh press opens the original turbo gate ($37 = $FF).
+    turboGateRef.current.turboPressed()
     turboPointerRef.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
     applyTurbo(true)
@@ -473,6 +491,8 @@ export default function App() {
   const beginMouseTurbo = useCallback(() => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running' || turboMouseRef.current) return
+    // A fresh press opens the original turbo gate ($37 = $FF).
+    turboGateRef.current.turboPressed()
     turboMouseRef.current = true
     applyTurbo(true)
   }, [applyTurbo])
@@ -515,14 +535,11 @@ export default function App() {
     cursorRef.current = p
     const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
-      toggleSwitch: () => {
-        engine.toggleAt(p.x, p.y)
-        hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
-      },
+      toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       // touch: holding away from a switch is turbo
       startTurbo: () => beginTurbo(e),
     })
-  }, [pointerToBoard, beginTurbo])
+  }, [pointerToBoard, beginTurbo, toggleSwitchAt])
 
   // The mouse: the left button changes the switches, the right button is
   // the held turbo. One event per button, so both work at the same time.
@@ -543,13 +560,10 @@ export default function App() {
     cursorRef.current = p
     const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
-      toggleSwitch: () => {
-        engine.toggleAt(p.x, p.y)
-        hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
-      },
+      toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       startTurbo: () => beginMouseTurbo(),
     })
-  }, [pointerToBoard, beginMouseTurbo])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current

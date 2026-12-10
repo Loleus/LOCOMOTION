@@ -12,9 +12,13 @@ for(const [control,n] of [[0,256],[128,56]] as const){
  assert.equal(out.status,0,out.stderr)
  const rows=JSON.parse(out.stdout) as Row[];assert.equal(rows.length,n)
  for(const row of rows){
-  // Production's line selection, not the controlled-seed override.
+  // Production's line selection, not the controlled-seed override. The
+  // original control byte is always 0 ($8591 zeroes $D011), so a non-zero
+  // control can only be tested through the independent injection.
   const line=row.seed+(control?256:0)
-  const e=new Engine(1,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>(line+0.1)/312})
+  const e=control
+   ? new Engine(1,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRaster:{low:row.seed,control}})
+   : new Engine(1,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>(line+0.1)/312})
   e.setPhase('running')
   assert.deepEqual(e.level.stations.map(s=>({x:s.px/CELL-.5,y:s.py/CELL-.5})),row.stations,'source station ordering')
   assert.deepEqual(e.level.stations.map(s=>s.letter),['A','B','C'])

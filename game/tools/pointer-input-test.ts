@@ -5,6 +5,7 @@ import {
   pointerEffects,
   boardPointerEffects,
   applyPointerEffects,
+  TurboGate,
 } from '../src/game/engine/pointerInput'
 
 // The C64 board uses the LEFT mouse button for the switches and the RIGHT
@@ -53,5 +54,15 @@ applyPointerEffects(pointerEffects('turbo', true), {
   startTurbo: () => calls.push('turbo'),
 })
 assert.deepEqual(calls, ['turbo'])
+
+// The original turbo gate ($37): $717E toggles the switch under the cursor
+// and clears the gate, so the turbo ($6DF5 needs $53 AND $37) is released
+// and needs a fresh press.
+const gate = new TurboGate()
+assert.equal(gate.isGated, false)
+gate.switchChanged()
+assert.equal(gate.isGated, true, 'a switch change closes the gate')
+gate.turboPressed()
+assert.equal(gate.isGated, false, 'a fresh press opens the gate again')
 
 console.log('Pointer routing: left button switches only, right button turbo only')

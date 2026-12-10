@@ -31,9 +31,16 @@ for(const control of [0,128]){
   cases++
  }
 }
-// Browser surrogate must select a coherent PAL line on both sides of 256.
-for(const [line,control] of [[0,0],[255,0],[256,128],[311,128]] as const){
+// The browser surrogate must select a coherent PAL line on both sides of
+// 256, and the original control byte is always 0: $8591 zeroes $D011 before
+// $6800 reads it, so the ninth raster bit never reaches $71F1.
+for(const line of [0,255,256,311]){
  const e=new Engine(1,0,ev,()=>.5,{trafficRandom:()=>(line+.1)/312,trafficBootstrapRaw:true})
- assert.deepEqual(e.traffic!.spawner.counters,sourceBootstrapCounters(e.level.stations.length,line&255,control))
+ assert.deepEqual(e.traffic!.spawner.counters,sourceBootstrapCounters(e.level.stations.length,line&255,0))
+}
+// The independent control byte stays injectable for boundary tests.
+for(const control of [0,128]){
+ const e=new Engine(1,0,ev,()=>.5,{trafficRaster:{low:7,control},trafficBootstrapRaw:true})
+ assert.deepEqual(e.traffic!.spawner.counters,sourceBootstrapCounters(e.level.stations.length,7,control))
 }
 console.log(`${tuples.length*12} source bootstrap tuples, ${cases} original first-three sequences, PAL surrogate edges match; no hardware probability claimed`)

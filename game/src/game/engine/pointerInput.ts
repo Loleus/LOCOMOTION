@@ -67,3 +67,30 @@ export function applyPointerEffects(
     else handlers.startTurbo()
   }
 }
+
+/** The original turbo gate ($37).
+ *
+ * $717E runs on a fire press: with the cursor over a switch tile it toggles
+ * that switch and leaves $37 = 0 (gated), otherwise it sets $37 = $FF. The
+ * turbo decision at $6DF5 needs BOTH the held fire ($53) and $37 = $FF, so a
+ * switch change and the turbo are mutually exclusive: changing a switch
+ * releases the turbo, and the turbo only comes back with a fresh press.
+ */
+export class TurboGate {
+  private gated = false
+
+  /** A switch was changed: the gate closes ($37 = 0). */
+  switchChanged(): void {
+    this.gated = true
+  }
+
+  /** A fresh turbo press away from a switch opens the gate ($37 = $FF). */
+  turboPressed(): void {
+    this.gated = false
+  }
+
+  /** True while the turbo is blocked by the last switch change. */
+  get isGated(): boolean {
+    return this.gated
+  }
+}

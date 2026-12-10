@@ -19,6 +19,14 @@ bez zmiany licznika, fazy celu lub losowania poza pominietym czasem.
 Przeniesiono arytmetyke $71F1 i wybrane zywe pola planisty. Start uwzglednia
 9. bit rastra przy umownym wyborze linii PAL; nie modeluje rozkladu fazy ani
 pelnej zywej pamieci. Testy i ograniczenia: `tools/C64_RASTER_MEMORY_AUDIT.md`.
+
+Bajt kontrolny seeda jest w oryginale zawsze zerowy: $8591 zeruje $D011
+przed kazdym wywolaniem $6800, wiec dziewiaty bit rastra nigdy nie trafia do
+$71F1 (oracle `tools/c64_control_byte_oracle.py`). Produkcja HD uzywa wiec
+bajtu kontrolnego 0, a niezalezny bajt testowy pozostaje wstrzyknywalny.
+Sciezka wskaźnika $71F1 w obszarze $6800-$6BFF zawiera tylko dwa adresy
+zmienne ($68DE/$68DF = 0) oraz pierscien wartosci robota $6B93-$6B9F, ktory
+$6AE5 obraca przy kazdej materializacji; HD czyta go juz zywo.
 Oryginalny kod dopuszcza rowniez kolejne trasy A→A; czestotliwosc w prawdziwej
 grze pozostaje nieustalona. W podsumowaniu wynikow osobno pokazane sa pozostale
 liczniki i odpowiadajace im punkty: czas ×2 oraz pula kolizji ×10 ($9B14).
@@ -28,6 +36,9 @@ przytrzymane turbo (niczego wiecej nie robi). Chromium raportuje pointerdown
 tylko dla pierwszego nacisnietego przycisku, wiec mysz obsluguje zdarzenia
 mousedown/mouseup (jedno na przycisk), a dotyk i rysik zostaja na pointer
 events. Mapowanie jest czysta funkcja w game/src/game/engine/pointerInput.ts.
+Zmiana zwrotnicy rozlacza turbo, dokladnie jak oryginal: $717E przy nacisnie-
+ciu na zwrotnicy zeruje bramke $37, a $6DF5 wymaga $53 i $37, wiec turbo
+wymaga ponownego nacisniecia prawego przycisku.
 
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 

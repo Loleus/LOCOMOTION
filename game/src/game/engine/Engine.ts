@@ -121,6 +121,8 @@ export class Engine {
   private stationCooldown: number[] = []
   private trafficNextRandom: (() => number) | null = null
   private pendingCollisionRandomDraws = 0
+  /** $6AE5 materializations since the level started; $6B93-$6B9F rotate. */
+  private sourceSpawnCount = 0
   /** Preserve unmodified source timing for controlled original-code oracles. */
   private readonly trafficCompressIdle: boolean
   private events: EngineEvents
@@ -167,7 +169,10 @@ export class Engine {
       // boundary-crossing reads. Tests can supply the two actual read bytes.
       const line = opts.trafficRaster ? 0 : Math.min(311, Math.max(0, Math.floor(entropy() * 312)))
       const seed = opts.trafficRaster ? opts.trafficRaster.low & 255 : line & 255
-      const control = opts.trafficRaster ? opts.trafficRaster.control & 255 : line >= 256 ? 0x80 : 0
+      // $8591 zeroes $D011 (and $8626) before every $6800 call, and nothing
+      // writes $D011 before the $6809 read, so the original control byte
+      // ($5B) is always 0 — the ninth raster bit never reaches $71F1.
+      const control = opts.trafficRaster ? opts.trafficRaster.control & 255 : 0
       const originalCounters = sourceBootstrapCounters(stationCount, seed, control)
       const opening = opts.trafficBootstrapRaw
         ? { counters: originalCounters, destination: 0 }
@@ -206,6 +211,7 @@ export class Engine {
       displayedOrders: this.trafficDisplayedOrders,
       displayedCrashes: this.trafficDisplayedCrashes,
       stationTiles: this.sourceStationTiles,
+      spawnCount: this.sourceSpawnCount,
     })
   }
 
@@ -607,8 +613,12 @@ export class Engine {
         this.trafficDisplayedOrders = this.params.orders - this.delivered + this.trafficDeferredCountedDeliveries
         this.trafficDisplayedCrashes = this.crashesLeft
         this.traffic.frame((station, destination) => {
-          if (this.liveCount() + this.crashingSlots.length < this.params.maxRobots && this.spawnRobotAt(station, destination))
+          if (this.liveCount() + this.crashingSlots.length < this.params.maxRobots && this.spawnRobotAt(station, destination)) {
+            // $6AE5 rotates the robot-value ring at $6B93-$6B9F on every
+            // materialization; the $71F1 pointer walks over those bytes.
+            this.sourceSpawnCount++
             live.push(this.robots[this.robots.length - 1])
+          }
         })
       }
       for (let i = 0; i < clockTicks; i++) {

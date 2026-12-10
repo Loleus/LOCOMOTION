@@ -11,6 +11,19 @@ export interface C64RandomGameState {
   displayedOrders: number
   displayedCrashes: number
   stationTiles: readonly number[]
+  /** Number of source materializations ($6AE5) since the level started. */
+  spawnCount: number
+}
+
+/** $6B93-$6B9F holds the original's rotating robot-value ring. $6AE5 reads
+ * the head ($6B93) for the new train and then shifts the ring one step, so
+ * these bytes change with every spawn and the $71F1 pointer walks over them.
+ * The initial content is the program image at $6B93. */
+const ROBOT_RING = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0d, 0x0e, 0x0f]
+
+export function sourceRobotRingByte(index: number, spawnCount: number): number {
+  const n = ROBOT_RING.length
+  return ROBOT_RING[(((index - spawnCount) % n) + n) % n]
 }
 
 export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, divider: number, fallback: () => number, game?: C64RandomGameState): number {
@@ -32,6 +45,8 @@ export function sourceTrafficMemoryByte(address: number, traffic: C64Traffic, di
       const station = game.stationTiles.indexOf(address - 0x6ca6)
       return station < 0 ? 0 : station
     }
+    // $6AE5 rotates the robot-value ring on every materialization.
+    if (address >= 0x6b93 && address < 0x6ba0) return sourceRobotRingByte(address - 0x6b93, game.spawnCount)
     const seconds = Math.max(0, Math.floor(game.timeLeft))
     if (address === 0x6c1f) return Math.floor(seconds / 100) % 10
     if (address === 0x6c20) return Math.floor(seconds / 10) % 10

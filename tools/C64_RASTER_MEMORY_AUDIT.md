@@ -2,9 +2,13 @@
 
 Kontynuacja `C64_FIRST_TRAINS_INVESTIGATION.md`. Wyniki są oparte na instrukcjach oryginału; kontrolowane wejścia testów nie są pomiarem rozkładu rzeczywistego sprzętu.
 
-## Dziewiąty bit
+## Dziewiąty bit — zamknięty
 
-`$6802 LDA $D012`, dwa zapisy do `$5A/$58`, następnie `$6809 LDA $D011` i zapis do `$5B`. `$D011` zwraca w bicie 7 aktualny dziewiąty bit numeru linii rastra, pozostałe bity pochodzą z ustawień VIC. Odczyty są oddzielone instrukcjami: mogą przypaść po dwóch stronach granicy linii. Dlatego nie zawsze można traktować oba bajty jako jeden atomowy odczyt linii. W prześledzonych ścieżkach menu wywołanie `$8591` zeruje `$8626` i `$D011`; IRQ `$8628` przepisuje `$8626` do `$D011`. Ustawienie `$3B` w `$6836` następuje już po pobraniu seeda. Kontrola pełnej ścieżki, fazy przerwań i konkretnych wariantów startu jest nadal wymagana; nie wolno przyjmować, że aktualne `$1B` z HD jest tu wartością źródłowo potwierdzoną.
+`$6802 LDA $D012`, dwa zapisy do `$5A/$58`, następnie `$6809 LDA $D011` i zapis do `$5B`. `$D011` zwraca w bicie 7 aktualny dziewiąty bit numeru linii rastra, pozostałe bity pochodzą z ustawień VIC. Odczyty są oddzielone instrukcjami: mogą przypaść po dwóch stronach granicy linii.
+
+**Bajt kontrolny w oryginale jest zawsze zerowy.** Wszystkie trzy miejsca wywołania `$6800` (`$8271`, `$83F2`, `$84B2`) wywołują najpierw `$8591`, które zeruje `$8626` i zapisuje `LDA #$00` do `$D011` (`$85A0`). Pomiędzy `$8591` a odczytem `$6809` nie ma żadnego zapisu do `$D011`; `$3B` trafia do `$D011` dopiero w `$6836`, już po pobraniu seeda, a IRQ przepisuje `$8626` (również 0). Dowód: `python3 tools/c64_control_byte_oracle.py` — dekoduje oryginał, sprawdza trzy miejsca wywołania, zapis `LDA #$00 / STA $D011` w `$8591` oraz brak zapisu do `$D011` między `$8591` a `$6809`. Wniosek: **dziewiąty bit rastra nigdy nie trafia do generatora**; HD nie może używać `$80` dla linii 256–311 jako „bitu 8".
+
+Test `game/tools/c64-random-memory-test.ts` uruchamia ten oracle i sprawdza, że produkcyjny start HD używa bajtu kontrolnego 0 po obu stronach linii 256, a niezależne wstrzyknięcie `trafficRaster` nadal pozwala testować dowolną parę bajtów.
 
 `python3 tools/c64_raster_memory_audit.py`: dla wszystkich 256 wartości dolnego bajtu, przy tej samej kontrolowanej pamięci i dwóch wartościach `$D011` równych `$00` i `$80`, oryginalne `$6A76` tworzy trzy liczniki A1 różniące się każdy o XOR `$80`. Jest to konsekwencja XOR w `$71F1` i inkrementacji `$5B` modulo 256. Nie oznacza jednak zawsze tylko przesunięcia czasu: liczniki pracują modulo 256, a faza celu postępuje podczas prób, więc zmienić się mogą także stacja i cel.
 
@@ -23,13 +27,24 @@ Reprodukcja: `python3 tools/c64_first_trains_oracle.py --seeds 56 --control 0x00
 
 `$71F1` czyta bajt spod wskaźnika `$58/$59`, potem zwiększa wskaźnik. To może być kod, dane gry, pamięć zmodyfikowana w trakcie gry lub obszar zależny od mapowania pamięci. HD używa statycznego zrzutu `$6800–$71FF` i losowego fallbacku poza nim; arytmetyka jest przeniesiona, ale pamięć nie jest żywą pamięcią C64.
 
+### Co oryginał zmienia na ścieżce wskaźnika
+
+Wskaźnik startuje w `$68xx` (`$69D8` ustawia `$59 = $68`, a `$6802` ustawia dolny bajt z rastra), więc wskaźnik przechodzi przez `$68xx–$6Bxx`. `python3 tools/c64_rng_pointer_writes.py` dekoduje oryginał **na granicach instrukcji** i wymienia wszystkie zapisy absolutne w tym zakresie. Wynik: tylko cztery bajty są zmienne:
+
+- `$68DE` i `$68DF` — liczniki opóźnienia startu; `$6862/$6865` zapisują `$60`, pętla `$6868–$6870` zeruje je, a `$6F80/$6F83` zapisuje znowu `$00`. W czasie gry mają wartość 0, czyli zgodnie ze zrzutem.
+- `$6B93–$6B9F` — **pierścień wartości robota**. Procedura materializacji `$6AE5` czyta głowę pierścienia (`$6B93`) dla nowego pociągu (`$6B4A`) i na końcu przesuwa pierścień o jeden (`$6B73–$6B84`: `LDA $6B93,X / STA $6B94,X`, nowa głowa = stary ogon). Początkowa zawartość to bajty obrazu programu: `01 02 03 04 05 06 07 08 09 0A 0D 0E 0F`.
+
+HD czyta teraz pierścień jako żywą wartość: `sourceRobotRingByte()` w `c64RandomMemory.ts` obraca zawartość o jeden na każdą materializację, a `Engine` liczy materializacje (`sourceSpawnCount`). `game/tools/c64-random-memory-test.ts` sprawdza obrót (13 pozycji, powtórzenie po 13 narodzinach) oraz żywy odczyt z silnika: głowa z `$6B93` zmienia się z `01` na `0F` po pierwszym pociągu.
+
+Pozostałe bajty ścieżki `$6800–$6BFF` to kod programu — kod i dane są w RAM pod tymi samymi adresami, więc zrzut jest dla nich wierny. To zamyka ścieżkę wskaźnika: wszystkie bajty, które oryginał tam zmienia, są teraz w HD żywe.
+
 W kontrolowanych testach A1/A2, 256 seedów `$D011=$00`, przy inicjalizacji oryginalnego DATAA i do trzecich narodzin bez ruchu i kolizji: wszystkie 1536 odczytów A1 i 1866 odczytów A2 były identyczne z bajtami zrzutu. Adresy mieściły się odpowiednio w `$6800–$6904` i `$6800–$6906`. W tym kontrolowanym zakresie statyczna pamięć **nie tłumaczy** różnic pierwszych pociągów. Odtworzenie: `python3 tools/c64_first_trains_oracle.py --seeds 256 --control 0 --trace-rng`; wpisy `draws` zawierają adres, faktycznie odczytany bajt i bajt zrzutu. Nie uwzględnia to wszystkich możliwych historii wcześniejszej gry i przerwań.
 
 Dowód na późniejszą istotność zmiennej pamięci: oryginalne `$71E0` zmienia indeks celu `$6C22` z 0 na 1. Po kontrolowanym ustawieniu wskaźnika na `$6C22` oryginalne `$71F1` odczytuje 1, podczas gdy zrzut ma 0. `c64_raster_memory_audit.py` wykonuje obie oryginalne procedury i sprawdza wynik. Wskaźnik jest tu ustawiony sztucznie, aby wyizolować różnicę; test nie twierdzi, że w zwykłym poziomie ta konkretna sytuacja na pewno wystąpi. Po sekwencyjnych odczytach wymagane byłoby osiągnięcie tego adresu, a wynik może być wcześniej zmieniony przez przebieg gry.
 
 ## Decyzja implementacyjna
 
-Aktualizacja: produkcyjny start nie używa już zawsze `$1B`. Przeglądarka wybiera umowną linię 0–311 z własnej entropii, a model przekazuje jej dolny bajt oraz bit 8 jako `$00/$80`. Jednostajny wybór linii jest **przybliżeniem HD**, nie źródłowym ani sprzętowym rozkładem; nie modeluje przejścia linii między odczytami. Testy mogą niezależnie podać oba bajty przez `trafficRaster`, w tym pary graniczne. Tablica zrzutu `$1B` jest przeliczana z uwzględnieniem inkrementacji `$5B` na każdej próbie. `c64-raster-control-test.ts` sprawdza 12 288 wycinków liczników (256 seedów × 4 wartości kontrolne × 12 rozmiarów) względem oryginalnego `$6A76` oraz pierwsze trzy narodziny w 256 kontrolowanych startach A1/A2 przy `$00/$80`, wraz ze skróceniem oczekiwania.
+Aktualizacja: produkcyjny start nie używa już zawsze `$1B`. Przeglądarka wybiera umowną linię 0–311 z własnej entropii, a model przekazuje jej dolny bajt; **bajt kontrolny jest zawsze `$00`**, bo oryginał czyta `$D011` po tym jak `$8591` je zeruje. Jednostajny wybór linii jest **przybliżeniem HD**, nie źródłowym ani sprzętowym rozkładem; nie modeluje przejścia linii między odczytami i nie zna fazy wejścia do `$6800` (w oryginale zależy ona od opóźnień `$86BA` i parametrów poziomu, więc na C64 jest zasadniczo stała dla danego poziomu). Testy mogą niezależnie podać oba bajty przez `trafficRaster`, w tym pary graniczne. `c64-raster-control-test.ts` sprawdza 12 288 wycinków liczników (256 seedów × 4 wartości kontrolne × 12 rozmiarów) względem oryginalnego `$6A76` oraz pierwsze trzy narodziny w 256 kontrolowanych startach A1/A2 przy `$00/$80`, wraz ze skróceniem oczekiwania.
 
 Ponadto RNG HD odczytuje z bieżącego stanu planisty pola `$6C17/$6C18/$6C22–$6C24`, aktywne bajty ostrzeżeń `$6C6A...` i liczników `$6C7E...`. Test `c64-live-rng-scheduler-test.ts` porównuje 11 kontrolowanych odczytów podczas rzeczywistego `$6AB3 → $71F1`, w tym wartości zmienione przed odczytem.
 
