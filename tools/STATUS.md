@@ -23,6 +23,12 @@ Oryginalny kod dopuszcza rowniez kolejne trasy A→A; czestotliwosc w prawdziwej
 grze pozostaje nieustalona. W podsumowaniu wynikow osobno pokazane sa pozostale
 liczniki i odpowiadajace im punkty: czas ×2 oraz pula kolizji ×10 ($9B14).
 
+Sterowanie mysza: lewy przycisk zmienia wylacznie zwrotnice, prawy wylacznie
+przytrzymane turbo (niczego wiecej nie robi). Chromium raportuje pointerdown
+tylko dla pierwszego nacisnietego przycisku, wiec mysz obsluguje zdarzenia
+mousedown/mouseup (jedno na przycisk), a dotyk i rysik zostaja na pointer
+events. Mapowanie jest czysta funkcja w game/src/game/engine/pointerInput.ts.
+
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 
 ## Gra: dane v12 = ROADMAP STEP 1 ZAKOŃCZONY (SMOKE OK 108/108)

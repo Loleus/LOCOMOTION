@@ -1,0 +1,69 @@
+/** Pointer routing for the board canvas.
+ *
+ * The C64 uses the left mouse button for the track switches and the right
+ * button for the momentary turbo. Nothing else: the right button must never
+ * change a switch, the left button must never accelerate.
+ *
+ * Chromium reports `pointerdown` only when the FIRST mouse button goes down
+ * (the pointer events of a mouse describe the whole button set, not a single
+ * button), so the mouse is routed through the compatibility mouse events,
+ * which carry one event per button. Touch and pen keep the pointer events.
+ */
+export type PointerAction = 'switch' | 'turbo' | 'switch-or-turbo' | 'none'
+
+/** Action of a pointerdown for touch and pen: the primary contact toggles a
+ * switch under the pointer and is a turbo hold anywhere else. */
+export function resolvePointerAction(pointerType: string, button: number): PointerAction {
+  if (pointerType === 'mouse') return 'none'
+  if (button === 0 || button === -1) return 'switch-or-turbo'
+  return 'none'
+}
+
+/** Action of a mouse button: left changes the switches, right is the turbo. */
+export function resolveMouseAction(button: number): PointerAction {
+  if (button === 0) return 'switch'
+  if (button === 2) return 'turbo'
+  return 'none'
+}
+
+/** True for the compatibility mouse events a touch produces. */
+export function isTouchGeneratedMouse(native: MouseEvent): boolean {
+  const caps = (native as unknown as {sourceCapabilities?: {firesTouchEvents?: boolean}}).sourceCapabilities
+  return caps?.firesTouchEvents === true
+}
+
+export type PointerEffect = 'toggle-switch' | 'turbo'
+
+/** Effects of a press for a given action and whether it hit a switch.
+ *
+ * The right mouse button yields turbo and nothing else, so a switch is never
+ * toggled by it; the left button yields the switch and never turbo. */
+export function pointerEffects(action: PointerAction, onSwitch: boolean): PointerEffect[] {
+  switch (action) {
+    case 'switch':
+      return onSwitch ? ['toggle-switch'] : []
+    case 'turbo':
+      return ['turbo']
+    case 'switch-or-turbo':
+      return onSwitch ? ['toggle-switch'] : ['turbo']
+    default:
+      return []
+  }
+}
+
+/** Full board routing for one press: the button decides the action, the
+ * position decides whether a switch is under the pointer. */
+export function boardPointerEffects(action: PointerAction, onSwitch: boolean): PointerEffect[] {
+  return pointerEffects(action, onSwitch)
+}
+
+/** Run the effects of a press through the board handlers. */
+export function applyPointerEffects(
+  effects: PointerEffect[],
+  handlers: {toggleSwitch: () => void; startTurbo: () => void},
+): void {
+  for (const effect of effects) {
+    if (effect === 'toggle-switch') handlers.toggleSwitch()
+    else handlers.startTurbo()
+  }
+}

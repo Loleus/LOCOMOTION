@@ -2,6 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
 import { c64TurboMultiplier } from './game/engine/Engine'
 import { junctionAtTile } from './game/engine/routing'
+import {
+  resolvePointerAction,
+  resolveMouseAction,
+  isTouchGeneratedMouse,
+  boardPointerEffects,
+  applyPointerEffects,
+} from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
 import { invalidateStatic, preloadTileFiles } from './game/render'
 import { preloadGrounds } from './game/render/ground'
@@ -140,6 +147,7 @@ export default function App() {
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
+  const turboMouseRef = useRef(false)
   const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -421,6 +429,7 @@ export default function App() {
 
   const stopTurbo = useCallback(() => {
     turboPointerRef.current = null
+    turboMouseRef.current = false
     if (engineRef.current) engineRef.current.speedMultiplier = 1
     setSpeedMultiplier(1)
   }, [])
@@ -437,30 +446,110 @@ export default function App() {
     return () => { window.removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', onVisibility) }
   }, [stopTurbo])
 
+  const applyTurbo = useCallback((active: boolean) => {
+    const engine = engineRef.current
+    if (!engine) return
+    engine.speedMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
+    setSpeedMultiplier(engine.speedMultiplier)
+  }, [])
+
   const beginTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
     turboPointerRef.current = e.pointerId
     e.currentTarget.setPointerCapture(e.pointerId)
-    engine.speedMultiplier = c64TurboMultiplier(engine.params.tick)
-    setSpeedMultiplier(engine.speedMultiplier)
-  }, [])
+    applyTurbo(true)
+  }, [applyTurbo])
 
   const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
-    if (turboPointerRef.current === e.pointerId) stopTurbo()
-  }, [stopTurbo])
+    if (turboPointerRef.current !== e.pointerId) return
+    turboPointerRef.current = null
+    applyTurbo(turboMouseRef.current)
+  }, [applyTurbo])
 
+  // The right mouse button is turbo and nothing else. It is held down, so
+  // the release is watched on the window: the pointer may be released
+  // outside the board.
+  const beginMouseTurbo = useCallback(() => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running' || turboMouseRef.current) return
+    turboMouseRef.current = true
+    applyTurbo(true)
+  }, [applyTurbo])
+
+  const endMouseTurbo = useCallback(() => {
+    if (!turboMouseRef.current) return
+    turboMouseRef.current = false
+    applyTurbo(turboPointerRef.current !== null)
+  }, [applyTurbo])
+
+  useEffect(() => {
+    // The right button is held down, so the release may happen outside the
+    // board. The button mask of any mouse event tells whether it is still
+    // pressed, which also repairs the state after a release outside the
+    // window (the browser delivers no mouseup in that case).
+    const stillHeld = (e: MouseEvent) => (e.buttons & 2) !== 0
+    const onUp = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
+    const onMove = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
+    window.addEventListener('mouseup', onUp)
+    window.addEventListener('mousemove', onMove)
+    return () => {
+      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('mousemove', onMove)
+    }
+  }, [endMouseTurbo])
+
+  // Touch and pen: a switch toggles on tap, holding anywhere else is turbo.
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
-    if (!engine || engine.phase !== 'running' || (e.button !== 0 && e.button !== 2)) return
+    if (!engine || engine.phase !== 'running') return
+    // The mouse is handled by the mouse events: a mouse reports pointerdown
+    // only for the FIRST button that goes down, so the second button would
+    // never be seen here.
+    if (e.pointerType === 'mouse') return
+    const action = resolvePointerAction(e.pointerType, e.button)
+    if (action === 'none') return
     e.preventDefault()
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
-    const toggled = engine.toggleAt(p.x, p.y)
-    if (toggled) hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
-    else beginTurbo(e)
+    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    applyPointerEffects(boardPointerEffects(action, onSwitch), {
+      toggleSwitch: () => {
+        engine.toggleAt(p.x, p.y)
+        hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
+      },
+      // touch: holding away from a switch is turbo
+      startTurbo: () => beginTurbo(e),
+    })
   }, [pointerToBoard, beginTurbo])
+
+  // The mouse: the left button changes the switches, the right button is
+  // the held turbo. One event per button, so both work at the same time.
+  const onMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running') return
+    // Touch produces compatibility mouse events; those are already handled.
+    if (isTouchGeneratedMouse(e.nativeEvent)) return
+    const action = resolveMouseAction(e.button)
+    if (action === 'none') return
+    e.preventDefault()
+    if (action === 'turbo') {
+      beginMouseTurbo()
+      return
+    }
+    const p = pointerToBoard(e.clientX, e.clientY)
+    if (!p) return
+    cursorRef.current = p
+    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    applyPointerEffects(boardPointerEffects(action, onSwitch), {
+      toggleSwitch: () => {
+        engine.toggleAt(p.x, p.y)
+        hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
+      },
+      startTurbo: () => beginMouseTurbo(),
+    })
+  }, [pointerToBoard, beginMouseTurbo])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
@@ -621,6 +710,7 @@ export default function App() {
           <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
             onPointerMove={onPointerMove}
             onPointerUp={endTurbo}
             onPointerCancel={endTurbo}

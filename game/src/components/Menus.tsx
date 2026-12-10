@@ -394,7 +394,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         <ul className="whelp">
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
           <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
-          <li>Przytrzymaj lewy lub prawy przycisk myszy poza zwrotnicą, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.</li>
+          <li>Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.</li>
           <li>Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.</li>
           <li>Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.</li>
           <li>Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.</li>
