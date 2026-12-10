@@ -20381,7 +20381,8 @@
    "traffic": 0.4,
    "maxRobots": 3,
    "crashes": 10,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "A2",
@@ -20392,7 +20393,8 @@
    "traffic": 0.6,
    "maxRobots": 4,
    "crashes": 10,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "A3",
@@ -20403,7 +20405,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 10,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "A4",
@@ -20414,7 +20417,8 @@
    "traffic": 0.6,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "A5",
@@ -20425,7 +20429,8 @@
    "traffic": 0.6,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "A6",
@@ -20436,7 +20441,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "A7",
@@ -20447,7 +20453,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "A8",
@@ -20458,7 +20465,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "A9",
@@ -20469,7 +20477,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "B1",
@@ -20480,7 +20489,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "B2",
@@ -20491,7 +20501,8 @@
    "traffic": 0.6,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "B3",
@@ -20502,7 +20513,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "B4",
@@ -20513,7 +20525,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "B5",
@@ -20524,7 +20537,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "B6",
@@ -20535,7 +20549,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "B7",
@@ -20546,7 +20561,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "B8",
@@ -20557,7 +20573,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "B9",
@@ -20568,7 +20585,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "C1",
@@ -20579,7 +20597,8 @@
    "traffic": 0.4,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "C2",
@@ -20590,7 +20609,8 @@
    "traffic": 0.4,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "C3",
@@ -20601,7 +20621,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "C4",
@@ -20612,7 +20633,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "C5",
@@ -20623,7 +20645,8 @@
    "traffic": 0.6,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "C6",
@@ -20634,7 +20657,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "C7",
@@ -20645,7 +20669,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "C8",
@@ -20656,7 +20681,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "C9",
@@ -20667,7 +20693,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "D1",
@@ -20678,7 +20705,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "D2",
@@ -20689,7 +20717,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "D3",
@@ -20700,7 +20729,8 @@
    "traffic": 0.6,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "D4",
@@ -20711,7 +20741,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "D5",
@@ -20722,7 +20753,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "D6",
@@ -20733,7 +20765,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "D7",
@@ -20744,7 +20777,8 @@
    "traffic": 1.0,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "D8",
@@ -20755,7 +20789,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "D9",
@@ -20766,7 +20801,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "E1",
@@ -20777,7 +20813,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "E2",
@@ -20788,7 +20825,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "E3",
@@ -20799,7 +20837,8 @@
    "traffic": 0.6,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "E4",
@@ -20810,7 +20849,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "E5",
@@ -20821,7 +20861,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "E6",
@@ -20832,7 +20873,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "E7",
@@ -20843,7 +20885,8 @@
    "traffic": 1.0,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "E8",
@@ -20854,7 +20897,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "E9",
@@ -20865,7 +20909,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "F1",
@@ -20876,7 +20921,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "F2",
@@ -20887,7 +20933,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "F3",
@@ -20898,7 +20945,8 @@
    "traffic": 0.4,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 4
   },
   {
    "name": "F4",
@@ -20909,7 +20957,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "F5",
@@ -20920,7 +20969,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "F6",
@@ -20931,7 +20981,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "F7",
@@ -20942,7 +20993,8 @@
    "traffic": 1.0,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "F8",
@@ -20953,7 +21005,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "F9",
@@ -20964,7 +21017,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "G1",
@@ -20975,7 +21029,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "G2",
@@ -20986,7 +21041,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "G3",
@@ -20997,7 +21053,8 @@
    "traffic": 0.6,
    "maxRobots": 7,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "G4",
@@ -21008,7 +21065,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "G5",
@@ -21019,7 +21077,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "G6",
@@ -21030,7 +21089,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "G7",
@@ -21041,7 +21101,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "G8",
@@ -21052,7 +21113,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "G9",
@@ -21063,7 +21125,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H1",
@@ -21074,7 +21137,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H2",
@@ -21085,7 +21149,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H3",
@@ -21096,7 +21161,8 @@
    "traffic": 0.8,
    "maxRobots": 4,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H4",
@@ -21107,7 +21173,8 @@
    "traffic": 1.0,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "H5",
@@ -21118,7 +21185,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H6",
@@ -21129,7 +21197,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H7",
@@ -21140,7 +21209,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H8",
@@ -21151,7 +21221,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "H9",
@@ -21162,7 +21233,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 10,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "I1",
@@ -21173,7 +21245,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 10,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "I2",
@@ -21184,7 +21257,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "I3",
@@ -21195,7 +21269,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "I4",
@@ -21206,7 +21281,8 @@
    "traffic": 0.6,
    "maxRobots": 7,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "I5",
@@ -21217,7 +21293,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "I6",
@@ -21228,7 +21305,8 @@
    "traffic": 1.0,
    "maxRobots": 7,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "I7",
@@ -21239,7 +21317,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 10,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 6
   },
   {
    "name": "I8",
@@ -21250,7 +21329,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 6
   },
   {
    "name": "I9",
@@ -21261,7 +21341,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 8
   },
   {
    "name": "J1",
@@ -21272,7 +21353,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "J2",
@@ -21283,7 +21365,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "J3",
@@ -21294,7 +21377,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "J4",
@@ -21305,7 +21389,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "J5",
@@ -21316,7 +21401,8 @@
    "traffic": 1.0,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "J6",
@@ -21327,7 +21413,8 @@
    "traffic": 1.0,
    "maxRobots": 7,
    "crashes": 4,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   },
   {
    "name": "J7",
@@ -21338,7 +21425,8 @@
    "traffic": 0.8,
    "maxRobots": 7,
    "crashes": 6,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 8
   },
   {
    "name": "J8",
@@ -21349,7 +21437,8 @@
    "traffic": 1.0,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 10
   },
   {
    "name": "J9",
@@ -21360,7 +21449,8 @@
    "traffic": 1.0,
    "maxRobots": 7,
    "crashes": 4,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 10
   },
   {
    "name": "K1",
@@ -21371,7 +21461,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "K2",
@@ -21382,7 +21473,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "K3",
@@ -21393,7 +21485,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "K4",
@@ -21404,7 +21497,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "K5",
@@ -21415,7 +21509,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "K6",
@@ -21426,7 +21521,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 6,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "K7",
@@ -21437,7 +21533,8 @@
    "traffic": 0.6,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 6
   },
   {
    "name": "K8",
@@ -21448,7 +21545,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 8,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 8
   },
   {
    "name": "K9",
@@ -21459,7 +21557,8 @@
    "traffic": 0.8,
    "maxRobots": 6,
    "crashes": 10,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 8
   },
   {
    "name": "L1",
@@ -21470,7 +21569,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "L2",
@@ -21481,7 +21581,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "L3",
@@ -21492,7 +21593,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 6
   },
   {
    "name": "L4",
@@ -21503,7 +21605,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "L5",
@@ -21514,7 +21617,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "L6",
@@ -21525,7 +21629,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "L7",
@@ -21536,7 +21641,8 @@
    "traffic": 0.8,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 8
   },
   {
    "name": "L8",
@@ -21547,7 +21653,8 @@
    "traffic": 0.6,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.45
+   "speed": 0.45,
+   "spawnInterval": 6
   },
   {
    "name": "L9",
@@ -21558,7 +21665,8 @@
    "traffic": 1.0,
    "maxRobots": 5,
    "crashes": 8,
-   "speed": 0.6
+   "speed": 0.6,
+   "spawnInterval": 10
   }
  ]
 }

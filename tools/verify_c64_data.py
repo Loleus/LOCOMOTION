@@ -51,6 +51,7 @@ for i, letter in enumerate('ABCDEFGHIJKL'):
             'time': 20 + orders * per_order,
             'crashes': crashes,
             'traffic': max(.2, spawn_table[traffic_idx] / 10),
+            'spawnInterval': spawn_table[traffic_idx],
             'maxRobots': cap,
             'tick': tick_table[tick_idx] / 100,
             'speed': .45 + .15 * speed_idx,

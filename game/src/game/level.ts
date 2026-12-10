@@ -25,6 +25,8 @@ export interface RawLevelMeta {
   orders: number
   time: number // countdown cycles, not wall-clock seconds
   traffic: number
+  /** Exact original $3D scheduler reload; absent for custom boards. */
+  spawnInterval?: number
   maxRobots: number
   speed: number
   /** C64 UNFALL-ZAEHLER (w3, $6C1A): tolerated collisions this level; 0 = game over */

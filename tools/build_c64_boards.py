@@ -23,7 +23,7 @@ Field semantics (gameplay consumers, all verified in code):
   w3 UNFALL-ZAEHLER    crash counter ($15/$6C1A)
   w4 -> $6A70=[10,8,6,4,2,0] ticks: TRAIN SPAWN INTERVAL ($3D, spawner $6AB3)
   w5 -> $6C18: CONCURRENT TRAIN CAP (spawner compares $6C24 count vs $6C18)
-  w6 -> $6C11=[6,5,4,3,2,1,0] ticks: ORDER GENERATION interval ($3F/$6C17)
+  w6 -> $6C11=[6,5,4,3,2,1,0]: PAL frame divider for gameplay logic ($3F/$6C17)
   w7 GESCHWINDIGKEIT   speed setting 0/1 ($3E, robot movement)
 Engine mapping: maxRobots = w5; traffic(s) = $6A70[w4]/10 (spawn pressure);
 speed = 0.45 + 0.15*w7 cells/s (C64 robots crawl — observed ~3x slower than
@@ -131,7 +131,9 @@ def main():
                 'time': 20 + w[1] * w[2],
                 'tick': round(tick, 3),
                 'traffic': round(max(0.2, SPAWN_TABLE[w[4]] / 10) if w[4] < len(SPAWN_TABLE) else 1.0, 2),
+                'spawnInterval': SPAWN_TABLE[w[4]],  # exact $3D, not the UI traffic approximation
                 'maxRobots': w[5],
+                'crashes': w[3],
                 'speed': round(0.45 + 0.15 * w[7], 2),
             })
 
