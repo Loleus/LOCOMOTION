@@ -9,7 +9,32 @@ rekord `$FF` niesie delta indeksu mapy i nowy heading.
 
 HD (remake w `game/`) buduje graf z maski portów z `$9A21` i modeluje każdą
 komórkę trój- i czteroportową jako zwrotnicę z dwoma stanami. Pytanie brzmi:
-**czy HD odtwarza trasy oryginału co do komórki, ramienia i długości?**
+**czy HD odtwarza trasy oryginału co do komórki, ramienia i długości — także
+po przełączeniu zwrotnic przez gracza?**
+
+## Stan zwrotnicy w oryginale: to **kod kafelka w mapie**
+
+Przełącznik zwrotnicy w ROM-ie (`$718B`) nie ma własnej tablicy stanów:
+
+```
+718B: LDX $78E5,Y     ; kod kafelka klikniętej komórki mapy
+718E: LDA $6D10,X     ; drugi stan tego kodu (0 = to nie zwrotnica)
+7191: BEQ $71A0
+7193: STA $4A
+7195: STA $78E5,Y     ; przepisanie mapy: nowy kod = drugi stan
+7198: LDX #$03 / STX $7D07   ; sygnalizacja zmiany
+```
+
+Czyli **stan zwrotnicy to bajt w oknie mapy `$78E5`**, a przełączenie
+podstawia kod partnera z tabeli `$6D10`. HD trzyma oba wiringi w
+`Junction.pairings` i przełącza indeks — modele są równoważne wtedy i tylko
+wtedy, gdy oba stany łączą dokładnie te same ramiona.
+
+To daje **dowód kompletny**: decyzja oryginału o tym, przez które ramię
+pociąg wychodzi, jest **lokalna dla komórki** (skrypt kafelka). Jeśli dla
+każdej komórki i dla każdego jej stanu HD łączy te same ramiona w ten sam
+sposób, to trasy są równe w **każdej** konfiguracji zwrotnic — nie tylko w
+tej początkowej.
 
 ## Metoda
 
@@ -22,16 +47,25 @@ Trzy elementy:
    * `tiles` — opis każdego kodu w tym poziomie: maska portów z `$9A21`,
      **wiring** (które ramiona łączą skrypty kafelka), **partner** (drugi
      stan zwrotnicy z tabeli `$6D10`) i `partner_wiring`,
-   * `stations` — dla każdej stacji: komórki trasy, **krok po kroku** ruch
-     po oryginale (`entry` → `exit`, zdarzenie `next` / `arrive` / `blocked` /
-     `wait`) oraz powód zakończenia (`final`).
-2. **`game/tools/c64-route-parity-test.ts`** — regresja. Odtwarza każdą trasę
-   na grafie HD zbudowanym przez `game/src/game/level.ts` i wymaga:
-   * tych samych komórek w tej samej kolejności i tej samej długości,
-   * tych samych ramion wejścia i wyjścia w każdym kroku,
-   * tego samego powodu zakończenia trasy,
-   * zgodności tabeli `TILE_PAIRS` z wiringiem, który wynika z ROM-u,
-   * zgodności stanu każdej zwrotnicy HD z kodem kafelka w komórce.
+   * `switches` — komórki ze zwrotnicami (i semaforami) poziomu,
+   * `configs` — trasy w kilku konfiguracjach zwrotnic:
+     * `initial` — stan początkowy,
+     * `single` — po jednym przełączeniu (jedna konfiguracja na zwrotnicę),
+     * `all` — wszystkie zwrotnice w drugim stanie,
+     * `random` — deterministyczny podzbiór (LCG, ziarno = numer poziomu),
+   * dla każdej stacji w każdej konfiguracji: komórki trasy, **krok po kroku**
+     ruch po oryginale (`entry` → `exit`, zdarzenie `next` / `arrive` /
+     `blocked` / `wait`) oraz powód zakończenia (`final`).
+2. **`game/tools/c64-route-parity-test.ts`** — regresja, w dwóch warstwach:
+   * **per komórka**: dla każdej komórki każdego poziomu ramiona połączone
+     przez oryginał (ramię wejścia → ramię wyjścia) muszą być równie
+     połączone przez HD — **dla obu stanów** zwrotnicy; to jest dowód
+     kompletny, ważny dla każdej konfiguracji;
+   * **per trasa**: każda trasa każdej konfiguracji jest odtwarzana na
+     grafie HD i musi przejść przez te same komórki, tymi samymi ramionami i
+     zakończyć się z tego samego powodu;
+   * do tego zgodność tabeli `TILE_PAIRS` z wiringiem ROM-u i zgodność
+     „drugiego stanu” z tabeli `$6D10`.
 3. **`game/package.json` → `npm run test:routes`** — jedno polecenie:
    ```bash
    cd game && npm run test:routes
@@ -46,6 +80,7 @@ Trzy elementy:
 | `$78E5` | okno mapy: 8 wierszy × 10 kolumn, **stride 13 bajtów** |
 | `$9A21` | maska portów kodu kafelka (N=1, E=2, S=4, W=8) |
 | `$6D10` | tabela „drugiego stanu” kodu kafelka (zwrotnica ↔ zwrotnica) |
+| `$718B` | **przełączenie zwrotnicy**: zapisuje kod partnera do `$78E5` |
 | `$C979` | tablica skryptów: 8 bajtów na kod, 4 sloty (heading 0/2/4/6) |
 | `$C957`/`$C953` | skrypt startowy stacji (spawn) |
 | `$75CA` | czytanie kodu kafelka i wybór skryptu według headingu |
@@ -89,41 +124,53 @@ E–W — zgodnie z parą ROM `$01↔$02` (stan początkowy: E–W).
 ## Wynik
 
 ```
-route parity ok: 575 station routes, 8640 cells, 4060 steps,
-1986 switches, 3 signals, terminals 168 arrive / 407 blocked / 0 wait
+route parity ok: 13050 routes in 2313 switch configurations,
+8640 cells, 88530 steps, 1986 switches, 3 signals,
+terminals 3050 arrive / 10000 blocked
 ```
 
 * 108 poziomów kampanii (12 gier × 9 poziomów), 575 stacji,
+* **2313 konfiguracji zwrotnic**: 108 początkowych, 1989 z pojedynczym
+  przełączeniem (jedna na zwrotnicę), 108 ze wszystkimi zwrotnicami
+  przełączonymi i 108 deterministycznych losowych,
+* **13 050 tras** odtworzonych na grafie HD — te same komórki, te same
+  ramiona wejścia i wyjścia, ten sam powód zakończenia,
+* 88 530 kroków trasy,
 * 8640 komórek mapy (108 × 80) — na każdej komórce z portami stoi wierzchołek
   HD o **tych samych ramionach** (nie tylko tej samej liczbie),
-* 4060 kroków trasy — ten sam cel, to samo wejście, to samo wyjście,
-* 1986 zwrotnic (1911 trójportowych + 75 czteroportowych) — stan HD = stan
-  kodu kafelka w ROM-ie, drugi stan = wiring partnera z `$6D10`,
-* 3 semafory — stan zamknięty zgodny z oryginałem,
-* terminale: **168** dostaw (`arrive`), **407** zatrzymań na zamkniętej
-  zwrotnicy (`blocked`), **0** `wait`.
+* 1986 zwrotnic (1911 trójportowych + 75 czteroportowych) — **oba stany**
+  każdej łączą dokładnie te same ramiona co oryginał,
+* 3 semafory — stan zamknięty/otwarty zgodny z oryginałem w obu stanach,
+* terminale: **3050** dostaw (`arrive`), **10 000** zatrzymań na zamkniętej
+  zwrotnicy (`blocked`), **0** `wait`, **0** pętli.
+
+W konfiguracji początkowej: 168 dostaw i 407 zatrzymań (dokładnie jak
+w etapie poprzednim).
 
 ## Co regresja wykrywa
 
-Sprawdzone negatywnie (na produkcyjnej tabeli `TILE_PAIRS` i na obsłudze
-semaforów) — regresja pada w każdym z tych przypadków:
+Sprawdzone negatywnie — regresja pada w każdym z tych przypadków:
 
 | Wprowadzona zmiana | Co wypisuje test |
 |---|---|
-| `TILE_PAIRS[3] = ['E','S']` (zamiast `['N','S']`) | `TILE_PAIRS[3] is ES, the original wires NS` + `HD switch state 0 wires ES` + rozjazd trasy |
-| `tile === 25` zamiast `tile === 25 \|\| tile === 27` | `J2 5,3: HD signal state is open, the original is closed` |
+| `TILE_PAIRS[3] = ['E','S']` (zamiast `['N','S']`) | `TILE_PAIRS[3] is ES, the original wires NS` + `state 0 wires {...}` + rozjazd trasy |
+| `alternate = TILE_PAIRS[tile]` (zamiast partnera z `$6D10`) | 174× `state 1 wires {...}, the HD {...}` |
+| `tile === 25` zamiast `tile === 25 \|\| tile === 27` | `J2 5,3: state 0 wires {}, the HD {"N":"S","S":"N"}` |
+| konfiguracja nie trafia do stanów HD (błąd w teście) | `the original leaves through null, the HD through E` + rozjazd trasy |
 | zmiana danych źródłowych | `the exported routes changed — review the source data and update the digest` |
 
 ## Granice dowodu
 
 Regresja dowodzi zgodności **modelu routingu**: komórek, ramion, stanów
-zwrotnic i terminali. Nie dowodzi zgodności czasu ani animacji — te są
-osobnym tematem (`tools/TIMING_C64.md`). Nie obejmuje też poziomów spoza
-kampanii (36 planszów HD z `levels.json` ma inne pochodzenie niż 36 planszów
-oryginału) oraz gry poza trybem „pociąg startuje ze stacji”: pociągi
-materializowane w trakcie gry korzystają z tej samej tabeli skryptów, ale
-ich trasa zależy od losowania celu i od przełączników ustawionych przez
-gracza.
+zwrotnic i terminali — w tym w obu stanach każdej zwrotnicy, a dzięki
+lokalności decyzji oryginału **w każdej konfiguracji zwrotnic**.
+
+Nie dowodzi zgodności czasu ani animacji — te są osobnym tematem
+(`tools/TIMING_C64.md`). Nie obejmuje poziomów spoza kampanii (36 planszów HD
+z `levels.json` ma inne pochodzenie niż 36 planszów oryginału) oraz gry poza
+trybem „pociąg startuje ze stacji”: pociągi materializowane w trakcie gry
+korzystają z tej samej tabeli skryptów, ale ich trasa zależy od losowania
+celu i od przełączników ustawionych przez gracza.
 
 ## Powiązane pliki
 

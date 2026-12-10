@@ -90,7 +90,7 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 | `index.html`, `assets/`, `icons/`, `sw.js`, `manifest.webmanifest` | **zbudowana gra (root = playable build)** |
 | `game/` | źródła: Vite + React + TS, silnik `src/game/`, UI `src/components/`, dane `src/data/levels.json` |
 | `game/tools/smoke.ts` | testy dymne silnika (wszystkie 108 poziomów): `npx esbuild tools/smoke.ts --bundle --platform=node --outfile=/tmp/s.mjs && node /tmp/s.mjs` |
-| `game/tools/c64-route-parity-test.ts` | regresja tras oryginał↔HD (wszystkie 575 stacji kampanii): `cd game && npm run test:routes` — opis w `tools/C64_ROUTE_PARITY.md` |
+| `game/tools/c64-route-parity-test.ts` | regresja tras oryginał↔HD (575 stacji kampanii × 2313 konfiguracji zwrotnic = 13 050 tras): `cd game && npm run test:routes` — opis w `tools/C64_ROUTE_PARITY.md` |
 | `asm/`, `prg/` | oryginalne PRG C64 (DE/EN): main, 12× DATA (plansze), HIGH-SCORE, SHAPES |
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |
@@ -109,6 +109,6 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 - [x] Zapis wyników/postępu/ustawień (localStorage), PWA offline
 - [x] Testy dymne: `SMOKE OK` (dostawy + punktacja zweryfikowane)
 - [x] Zgodność tras z oryginałem: 575 tras stacji kampanii odtwarzanych przez
-      HD co do komórki, ramienia, stanu zwrotnicy i terminala —
-      `cd game && npm run test:routes`
+      HD co do komórki, ramienia, stanu zwrotnicy i terminala — w tym 13 050
+      tras w 2313 konfiguracjach zwrotnic — `cd game && npm run test:routes`
 - [ ] Timing zwrotnic/spawnu 1:1 z asm (tabele parametrów w analizie)

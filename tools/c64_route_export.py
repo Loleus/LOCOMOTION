@@ -4,7 +4,22 @@
 The original routes a train with a *tile script interpreter*: the tile code
 of the map cell decides which arms are connected and a script walks the
 train from cell to cell.  This tool runs that interpreter over every station
-of every campaign level and writes the result as JSON:
+of every campaign level and writes the result as JSON.
+
+The state of a switch is the tile code in the map window: the toggle at
+``$718B`` reads the code of the clicked cell, looks up the other state in
+the partner table at ``$6D10`` and writes it back into ``$78E5``.  A
+configuration is therefore nothing but a set of map cells whose code has
+been replaced by its partner, and this tool exports the routes of several
+configurations per level:
+
+* the initial configuration,
+* one configuration per switch of the level (that switch in its other
+  state),
+* one configuration with every switch of the level in its other state,
+* one deterministic pseudo random configuration per level.
+
+Output:
 
     {
       "levels": [
@@ -13,12 +28,15 @@ of every campaign level and writes the result as JSON:
          "tiles": {"3": {"mask": 7, "arms": ["N","E","S"], "kind": "switch",
                          "partner": 4, "wiring": [["N","S"],["S","N"]],
                          "partner_wiring": [["E","S"],["S","E"]]}},
-         "stations": [
-            {"index": 0, "cell": [col, row], "tile": 31,
-             "route": [[col, row], ...],
-             "steps": [{"cell": [col, row], "tile": 31, "heading": 6,
-                        "entry": null, "exit": "W", "event": "next"}, ...],
-             "final": "arrive" | "blocked" | "wait"}
+         "switches": [[col, row], ...],
+         "configs": [
+           {"flipped": [], "kind": "initial",
+            "stations": [{"index": 0, "cell": [col, row], "tile": 31,
+                          "route": [[col, row], ...],
+                          "steps": [{"cell": [col, row], "tile": 31,
+                                     "heading": 6, "entry": null,
+                                     "exit": "W", "event": "next"}, ...],
+                          "final": "arrive" | "blocked" | "wait"}]}
          ]}
       ]
     }
@@ -75,6 +93,8 @@ ARM_OF_DIR = {DIR_N: 'N', DIR_E: 'E', DIR_S: 'S', DIR_W: 'W'}
 DIR_OF_ARM = {v: k for k, v in ARM_OF_DIR.items()}
 # the arms the ROM connects in a tile, sorted for a stable comparison
 ARM_ORDER = ('N', 'E', 'S', 'W')
+# the tile codes of the two simple stop signals of the original
+SIGNAL_CODES = (0x19, 0x1A, 0x1B, 0x1C)
 
 
 def board_grid(level_index: int):
@@ -97,7 +117,7 @@ def tile_info(tile: int) -> dict:
         kind = 'empty'
     elif 0x1E <= tile <= 0x21:
         kind = 'station'
-    elif 0x19 <= tile <= 0x1C:
+    elif tile in SIGNAL_CODES:
         kind = 'signal'
     elif partner and partner != tile:
         kind = 'switch'
@@ -112,6 +132,8 @@ def tile_info(tile: int) -> dict:
         'wiring': wiring,
     }
     if kind == 'switch':
+        info['partner_wiring'] = [[e, x] for e, x in source_wiring(partner)]
+    if kind == 'signal':
         info['partner_wiring'] = [[e, x] for e, x in source_wiring(partner)]
     if kind == 'signal':
         # $19/$1B are the closed states, $1A/$1C the open ones: a closed
@@ -145,6 +167,7 @@ def route_of(cells, index, heading, script=None, limit=400):
             break
         exit_arm = None
         event = 'wait'
+        delta = 0
         for op in script:
             if op[0] == 'next':
                 delta = op[1] - 256 if op[1] > 127 else op[1]
@@ -166,10 +189,74 @@ def route_of(cells, index, heading, script=None, limit=400):
         if event != 'next':
             final = 'arrive' if event == 'arrive' else 'wait'
             break
-        index = (index + (op[1] - 256 if op[1] > 127 else op[1])) & 0xFF
+        index = (index + delta) & 0xFF
         heading = op[2]
         script = None
+    else:
+        # the train never left the map: it drives in circles
+        final = 'loop'
     return route, steps, final
+
+
+def random_config(switches, level_index: int):
+    """A deterministic pseudo random subset of the switches of the level."""
+    # a small linear congruential generator, seeded by the level number
+    seed = (level_index * 1103515245 + 12345) & 0x7FFFFFFF
+    out = []
+    for cell in switches:
+        seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
+        if (seed >> 16) % 3 == 0:
+            out.append(list(cell))
+    return out
+
+
+def level_configs(level_index: int, grid, cpu):
+    """Every switch configuration of one level and its station routes."""
+    cells = flat_map(grid)
+    tiles = {}
+    for row in grid:
+        for tile in row:
+            if tile not in tiles:
+                tiles[str(tile)] = tile_info(tile)
+    switches = [(c, r) for r in range(MAP_ROWS) for c in range(MAP_COLS)
+                if tiles[str(grid[r][c])]['kind'] in ('switch', 'signal')]
+
+    stations = []
+    for station_no, addr in enumerate(cpu.station_addrs):
+        tile = cells[addr]
+        direction = station_direction(tile)
+        heading = DIR_HEADING.get(direction)
+        stations.append((station_no, addr, tile, heading))
+
+    configs = []
+
+    def run(flipped, kind):
+        """The routes of every station with ``flipped`` in the other state."""
+        effective = list(cells)
+        for c, r in flipped:
+            index = r * 13 + c
+            effective[index] = switch_partner(effective[index])
+        out = []
+        for station_no, addr, tile, heading in stations:
+            route, steps, final = route_of(effective, addr, heading,
+                                           spawn_script(tile))
+            out.append({
+                'index': station_no,
+                'cell': list(cell_of(addr)),
+                'tile': tile,
+                'route': [list(cell_of(i)) for i in route],
+                'steps': steps,
+                'final': final,
+            })
+        configs.append({'flipped': [list(c) for c in flipped], 'kind': kind,
+                        'stations': out})
+
+    run([], 'initial')
+    for cell in switches:
+        run([cell], 'single')
+    run(switches, 'all')
+    run(random_config(switches, level_index), 'random')
+    return tiles, switches, configs
 
 
 def main() -> None:
@@ -185,32 +272,14 @@ def main() -> None:
     out = []
     for index in range(len(levels)):
         grid, cpu = board_grid(index)
-        cells = flat_map(grid)
-        tiles = {}
-        for row in grid:
-            for tile in row:
-                if tile not in tiles:
-                    tiles[str(tile)] = tile_info(tile)
-        stations = []
-        for station_no, addr in enumerate(cpu.station_addrs):
-            tile = cells[addr]
-            direction = station_direction(tile)
-            heading = DIR_HEADING.get(direction)
-            route, steps, final = route_of(cells, addr, heading, spawn_script(tile))
-            stations.append({
-                'index': station_no,
-                'cell': list(cell_of(addr)),
-                'tile': tile,
-                'route': [list(cell_of(i)) for i in route],
-                'steps': steps,
-                'final': final,
-            })
+        tiles, switches, configs = level_configs(index, grid, cpu)
         out.append({
             'level': index + 1,
             'board': levels[index]['board'],
             'grid': grid,
             'tiles': tiles,
-            'stations': stations,
+            'switches': [list(c) for c in switches],
+            'configs': configs,
         })
     text = json.dumps({'levels': out}, separators=(',', ':'))
     if out_path is None:
