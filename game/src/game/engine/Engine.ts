@@ -79,6 +79,9 @@ export class Engine {
   /** Deliveries between logic ticks release their traffic slot only after
    * the next $6AB3 attempt (which precedes C64 movement/delivery). */
   private trafficDeferredDeliveries = 0
+  /** Counted deliveries not yet visible to the source-order scheduler. */
+  private trafficDeferredCountedDeliveries = 0
+  private trafficDrawingBeforeMotion = false
   /** Source-derived campaign scheduler; editor boards retain their own. */
   readonly traffic: C64Traffic | null
   /** Tool/debug opt-out for manual scheduler tests. */
@@ -165,9 +168,7 @@ export class Engine {
       // browser entropy, not a complete model of C64 memory.
       const rng = new C64Random((0x6800 + seed + stationCount) & 0xffff,
         (seed + stationCount) & 255, (control + stationCount) & 255,
-        address => this.traffic
-          ? sourceTrafficMemoryByte(address, this.traffic, divider, () => sourceRandomSnapshotByte(address, randomByte))
-          : sourceRandomSnapshotByte(address, randomByte))
+        address => this.readC64RandomMemory(address, divider, randomByte))
       this.trafficNextRandom = opts.trafficRandomByte ?? (() => rng.next())
       this.traffic = new C64Traffic(interval, stationCount, this.params.maxRobots,
         this.trafficNextRandom, opening.counters)
@@ -180,6 +181,15 @@ export class Engine {
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
     // board starts EMPTY (C64 $6C24=0); first announcement after ~2 s
     this.spawnTimer = 2
+  }
+
+  private readC64RandomMemory(address: number, divider: number, fallback: () => number): number {
+    if (!this.traffic) return sourceRandomSnapshotByte(address, fallback)
+    return sourceTrafficMemoryByte(address, this.traffic, divider, () => sourceRandomSnapshotByte(address, fallback), {
+      remainingOrders: this.params.orders - this.delivered + (this.trafficDrawingBeforeMotion ? this.trafficDeferredCountedDeliveries : 0),
+      crashesLeft: this.crashesLeft,
+      timeLeft: this.timeLeft,
+    })
   }
 
   setTrainers(infiniteTime: boolean, collisionsEnabled: boolean) {
@@ -580,8 +590,18 @@ export class Engine {
         })
       }
       for (let i = 0; i < clockTicks; i++) {
-        this.traffic.beginLogic(trafficReservedBeforeMotion)
+        this.trafficDrawingBeforeMotion = true
+        try {
+          this.traffic.beginLogic(trafficReservedBeforeMotion)
+        } finally {
+          this.trafficDrawingBeforeMotion = false
+        }
+        // $7559 follows $6AB3: subsequent collision RNG draws see the
+        // reservation released by each delivery, while the scheduler draw
+        // above must still see the pre-delivery count.
+        this.traffic.spawner.reserved = Math.max(0, this.traffic.spawner.reserved - this.trafficDeferredDeliveries)
         this.trafficDeferredDeliveries = 0
+        this.trafficDeferredCountedDeliveries = 0
       }
     }
 
@@ -750,7 +770,10 @@ export class Engine {
         const counted = this.delivered < this.params.orders
         if (counted) this.delivered++
         this.recentArrivals.push({ station: v.stationIdx, t: this.time })
-        if (this.traffic && this.sourceTrafficEnabled) this.trafficDeferredDeliveries++
+        if (this.traffic && this.sourceTrafficEnabled) {
+          this.trafficDeferredDeliveries++
+          if (counted) this.trafficDeferredCountedDeliveries++
+        }
         r.dead = true
         if (counted) this.floats.push({ x: st.px, y: st.py - 14, text: '+' + pts, life: 1.2, color: '#7dff9a' })
         this.sfx(() => music.deliver(false))
