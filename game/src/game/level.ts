@@ -90,6 +90,25 @@ export interface LevelGraph {
 
 const keyOf = (kx: number, ky: number) => kx + ',' + ky
 
+/**
+ * C64 tile IDs 01–12 toggle in pairs ($6D10). These are the two
+ * connected ports in the ORIGINAL initial tile and its alternate state.
+ * N/E/S/W correspond to the port mask at $9A21. A four-arm switch
+ * connects opposite arms only; a three-arm switch has one common stem.
+ *
+ * The keys are the DECIMAL values of the original tile codes, so $01 is 1
+ * and $12 is 18. The values are the arms the original's tile scripts
+ * connect; `game/tools/c64-route-parity-test.ts` checks every entry
+ * against the wiring the ROM tile table produces.
+ */
+export const TILE_PAIRS: Record<number, [string, string]> = {
+  1: ['E', 'W'], 2: ['N', 'S'],
+  3: ['N', 'S'], 4: ['E', 'S'], 5: ['N', 'S'], 6: ['S', 'W'],
+  7: ['N', 'S'], 8: ['N', 'E'], 9: ['N', 'S'], 10: ['N', 'W'],
+  11: ['E', 'W'], 12: ['S', 'W'], 13: ['E', 'W'], 14: ['N', 'W'],
+  15: ['E', 'W'], 16: ['E', 'S'], 17: ['E', 'W'], 18: ['N', 'E'],
+}
+
 export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
   const vertexMap = new Map<string, Vertex>()
   const getV = (kx: number, ky: number): Vertex => {
@@ -132,17 +151,6 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     v.crossing = v.deg >= 4
   }
 
-  // C64 tile IDs 01–12 toggle in pairs ($6D10). These are the two
-  // connected ports in the ORIGINAL initial tile and its alternate state.
-  // N/E/S/W correspond to the port mask at $9A21. A four-arm switch
-  // connects opposite arms only; a three-arm switch has one common stem.
-  const tilePairs: Record<number, [string, string]> = {
-    1: ['E', 'W'], 2: ['N', 'S'],
-    3: ['N', 'S'], 4: ['E', 'S'], 5: ['N', 'S'], 6: ['S', 'W'],
-    7: ['N', 'S'], 8: ['N', 'E'], 9: ['N', 'S'], 10: ['N', 'W'],
-    11: ['E', 'W'], 12: ['S', 'W'], 13: ['E', 'W'], 14: ['N', 'W'],
-    15: ['E', 'W'], 16: ['E', 'S'], 17: ['E', 'W'], 18: ['N', 'E'],
-  }
   const junctions: Junction[] = []
   for (const v of vertices) {
     const named = raw.junctions.some(([x, y]) => polyKey(x) === v.kx && polyKey(y) === v.ky)
@@ -157,8 +165,8 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
       return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N')
     })
     const pair = (a: string, b: string): [number, number] => [directions.indexOf(a), directions.indexOf(b)]
-    const initial = tilePairs[tile]
-    const alternate = tilePairs[tile % 2 === 1 ? tile + 1 : tile - 1]
+    const initial = TILE_PAIRS[tile]
+    const alternate = TILE_PAIRS[tile % 2 === 1 ? tile + 1 : tile - 1]
     let pairings: [number, number][]
     if (signal) {
       // $C979: 25/27 have null pointers in both directions; 26/28

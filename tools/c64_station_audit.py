@@ -6,15 +6,20 @@ map at $78E5 and treats every entry between $1E and $21 as a station: it
 counts them into $6C23, which is the modulus the destination index wraps
 against in $71E0, and it stores the map index of each station in $6C92.
 
-The tile map is a copy of the level chunk at $7B00, made by $7856 with a
-stride of 13 bytes per row.  The chunk offset comes from the level parameter
-record through $6A6D.  A station tile code carries the port mask of the
-station in the $9A21 table: $1E=$08 (left), $1F=$04 (down), $20=$02 (right),
-$21=$01 (up).
+The tile map is a copy of the level chunk, made by $7856 with a stride of 13
+bytes per row out of a 10 column source.  The source address is patched into
+the instruction itself: $785E is `LDA $7B00,Y` and its low operand byte sits
+at $785F, which is exactly where $6A29 stores the chunk offset taken from
+the level parameter record through $6A6D.  So $7856 copies $7B00+$785F into
+$78E5, one row of 10 bytes per row of 13.  A station tile code carries the
+port mask of the station in the $9A21 table: $1E=$08 (left), $1F=$04 (down),
+$20=$02 (right), $21=$01 (up).
 
 Emitted per level:
   level       campaign level number, 1..108
   stations    number of stations
+  chunk       the chunk offset in $785F, the source board in the DATA image
+  reshape     True when $78E5 is the 13 column reshape of $7B00+$785F
   addrs       the map index of every station, $6C92
   positions   the (column, row) of every station in the 10 column tile grid
   geometry    the same position, read from the original tables $C768/$C7D0
@@ -76,6 +81,13 @@ def main():
         call(cpu, 0x6909)
         count = cpu.mem[0x6C23] + 1
         addrs = [cpu.mem[0x6C92 + i] for i in range(count)]
+        # $785E is `LDA $7B00,Y` and its low operand byte lives at $785F, the
+        # variable $6A29 stores the chunk offset in.  $7856 therefore copies
+        # $7B00+$785F into $78E5, ten source bytes per row of thirteen.
+        chunk = cpu.mem[0x785F]
+        reshape = all(cpu.mem[0x78E5 + row * 13 + col] ==
+                      cpu.mem[0x7B00 + chunk + row * 10 + col]
+                      for row in range(8) for col in range(10))
         # The tile map at $78E5 has a stride of 13 bytes per row and holds the
         # 10 columns of the chunk, so the column of a station is the map
         # index modulo 13 and the row is the map index divided by 13.
@@ -94,6 +106,8 @@ def main():
         rows.append({
             'level': index + 1,
             'stations': count,
+            'chunk': chunk,
+            'reshape': reshape,
             'addrs': addrs,
             'positions': positions,
             'geometry': geometry,

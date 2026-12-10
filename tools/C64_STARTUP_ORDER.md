@@ -94,16 +94,21 @@ jako stacje:
   i `$73B5` uzywaja go, aby odczytac kod kafla stacji i kierunek wyjazdu.
 - `$6CA6[indeks w mapie]` = numer stacji (odwrotna tablica).
 
-Mapa w `$78E5` to kopia wycinka planszy z `$7B00` zrobiona przez `$7856` ze
-stride'em 13 bajtow na wiersz (10 kolumn kafli plus 3 bajty odstepu).
-Offset wycinka bierze `$6A29` z rekordu parametrow przez tabele `$6A6D`.
+Mapa w `$78E5` to kopia wycinka planszy zrobiona przez `$7856` ze stride'em
+13 bajtow na wiersz (10 kolumn kafli plus 3 bajty odstepu). Offset wycinka
+bierze `$6A29` z rekordu parametrow przez tabele `$6A6D` i zapisuje pod
+`$785F`. `$785F` to **mlodszy bajt adresu w instrunkcji `LDA $7B00,Y` pod
+`$785E`**, wiec `$6A29` samomodyfikuje adres czytania i `$7856` kopiuje
+`$7B00 + $785F` do `$78E5`. Sprawdzone bajt w bajt dla wszystkich 108
+poziomow.
 
 Geometria oryginalu potwierdza stride 13: `$6AFD` czyta pozycje pikseli
 stacji z tabel `$C768` (x) i `$C7D0` (y), indeksowanych indeksem mapy.
 Kolumna `c` ma `x = 24 + 24*c`, wiersz `r` ma `y = 50 + 24*r`, czyli siatka
-13 kolumn x 8 wierszy z widocznymi 10 kolumnami. Dla wszystkich 575 stacji
-108 poziomow `indeks % 13` mieści sie w `0..9`, `indeks // 13` w `0..7`, a
-najwiekszy indeks to 100 = ostatnia komorka widocznej planszy.
+13 kolumn x 8 wierszy z widocznymi 10 kolumnami (kolumny 10..12 sa
+zawiniete poza ekran). Dla wszystkich 575 stacji 108 poziomow
+`indeks % 13` mieści sie w `0..9`, `indeks // 13` w `0..7`, a najwiekszy
+indeks to 100 = ostatnia komorka widocznej planszy.
 
 Masy portow stacji sa w tabeli `$9A21`: `$1E`=$08 (lewo), `$1F`=$04 (dol),
 `$20`=$02 (prawo), `$21`=$01 (gora). Dla A1 stacje A, B, C maja kody

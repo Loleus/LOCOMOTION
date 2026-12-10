@@ -20,17 +20,41 @@
 ```
 
 `$6A29` czyta z rekordu parametrow bajt `w0` (indeks planszy) i przez
-tabele `$6A6D` (`00 50 A0 0A 08 06 04 02 00`) dostaje **offset wycinka
+tabele `$6A6D` (`00 50 A0 0A 08 06 04 02 00 A2`) dostaje **offset wycinka
 planszy w bajtach**; zapisuje go pod `$785F`. Dla A1 jest to `$A0` = 160,
 dla A2 `$50` = 80, dla A3 `0`.
+
+## Jak offset trafia do mapy: samomodyfikujacy sie operand
+
+`$785F` nie jest zwykla zmienna. To **mlodszy bajt adresu w instrunkcji
+`LDA $7B00,Y` pod `$785E`**:
+
+```
+785E: B9 00 7B   LDA $7B00,Y     ; mlodszy bajt operandu lezy w $785F
+7861: 9D E5 78   STA $78E5,X
+```
+
+Operandy instrukcji zajmuja `$785F` (mlozszy bajt) i `$7860` (starszy
+bajt `$7B`). `$6A29` robi `STA $785F`, czyli **wplata offset wycinka
+w adres czytania**. Po `$6A29` instrukcja brzmi `LDA $7BA0,Y` dla A1,
+`LDA $7B50,Y` dla A2, `LDA $7B00,Y` dla A3. `$6F5E` czyta `$785F` jeszcze
+raz, ale juz jako offset danych sprite'ow (`$725C,X`, `$7266,Y`).
+
+Dlatego `$7856` kopiuje **10 bajtow z `$7B00 + $785F`** do `$78E5` ze
+stride'em **13 bajtow** na wiersz (`$7856`: `LDA $7B00,Y` / `STA $78E5,X`,
+10 bajtow na wiersz, potem 3 bajty odstepu, 8 wierszy, `CPY #$50` konczy
+przesuwanie `Y` na 80).
+
+Sprawdzone bajt w bajt dla wszystkich 108 poziomow i wszystkich 12 grup
+DATA: `$78E5 + wiersz*13 + kolumna` == `$7B00 + $785F + wiersz*10 + kolumna`.
 
 ## Czym jest $78E5
 
 `$78E5` nie jest tabela stacji. To **kopia mapy kafli wycinka planszy**,
-8 wierszy po 10 kolumn, zapisana ze stride'em 13 bajtow na wiersz
-(`$7856`: 10 bajtow z `$7B00,Y` do `$78E5,X`, potem 3 bajty odstepu, 8
-wierszy). `$7856` kopiuje zawsze z `$7B00`, ale wczesniej `$7844` ustawia
-`$785F`, `$7877` i `$6E91` na offset wycinka.
+8 wierszy po 10 kolumn, zapisana ze stride'em 13 bajtow na wiersz. Trzy
+bajty odstepu na wiersz zawieraja nie kafle, lecz smietki danych
+sprite'ow (52..76), ktorego `LDA $7B00,Y` nie przepisuje. Dlatego stacje
+zawsze mieszcza sie w kolumnach 0..9.
 
 Zwykle bajty w `$78E5` to identyfikatory kafli. **Kody `$1E`..`$21` to
 kafle stacji**, a ich maska portu jest w tabeli `$9A21`:
