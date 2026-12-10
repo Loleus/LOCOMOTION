@@ -20,7 +20,8 @@ Przeniesiono arytmetyke $71F1 i wybrane zywe pola planisty. Start uwzglednia
 9. bit rastra przy umownym wyborze linii PAL; nie modeluje rozkladu fazy ani
 pelnej zywej pamieci. Testy i ograniczenia: `tools/C64_RASTER_MEMORY_AUDIT.md`.
 Oryginalny kod dopuszcza rowniez kolejne trasy A→A; czestotliwosc w prawdziwej
-grze pozostaje nieustalona.
+grze pozostaje nieustalona. W podsumowaniu wynikow osobno pokazane sa pozostale
+liczniki i odpowiadajace im punkty: czas ×2 oraz pula kolizji ×10 ($9B14).
 
 Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
 

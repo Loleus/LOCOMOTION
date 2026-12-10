@@ -13,6 +13,7 @@ import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from 
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
+import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
@@ -139,7 +140,7 @@ export default function App() {
   const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
-  const [summary, setSummary] = useState<{ level: number; timePoints: number; crashPoints: number; deliveryPoints: number; turboPoints: number; cumulative: number } | null>(null)
+  const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
@@ -223,7 +224,8 @@ export default function App() {
     onDeliver: () => {}, // sfx live in the engine (single source, sfxEnabled)
     onCrash: () => {},
     onLevelClear: (s) => {
-      setSummary(s)
+      const finished = engineRef.current!
+      setSummary({ ...s, remainingTime: Math.floor(finished.timeLeft), remainingCrashes: finished.crashesLeft })
       let newSave = { ...saveRef.current }
       if (runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
         newSave = recordLevelBest(newSave, runState.levelIdx1, engineRef.current?.score ?? 0)
@@ -638,12 +640,7 @@ export default function App() {
                 <h1>POZIOM ZALICZONY!</h1>
                 {run?.scoring ? <>
                   <div className="score">{summary.level}</div>
-                  <p>
-                    Punkty za dostawy: {summary.deliveryPoints}<br />
-                    Pozostały czas: {summary.timePoints}<br />
-                    Pozostały limit kolizji: {summary.crashPoints}<br />
-                    Bonus turbo: {summary.turboPoints}
-                  </p>
+                  <LevelScoreBreakdown summary={summary} />
                 </> : <p>Trening — bez punktów i zmiany postępu kampanii.</p>}
                 <p>
                 {run && !run.scoring ? `Powrót do kampanii: ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
