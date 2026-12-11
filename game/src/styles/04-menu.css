@@ -820,6 +820,43 @@ display: inline-block;
   color: #6d1703;
 }
 
+/* Authentic campaign mode already has its counters and title panel in the
+   312x192 C64 raster. Do not stack the port's translated stats panel or a
+   second copy of the vertical title logo over that source screen. Keep the
+   hold-to-turbo control available, but remove its modern card treatment. */
+.appGameC64 .gtLeft,
+.appGameC64 .gameSide .stat {
+  display: none;
+}
+
+.appGameC64 .gameSide {
+  display: none;
+}
+
+.appGameC64 .c64TurboChip {
+  touch-action: none;
+  user-select: none;
+}
+
+/* On wide landscape screens the 312:192 raster is narrower than the
+   viewport. Use the left letterbox gutter for controls so they never cover
+   the original right-side logo panel or gameplay pixels. */
+@media (orientation: landscape) and (min-aspect-ratio: 1626/1000) {
+  .appGameC64 .gameTop {
+    left: 4px;
+    right: auto;
+    width: 34px;
+    padding: 0;
+    align-items: flex-start;
+  }
+
+  .appGameC64 .gameTop .gtRight {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}
+
 
 /* Original C64 logo artwork used in the menu header. */
 .wsubLink {

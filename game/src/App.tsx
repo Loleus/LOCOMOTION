@@ -676,7 +676,7 @@ export default function App() {
   }
 
   return (
-    <div className="app appGame">
+    <div className={`app appGame ${save.settings.graphicsMode === 'c64' && run && run.levelIdx1 <= LEVEL_COUNT ? 'appGameC64' : ''}`}>
       {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
           space. Logo chip LEFT (exit to menu), control chips RIGHT
           (pause / restart / fullscreen / settings) exactly like wozzle.
@@ -703,6 +703,20 @@ export default function App() {
           <button className="chip" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
           <FsButton inline />
           <button className="chip" onClick={openSettings} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
+          {save.settings.graphicsMode === 'c64' && run && run.levelIdx1 <= LEVEL_COUNT && (
+            <button
+              className="chip c64TurboChip"
+              onPointerDown={beginTurbo}
+              onPointerUp={endTurbo}
+              onPointerCancel={endTurbo}
+              onLostPointerCapture={endTurbo}
+              onContextMenu={(e) => e.preventDefault()}
+              title="Przytrzymaj, aby przyspieszyć"
+              aria-label={speedMultiplier === 1 ? 'Turbo' : `Turbo ${speedMultiplier} razy`}
+            >
+              »
+            </button>
+          )}
         </div>
       </div>
       <div className="gameSide">
