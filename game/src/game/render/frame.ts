@@ -17,6 +17,17 @@ import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { c64StationWarningColor, drawC64CrashTrain, drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
+import { blitC64Raster } from './c64Raster'
+
+let c64DynamicRaster: HTMLCanvasElement | null = null
+function getC64DynamicRaster(): HTMLCanvasElement {
+  if (!c64DynamicRaster) {
+    c64DynamicRaster = document.createElement('canvas')
+    c64DynamicRaster.width = C64_SCREEN_WIDTH
+    c64DynamicRaster.height = C64_SCREEN_HEIGHT
+  }
+  return c64DynamicRaster
+}
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
 function stationAxes(level: LevelGraph) {
@@ -98,7 +109,8 @@ export function renderFrame(
   const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
   canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
   canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
-  const ctx = canvas.getContext('2d')!
+  const outputCtx = canvas.getContext('2d')!
+  let ctx = outputCtx
   // dpr<=2: with 256px ground tiles and 240px vector tiles every raster
   // operation is a downscale on any realistic device (24 x scale x dpr).
   // PIXEL BUDGET: the BACKING STORE (board px x scale x dpr, squared) is
@@ -137,7 +149,20 @@ export function renderFrame(
   // every canvas pixel — the clear was a redundant full-buffer write
   ctx.drawImage(getStaticLayer()!, 0, 0)
 
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
+  let c64Raster: HTMLCanvasElement | null = null
+  if (c64Mode) {
+    // Keep source-authored pixels on a native 320x200 grid. Drawing these
+    // fillRects directly at `scale * dpr` (often fractional) antialiases their
+    // edges against the captured board and creates isolated switch/glyph
+    // pixels. Composite the complete dynamic layer with nearest-neighbor at
+    // the end of the frame instead.
+    c64Raster = getC64DynamicRaster()
+    ctx = c64Raster.getContext('2d')!
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, C64_SCREEN_WIDTH, C64_SCREEN_HEIGHT)
+  } else {
+    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
+  }
 
   if (opts.showBoardCounter && !c64Mode) {
     const { x, y } = boardCounterPosition(level)
@@ -466,6 +491,10 @@ export function renderFrame(
     ctx.beginPath()
     ctx.arc(opts.cursor.x, opts.cursor.y, 5, 0, Math.PI * 2)
     ctx.stroke()
+  }
+
+  if (c64Mode && c64Raster) {
+    blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height)
   }
 }
 
