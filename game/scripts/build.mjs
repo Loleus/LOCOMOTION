@@ -202,6 +202,11 @@ for (const n of names) {
   }
 }
 
+// Stamp the public JSON and bundled BUILD_ID before every build entrypoint,
+// including platform/PWA builds that bypass npm's `prebuild` lifecycle.
+const stamp = spawnSync(process.execPath, [path.join(ROOT, 'tools/stamp-build.mjs')], { stdio: 'inherit' })
+if (stamp.status !== 0) throw new Error('Stamping build identity failed.')
+
 await fsp.mkdir(BUILDS, { recursive: true })
 if (names.length === 1) {
   await buildTarget(names[0])

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "prebuild": "node tools/stamp-build.mjs",
     "build": "tsc && vite build && node scripts/gen-sw.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "generate:assets": "python3 ../tools/generate_ground.py",
