@@ -1,14 +1,14 @@
 /** Exact original C64 multicolor bitmap screens and tile sheets extracted
  *  from the game's bitmap, screen RAM and color RAM by tools/extract_tiles.py.
- *  A gameplay board is the visible 312x192 raster: 240x192 playfield plus its
- *  72px title panel. The unused 40th column and 25th row are VIC border and
- *  are excluded from the image. The 24x24 ROM tile sheets remain separate. */
+ *  A gameplay board uses the complete 320x200 raster: the 312x192 active
+ *  picture (240x192 playfield plus 72px title panel) and the original black
+ *  right/bottom bands. The 24x24 ROM tile sheets remain separate. */
 import { gfxUrl } from './assets'
 import { invalidateStatic } from './state'
 import type { LevelGraph } from '../level'
 
-export const C64_SCREEN_WIDTH = 39 * 8
-export const C64_SCREEN_HEIGHT = 24 * 8
+export const C64_SCREEN_WIDTH = 40 * 8
+export const C64_SCREEN_HEIGHT = 25 * 8
 
 type SourceBoardAsset = { shape: number; tiles: number[][]; cellColorsB64: string }
 type SourceBoard = { shape: number; tiles: number[][]; cellColors: Uint8Array }

@@ -27,7 +27,7 @@ Proven model (verified 80/80 cells on clean emulated captures of ALL 12 games):
 Outputs (tools/visuals/):
   tiles_<n>.png      complete 80-cell multicolor tile sheet per charset
   tiles.json         per-tile 3x3 glyph rows + four C64 bitmap colors per cell
-  board_<G><b>.png   312x192 visible C64 screen (39x24 cells; border clipped)
+  board_<G><b>.png   320x200 fullscreen C64 raster (312x192 picture + black right/bottom border)
   switch_<G><b>.png  transparent alternate-state overlays with captured cell colors
   logo.png           original 80x200 vertical LOCOMOTION side panel
 """
@@ -144,19 +144,20 @@ def switch_partner(t):
 
 
 def render_screen(st, include_border=False):
-    """Decode the visible C64 raster, excluding the right/bottom border.
+    """Decode the active C64 picture, optionally on its 320x200 screen.
 
-    The bitmap allocation is 40x25 character cells, but the usable window is
-    39x24 cells (312x192 px). The last screen column and row are C64 border,
-    not part of the game image. Keep an explicit full-raster option only for
-    extracting the legacy side-logo source asset.
+    Only the 39x24 active bitmap cells (312x192 px) are visible game art.
+    The original full-screen screenshots include an 8px black strip at right
+    and bottom; hidden bitmap/screen RAM beneath those VIC border regions can
+    contain unrelated colors, so preserve the real black border instead of
+    decoding those off-screen cells.
     """
     from PIL import Image
     columns, rows = (40, 25) if include_border else (39, 24)
     image = Image.new('RGB', (columns * 8, rows * 8), (0, 0, 0))
     px = image.load()
-    for cy in range(rows):
-        for cx in range(columns):
+    for cy in range(24):
+        for cx in range(39):
             screen = st[0x0400 + cy * 40 + cx]
             color_ram = st[0xD800 + cy * 40 + cx] & 0x0F
             palette = [PAL[st[0xD021] & 0x0F], PAL[screen >> 4], PAL[screen & 0x0F], PAL[color_ram]]
@@ -333,13 +334,14 @@ def main():
                     alternate, _ = render_tile(shp, src_of, partner, cols)
                     alt = Image.frombytes('RGB', (24, 24), alternate).convert('RGBA')
                     switch_img.alpha_composite(alt, pos)
-        screen_img = render_screen(st)
-        assert tile_render.tobytes() == screen_img.crop((0, 0, 240, 192)).tobytes(), '%s atlas decode differs from original rendered bitmap' % name
-        # Gameplay assets contain only the 39x24 visible cells; the allocated
-        # 40th column and 25th row are VIC border and must never be displayed.
-        screen_img.save('%s/board_%s.png' % (OUTDIR, name))
+        active_screen = render_screen(st)
+        assert tile_render.tobytes() == active_screen.crop((0, 0, 240, 192)).tobytes(), '%s atlas decode differs from original rendered bitmap' % name
+        # Preserve the complete native C64 raster. The extra right/bottom
+        # pixels are the black bands present in the original fullscreen view.
+        full_screen = render_screen(st, include_border=True)
+        assert full_screen.crop((0, 0, 312, 192)).tobytes() == active_screen.tobytes(), '%s full raster does not preserve the active picture' % name
+        full_screen.save('%s/board_%s.png' % (OUTDIR, name))
         if name == 'A1':
-            full_screen = render_screen(st, include_border=True)
             full_screen.crop((240, 0, 320, 200)).save('%s/logo.png' % OUTDIR)
             # UI brand crop: the actual orange LOCOMOTION sign, without the
             # neighbouring sprite/overscan pixels and footer that belong to

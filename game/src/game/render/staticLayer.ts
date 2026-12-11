@@ -32,9 +32,8 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
     const original = c64BoardImage(level.name)
     if (original) {
       ctx.imageSmoothingEnabled = false
-      // The exported asset is cropped to the visible 312x192 raster: 240px
-      // board, 72px title panel. The rightmost column and bottom row are VIC
-      // border and were excluded by the source decoder.
+      // The exported asset is the complete 320x200 C64 raster: the 312x192
+      // active picture plus the original black bands on the right and bottom.
       ctx.drawImage(original, 0, 0)
       return cv
     }
