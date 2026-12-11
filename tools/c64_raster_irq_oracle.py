@@ -22,5 +22,8 @@ assert screen_writes > 1500, f'IRQ did not draw the screen buffer: {screen_write
 assert bitmap_writes > 8000, f'boot did not initialize bitmap memory: {bitmap_writes}'
 assert cpu.vic[0x19] == 0, 'INC $D019 must acknowledge the raster interrupt via its dummy write'
 assert cpu.I == 0, 'RTI must restore the pre-interrupt interrupt-enable flag'
+assert len(cpu.irq_stack_checks) == cpu.irq_count, 'every IRQ must reach RTI before the capture ends'
+assert all(ok for _, _, ok in cpu.irq_stack_checks), 'the IRQ handler must restore the exact interrupted stack pointer'
+assert all(expected == restored for expected, restored, _ in cpu.irq_stack_checks), 'IRQ entry/RTI stack balance changed'
 assert cpu.unofficial_opcodes == {0x0C: 17}, f'unmodeled opcodes on this path: {cpu.unofficial_opcodes}'
-print(f'PAL raster boot IRQ path ok: {cpu.irq_count} IRQs / {cpu.frame} frames; screen writes {screen_writes}, bitmap writes {bitmap_writes}; RTI and D019 ack verified')
+print(f'PAL raster boot IRQ path ok: {cpu.irq_count} IRQs / {cpu.frame} frames; screen writes {screen_writes}, bitmap writes {bitmap_writes}; RTI, balanced stack and D019 ack verified')

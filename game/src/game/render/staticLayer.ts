@@ -13,7 +13,7 @@ import { drawStationPlatforms } from './platform'
 import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH } from './c64Art'
-import { c64RasterBackingSize } from './c64Raster'
+import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 
 
 export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
@@ -38,7 +38,12 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
       ctx.imageSmoothingEnabled = false
       // The exported asset is the complete 320x200 C64 raster: the 312x192
       // active picture plus the original black bands on the right and bottom.
-      ctx.drawImage(original, 0, 0)
+      // Scale the immutable base raster to the exact backing dimensions using
+      // the same nearest-neighbor mapping as the dynamic switch/HUD layer.
+      // A fractional ctx.scale() here, followed by a ceil-sized dynamic blit,
+      // uses slightly different pixel boundaries and visibly shifts toggled
+      // tile edges against the captured board.
+      blitC64Raster(ctx, original, cv.width, cv.height)
       return cv
     }
   }

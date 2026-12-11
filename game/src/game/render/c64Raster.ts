@@ -22,7 +22,7 @@ export function c64RasterBackingSize(
  * captured board. */
 export function blitC64Raster(
   ctx: CanvasRenderingContext2D,
-  source: HTMLCanvasElement,
+  source: CanvasImageSource,
   width: number,
   height: number,
 ): void {

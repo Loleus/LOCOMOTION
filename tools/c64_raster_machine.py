@@ -57,6 +57,8 @@ class C64RasterCPU(CPU):
         self.frame = 0
         self.irq_count = 0
         self.irq_entries: collections.Counter[int] = collections.Counter()
+        self.irq_stack_expected_sp: int | None = None
+        self.irq_stack_checks: list[tuple[int, int, bool]] = []
         self.writes: collections.Counter[int] = collections.Counter()
         self.unofficial_opcodes: collections.Counter[int] = collections.Counter()
         self.kernal = bytearray([0x60]) * 0x2000
@@ -133,6 +135,9 @@ class C64RasterCPU(CPU):
     def _interrupt(self) -> None:
         self.irq_count += 1
         self.irq_entries[self.PC] += 1
+        if self.irq_stack_expected_sp is not None:
+            raise RuntimeError('nested raster IRQ before previous RTI')
+        self.irq_stack_expected_sp = self.SP
         self.push(self.PC >> 8)
         self.push(self.PC & 0xFF)
         status = (self.N << 7) | (self.V << 6) | 0x20 | (self.D << 3) | (self.I << 2) | (self.Z << 1) | self.C
@@ -174,8 +179,14 @@ class C64RasterCPU(CPU):
             return
         pc = self.PC
         opcode = self.rd(pc)
+        tracks_irq_rti = opcode == 0x40 and self.irq_stack_expected_sp is not None
         super().step()
         self._advance_cycles(self._instruction_cycles(opcode, pc))
+        if tracks_irq_rti:
+            expected_sp = self.irq_stack_expected_sp
+            assert expected_sp is not None
+            self.irq_stack_checks.append((expected_sp, self.SP, self.SP == expected_sp))
+            self.irq_stack_expected_sp = None
 
 
 def capture_path(path: str | Path | None = None, instructions: int = 1_000_000) -> C64RasterCPU:

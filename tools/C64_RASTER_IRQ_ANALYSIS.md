@@ -28,7 +28,31 @@ RMW instruction; `$D019` is write-one-to-clear. The current model checks the
 acknowledgement and that interrupts recur, rather than treating the first
 interrupt as proof of a working raster path.
 
-## Limits and next extraction steps
+## Further IRQ path coverage (1,000,000-instruction diagnostic)
+
+A branch/cadence trace over the same bounded run saw all 149 IRQ entries at
+raster line 5, from frames 24 through 172. Every IRQ reached `$86B5`/RTI, and
+the interrupted SP was restored in all 149 cases. The handler's top-level
+branches called `$9F14` 142 times and `$A4CE` 74 times; `$9504` was not called
+in this capture. The `$8627` countdown reaches zero at frame 99, after which
+`$A4CE` runs once per IRQ through frame 172. Its `$A012` wait passes immediately
+in this captured state (`$A012=1`), and those longer calls return around raster
+line 30 in the scanline model. `$9F59` stayed nonzero, so this startup capture does not
+exercise the later sprite-update branch at `$8659`, the gameplay/update
+subroutines behind it, or the `$8680` raster polling loop. The initial IRQ
+entries have `$9F58=0`; later entries run the animation-delay path while the
+main code remains at `$9E9D` waiting for `$9F58`.
+
+Measured IRQ durations in this simplified instruction/scanline model ranged
+from 81 to 1,655 modeled CPU cycles (mean about 670). That spread reflects
+source-path work and raster waits in the diagnostic model, not a cycle-exact
+hardware timing claim: bus steals and pixel timing are omitted. The recurring
+line-5 compare and RTI/stack checks are verified for this boot phase; coverage
+of the handler's alternate gameplay branches remains open. The longer run's
+later low-memory continuation is still a diagnostic limitation and is not
+evidence of an IRQ or game defect.
+
+## Model limits and scope
 
 This is a diagnostic CPU/VIC subset, not a complete C64 emulator. It does not
 model sprite DMA, badline bus steals, cycle-positioned VIC fetches, the full
