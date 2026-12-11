@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {loadImage} from '@napi-rs/canvas'
-import {BOARDS} from '../src/game/level'
+import {createCanvas, loadImage} from '@napi-rs/canvas'
+import {BOARDS, buildGraph} from '../src/game/level'
 import {C64_TRAIN_GLYPHS, c64TrainColor} from '../src/game/render/c64Train'
 import {c64PartnerTile, isOriginalBoardName} from '../src/game/render/c64Art'
 
@@ -30,10 +30,26 @@ for (const board of BOARDS) {
   assert.match(board.name, /^[A-L][1-3]$/)
   const boardPath = resolve(publicGfx, 'boards', `board_${board.name}.png`)
   const sourceBoardPath = resolve(root, 'tools/visuals', `board_${board.name}.png`)
+  const overlayPath = resolve(publicGfx, 'switches', `switch_${board.name}.png`)
+  const sourceOverlayPath = resolve(root, 'tools/visuals', `switch_${board.name}.png`)
   assert.ok(existsSync(boardPath), `missing exact C64 board ${board.name}`)
+  assert.ok(existsSync(overlayPath), `missing per-board C64 switch overlay ${board.name}`)
   const image = await loadImage(boardPath)
   assert.deepEqual([image.width, image.height], [240, 192], `${board.name} native C64 bitmap dimensions`)
-  assert.deepEqual(readFileSync(boardPath), readFileSync(sourceBoardPath), `${board.name} must be the exact extracted C64 bitmap`)
+  assert.deepEqual(readFileSync(boardPath), readFileSync(sourceBoardPath), `${board.name} must be the exact per-cell color-RAM render`)
+  assert.deepEqual(readFileSync(overlayPath), readFileSync(sourceOverlayPath), `${board.name} switches must retain their original screen color RAM`)
+  const overlayImage = await loadImage(overlayPath)
+  const overlayCanvas = createCanvas(240, 192)
+  const overlayCtx = overlayCanvas.getContext('2d')
+  overlayCtx.drawImage(overlayImage, 0, 0)
+  const pixels = overlayCtx.getImageData(0, 0, 240, 192).data
+  const graph = buildGraph(0, board)
+  const switchCells = new Set(graph.junctions.map(j => `${Math.floor(j.vertex.px / 24)},${Math.floor(j.vertex.py / 24)}`))
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 10; x++) {
+    const hasSwitch = switchCells.has(`${x},${y}`)
+    const alpha = pixels[((y * 24 + 12) * 240 + x * 24 + 12) * 4 + 3]
+    assert.equal(alpha > 0, hasSwitch, `${board.name} cell ${x},${y} alternate-state art must align with the C64 logic map`)
+  }
 }
 for (let sheetN = 1; sheetN <= 6; sheetN++) {
   const sheetPath = resolve(publicGfx, 'tiles', `tiles_${sheetN}.png`)
@@ -42,6 +58,17 @@ for (let sheetN = 1; sheetN <= 6; sheetN++) {
   const image = await loadImage(sheetPath)
   assert.deepEqual([image.width, image.height], [240, 192], `C64 tile sheet ${sheetN} dimensions`)
   assert.deepEqual(readFileSync(sheetPath), readFileSync(sourcePath), `tile sheet ${sheetN} must be an exact source capture`)
+  const cv = createCanvas(240, 192), ctx = cv.getContext('2d')
+  ctx.drawImage(image, 0, 0)
+  const data = ctx.getImageData(0, 0, 240, 192).data
+  for (let tile = 1; tile <= 18; tile++) {
+    const colors = new Set<string>()
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+      const i = ((Math.floor(tile / 10) * 24 + y) * 240 + (tile % 10) * 24 + x) * 4
+      colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`)
+    }
+    assert.ok(colors.size > 1, `tile sheet ${sheetN} switch tile ${tile} must contain recovered art, not a blank placeholder`)
+  }
 }
 
 console.log(`C64 graphics parity ok: ${BOARDS.length} exact original boards, 6 tile sheets, 12 machine-code train glyphs, all switch partner states`)

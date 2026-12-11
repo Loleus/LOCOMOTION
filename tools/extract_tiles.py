@@ -25,9 +25,10 @@ Proven model (verified 80/80 cells on clean emulated captures of ALL 12 games):
   ($FFD5 + $B500 MPIC), NOT in the level-start path.
 
 Outputs (tools/visuals/):
-  tiles_<n>.png      tile sheet per charset (tile IDs $00-$4C used by boards)
-  tiles.json         per-tile 3x3 glyph rows + per-cell fg/bg colors
-  board_<G><b>.png   all 36 boards rendered exactly (240x200 incl. status row)
+  tiles_<n>.png      tile sheet per charset, including both states of every switch
+  tiles.json         per-tile 3x3 glyph rows + representative fg/bg colors
+  board_<G><b>.png   all 36 board bitmaps with each cell's exact screen color RAM
+  switch_<G><b>.png  transparent alternate-state overlays with the same local colors
 """
 import json
 import os
@@ -78,6 +79,29 @@ def clean_capture(gi, brett):
         steps += 1
     assert cpu.PC == 0x6997, '%s%d: breakpoint missed (steps=%d)' % (L, brett, steps)
     return bytes(cpu.mem)
+
+
+def screen_cell_colors(st, r, c):
+    """The live C64 color RAM is per 8x8 character cell, not per tile ID.
+
+    A tile's nine character pairs can differ between board locations. Reusing
+    the first color tuple seen for a tile creates false 3x3 color seams.
+    """
+    cols = []
+    for i in range(3):
+        row = st[0x0400 + (3 * r + i) * 40 + 3 * c:0x0400 + (3 * r + i) * 40 + 3 * c + 3]
+        cols.extend((v & 0x0F, v >> 4) for v in row)
+    return tuple(cols)
+
+
+def switch_partner(t):
+    if 1 <= t <= 18:
+        return t + 1 if t & 1 else t - 1
+    if t in (25, 27):
+        return t + 1
+    if t in (26, 28):
+        return t - 1
+    return None
 
 
 def render_tile(shp, src_of, t, cols):
@@ -138,26 +162,35 @@ def main():
             ok += int(all(bytes(cell[i]) == bytes(atlas[i]) for i in range(3)))
             pair_colors.setdefault(n, {}).setdefault(t, None)
             if pair_colors[n][t] is None:
-                cols = []
-                for i in range(3):
-                    row = st[0x0400 + (3 * r + i) * 40 + 3 * c:0x0400 + (3 * r + i) * 40 + 3 * c + 3]
-                    for v in row:
-                        cols.append((v & 0x0F, v >> 4))
-                pair_colors[n][t] = tuple(cols)
+                pair_colors[n][t] = screen_cell_colors(st, r, c)
         print('%s%d: atlas matches %d/80' % (L, b + 1, ok))
 
-    # ---- board grids per game/Brett ----
+    # ---- source board grids keyed by the exact board identity ----
+    # DATA indices 0/2 are swapped for games A and J. Other games use
+    # direct order. Verify each named source grid against levels.json rather
+    # than silently placing a board image at the wrong campaign label.
+    frontend = {board['name']: board for board in json.load(open(ROOT + '/game/src/data/levels.json'))['boards']}
     boards = {}
+    board_sources = {}
     for gi in range(12):
         L = chr(ord('A') + gi)
         img = open('%s/LOCOMOTION_DATA%s.bin' % (DEP, L), 'rb').read()
         for b in range(3):
             base = 0x7B00 + 0x50 * b
-            boards[L + str(b + 1)] = [[img[base + r * 10 + c] for c in range(10)] for r in range(8)]
+            grid = [[img[base + r * 10 + c] for c in range(10)] for r in range(8)]
+            displayed_b = 4 - (b + 1) if L in ('A', 'J') else b + 1
+            name = L + str(displayed_b)
+            assert name in frontend and frontend[name]['tiles'] == grid, '%s DATA slot %d does not match %s runtime map' % (L, b + 1, name)
+            boards[name] = grid
+            board_sources[name] = (gi, b)
+    assert len(boards) == 36, 'expected every campaign board exactly once'
+    print('mapped all 36 C64 DATA grids; A/J Brett 1 and 3 correctly reversed')
 
+    # Both states of every switch must exist in the atlas. The initial board
+    # only contains one state, so the partner's glyph otherwise stays black.
     used = sorted({t for gb in boards.values() for row in gb for t in row} |
                   {t for cs in pair_colors.values() for t in cs} |
-                  set(range(0x1E, 0x22)))
+                  set(range(1, 19)) | set(range(0x19, 0x1D)) | set(range(0x1E, 0x22)))
 
     # ---- tile sheets + tiles.json per charset ----
     tiles_json = {}
@@ -167,7 +200,8 @@ def main():
         sheet = Image.new('RGB', (10 * 24, ((max(used) // 10) + 1) * 24), (0, 0, 0))
         tj = {}
         for t in used:
-            cols = cols_n.get(t, tuple([(0x0C, 0x0D)] * 9))
+            partner = switch_partner(t)
+            cols = cols_n.get(t) or (cols_n.get(partner) if partner is not None else None) or tuple([(0x0C, 0x0D)] * 9)
             rgb, art = render_tile(shp, src_of, t, cols)
             img24 = Image.frombytes('RGB', (24, 24), rgb)
             sheet.paste(img24, ((t % 10) * 24, (t // 10) * 24))
@@ -183,22 +217,32 @@ def main():
         json.dump(tiles_json, f)
 
     # ---- 36 board renders ----
-    for gi in range(12):
-        L = chr(ord('A') + gi)
+    for name, grid in sorted(boards.items()):
+        gi, b = board_sources[name]
+        L = name[0]
         n = shapes_n(gi)
         shp = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
-        cols_n = pair_colors[n]
-        for b in range(3):
-            grid = boards[L + str(b + 1)]
-            board_img = Image.new('RGB', (240, 192), (0, 0, 0))
-            for r in range(8):
-                for c in range(10):
-                    t = grid[r][c]
-                    cols = cols_n.get(t) or tuple([(0x0C, 0x0D)] * 9)
-                    rgb, _ = render_tile(shp, src_of, t, cols)
-                    board_img.paste(Image.frombytes('RGB', (24, 24), rgb), (c * 24, r * 24))
-            board_img.save('%s/board_%s%d.png' % (OUTDIR, L, b + 1))
-    print('36 board renders -> %s' % OUTDIR)
+        st = captures[(gi, b)]
+        board_img = Image.new('RGB', (240, 192), (0, 0, 0))
+        switch_img = Image.new('RGBA', (240, 192), (0, 0, 0, 0))
+        for r in range(8):
+            for c in range(10):
+                t = grid[r][c]
+                # Color RAM is position-specific. Drawing a cached color
+                # tuple by tile ID invented 3x3 checker seams across the
+                # board; capture the nine live pairs for this exact cell.
+                cols = screen_cell_colors(st, r, c)
+                rgb, _ = render_tile(shp, src_of, t, cols)
+                pos = (c * 24, r * 24)
+                board_img.paste(Image.frombytes('RGB', (24, 24), rgb), pos)
+                partner = switch_partner(t)
+                if partner is not None:
+                    alternate, _ = render_tile(shp, src_of, partner, cols)
+                    alt = Image.frombytes('RGB', (24, 24), alternate).convert('RGBA')
+                    switch_img.alpha_composite(alt, pos)
+        board_img.save('%s/board_%s.png' % (OUTDIR, name))
+        switch_img.save('%s/switch_%s.png' % (OUTDIR, name))
+    print('36 board renders and per-board color-correct switch overlays -> %s' % OUTDIR)
 
 
 if __name__ == '__main__':

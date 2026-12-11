@@ -10,6 +10,7 @@ const BOARD_NAMES = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 
   .flatMap(letter => [1, 2, 3].map(n => `${letter}${n}`))
 const FILES = [
   ...BOARD_NAMES.map(name => `gfx/c64/boards/board_${name}.png`),
+  ...BOARD_NAMES.map(name => `gfx/c64/switches/switch_${name}.png`),
   ...[1, 2, 3, 4, 5, 6].map(n => `gfx/c64/tiles/tiles_${n}.png`),
 ]
 
@@ -58,6 +59,11 @@ export function c64TileSheet(sheetN: number): HTMLImageElement | null {
   return readyImage(`gfx/c64/tiles/tiles_${sheetN}.png`)
 }
 
+function c64SwitchOverlay(name: string): HTMLImageElement | null {
+  if (!isOriginalBoardName(name)) return null
+  return readyImage(`gfx/c64/switches/switch_${name}.png`)
+}
+
 /** C64 $6D10 partner mapping used by the original click handler. */
 export function c64PartnerTile(tile: number): number | null {
   if (tile >= 1 && tile <= 18) return tile % 2 === 1 ? tile + 1 : tile - 1
@@ -66,20 +72,21 @@ export function c64PartnerTile(tile: number): number | null {
   return null
 }
 
-/** Repaint only switched cells from the authentic C64 atlas; the base board
- *  image already contains the initial state of every switch and signal. */
+/** Repaint only switched cells from a per-board overlay. It was generated
+ *  from the alternate C64 glyphs and that exact screen cell's color RAM.
+ *  A generic atlas cannot preserve location-specific 8x8 colors. */
 export function drawC64SwitchTiles(ctx: CanvasRenderingContext2D, level: LevelGraph) {
-  const atlas = c64TileSheet(level.sheetN)
-  if (!atlas) return
+  const overlay = c64SwitchOverlay(level.name)
+  if (!overlay) return
   for (const junction of level.junctions) {
     if (junction.state === 0) continue
     const tx = Math.floor(junction.vertex.px / 24)
     const ty = Math.floor(junction.vertex.py / 24)
-    const tile = level.tiles[ty]?.[tx]
-    const partner = typeof tile === 'number' ? c64PartnerTile(tile) : null
-    if (partner === null) continue
-    ctx.drawImage(atlas, (partner % 10) * 24, Math.floor(partner / 10) * 24, 24, 24,
-      tx * 24, ty * 24, 24, 24)
+    // `level.tiles` is the *graphics* tile index grid, not the logic map's
+    // switch codes; the two differ (notably A/J board order). The overlay is
+    // generated at the original DATA cell coordinates and is transparent
+    // everywhere else, so junction state alone selects its cell.
+    ctx.drawImage(overlay, tx * 24, ty * 24, 24, 24, tx * 24, ty * 24, 24, 24)
   }
 }
 
