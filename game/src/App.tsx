@@ -11,7 +11,7 @@ import {
   TurboGate,
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
+import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
@@ -195,8 +195,8 @@ export default function App() {
       // scale from height, clamped only by width; NO artificial margins - they
       // used to leave 3-4px background strips ("black frame") around the board
       const c64Screen = saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
-      const fitWidth = engine.level.widthPx + (c64Screen ? 80 : 0)
-      const fitHeight = engine.level.heightPx + (c64Screen ? 8 : 0)
+      const fitWidth = c64Screen ? C64_SCREEN_WIDTH : engine.level.widthPx
+      const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
       const s = Math.max(0.35, Math.min(availH / fitHeight, availW / fitWidth))
       if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
