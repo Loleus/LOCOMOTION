@@ -106,9 +106,9 @@ assert.deepEqual(c64HudDigits.glyphs[0].slice(0, 5), [0xc0, 0xcc, 0xcc, 0xcc, 0x
 const sourceDigitCanvas = createCanvas(320, 200), sourceDigitCtx = sourceDigitCanvas.getContext('2d')
 drawC64Hud(sourceDigitCtx as unknown as CanvasRenderingContext2D, a1, 10, 8, 0)
 const sourceDigitPixel = (x: number, y: number) => Array.from(sourceDigitCtx.getImageData(x, y, 1, 1).data).join(',')
-assert.equal(sourceDigitPixel(100, 25), '255,255,255,255', '$C719 digit 1 must render its first source multicolor pair')
-assert.equal(sourceDigitPixel(104, 25), '255,255,255,255', '$C719 digit 1 must render the third source multicolor pair')
-assert.equal(sourceDigitPixel(106, 25), '0,0,0,255', '$72F6 ORA #$55 background pair must remain black in the HUD cell')
+assert.equal(sourceDigitPixel(100, 25), '0,0,0,255', '$C719 digit 1 leaves its first three source pairs dark')
+assert.equal(sourceDigitPixel(106, 25), '255,255,255,255', '$72F6 ORA #$55 exposes digit 1 in the final source pair')
+assert.equal(sourceDigitPixel(106, 26), '255,255,255,255', '$C719 digit 1 keeps its source stroke for all five rows')
 for (const board of BOARDS) {
   const blanks = board.tiles.flatMap((row, y) => row.flatMap((tile, x) => tile === 0 ? [{x, y}] : []))
   assert.equal(blanks.length, 1, `${board.name} source map declares exactly one reserved empty HUD cell`)

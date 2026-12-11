@@ -16,9 +16,9 @@ export function c64HudPosition(level: Pick<LevelGraph, 'tiles'>): { x: number; y
 const SOURCE_DIGITS = hudDigitData.glyphs as readonly (readonly number[])[]
 const SOURCE_TIMER_ROWS = hudDigitData.timerRows
 
-/** Paint the original $72EB five-row digit shape. $C719 stores multicolor
- * bytes; ORA #$55 makes zero pairs the shared background color, while code 3
- * pairs are the lit glyph. Each VIC multicolor pair occupies two raster px. */
+/** Paint the original $72EB five-row digit shape. $C719 stores inverted
+ * multicolor masks; after the source ORA #$55, code 1 pairs are the lit digit
+ * and code 3 pairs are its dark backing. Each VIC multicolor pair is 2 px. */
 const drawNumber = (ctx: CanvasRenderingContext2D, value: number, width: number, x: number, y: number, color: string) => {
   const text = String(Math.max(0, Math.min(10 ** width - 1, Math.floor(value)))).padStart(width, '0')
   const glyphWidth = 8
@@ -30,7 +30,7 @@ const drawNumber = (ctx: CanvasRenderingContext2D, value: number, width: number,
     for (let row = 0; row < SOURCE_TIMER_ROWS; row++) {
       const packed = glyph[row] | 0x55 // exact $72F6 `ORA #$55`
       for (let pair = 0; pair < 4; pair++) {
-        if (((packed >> (6 - pair * 2)) & 3) === 3) {
+        if (((packed >> (6 - pair * 2)) & 3) === 1) {
           ctx.fillRect(left + pair * 2, y + row, 2, 1)
         }
       }
