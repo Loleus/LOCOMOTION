@@ -1,28 +1,32 @@
-# Oryginalny wordmark z binarnego rastra tytułowego — audyt
+# Oryginalne obrazy C64 z intra — audyt danych binarnych
 
 ## Potwierdzony łańcuch danych
 
-- Obraz `$D800` zawiera drugi strumień RLE (marker `$19`, potem licznik i wartość; licznik `$00` oznacza 256 bajtów). Rozwinięcie do 8000 bajtów kończy się na `$EBAF` i odpowiada obszarowi bitmapy `$2000-$3F3F`.
-- Procedura `$9E61` wywołuje `$9F88`, która dekompresuje strumień do `$2000`. Zaraz potem `$9E64` wywołuje `$9EDE`; kod kopiuje `$F800-$FBFF` do `$0400-$07FF` (screen RAM), a `$FC00-$FFFF` do `$D800-$DBFF` (Color RAM).
-- Inicjalizacja ustawia `$D018=$18`: bitmapa VIC zaczyna się pod `$2000`, screen RAM pod `$0400`. Procedura `$85BD` zeruje tło `$D021`.
-- Z tych **bajtów oryginalnego binarium** eksporter odtwarza kandydujący, multicolorowy wycinek wordmarka. Żaden piksel PNG nie pochodzi ze zrzutu ekranu. Paleta RGB jest profilem C64 używanym przez repozytorium, a nie pomiarem analogowego PAL.
+Program zawiera **dwa** kolejne obrazy bitmapowe, a nie jeden asset wycięty ze zrzutu:
 
-Eksporter/regresja:
+1. `game/public/gfx/c64/intro/intro-logo-source-candidate.png` — pierwsza plansza z wordmarkiem z intra. Strumień RLE od `$D000` rozwija się do 8000 bajtów bitmapy `$2000-$3F3F`, kończąc odczyt na `$D7DC`. Kod `$9E34-$9E42` ustawia źródło `$D000`, dekompresuje do `$2000` i wywołuje `$9EA8`, która kopiuje screen RAM `$F000-$F3FF` oraz Color RAM `$F400-$F7FF`.
+2. `game/public/gfx/c64/intro/intro-final-screen-source-candidate.png` — ostatnia plansza intra. RLE spod `$D800` kończy się na `$EBAF`; kod `$9E59-$9E67` wybiera to źródło, dekompresuje do `$2000` i wywołuje `$9EDE`, która kopiuje screen RAM `$F800-$FBFF` oraz Color RAM `$FC00-$FFFF`.
+
+Obie plansze mają 320×200 pikseli. `$D018=$18` wskazuje bitmapę pod `$2000` i screen RAM pod `$0400`. Eksporter wylicza piksele z bezpośrednich bajtów RLE i odpowiednich tabel ekranowych/kolorów; **nie używa zrzutów ekranu jako źródła**. `$D021` jest zerowane przez `$85BD`. Osobne strony Color RAM silnie wskazują na multicolor bitmap; dokładny początkowy stan `$D016` z loadera nadal wymaga potwierdzenia, więc nazwy obrazów zachowują `candidate`.
+
+`game/public/gfx/c64/title-card-wordmark-source.png` to dodatkowy crop wordmarka z drugiej planszy. Nie zastępuje `menu-title-logo.png`: tamten plik pozostaje cropem zrzutu menu i może przedstawiać inną kompozycję.
+
+## Główna plansza gry
+
+Źródłowy obraz planszy A1 już istnieje jako `game/public/gfx/c64/boards/board_A1.png`. Pochodzi z ekstrakcji oryginalnego wykonania 6502, a `npm run test:c64:graphics` sprawdza źródłowe piksele wszystkich 36 plansz. Jest to plansza poziomu A1, nie ekran menu ani pełny raster z obramowaniem.
+
+## Odtwarzanie i weryfikacja
 
 ```sh
 python3 tools/export_c64_title_card_wordmark.py
 python3 tools/export_c64_title_card_wordmark.py --check
 # równoważnie z game/:
 npm run test:c64:title-card-logo
+npm run test:c64:graphics
 ```
 
-Pliki wynikowe:
+Dane źródłowe i mapowanie stron zapisuje `game/src/data/c64TitleCardSource.json`. Paleta RGB jest wspólnym profilem ekstraktora C64 w repozytorium, a nie pomiarem analogowych napięć PAL.
 
-- `game/public/gfx/c64/title-card-wordmark-source.png` — crop 282×41 px z górnego pasma tytułowego, czarne piksele wspólnego tła są przezroczyste.
-- `game/src/data/c64TitleCardSource.json` — adresy źródłowe, długość strumienia, crop i paleta.
+## Otwarte
 
-## Co nadal jest nieustalone
-
-Nie zastępuję tym `menu-title-logo.png`: tamten plik jest cropem zrzutu menu, a tutaj odzyskany obiekt pochodzi z binarnego **title cardu**. Kształt i powiązanie stron F8/FC z bitmapą D8 są sprawdzone, lecz dokładny tryb obrazu w chwili wyświetlenia nie jest jeszcze rozstrzygnięty. Kod `$9E42` ładuje do `$D016` wartość ze strony zerowej `$D8`; rozpakowany obraz nie zachowuje pierwotnego stanu loadera tej zmiennej. Multicolor jest czytelną, zgodną ze strukturą danych interpretacją, ale nie jest jeszcze dowodem na wartość rejestru podczas pełnego oryginalnego startu. Procedura później ustawia `$D016=$C8`.
-
-Dalszy krok to odzyskać tę wartość / kolejność ekranów z oryginalnego loadera lub porównać ją z wiarygodnym pełnym zrzutem wykonania. Do tego czasu plik pozostaje osobnym assetem źródłowym-kandydatem i nie jest podpinany jako logo menu. Zgłoszone artefakty pociągów, plansz i zwrotnic mają nadal nieustaloną przyczynę.
+Nie odzyskano jeszcze loadera z jego pierwotnym zerowym RAM-em, aby potwierdzić dokładne przełączenia `$D016` i czas wyświetlenia obu obrazów. Nie podmieniono istniejącego logo menu ani nie zmieniono położenia cyfr stacji czy oznaczeń pociągów. Zgłoszone artefakty pociągów, plansz i zwrotnic nadal mają nieustaloną przyczynę.
