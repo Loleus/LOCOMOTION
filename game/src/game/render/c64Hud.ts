@@ -13,40 +13,63 @@ export function c64HudPosition(level: Pick<LevelGraph, 'tiles'>): { x: number; y
   }
   return null
 }
+
 const SOURCE_DIGITS = hudDigitData.glyphs as readonly (readonly number[])[]
 const SOURCE_TIMER_ROWS = hudDigitData.timerRows
+const SOURCE_ORDER_MASKS = hudDigitData.orderMasks as readonly (readonly number[])[]
+const SOURCE_ORDER_ROWS = hudDigitData.orderRows
 
-/** Paint the original $72EB five-row digit shape. $C719 stores inverted
- * multicolor masks; after the source ORA #$55, code 1 pairs are the lit digit
- * and code 3 pairs are its dark backing. Each VIC multicolor pair is 2 px. */
-const drawNumber = (ctx: CanvasRenderingContext2D, value: number, width: number, x: number, y: number, color: string) => {
+/** The source timer raster ($72EB) uses the first five rows of $C719 after
+ * ORA #$55. In multicolor pairs, code 1 is the lit two-pixel stroke and code 3
+ * is its black backing. */
+function drawCompactNumber(ctx: CanvasRenderingContext2D, value: number, width: number, left: number, y: number, color: string) {
   const text = String(Math.max(0, Math.min(10 ** width - 1, Math.floor(value)))).padStart(width, '0')
-  const glyphWidth = 8
-  const totalWidth = text.length * glyphWidth
   ctx.fillStyle = color
   for (let i = 0; i < text.length; i++) {
     const glyph = SOURCE_DIGITS[Number(text[i])] ?? SOURCE_DIGITS[0]
-    const left = Math.round(x - totalWidth / 2 + i * glyphWidth)
+    const glyphLeft = left + i * 8
     for (let row = 0; row < SOURCE_TIMER_ROWS; row++) {
       const packed = glyph[row] | 0x55 // exact $72F6 `ORA #$55`
       for (let pair = 0; pair < 4; pair++) {
         if (((packed >> (6 - pair * 2)) & 3) === 1) {
-          ctx.fillRect(left + pair * 2, y + row, 2, 1)
+          ctx.fillRect(glyphLeft + pair * 2, y + row, 2, 1)
         }
       }
     }
   }
 }
 
-/** Draw the live counters only when the board declares its reserved HUD cell. */
+/** Large white orders use the separate ten-row source mask table at $C614.
+ * Its zero bits are the white strokes; $7643 builds the corresponding
+ * doubled-height raster from the $C600/$C60A pointer tables. */
+function drawOrders(ctx: CanvasRenderingContext2D, value: number, left: number, y: number) {
+  const text = String(Math.max(0, Math.min(99, Math.floor(value)))).padStart(2, '0')
+  ctx.fillStyle = '#ffffff'
+  for (let i = 0; i < text.length; i++) {
+    const glyph = SOURCE_ORDER_MASKS[Number(text[i])] ?? SOURCE_ORDER_MASKS[0]
+    const glyphLeft = left + i * 10
+    for (let row = 0; row < SOURCE_ORDER_ROWS; row++) {
+      const mask = glyph[row]
+      for (let column = 0; column < 8; column++) {
+        if ((mask & (0x80 >> column)) === 0) {
+          ctx.fillRect(glyphLeft + column, y + row, 1, 1)
+        }
+      }
+    }
+  }
+}
+
+/** Draw live counters only when the board declares its reserved HUD cell. */
 export function drawC64Hud(ctx: CanvasRenderingContext2D, level: Pick<LevelGraph, 'tiles'>, orders: number, crashes: number, time: number) {
   const position = c64HudPosition(level)
   if (!position) return
   const { x, y } = position
   ctx.fillStyle = '#000000'
   ctx.fillRect(x, y, 24, 24)
-  const centerX = x + 12
-  drawNumber(ctx, orders, 2, centerX, y + 1, '#ffffff')
-  drawNumber(ctx, crashes, 2, centerX, y + 9, '#5759e4')
-  drawNumber(ctx, time, 3, centerX, y + 17, '#e2e256')
+
+  // Raster A1 capture (source values 05 / 10 / 000): orders are 8x10 with a
+  // 2px inter-digit gap; collision digits and timer are 8x5 multicolor glyphs.
+  drawOrders(ctx, orders, x + 4, y + 1)
+  drawCompactNumber(ctx, crashes, 2, x + 8, y + 12, '#75ddff')
+  drawCompactNumber(ctx, time, 3, x, y + 18, '#e2e256')
 }

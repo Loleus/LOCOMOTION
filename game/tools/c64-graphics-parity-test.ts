@@ -9,6 +9,7 @@ import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
 import c64TileSource from '../src/data/c64TileSource.json'
 import c64HudDigits from '../src/data/c64HudDigits.json'
+import c64HudRasterReference from '../src/data/c64HudRasterReference.json'
 
 type C64TileSource = {
   paletteRgb: number[][]
@@ -98,17 +99,26 @@ const hudPixels = hudCtx.getImageData(96, 24, 24, 24).data
 const hudColors = new Set<string>()
 for (let i = 0; i < hudPixels.length; i += 4) hudColors.add(`${hudPixels[i]},${hudPixels[i + 1]},${hudPixels[i + 2]}`)
 assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover the reserved HUD cell with its black panel')
-assert.ok(hudColors.has('255,255,255') && hudColors.has('87,89,228') && hudColors.has('226,226,86'), 'C64 HUD must show its white/blue/yellow counter rows')
+assert.ok(hudColors.has('255,255,255') && hudColors.has('117,221,255') && hudColors.has('226,226,86'), 'C64 HUD must show its white/cyan/yellow source counter rows')
 execFileSync('python3', ['../tools/export_c64_hud_digits.py', '--check'])
-assert.equal(c64HudDigits.source, 'tools/unpacked_game.bin ($72EB/$7302, $C719/$C71D)', 'HUD font asset must identify the original drawing routine and glyph table')
-assert.equal(c64HudDigits.glyphs.length, 10, 'all ten source HUD digit records must be exported')
-assert.deepEqual(c64HudDigits.glyphs[0].slice(0, 5), [0xc0, 0xcc, 0xcc, 0xcc, 0xc0], 'zero glyph rows must match original $C719 data')
+assert.equal(c64HudDigits.source, 'tools/unpacked_game.bin ($7643/$C600-$C678, $72EB/$7302/$C719/$C71D)', 'HUD assets must identify the original order/timer/collision routines and source tables')
+assert.equal(c64HudDigits.glyphs.length, 10, 'all ten compact source HUD digit records must be exported')
+assert.deepEqual(c64HudDigits.glyphs[0].slice(0, 5), [0xc0, 0xcc, 0xcc, 0xcc, 0xc0], 'compact zero rows must match original $C719 data')
+assert.equal(c64HudDigits.orderMasks.length, 10, 'all ten large order glyph masks must be exported')
+assert.deepEqual(c64HudDigits.orderMasks[0], [0x00, 0x00, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x00, 0x00], 'large zero mask rows must match original $C614 data')
 const sourceDigitCanvas = createCanvas(320, 200), sourceDigitCtx = sourceDigitCanvas.getContext('2d')
-drawC64Hud(sourceDigitCtx as unknown as CanvasRenderingContext2D, a1, 10, 8, 0)
-const sourceDigitPixel = (x: number, y: number) => Array.from(sourceDigitCtx.getImageData(x, y, 1, 1).data).join(',')
-assert.equal(sourceDigitPixel(100, 25), '0,0,0,255', '$C719 digit 1 leaves its first three source pairs dark')
-assert.equal(sourceDigitPixel(106, 25), '255,255,255,255', '$72F6 ORA #$55 exposes digit 1 in the final source pair')
-assert.equal(sourceDigitPixel(106, 26), '255,255,255,255', '$C719 digit 1 keeps its source stroke for all five rows')
+drawC64Hud(sourceDigitCtx as unknown as CanvasRenderingContext2D, a1, 5, 10, 0)
+const referenceColors = c64HudRasterReference.palette as Record<string, string>
+const referenceRows = c64HudRasterReference.rows as string[]
+assert.equal(referenceRows.length, 24, 'source A1 HUD raster reference must contain 24 rows')
+for (let y = 0; y < 24; y++) {
+  assert.equal(referenceRows[y].length, 24, `source A1 HUD raster row ${y} must contain 24 pixels`)
+  for (let x = 0; x < 24; x++) {
+    const pixel = Array.from(sourceDigitCtx.getImageData(96 + x, 24 + y, 1, 1).data)
+    const expected = referenceColors[referenceRows[y][x]]
+    assert.equal(`#${pixel.slice(0, 3).map(value => value.toString(16).padStart(2, '0')).join('')}`, expected, `production HUD raster matches original A1 source pixel ${x},${y}`)
+  }
+}
 for (const board of BOARDS) {
   const blanks = board.tiles.flatMap((row, y) => row.flatMap((tile, x) => tile === 0 ? [{x, y}] : []))
   assert.equal(blanks.length, 1, `${board.name} source map declares exactly one reserved empty HUD cell`)
