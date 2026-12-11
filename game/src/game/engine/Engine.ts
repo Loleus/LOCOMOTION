@@ -335,6 +335,7 @@ export class Engine {
       speed,
       dest,
       destLetter: this.level.stations[dest].letter,
+      c64PaletteIndex: this.sourceSpawnCount,
       home: homeIdx,
       state: 'run',
       waitT: 0,

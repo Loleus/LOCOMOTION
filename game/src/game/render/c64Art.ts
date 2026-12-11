@@ -1,7 +1,7 @@
-/** Exact original C64 board bitmaps and tile sheets extracted from the game's
- *  bitmap/color RAM by tools/extract_tiles.py. The board PNGs are the original
- *  240x192 campaign canvases; sheets are the actual 24x24 ROM tiles, not the
- *  HD vector renderer. */
+/** Exact original C64 multicolor bitmap screens and tile sheets extracted
+ *  from the game's bitmap, screen RAM and color RAM by tools/extract_tiles.py.
+ *  Each board image is the native 320x200 screen (240x192 playfield plus the
+ *  80px LOCOMOTION title panel); the 24x24 ROM tile sheets remain separate. */
 import { gfxUrl } from './assets'
 import { invalidateStatic } from './state'
 import type { LevelGraph } from '../level'
@@ -9,6 +9,7 @@ import type { LevelGraph } from '../level'
 const BOARD_NAMES = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 + i))
   .flatMap(letter => [1, 2, 3].map(n => `${letter}${n}`))
 const FILES = [
+  'gfx/c64/logo.png',
   ...BOARD_NAMES.map(name => `gfx/c64/boards/board_${name}.png`),
   ...BOARD_NAMES.map(name => `gfx/c64/switches/switch_${name}.png`),
   ...[1, 2, 3, 4, 5, 6].map(n => `gfx/c64/tiles/tiles_${n}.png`),
@@ -78,6 +79,8 @@ export function c64PartnerTile(tile: number): number | null {
 export function drawC64SwitchTiles(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   const overlay = c64SwitchOverlay(level.name)
   if (!overlay) return
+  const smoothing = ctx.imageSmoothingEnabled
+  ctx.imageSmoothingEnabled = false
   for (const junction of level.junctions) {
     if (junction.state === 0) continue
     const tx = Math.floor(junction.vertex.px / 24)
@@ -88,6 +91,7 @@ export function drawC64SwitchTiles(ctx: CanvasRenderingContext2D, level: LevelGr
     // everywhere else, so junction state alone selects its cell.
     ctx.drawImage(overlay, tx * 24, ty * 24, 24, 24, tx * 24, ty * 24, 24, 24)
   }
+  ctx.imageSmoothingEnabled = smoothing
 }
 
 /** Load the small extracted art set before gameplay so authentic mode never

@@ -219,7 +219,10 @@ export default function App() {
       // the board must span the full available height (no top/bottom bars):
       // scale from height, clamped only by width; NO artificial margins - they
       // used to leave 3-4px background strips ("black frame") around the board
-      const s = Math.max(0.35, Math.min(availH / engine.level.heightPx, availW / engine.level.widthPx))
+      const c64Screen = saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+      const fitWidth = engine.level.widthPx + (c64Screen ? 80 : 0)
+      const fitHeight = engine.level.heightPx + (c64Screen ? 8 : 0)
+      const s = Math.max(0.35, Math.min(availH / fitHeight, availW / fitWidth))
       if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
     // ResizeObserver = exactly ONE settled fit (no 60ms second pass -> no
@@ -234,7 +237,7 @@ export default function App() {
       ro.disconnect()
       window.removeEventListener('resize', fit)
     }
-  }, [screen, run?.levelIdx1])
+  }, [screen, run?.levelIdx1, save.settings.graphicsMode])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
     onResultPending: () => setSummary(null), // keep the finishing animation unobscured
@@ -431,10 +434,13 @@ export default function App() {
     if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
     const scale = scaleRef.current
-    return {
-      x: (clientX - rect.left) / scale,
-      y: (clientY - rect.top) / scale,
-    }
+    const x = (clientX - rect.left) / scale
+    const y = (clientY - rect.top) / scale
+    const level = engineRef.current?.level
+    // The added C64 side strip is display-only, not clickable track space.
+    if (level && saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name) &&
+      (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
+    return { x, y }
   }, [])
 
   const stopTurbo = useCallback(() => {
@@ -557,13 +563,13 @@ export default function App() {
     if (isTouchGeneratedMouse(e.nativeEvent)) return
     const action = resolveMouseAction(e.button)
     if (action === 'none') return
+    const p = pointerToBoard(e.clientX, e.clientY)
+    if (!p) return
     e.preventDefault()
     if (action === 'turbo') {
       beginMouseTurbo()
       return
     }
-    const p = pointerToBoard(e.clientX, e.clientY)
-    if (!p) return
     cursorRef.current = p
     const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {

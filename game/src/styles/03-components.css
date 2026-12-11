@@ -56,6 +56,10 @@
 
 /* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
  * empty rows show --- — ONE best entry per nick */
+.scoreScreen { min-width: 0; }
+.scoreScreenC64 { display: flex; align-items: center; gap: 10px; }
+.scoreC64Logo { width: 48px; height: 120px; object-fit: fill; image-rendering: pixelated; flex: 0 0 auto; border: 1px solid #8d4c13; }
+.scoreScreen .scoreboard { flex: 1; min-width: 0; }
 .scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
 .scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: #6d1703; }
 .scoreboard-row .rank { min-width: 2em; color: var(--dim); }

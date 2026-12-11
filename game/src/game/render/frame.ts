@@ -107,8 +107,10 @@ export function renderFrame(
   // pixels, the CPU/GPU pays for all of them)
   let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-  const w = Math.ceil(level.widthPx * scale)
-  const h = Math.ceil(level.heightPx * scale)
+  const renderWidth = level.widthPx + (c64Mode ? 80 : 0)
+  const renderHeight = level.heightPx + (c64Mode ? 8 : 0)
+  const w = Math.ceil(renderWidth * scale)
+  const h = Math.ceil(renderHeight * scale)
   {
     const budget = 1.45e6
     const need = w * scale * dpr * (h * scale * dpr)

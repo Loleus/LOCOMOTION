@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type PointerEvent as React
 import { MenuBoard } from './menu/MenuBoard'
 import { BoardEditor } from './menu/BoardEditor'
 import { Engine, type EngineEvents } from '../game/engine'
+import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
 import type { SaveData, Settings, CustomBoard } from '../game/storage'
@@ -419,7 +420,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   if (screen === 'scores') {
     return card('WYNIKI', null, () => setScreen('menu'), (
       <>
-        <div className="scoreboard">
+        <div className={`scoreScreen ${save.settings.graphicsMode === 'c64' ? 'scoreScreenC64' : ''}`}>
+          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/logo.png')} alt="" aria-hidden="true" />}
+          <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
             const e = save.scores[i]
             return (
@@ -431,6 +434,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               </div>
             )
           })}
+          </div>
         </div>
       </>
     ))

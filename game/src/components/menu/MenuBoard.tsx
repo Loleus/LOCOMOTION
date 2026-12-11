@@ -40,7 +40,10 @@ export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; grap
     if (!canvas || !engine) return
     const availW = Math.max(200, window.innerWidth)
     const availH = Math.max(200, window.innerHeight)
-    const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 6)
+    const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+    const fitWidth = engine.level.widthPx + (c64Screen ? 80 : 0)
+    const fitHeight = engine.level.heightPx + (c64Screen ? 8 : 0)
+    const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
     try {
       renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false, graphicsMode })
     } catch (err) {

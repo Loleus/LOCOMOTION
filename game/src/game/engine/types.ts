@@ -19,6 +19,7 @@ export interface Robot {
   speed: number // cells (vertex-to-vertex units) per second
   dest: number // station idx destination
   destLetter: string
+  c64PaletteIndex?: number // $6B93 spawn-color sequence for authentic C64 sprites
   home: number // station idx where spawned
   state: 'run' | 'blocked' | 'reversing'
   waitT: number

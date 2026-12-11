@@ -3,10 +3,10 @@
 graphics pipeline (roadmap step 3).
 
 Proven model (verified 80/80 cells on clean emulated captures of ALL 12 games):
-- The game screen is a STANDARD HIRES BITMAP at $2000-$3FFF (VIC bank 0).
-- Board = 8 tile rows x 10 tile cols, each tile 3x3 chars (24x24 px); tile (r,c) at
-  charrow 3r, charcol 3c -> board fills charrows 0-23, charcols 0-29 (240x192 px).
-  Bottom charrow 24 = status line. Right side (charcols 30-39) = decoration panel.
+- The game screen is a MULTICOLOR BITMAP at $2000-$3FFF (D016=$D8, D018=$18).
+- Board = 8 tile rows x 10 tile cols, each tile 3x3 character cells (24x24 px); tile
+  (r,c) at charrow 3r, charcol 3c -> board fills charrows 0-23, charcols 0-29.
+  Bottom charrow 24 = status line. Right side (charcols 30-39) = C64 decoration panel.
 - $7844/$7856 copies the level's chunk (BRETT) into buffer $78E5 (src stride 10,
   dst stride 13; cols 10-12 = decoration tile IDs $34-$4C).
 - $7403 fills 4 static pointer tables (stride $18 = one 24-byte tile strip):
@@ -17,18 +17,19 @@ Proven model (verified 80/80 cells on clean emulated captures of ALL 12 games):
 - $6982 calls $7465 per slot: copies 3 rows x 24 bytes from the atlas into the
   screen bitmap -> EXACT original art. $6998 pre-fills $4000-$4297 with $FF
   (solid-block glyphs for empty cells).
-- Screen RAM $0400-$07E7 holds the per-cell hires color pair: lo nybble = color of
-  set pixels, hi nybble = color of clear pixels.
+- In multicolor bitmap mode, each 8x8 cell uses D021 + the two screen-RAM
+  nibbles at $0400-$07E7 + its captured Color-RAM nibble at $D800-$DBE7.
 - SHAPESn per game pair: 1=A/B, 2=C/D, 3=E/F, 4=G/H, 5=I/J, 6=K/L. The game keeps
   the current charset id in $7CC9[X=2*Brett] / $6FA6 (checked at $6975).
 - The DATA depack (chunks + params -> $7B00) happens at DISK-LOAD time via $CFA0
   ($FFD5 + $B500 MPIC), NOT in the level-start path.
 
 Outputs (tools/visuals/):
-  tiles_<n>.png      tile sheet per charset, including both states of every switch
-  tiles.json         per-tile 3x3 glyph rows + representative fg/bg colors
-  board_<G><b>.png   all 36 board bitmaps with each cell's exact screen color RAM
-  switch_<G><b>.png  transparent alternate-state overlays with the same local colors
+  tiles_<n>.png      complete 80-cell multicolor tile sheet per charset
+  tiles.json         per-tile 3x3 glyph rows + four C64 bitmap colors per cell
+  board_<G><b>.png   full 320x200 C64 screen with exact right title panel
+  switch_<G><b>.png  transparent alternate-state overlays with captured cell colors
+  logo.png           original 80x200 vertical LOCOMOTION side panel
 """
 import json
 import os
@@ -52,6 +53,38 @@ def shapes_n(gi):
     return 1 + gi // 2
 
 
+class CaptureCPU(CPU):
+    """Minimal VIC/color-RAM write capture for the game's bitmap mode.
+
+    The original sets D016=$D8 (multicolor bitmap). The generic 6502 harness
+    intentionally ignores I/O, so preserve the color RAM and VIC registers the
+    real board renderer writes while running the original board builder.
+    """
+    def __init__(self, mem):
+        super().__init__(mem)
+        self.color_ram = bytearray(0x400)
+        self.vic = bytearray(0x40)
+
+    def rd(self, address):
+        address &= 0xFFFF
+        if self.mem[1] & 4 and (self.mem[1] & 3) and 0xD800 <= address <= 0xDBFF:
+            return self.color_ram[address - 0xD800]
+        if self.mem[1] & 4 and (self.mem[1] & 3) and 0xD000 <= address <= 0xD03F:
+            return self.vic[address - 0xD000]
+        return super().rd(address)
+
+    def wr(self, address, value):
+        address &= 0xFFFF
+        value &= 0xFF
+        if self.mem[1] & 4 and (self.mem[1] & 3) and 0xD800 <= address <= 0xDBFF:
+            self.color_ram[address - 0xD800] = value & 0x0F
+            return
+        if self.mem[1] & 4 and (self.mem[1] & 3) and 0xD000 <= address <= 0xD03F:
+            self.vic[address - 0xD000] = value
+            return
+        super().wr(address, value)
+
+
 def clean_capture(gi, brett):
     """Level-start rebuild for game gi, Brett b: inject its DEPACKED DATA
     (chunks+params) and the correct SHAPESn charset, patch the charset tables
@@ -69,7 +102,7 @@ def clean_capture(gi, brett):
     mem[0x7D00] = 0x60          # neutralize disk-load stub
     mem[0x20] = 1               # force GAME path
     mem[0x695E] = brett         # LDX #$00 -> LDX #brett (Brett 0/1/2)
-    cpu = CPU(mem)
+    cpu = CaptureCPU(mem)
     cpu.mem[1] = 0x37
     cpu.SP = 0x80
     cpu.PC = 0x6909
@@ -78,19 +111,25 @@ def clean_capture(gi, brett):
         cpu.step()
         steps += 1
     assert cpu.PC == 0x6997, '%s%d: breakpoint missed (steps=%d)' % (L, brett, steps)
+    # Store captured I/O state in the returned snapshot for easy indexing.
+    cpu.mem[0xD000:0xD040] = cpu.vic
+    cpu.mem[0xD800:0xDC00] = cpu.color_ram
     return bytes(cpu.mem)
 
 
 def screen_cell_colors(st, r, c):
-    """The live C64 color RAM is per 8x8 character cell, not per tile ID.
+    """The game's D016=$D8 enables multicolor bitmap mode.
 
-    A tile's nine character pairs can differ between board locations. Reusing
-    the first color tuple seen for a tile creates false 3x3 color seams.
+    Each 8x8 character has four colors: shared D021 background, screen-RAM
+    high nibble, screen-RAM low nibble, and its Color-RAM nibble. Preserve the
+    exact four-color tuple for every character cell; it is not a hires bitmap
+    with independent foreground/background pixels.
     """
     cols = []
     for i in range(3):
-        row = st[0x0400 + (3 * r + i) * 40 + 3 * c:0x0400 + (3 * r + i) * 40 + 3 * c + 3]
-        cols.extend((v & 0x0F, v >> 4) for v in row)
+        screen = st[0x0400 + (3 * r + i) * 40 + 3 * c:0x0400 + (3 * r + i) * 40 + 3 * c + 3]
+        color = st[0xD800 + (3 * r + i) * 40 + 3 * c:0xD800 + (3 * r + i) * 40 + 3 * c + 3]
+        cols.extend((st[0xD021] & 0x0F, v >> 4, v & 0x0F, cv & 0x0F) for v, cv in zip(screen, color))
     return tuple(cols)
 
 
@@ -104,26 +143,59 @@ def switch_partner(t):
     return None
 
 
+def render_screen(st):
+    """Render the complete 320x200 original multicolor bitmap screen."""
+    from PIL import Image
+    image = Image.new('RGB', (320, 200), (0, 0, 0))
+    px = image.load()
+    for cy in range(25):
+        for cx in range(40):
+            screen = st[0x0400 + cy * 40 + cx]
+            color_ram = st[0xD800 + cy * 40 + cx] & 0x0F
+            palette = [PAL[st[0xD021] & 0x0F], PAL[screen >> 4], PAL[screen & 0x0F], PAL[color_ram]]
+            base = 0x2000 + cy * 320 + cx * 8
+            for y in range(8):
+                row = st[base + y]
+                for pair in range(4):
+                    color = palette[(row >> (6 - pair * 2)) & 0x03]
+                    x = cx * 8 + pair * 2
+                    px[x, cy * 8 + y] = color
+                    px[x + 1, cy * 8 + y] = color
+    return image
+
+
 def render_tile(shp, src_of, t, cols):
-    """24x24 RGB from atlas rows (3 strips of 24 bytes, stride $140)."""
+    """Decode a 24x24 multicolor-bitmap tile from three $140-spaced strips.
+
+    In D016 multicolor mode each pair of source bits is one doubled pixel,
+    with its color selected from the shared background, the two screen-RAM
+    nibbles, or Color RAM. Treating each bit as hires creates the false 3x3
+    checkerboard and wrong palette seen in the browser.
+    """
     s = src_of(t)
-    art = [shp[s + i * 0x140:s + i * 0x140 + 24] for i in range(3)]
+    if t == 0:
+        # $6998 fills the empty-cell glyph with solid $FF rows in each of
+        # the three character bands. The SHAPES file's nominal tile-zero
+        # bytes are not used by the running game.
+        art = [bytes([0xFF] * 24) for _ in range(3)]
+    else:
+        art = [shp[s + i * 0x140:s + i * 0x140 + 24] for i in range(3)]
     px24 = bytearray(24 * 24 * 3)
     for rowi in range(3):
         for cc in range(3):
-            fg, bg = cols[rowi * 3 + cc]
-            f = PAL[fg]
-            b = PAL[bg]
+            palette = [PAL[color] for color in cols[rowi * 3 + cc]]
             for sl in range(8):
+                y = rowi * 8 + sl
+                # One byte is one raster row of this character; its four
+                # two-bit pixels are each doubled horizontally by the VIC.
                 v = art[rowi][cc * 8 + sl]
-                for bit in range(8):
-                    x = cc * 8 + bit
-                    y = rowi * 8 + sl
+                for pair in range(4):
+                    color_idx = (v >> (6 - pair * 2)) & 0x03
+                    color = bytes(palette[color_idx])
+                    x = cc * 8 + pair * 2
                     o = (y * 24 + x) * 3
-                    if v & (0x80 >> bit):
-                        px24[o:o + 3] = bytes(f)
-                    else:
-                        px24[o:o + 3] = bytes(b)
+                    px24[o:o + 3] = color
+                    px24[o + 3:o + 6] = color
     return bytes(px24), art
 
 
@@ -136,6 +208,9 @@ def main():
         for b in range(3):
             captures[(gi, b)] = clean_capture(gi, b)
     print('captured all 12 games x 3 Bretts')
+    for key, st in captures.items():
+        assert st[0xD016] == 0xD8, '%r: source bitmap is not in multicolor mode' % (key,)
+        assert st[0xD018] == 0x18, '%r: unexpected C64 screen/bitmap base' % (key,)
 
     ref = captures[(0, 0)]
     def dest_of(slot): return ref[0xCDAD + slot] | ref[0xCE15 + slot] << 8
@@ -147,22 +222,34 @@ def main():
     print('atlas pointer tables identical across games: OK')
 
     # ---- verify 80/80 per capture + collect per-charset tile colors ----
-    pair_colors = {}   # charset n -> tile -> tuple of 9 (fg,bg)
+    pair_colors = {}   # charset n -> tile -> tuple of 9 (bg, screen-hi, screen-lo, color-RAM)
     for (gi, b), st in sorted(captures.items()):
         L = chr(ord('A') + gi)
         n = shapes_n(gi)
+        shp_source = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
         ok = 0
-        for slot in range(80):
-            r, c = divmod(slot, 13)
-            t = st[0x78E5 + slot]
-            base = dest_of(slot)
-            cell = [st[base + i * 320:base + i * 320 + 24] for i in range(3)]
-            s = src_of(t)
-            atlas = [st[s + i * 0x140:s + i * 0x140 + 24] for i in range(3)]
-            ok += int(all(bytes(cell[i]) == bytes(atlas[i]) for i in range(3)))
-            pair_colors.setdefault(n, {}).setdefault(t, None)
-            if pair_colors[n][t] is None:
-                pair_colors[n][t] = screen_cell_colors(st, r, c)
+        for r in range(8):
+            for c in range(10):
+                # The source screen/pointer table has a 13-character stride:
+                # 10 board cells plus 3 decoration cells. Iterating 0..79 as
+                # if it were tightly packed silently validated the wrong cells.
+                slot = 13 * r + c
+                t = st[0x78E5 + slot]
+                base = dest_of(slot)
+                cell = [st[base + i * 320:base + i * 320 + 24] for i in range(3)]
+                s = src_of(t)
+                atlas = ([bytes([0xFF] * 24) for _ in range(3)] if t == 0 else
+                         [shp_source[s + i * 0x140:s + i * 0x140 + 24] for i in range(3)])
+                ok += int(all(bytes(cell[i]) == bytes(atlas[i]) for i in range(3)))
+                pair_colors.setdefault(n, {}).setdefault(t, None)
+                if pair_colors[n][t] is None:
+                    pair_colors[n][t] = screen_cell_colors(st, r, c)
+        for r in range(8):
+            for c in range(10, 13):
+                t = st[0x78E5 + 13 * r + c]
+                pair_colors.setdefault(n, {}).setdefault(t, None)
+                if pair_colors[n][t] is None:
+                    pair_colors[n][t] = screen_cell_colors(st, r, c)
         print('%s%d: atlas matches %d/80' % (L, b + 1, ok))
 
     # ---- source board grids keyed by the exact board identity ----
@@ -188,9 +275,9 @@ def main():
 
     # Both states of every switch must exist in the atlas. The initial board
     # only contains one state, so the partner's glyph otherwise stays black.
-    used = sorted({t for gb in boards.values() for row in gb for t in row} |
-                  {t for cs in pair_colors.values() for t in cs} |
-                  set(range(1, 19)) | set(range(0x19, 0x1D)) | set(range(0x1E, 0x22)))
+    # The full source atlas contains 80 cells; codes 0x34-0x4C are used by
+    # the right-hand C64 title/decorative panel even though they are not track.
+    used = list(range(80))
 
     # ---- tile sheets + tiles.json per charset ----
     tiles_json = {}
@@ -201,7 +288,7 @@ def main():
         tj = {}
         for t in used:
             partner = switch_partner(t)
-            cols = cols_n.get(t) or (cols_n.get(partner) if partner is not None else None) or tuple([(0x0C, 0x0D)] * 9)
+            cols = cols_n.get(t) or (cols_n.get(partner) if partner is not None else None) or tuple([(0, 12, 13, 12)] * 9)
             rgb, art = render_tile(shp, src_of, t, cols)
             img24 = Image.frombytes('RGB', (24, 24), rgb)
             sheet.paste(img24, ((t % 10) * 24, (t // 10) * 24))
@@ -223,24 +310,28 @@ def main():
         n = shapes_n(gi)
         shp = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
         st = captures[(gi, b)]
-        board_img = Image.new('RGB', (240, 192), (0, 0, 0))
+        tile_render = Image.new('RGB', (240, 192), (0, 0, 0))
         switch_img = Image.new('RGBA', (240, 192), (0, 0, 0, 0))
         for r in range(8):
             for c in range(10):
                 t = grid[r][c]
-                # Color RAM is position-specific. Drawing a cached color
-                # tuple by tile ID invented 3x3 checker seams across the
-                # board; capture the nine live pairs for this exact cell.
+                slot = 13 * r + c
+                assert st[0x78E5 + slot] == t, '%s cell %d,%d has a shifted source tile index' % (name, c, r)
                 cols = screen_cell_colors(st, r, c)
                 rgb, _ = render_tile(shp, src_of, t, cols)
                 pos = (c * 24, r * 24)
-                board_img.paste(Image.frombytes('RGB', (24, 24), rgb), pos)
+                tile_render.paste(Image.frombytes('RGB', (24, 24), rgb), pos)
                 partner = switch_partner(t)
                 if partner is not None:
                     alternate, _ = render_tile(shp, src_of, partner, cols)
                     alt = Image.frombytes('RGB', (24, 24), alternate).convert('RGBA')
                     switch_img.alpha_composite(alt, pos)
-        board_img.save('%s/board_%s.png' % (OUTDIR, name))
+        screen_img = render_screen(st)
+        assert tile_render.tobytes() == screen_img.crop((0, 0, 240, 192)).tobytes(), '%s atlas decode differs from original rendered bitmap' % name
+        # Full original screen includes the 80px C64 side panel and 8px footer.
+        screen_img.save('%s/board_%s.png' % (OUTDIR, name))
+        if name == 'A1':
+            screen_img.crop((240, 0, 320, 200)).save('%s/logo.png' % OUTDIR)
         switch_img.save('%s/switch_%s.png' % (OUTDIR, name))
     print('36 board renders and per-board color-correct switch overlays -> %s' % OUTDIR)
 

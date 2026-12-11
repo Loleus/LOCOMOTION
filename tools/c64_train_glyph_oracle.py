@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recover the A-L train sprites from the original C64 character table.
+"""Recover the A-L destination glyphs from the original C64 character table.
 
 $6AE5 reads 8 bytes at $C678 + 8*destination, complements each visible row,
 and writes it into the central byte of the VIC sprite. The browser renderer

@@ -17,8 +17,11 @@ import { c64BoardImage } from './c64Art'
 
 export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
   const cv = document.createElement('canvas')
-  cv.width = Math.ceil(level.widthPx * scale)
-  cv.height = Math.ceil(level.heightPx * scale)
+  const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
+  const renderWidth = level.widthPx + (c64Screen ? 80 : 0)
+  const renderHeight = level.heightPx + (c64Screen ? 8 : 0)
+  cv.width = Math.ceil(renderWidth * scale)
+  cv.height = Math.ceil(renderHeight * scale)
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
 
@@ -29,7 +32,9 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
     const original = c64BoardImage(level.name)
     if (original) {
       ctx.imageSmoothingEnabled = false
-      ctx.drawImage(original, 0, 0, level.widthPx, level.heightPx)
+      // The source is the full 320x200 C64 bitmap: 240x192 board, 80px
+      // original LOCOMOTION side panel, and the bottom 8px status character row.
+      ctx.drawImage(original, 0, 0)
       return cv
     }
   }
