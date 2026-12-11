@@ -40,8 +40,15 @@ loader's caller return address, and the later execution eventually runs into
 an invalid continuation. It does not claim to reach the menu or capture the
 logo.
 
-Next, trace which source tables and drawing/decompression routines produce
-the bitmap title cards, then export the logo/font directly from those binary
-sources. Do not use the rendered capture as the recovered asset. Switch
+The RLE and text paths are now traced far enough to export the two `$D000`/
+`$D800` bitmap cards and the original `KINGSOFT PRESENTS` / `A GAME BY` text
+masks directly from source RAM and the active `$8867/$9699` blitter. See
+`C64_TITLE_CARD_SOURCE_AUDIT.md` and the deterministic exporters in `tools/`.
+The bitmap cards use their original screen/color tables; exact first-frame
+`$D016` state still depends on the missing loader zero-page state, so the
+color PNGs remain candidates and are not wired into menu rendering. The two
+intro text PNGs are monochrome masks, not full VIC palette renders. Continue
+with loader-state recovery and compare the third-party reference only after it
+can be opened; the AmigaFrance image URLs currently return HTTP 500. Switch
 artwork/color verification also remains open; station digits and train labels
 are outside this pass.

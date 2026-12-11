@@ -13,6 +13,8 @@
     "export:c64-intro-font": "python3 ../tools/export_c64_intro_font.py",
     "test:c64:intro-font": "python3 ../tools/export_c64_intro_font.py --check",
     "export:c64:title-card-logo": "python3 ../tools/export_c64_title_card_wordmark.py",
+    "export:c64:intro-text": "python3 ../tools/export_c64_intro_text_screens.py",
+    "test:c64:intro-text": "python3 ../tools/export_c64_intro_text_screens.py --check",
     "test:c64:title-card-logo": "python3 ../tools/export_c64_title_card_wordmark.py --check",
     "test:routes": "esbuild tools/c64-route-parity-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-route-parity.mjs && node node_modules/.tmp/c64-route-parity.mjs",
     "test:routes:execution": "esbuild tools/c64-route-execution-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-route-execution.mjs && node node_modules/.tmp/c64-route-execution.mjs",

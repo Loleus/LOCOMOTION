@@ -2,10 +2,14 @@
 
 ## Potwierdzony łańcuch danych
 
-Program zawiera **dwa** kolejne obrazy bitmapowe, a nie jeden asset wycięty ze zrzutu:
+Program zawiera dwa tekstowe intro-kadry, po których następują **dwa** obrazy bitmapowe, a nie jeden asset wycięty ze zrzutu:
 
-1. `game/public/gfx/c64/intro/intro-logo-source-candidate.png` — pierwsza plansza z wordmarkiem z intra. Strumień RLE od `$D000` rozwija się do 8000 bajtów bitmapy `$2000-$3F3F`, kończąc odczyt na `$D7DC`. Kod `$9E34-$9E42` ustawia źródło `$D000`, dekompresuje do `$2000` i wywołuje `$9EA8`, która kopiuje screen RAM `$F000-$F3FF` oraz Color RAM `$F400-$F7FF`.
-2. `game/public/gfx/c64/intro/intro-final-screen-source-candidate.png` — ostatnia plansza intra. RLE spod `$D800` kończy się na `$EBAF`; kod `$9E59-$9E67` wybiera to źródło, dekompresuje do `$2000` i wywołuje `$9EDE`, która kopiuje screen RAM `$F800-$FBFF` oraz Color RAM `$FC00-$FFFF`.
+- `game/public/gfx/c64/intro/intro-text-01-mask.png` — „KINGSOFT PRESENTS”, z tekstu `$88BC`.
+- `game/public/gfx/c64/intro/intro-text-02-mask.png` — „A GAME BY”, z tekstu `$88CE`.
+
+Oba tekstowe kadry zostały przechwycone po wykonaniu oryginalnego `$8867/$9699` od `$8000`, w punktach pauzy `$9EA0`. Pierwszą pauzę pomijamy wyłącznie po to, by dojść do drugiego kadru; nie zmieniamy danych rysowania. PNG pokazują czarno-białą maskę bajtów bitmapy `$2000-$3F3F`, nie deklarują source'owej palety VIC.
+- `game/public/gfx/c64/intro/intro-logo-source-candidate.png` — bitmapa z wordmarkiem z intra. Strumień RLE od `$D000` rozwija się do 8000 bajtów bitmapy `$2000-$3F3F`, kończąc odczyt na `$D7DC`. Kod `$9E34-$9E42` ustawia źródło `$D000`, dekompresuje do `$2000` i wywołuje `$9EA8`, która kopiuje screen RAM `$F000-$F3FF` oraz Color RAM `$F400-$F7FF`.
+- `game/public/gfx/c64/intro/intro-final-screen-source-candidate.png` — końcowa bitmapa intra. RLE spod `$D800` kończy się na `$EBAF`; kod `$9E59-$9E67` wybiera to źródło, dekompresuje do `$2000` i wywołuje `$9EDE`, która kopiuje screen RAM `$F800-$FBFF` oraz Color RAM `$FC00-$FFFF`.
 
 Obie plansze mają 320×200 pikseli. `$D018=$18` wskazuje bitmapę pod `$2000` i screen RAM pod `$0400`. Eksporter wylicza piksele z bezpośrednich bajtów RLE i odpowiednich tabel ekranowych/kolorów; **nie używa zrzutów ekranu jako źródła**. `$D021` jest zerowane przez `$85BD`. Osobne strony Color RAM silnie wskazują na multicolor bitmap; dokładny początkowy stan `$D016` z loadera nadal wymaga potwierdzenia, więc nazwy obrazów zachowują `candidate`.
 
