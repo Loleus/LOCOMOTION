@@ -27,7 +27,17 @@ assert.deepEqual(C64_TRAIN_PALETTE, oracle.palette, 'train color order must matc
 assert.deepEqual(C64_PALETTE_RGB, oracle.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`), 'VIC RGB palette must come from the original capture palette')
 assert.deepEqual(C64_TRAIN_GLYPH_PLACEMENT, {byteColumn: 2, rowOffset: 1, bytesPerRow: 3}, '$6AE5 writes the upright letter at the source sprite row/byte offset')
 execFileSync('python3', ['../tools/export_c64_train_glyphs.py', '--check'])
+execFileSync('python3', ['../tools/export_c64_fonts.py', '--check'])
 execFileSync('python3', ['../tools/export_c64_tile_source.py', '--check'])
+const c64Fonts = JSON.parse(readFileSync(resolve(root, 'game/src/data/c64Fonts.json'), 'utf8')) as {source: string, glyphSize: number[], charsetCount: number, glyphCount: number, sets: {id: number, games: string[], glyphs: number[][]}[]}
+assert.equal(c64Fonts.source, 'tools/deparsed/SHAPES1..6_____MPIC.bin; original RAM $5800-$5FFF', 'font assets must identify their original source memory')
+assert.deepEqual([c64Fonts.glyphSize[0], c64Fonts.glyphSize[1], c64Fonts.charsetCount, c64Fonts.glyphCount], [8, 8, 6, 256], 'export all six source 8x8 character sets')
+assert.deepEqual(c64Fonts.sets.map(set => set.games), [['A','B'],['C','D'],['E','F'],['G','H'],['I','J'],['K','L']], 'each font variant belongs to the correct original game pair')
+for (let set = 1; set <= 6; set++) {
+  const atlas = await loadImage(resolve(publicGfx, 'fonts', `charset-${set}.png`))
+  assert.deepEqual([atlas.width, atlas.height], [128, 128], `SHAPES${set} atlas retains native 16x16 8x8 glyph layout`)
+  assert.equal(c64Fonts.sets[set - 1].glyphs.length, 256, `SHAPES${set} includes every original character code`)
+}
 await ensureC64TileSource()
 assert.deepEqual(tileSource.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`), C64_PALETTE_RGB, 'raw tile source and VIC RGB table share the same palette')
 const spriteOracle = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--json'], {encoding: 'utf8'})) as number[]
@@ -152,6 +162,23 @@ const sourceBrandLogoPath = resolve(root, 'tools/visuals/logo-brand.png')
 const brandLogo = await loadImage(brandLogoPath)
 assert.deepEqual([brandLogo.width, brandLogo.height], [70, 193], 'UI logo crop excludes neighboring screen artifacts')
 assert.deepEqual(readFileSync(brandLogoPath), readFileSync(sourceBrandLogoPath), 'UI logo must use the clean crop of the source side panel')
+const titleLogo = await loadImage(resolve(publicGfx, 'menu-title-logo.png'))
+assert.deepEqual([titleLogo.width, titleLogo.height], [244, 43], 'horizontal C64 title mark is extracted at native raster scale')
+const titleLogoCanvas = createCanvas(titleLogo.width, titleLogo.height), titleLogoCtx = titleLogoCanvas.getContext('2d')
+titleLogoCtx.drawImage(titleLogo, 0, 0)
+const titleLogoPixels = titleLogoCtx.getImageData(0, 0, titleLogo.width, titleLogo.height).data
+assert.equal(titleLogoPixels[3], 0, 'title mark crop keeps the header panel transparent')
+const menuRaster = await loadImage(resolve(root, 'tools/visuals/c64-menu-title-source.png'))
+assert.deepEqual([menuRaster.width, menuRaster.height], [320, 200], 'title logo source is the native C64 menu raster')
+const sourceCropCanvas = createCanvas(titleLogo.width, titleLogo.height), sourceCropCtx = sourceCropCanvas.getContext('2d')
+sourceCropCtx.drawImage(menuRaster, 42, 14, titleLogo.width, titleLogo.height, 0, 0, titleLogo.width, titleLogo.height)
+const sourceCrop = sourceCropCtx.getImageData(0, 0, titleLogo.width, titleLogo.height).data
+for (let i = 0; i < titleLogoPixels.length; i += 4) {
+  const expected = sourceCrop[i] === 68 && sourceCrop[i + 1] === 68 && sourceCrop[i + 2] === 68
+    ? [0, 0, 0, 0]
+    : [sourceCrop[i], sourceCrop[i + 1], sourceCrop[i + 2], 255]
+  assert.deepEqual(Array.from(titleLogoPixels.slice(i, i + 4)), expected, 'title logo pixels must be the exact original screenshot crop, with only panel fill keyed transparent')
+}
 const c64Rgb = ['#000000', '#ffffff', '#883932', '#73e4ee', '#bf57bf', '#65cd65', '#5759e4', '#e2e256', '#dd8831', '#8e592e', '#ed7b62', '#5b5b5b', '#aaaaaa', '#adffad', '#75ddff', '#e2e2e2']
 assert.deepEqual(oracle.palette.map((index: number) => c64Rgb[index]), Array.from({length: 13}, (_, i) => c64TrainColor(i)), 'per-spawn train colors must match original $6B93 palette')
 assert.equal(isOriginalBoardName('A1'), true)

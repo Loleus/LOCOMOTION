@@ -152,7 +152,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // positioned inset:0 with NO max-width — spilled past the narrow editor
   // card as full-width dirt strips ("the tape"); the editor has its own
   // draft canvas and needs no campaign preview behind it
-  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
+  const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
     <div className="wwrap" ref={wrapRef}>
       {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
       <div className="wcard">
@@ -174,7 +174,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCOMOTION', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
+    return card(
+      save.settings.graphicsMode === 'c64'
+        ? <img className="c64TitleWordmark" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />
+        : 'LOCOMOTION',
+      <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
         <div className="menuTopRow">
           <input
