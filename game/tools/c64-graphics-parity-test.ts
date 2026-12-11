@@ -27,6 +27,16 @@ assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trai
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
 assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 sprite orientation must change between horizontal and vertical track')
+const goalMask = (headingX: number, headingY: number) => {
+  const noGoal = createCanvas(48, 48), goal = createCanvas(48, 48)
+  const robot = {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never
+  drawC64Train(noGoal.getContext('2d') as unknown as CanvasRenderingContext2D, robot, 24, 24, headingX, headingY, false)
+  drawC64Train(goal.getContext('2d') as unknown as CanvasRenderingContext2D, robot, 24, 24, headingX, headingY, true)
+  const a = noGoal.getContext('2d').getImageData(0, 0, 48, 48).data
+  const b = goal.getContext('2d').getImageData(0, 0, 48, 48).data
+  return Array.from({length: a.length / 4}, (_, i) => a.slice(i * 4, i * 4 + 4).some((v, c) => v !== b[i * 4 + c]))
+}
+assert.deepEqual(goalMask(1, 0), goalMask(0, 1), 'destination letter remains upright at the same relative screen position on vertical and horizontal track')
 const axisBounds = (horizontal: boolean) => {
   const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
   drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, horizontal ? 1 : 0, horizontal ? 0 : 1, false)

@@ -76,8 +76,8 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
 /** Draw the original C64 sprite continuously aligned to the travel tangent.
  * The game updates headings throughout a curve, so rotating source frame $20
  * smoothly avoids the snaps from choosing the nearest stored turn frame. The
- * destination glyph is composed into the reserved third sprite byte by $6AE5
- * and turns with the train rather than floating beside it. */
+ * `$6AE5` destination glyph occupies the reserved third byte but is drawn as
+ * a separate, upright overlay; it must not rotate with the train body. */
 export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
@@ -100,13 +100,15 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
       drawPackedByte(ctx, frame[row * 3 + byte], left + byte * 8, top + row, trainColor)
     }
   }
+  ctx.restore()
   if (showDestination) {
-    // $6AE5 writes the destination glyph into byte 3 of these same sprite
-    // rows. Keeping it inside the rotated sprite avoids the detached coloured
-    // letter that used to trail above/to the side of the train.
+    // The source keeps the destination character upright in sprite byte 3.
+    // It is positioned at that byte's native screen offset, but outside the
+    // body transform so it never rotates on curves.
+    const glyphLeft = Math.round(x) + 8
+    const glyphTop = Math.round(y) - 10
     for (let row = 0; row < glyph.length; row++) {
-      drawPackedByte(ctx, glyph[row], left + 16, top + row, trainColor)
+      drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
     }
   }
-  ctx.restore()
 }
