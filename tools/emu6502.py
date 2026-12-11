@@ -123,6 +123,7 @@ class CPU:
             lo=self.pop(); hi=self.pop(); self.PC=((hi<<8)|lo)+1 & 0xFFFF
         elif op==0x40:
             f=self.pop(); lo=self.pop(); hi=self.pop(); self.PC=(hi<<8)|lo
+            self.N=(f>>7)&1; self.V=(f>>6)&1; self.D=(f>>3)&1; self.I=(f>>2)&1; self.Z=(f>>1)&1; self.C=f&1
         elif op==0x18: self.C=0
         elif op==0x38: self.C=1
         elif op==0x58: self.I=0
@@ -168,10 +169,10 @@ class CPU:
             a={0x66:zp,0x76:zpx,0x6E:ab,0x7E:abx}[op](); RMW(rorm,a)
         elif op in (0xE6,0xF6,0xEE,0xFE):
             a={0xE6:zp,0xF6:zpx,0xEE:ab,0xFE:abx}[op]()
-            v=self.rd(a); self.nz(v+1); self.wr(a,v+1)
+            v=self.rd(a); self.wr(a,v); self.nz(v+1); self.wr(a,v+1)
         elif op in (0xC6,0xD6,0xCE,0xDE):
             a={0xC6:zp,0xD6:zpx,0xCE:ab,0xDE:abx}[op]()
-            v=self.rd(a); self.nz(v-1); self.wr(a,v-1)
+            v=self.rd(a); self.wr(a,v); self.nz(v-1); self.wr(a,v-1)
         elif op==0xE8: self.X=self.nz(self.X+1)
         elif op==0xCA: self.X=self.nz(self.X-1)
         elif op==0xC8: self.Y=self.nz(self.Y+1)
