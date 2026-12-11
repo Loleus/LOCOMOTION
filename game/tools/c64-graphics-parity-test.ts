@@ -4,7 +4,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, buildGraph} from '../src/game/level'
-import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
 import c64TileSource from '../src/data/c64TileSource.json'
@@ -71,14 +71,47 @@ assert.deepEqual(tileSource.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16
 const spriteOracle = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--json'], {encoding: 'utf8'})) as number[]
 assert.deepEqual(C64_TRAIN_SPRITE, spriteOracle, 'frame $20 must match the original $71AF/$C875 source builder across all 108 levels')
 assert.equal(C64_TRAIN_SPRITE.length, 63, 'original VIC train body has 21 rows of three bytes')
+const assertNativeTrainMask = (headingX: number, headingY: number, frameId: number) => {
+  const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, headingX, headingY, false)
+  const actual = ctx.getImageData(0, 0, 48, 48).data
+  const sourceFrame = C64_TRAIN_FRAMES[frameId.toString(16).padStart(2, '0')]
+  const opaque = (x: number, y: number) => {
+    const packed = sourceFrame[y * 3 + Math.floor(x / 8)]
+    return ((packed >> (6 - (Math.floor(x % 8 / 2) * 2))) & 3) !== 0
+  }
+  const points = Array.from({length: 21 * 24}, (_, index) => ({x: index % 24, y: Math.floor(index / 24)})).filter(({x, y}) => opaque(x, y))
+  const left = Math.round(24 - (Math.min(...points.map(point => point.x)) + Math.max(...points.map(point => point.x)) + 1) / 2)
+  const top = Math.round(24 - (Math.min(...points.map(point => point.y)) + Math.max(...points.map(point => point.y)) + 1) / 2)
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const localX = x - left, localY = y - top
+    let expectedOpaque = false
+    if (localX >= 0 && localX < 24 && localY >= 0 && localY < 21) {
+      const packed = sourceFrame[localY * 3 + Math.floor(localX / 8)]
+      expectedOpaque = ((packed >> (6 - (Math.floor(localX % 8 / 2) * 2))) & 3) !== 0
+    }
+    assert.equal(actual[(y * 48 + x) * 4 + 3] !== 0, expectedOpaque, `heading ${headingX},${headingY} must render source frame $${frameId.toString(16)} at its native pixel coordinates (${x},${y})`)
+  }
+}
+assertNativeTrainMask(1, 0, 0x2a)
+assertNativeTrainMask(0, 1, 0x20)
+assertNativeTrainMask(1, 1, 0x30)
 const sourceFrames = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--frames-json'], {encoding: 'utf8'})) as Record<string, number[]>
 assert.deepEqual(C64_TRAIN_FRAMES, sourceFrames, 'all train-turn bitmaps must be copied from the original $C875 frame table')
 assert.equal(Object.keys(C64_TRAIN_FRAMES).length, 20, 'the original train turn animation has source frames $20-$33')
+assert.equal(c64TrainFrameForHeading(1, 0), 0x2a, 'east/west travel selects the original horizontal source frame $2A')
+assert.equal(c64TrainFrameForHeading(0, 1), 0x20, 'north/south travel selects the original near-vertical source frame $20')
+assert.equal(c64TrainFrameForHeading(Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)), 0x2e, 'thirty-degree travel selects source frame $2E')
+assert.equal(c64TrainFrameForHeading(1, 1), 0x30, 'diagonal travel selects the original source frame nearest its authored bitmap axis')
+const traceRows = JSON.parse(execFileSync('python3', ['../tools/c64_tile_trace_oracle.py'], {encoding: 'utf8'})) as Array<{tile: number; entry: number; frames: number[]}>
+assert.deepEqual(traceRows.find(row => row.tile === 1 && row.entry === 2)?.frames, [0x2a], 'original horizontal movement writes source frame $2A')
+assert.deepEqual(traceRows.find(row => row.tile === 2 && row.entry === 0)?.frames, [0x20], 'original vertical movement writes source frame $20')
+assert.ok(traceRows.find(row => row.tile === 4 && row.entry === 2)!.frames.includes(0x24), 'original curved movement advances through authored intermediate bitmap frames')
 for (let row = 0; row < 21; row++) assert.equal(C64_TRAIN_SPRITE[row * 3 + 2], 0, `row ${row} reserves its right byte for the separate $6AE5 goal letter`)
 const trainCanvas = createCanvas(48, 48), trainCtx = trainCanvas.getContext('2d')
 drawC64Train(trainCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24)
 const trainPixels = trainCtx.getImageData(0, 0, 48, 48).data
-assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some((rgba) => rgba[0] === 87 && rgba[1] === 89 && rgba[2] === 228 && rgba[3] === 255), 'source $71AF/$C875 body uses the rotating C64 train color without interpolation')
+assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some((rgba) => rgba[0] === 87 && rgba[1] === 89 && rgba[2] === 228 && rgba[3] === 255), 'source $71AF/$C875 body uses the C64 train color without interpolation')
 assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some(rgba => rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255 && rgba[3] === 255), 'the $6AE5 goal glyph is rendered separately from the body sprite')
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
@@ -114,22 +147,14 @@ const renderHeading = (degrees: number) => {
   drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 32, 32, Math.cos(angle), Math.sin(angle), false)
   return ctx.getImageData(0, 0, 64, 64).data
 }
-const pixelDifference = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
-  let changed = 0
-  for (let i = 0; i < a.length; i += 4) {
-    if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) changed++
-  }
-  return changed
-}
 const paletteSet = new Set(C64_PALETTE_RGB.map(rgb => rgb.slice(1).match(/.{2}/g)!.map(channel => parseInt(channel, 16)).join(',')))
 const nearTurnPixels = renderHeading(43)
 for (let i = 0; i < nearTurnPixels.length; i += 4) {
   if (nearTurnPixels[i + 3] === 0) continue
-  assert.ok(paletteSet.has(`${nearTurnPixels[i]},${nearTurnPixels[i + 1]},${nearTurnPixels[i + 2]}`), 'rotated C64 train pixels remain solid source palette colors with no antialias blends')
+  assert.ok(paletteSet.has(`${nearTurnPixels[i]},${nearTurnPixels[i + 1]},${nearTurnPixels[i + 2]}`), 'source-authored C64 train pixels remain solid palette colors with no antialias blends')
 }
-const nearTurnChange = pixelDifference(nearTurnPixels, renderHeading(44))
-const fullTurnChange = pixelDifference(nearTurnPixels, renderHeading(90))
-assert.ok(nearTurnChange > 0 && nearTurnChange < fullTurnChange, 'one-degree heading changes render as a small continuous rotation, not a discrete frame snap')
+assert.notDeepEqual(renderHeading(30), renderHeading(45), 'distinct turn headings render their distinct authored C64 bitmap frames')
+assert.equal(c64TrainFrameForHeading(Math.cos(30 * Math.PI / 180), Math.sin(30 * Math.PI / 180)), 0x2e, 'turn-frame selection follows the source sprite masks rather than rotating frame $20')
 const stationGlyphCanvas = createCanvas(16, 16), stationGlyphCtx = stationGlyphCanvas.getContext('2d')
 drawC64StationGlyph(stationGlyphCtx as unknown as CanvasRenderingContext2D, 'A', 8, 8)
 assert.ok(Array.from(stationGlyphCtx.getImageData(0, 0, 16, 16).data).some((value, i, all) => i % 4 === 0 && value === 255 && all[i + 3] === 255), 'train destinations use the original $6AE5 sprite glyphs')

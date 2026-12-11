@@ -40,49 +40,64 @@ function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: num
   }
 }
 
-function sourceTrainColorAt(frame: readonly number[], x: number, y: number, trainColor: string): string | null {
-  if (x < 0 || x >= 16 || y < 0 || y >= 21) return null
-  const byte = frame[y * 3 + Math.floor(x / 8)]
-  const pair = Math.floor((x % 8) / 2)
-  const colorCode = (byte >> (6 - pair * 2)) & 3
-  if (colorCode === 0) return null
-  return colorCode === 1 ? SOURCE_SHARED_1 : colorCode === 2 ? trainColor : SOURCE_SHARED_2
+type SourceFrameOrientation = { id: number; frame: readonly number[]; centerX: number; centerY: number; radians: number }
+
+/** The source `$C875` frames already rasterize their own turn angles. Derive
+ * the major axis from each bitmap so heading selection remains tied to the
+ * extracted C64 art rather than an independently guessed frame-number table. */
+function sourceFrameOrientation(id: number, frame: readonly number[]): SourceFrameOrientation {
+  let count = 0, sumX = 0, sumY = 0
+  let minX = 24, minY = 21, maxX = -1, maxY = -1
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 24; x++) {
+    const packed = frame[y * 3 + Math.floor(x / 8)]
+    const pair = Math.floor((x % 8) / 2)
+    if (((packed >> (6 - pair * 2)) & 3) === 0) continue
+    count++
+    sumX += x + 0.5
+    sumY += y + 0.5
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  const centerX = (minX + maxX + 1) / 2, centerY = (minY + maxY + 1) / 2
+  let xx = 0, yy = 0, xy = 0
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 24; x++) {
+    const packed = frame[y * 3 + Math.floor(x / 8)]
+    const pair = Math.floor((x % 8) / 2)
+    if (((packed >> (6 - pair * 2)) & 3) === 0) continue
+    const dx = x + 0.5 - centerX, dy = y + 0.5 - centerY
+    xx += dx * dx
+    yy += dy * dy
+    xy += dx * dy
+  }
+  let radians = Math.atan2(2 * xy, xx - yy) / 2
+  radians = ((radians % Math.PI) + Math.PI) % Math.PI
+  return { id, frame, centerX, centerY, radians }
 }
 
-/** Nearest-pixel rotation of the original 16x21 body. Canvas vector rotation
- * antialiases sprite edges into blended colors and leaves hairline seams; the
- * source C64 raster has only palette colors, so inverse-sample to solid pixels. */
-function drawRotatedSourceBody(ctx: CanvasRenderingContext2D, frame: readonly number[], x: number, y: number, angle: number, trainColor: string) {
-  const cosine = Math.cos(angle), sine = Math.sin(angle)
-  const corners = [[-8, -10], [8, -10], [-8, 11], [8, 11]] as const
-  const rotated = corners.map(([px, py]) => ({x: cosine * px - sine * py, y: sine * px + cosine * py}))
-  const minX = Math.floor(Math.min(...rotated.map(point => point.x)))
-  const maxX = Math.ceil(Math.max(...rotated.map(point => point.x)))
-  const minY = Math.floor(Math.min(...rotated.map(point => point.y)))
-  const maxY = Math.ceil(Math.max(...rotated.map(point => point.y)))
-  const originX = Math.round(x), originY = Math.round(y)
+const SOURCE_FRAME_ORIENTATIONS = Object.entries(C64_TRAIN_FRAMES).map(([hex, frame]) =>
+  sourceFrameOrientation(Number.parseInt(hex, 16), frame),
+)
 
-  for (let destY = minY; destY < maxY; destY++) {
-    let runColor: string | null = null
-    let runStart = minX
-    for (let destX = minX; destX <= maxX; destX++) {
-      let color: string | null = null
-      if (destX < maxX) {
-        const dx = destX + 0.5, dy = destY + 0.5
-        const sourceX = Math.floor(cosine * dx + sine * dy + 8)
-        const sourceY = Math.floor(-sine * dx + cosine * dy + 10)
-        color = sourceTrainColorAt(frame, sourceX, sourceY, trainColor)
-      }
-      if (color !== runColor) {
-        if (runColor) {
-          ctx.fillStyle = runColor
-          ctx.fillRect(originX + runStart, originY + destY, destX - runStart, 1)
-        }
-        runColor = color
-        runStart = destX
-      }
+/** Select the closest of the original `$20-$33` bitmaps. Pixel-rotating `$20`
+ * does not reproduce the source turn shapes, even with nearest-neighbour
+ * sampling; it changes silhouettes and invents pixel clusters. */
+export function c64TrainFrameForHeading(headingX: number, headingY: number): number {
+  if (Math.hypot(headingX, headingY) < 1e-8) return 0x20
+  let radians = Math.atan2(headingY, headingX) % Math.PI
+  if (radians < 0) radians += Math.PI
+  let selected = SOURCE_FRAME_ORIENTATIONS[0]
+  let closest = Infinity
+  for (const candidate of SOURCE_FRAME_ORIENTATIONS) {
+    const direct = Math.abs(radians - candidate.radians)
+    const distance = Math.min(direct, Math.PI - direct)
+    if (distance < closest) {
+      selected = candidate
+      closest = distance
     }
   }
+  return selected.id
 }
 
 /** Paint a source $6AE5 station/destination glyph using its VIC multicolor
@@ -119,10 +134,8 @@ export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64Cras
   }
 }
 
-/** Draw source frame $20 continuously aligned to the travel tangent. The
- * sprite bitmap/glyph/palette are extracted from the original; only body
- * orientation is smoothly interpolated for the browser's continuous motion.
- * The `$6AE5` goal glyph remains upright in its source-declared sprite byte. */
+/** Draw the nearest source-authored train frame for the travel tangent. The
+ * `$6AE5` goal glyph remains upright in its source-declared sprite byte. */
 export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
@@ -130,16 +143,21 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
     headingX = Math.cos(robot.angle ?? Math.PI / 2)
     headingY = Math.sin(robot.angle ?? Math.PI / 2)
   }
-  const angle = Math.atan2(headingY, headingX) - Math.PI / 2
-  const frame = C64_TRAIN_SPRITE
-  // Sprite $20's third byte is reserved for the separate source glyph. Draw
-  // the original body with nearest-pixel rotation; never blend C64 colors.
-  const left = -8
-  const top = -10
-  drawRotatedSourceBody(ctx, frame, x, y, angle, trainColor)
+  const frameId = c64TrainFrameForHeading(headingX, headingY)
+  const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
+  const frame = layout.frame
+  // Keep the source-authored pixels intact, but center each frame's opaque
+  // body on the route point. Byte three stays reserved for the upright glyph.
+  const left = Math.round(x - layout.centerX)
+  const top = Math.round(y - layout.centerY)
+  for (let row = 0; row < 21; row++) {
+    for (let column = 0; column < 3; column++) {
+      drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)
+    }
+  }
   if (showDestination) {
-    const glyphLeft = Math.round(x) + left + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
-    const glyphTop = Math.round(y) + top + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
+    const glyphLeft = Math.round(x) - 8 + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
+    const glyphTop = Math.round(y) - 10 + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
     for (let row = 0; row < glyph.length; row++) {
       drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
     }
