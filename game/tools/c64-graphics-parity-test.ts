@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {existsSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
-import {BOARDS, buildGraph} from '../src/game/level'
+import {BOARDS, boardNameOf, buildGraph} from '../src/game/level'
 import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
@@ -247,6 +247,9 @@ assert.deepEqual(oracle.palette.map((index: number) => c64Rgb[index]), Array.fro
 assert.equal(isOriginalBoardName('A1'), true)
 assert.equal(isOriginalBoardName('L3'), true)
 assert.equal(isOriginalBoardName('U:TEST'), false)
+for (const levelIdx of [10, 13, 16]) {
+  assert.equal(boardNameOf(levelIdx), 'B1', `absolute campaign level ${levelIdx} (B10/B13/B16) must use original board B1`)
+}
 
 for (let tile = 1; tile <= 18; tile++) {
   assert.equal(c64PartnerTile(tile), tile % 2 ? tile + 1 : tile - 1, `switch partner for tile ${tile}`)
