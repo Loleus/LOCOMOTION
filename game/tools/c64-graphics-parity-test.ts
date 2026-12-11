@@ -8,6 +8,7 @@ import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLA
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
 import c64TileSource from '../src/data/c64TileSource.json'
+import c64HudDigits from '../src/data/c64HudDigits.json'
 
 type C64TileSource = {
   paletteRgb: number[][]
@@ -98,6 +99,16 @@ const hudColors = new Set<string>()
 for (let i = 0; i < hudPixels.length; i += 4) hudColors.add(`${hudPixels[i]},${hudPixels[i + 1]},${hudPixels[i + 2]}`)
 assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover the reserved HUD cell with its black panel')
 assert.ok(hudColors.has('255,255,255') && hudColors.has('87,89,228') && hudColors.has('226,226,86'), 'C64 HUD must show its white/blue/yellow counter rows')
+execFileSync('python3', ['../tools/export_c64_hud_digits.py', '--check'])
+assert.equal(c64HudDigits.source, 'tools/unpacked_game.bin ($72EB/$7302, $C719/$C71D)', 'HUD font asset must identify the original drawing routine and glyph table')
+assert.equal(c64HudDigits.glyphs.length, 10, 'all ten source HUD digit records must be exported')
+assert.deepEqual(c64HudDigits.glyphs[0].slice(0, 5), [0xc0, 0xcc, 0xcc, 0xcc, 0xc0], 'zero glyph rows must match original $C719 data')
+const sourceDigitCanvas = createCanvas(320, 200), sourceDigitCtx = sourceDigitCanvas.getContext('2d')
+drawC64Hud(sourceDigitCtx as unknown as CanvasRenderingContext2D, a1, 10, 8, 0)
+const sourceDigitPixel = (x: number, y: number) => Array.from(sourceDigitCtx.getImageData(x, y, 1, 1).data).join(',')
+assert.equal(sourceDigitPixel(100, 25), '255,255,255,255', '$C719 digit 1 must render its first source multicolor pair')
+assert.equal(sourceDigitPixel(104, 25), '255,255,255,255', '$C719 digit 1 must render the third source multicolor pair')
+assert.equal(sourceDigitPixel(106, 25), '0,0,0,255', '$72F6 ORA #$55 background pair must remain black in the HUD cell')
 for (const board of BOARDS) {
   const blanks = board.tiles.flatMap((row, y) => row.flatMap((tile, x) => tile === 0 ? [{x, y}] : []))
   assert.equal(blanks.length, 1, `${board.name} source map declares exactly one reserved empty HUD cell`)
