@@ -315,7 +315,7 @@ export function renderFrame(
       const labelY = Math.max(5, Math.min(187, st.py - dy / length * 8))
       drawC64StationGlyph(ctx, st.letter, labelX, labelY)
     }
-    drawC64Hud(ctx, level.name, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
+    drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }
 
   // Flash at a comfortable real-time rate even when simulation is sped up.

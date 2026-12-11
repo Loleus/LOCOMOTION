@@ -5,7 +5,7 @@ import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, buildGraph} from '../src/game/level'
 import {C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_SPRITE, c64TrainColor, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
-import {drawC64Hud} from '../src/game/render/c64Hud'
+import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {c64PartnerTile, isOriginalBoardName} from '../src/game/render/c64Art'
 
 const root = resolve('..')
@@ -61,19 +61,27 @@ const stationGlyphCanvas = createCanvas(16, 16), stationGlyphCtx = stationGlyphC
 drawC64StationGlyph(stationGlyphCtx as unknown as CanvasRenderingContext2D, 'A', 8, 8)
 assert.ok(Array.from(stationGlyphCtx.getImageData(0, 0, 16, 16).data).some((value, i, all) => i % 4 === 0 && value === 255 && all[i + 3] === 255), 'station labels use the original $6AE5 sprite glyphs')
 const hudCanvas = createCanvas(320, 200), hudCtx = hudCanvas.getContext('2d')
-drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, 'A1', 15, 8, 259)
+const a1 = BOARDS.find(board => board.name === 'A1')!
+drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, a1, 15, 8, 259)
 const hudPixels = hudCtx.getImageData(96, 24, 24, 24).data
 const hudColors = new Set<string>()
 for (let i = 0; i < hudPixels.length; i += 4) hudColors.add(`${hudPixels[i]},${hudPixels[i + 1]},${hudPixels[i + 2]}`)
-assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover the source HUD window with its black panel')
-assert.ok(hudColors.has('255,255,255') && hudColors.has('87,89,228') && hudColors.has('226,226,86'), 'C64 HUD must show the original white/blue/yellow counter rows')
-for (const [board, x, y] of [['A1', 96, 24], ['A2', 192, 48], ['A3', 48, 96]] as const) {
+assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover the reserved HUD cell with its black panel')
+assert.ok(hudColors.has('255,255,255') && hudColors.has('87,89,228') && hudColors.has('226,226,86'), 'C64 HUD must show its white/blue/yellow counter rows')
+for (const board of BOARDS) {
+  const blanks = board.tiles.flatMap((row, y) => row.flatMap((tile, x) => tile === 0 ? [{x, y}] : []))
+  assert.equal(blanks.length, 1, `${board.name} source map declares exactly one reserved empty HUD cell`)
+  const expected = {x: blanks[0].x * 24, y: blanks[0].y * 24}
+  assert.deepEqual(c64HudPosition(board), expected, `${board.name} places HUD in its own empty source tile`)
   const target = createCanvas(320, 200), targetCtx = target.getContext('2d')
   drawC64Hud(targetCtx as unknown as CanvasRenderingContext2D, board, 15, 8, 259)
-  const sourceBox = targetCtx.getImageData(x, y, 24, 24).data
-  const staleBox = targetCtx.getImageData(136, 41, 24, 24).data
-  assert.ok(sourceBox.some((_, i) => i % 4 === 3 && sourceBox[i] > 0), `${board} uses the source-defined HUD position`)
-  if (board !== 'A1') assert.ok(staleBox.every((value, i) => i % 4 !== 3 || value === 0), `${board} must not fall back to the fabricated fixed position`)
+  const sourceBox = targetCtx.getImageData(expected.x, expected.y, 24, 24).data
+  assert.ok(sourceBox.some((_, i) => i % 4 === 3 && sourceBox[i] > 0), `${board.name} paints only its reserved HUD tile`)
+  assert.equal(c64HudPosition({tiles: []}), null, 'boards with no reserved cell must not erase track art')
+}
+for (const [name, x, y] of [['E1', 48, 24], ['F1', 144, 144]] as const) {
+  const board = BOARDS.find(item => item.name === name)!
+  assert.deepEqual(c64HudPosition(board), {x, y}, `${name} HUD location matches the active original-screen capture`)
 }
 const logoPath = resolve(publicGfx, 'logo.png')
 const sourceLogoPath = resolve(root, 'tools/visuals/logo.png')

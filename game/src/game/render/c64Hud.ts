@@ -1,6 +1,17 @@
-/** Compact C64 game counters painted into the original black HUD window.
- * The board bitmap intentionally leaves this dynamic area empty; the original
- * game filled it each frame with remaining orders, crash budget and time. */
+/** Live C64 counters are placed in the board's reserved empty cell. The
+ * source level map contains exactly one zero tile; the original screen builder
+ * uses that cell for the 24x24 HUD window. */
+import type { LevelGraph } from '../level'
+
+export function c64HudPosition(level: Pick<LevelGraph, 'tiles'>): { x: number; y: number } | null {
+  for (let y = 0; y < level.tiles.length; y++) {
+    const row = level.tiles[y]
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === 0) return { x: x * 24, y: y * 24 }
+    }
+  }
+  return null
+}
 const DIGITS: Record<string, readonly string[]> = {
   '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
   '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
@@ -31,19 +42,11 @@ const drawNumber = (ctx: CanvasRenderingContext2D, value: number, width: number,
   }
 }
 
-/** Native positions used by the original C64 display routine. The screen
- * builder writes this 24x24 counter into one of three board slots; these
- * coordinates were recovered by running the original level/frame code, not
- * selected by the web renderer. */
-const SOURCE_HUD_POSITIONS: Record<string, { x: number; y: number }> = {
-  '1': { x: 96, y: 24 },
-  '2': { x: 192, y: 48 },
-  '3': { x: 48, y: 96 },
-}
-
-/** Draw the live counters at the source C64 board's native HUD location. */
-export function drawC64Hud(ctx: CanvasRenderingContext2D, boardName: string, orders: number, crashes: number, time: number) {
-  const { x, y } = SOURCE_HUD_POSITIONS[boardName.slice(-1)] ?? SOURCE_HUD_POSITIONS['1']
+/** Draw the live counters only when the board declares its reserved HUD cell. */
+export function drawC64Hud(ctx: CanvasRenderingContext2D, level: Pick<LevelGraph, 'tiles'>, orders: number, crashes: number, time: number) {
+  const position = c64HudPosition(level)
+  if (!position) return
+  const { x, y } = position
   ctx.fillStyle = '#000000'
   ctx.fillRect(x, y, 24, 24)
   const centerX = x + 12
