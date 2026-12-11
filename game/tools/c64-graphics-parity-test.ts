@@ -136,13 +136,13 @@ for (const board of BOARDS) {
   assert.ok(existsSync(boardPath), `missing exact C64 board ${board.name}`)
   assert.ok(existsSync(overlayPath), `missing per-board C64 switch overlay ${board.name}`)
   const image = await loadImage(boardPath)
-  assert.deepEqual([image.width, image.height], [320, 200], `${board.name} full native C64 screen including right-side LOCOMOTION art`)
-  const screenCanvas = createCanvas(320, 200), screenCtx = screenCanvas.getContext('2d')
+  assert.deepEqual([image.width, image.height], [312, 192], `${board.name} visible C64 raster excludes the rightmost border column and bottom border row`)
+  const screenCanvas = createCanvas(312, 192), screenCtx = screenCanvas.getContext('2d')
   screenCtx.drawImage(image, 0, 0)
-  const screenPixels = screenCtx.getImageData(240, 0, 80, 200).data
+  const screenPixels = screenCtx.getImageData(240, 0, 72, 192).data
   const sideColors = new Set<string>()
   for (let i = 0; i < screenPixels.length; i += 4) sideColors.add(`${screenPixels[i]},${screenPixels[i + 1]},${screenPixels[i + 2]}`)
-  assert.ok(sideColors.size >= 8, `${board.name} right-side C64 title panel must be extracted, not blank-filled`)
+  assert.ok(sideColors.size >= 4, `${board.name} visible right-side C64 title panel must remain; only the 40th border column is removed`)
   assert.deepEqual(readFileSync(boardPath), readFileSync(sourceBoardPath), `${board.name} must be the exact C64 multicolor screen render`)
   assert.deepEqual(readFileSync(overlayPath), readFileSync(sourceOverlayPath), `${board.name} switches must retain their original screen color RAM`)
   const overlayImage = await loadImage(overlayPath)

@@ -1,10 +1,14 @@
 /** Exact original C64 multicolor bitmap screens and tile sheets extracted
  *  from the game's bitmap, screen RAM and color RAM by tools/extract_tiles.py.
- *  Each board image is the native 320x200 screen (240x192 playfield plus the
- *  80px LOCOMOTION title panel); the 24x24 ROM tile sheets remain separate. */
+ *  A gameplay board is the visible 312x192 raster: 240x192 playfield plus its
+ *  72px title panel. The unused 40th column and 25th row are VIC border and
+ *  are excluded from the image. The 24x24 ROM tile sheets remain separate. */
 import { gfxUrl } from './assets'
 import { invalidateStatic } from './state'
 import type { LevelGraph } from '../level'
+
+export const C64_SCREEN_WIDTH = 39 * 8
+export const C64_SCREEN_HEIGHT = 24 * 8
 
 const BOARD_NAMES = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 + i))
   .flatMap(letter => [1, 2, 3].map(n => `${letter}${n}`))

@@ -12,14 +12,14 @@ import { drawStationDepots } from './depot'
 import { drawStationPlatforms } from './platform'
 import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
-import { c64BoardImage } from './c64Art'
+import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH } from './c64Art'
 
 
 export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
-  const renderWidth = level.widthPx + (c64Screen ? 80 : 0)
-  const renderHeight = level.heightPx + (c64Screen ? 8 : 0)
+  const renderWidth = c64Screen ? C64_SCREEN_WIDTH : level.widthPx
+  const renderHeight = c64Screen ? C64_SCREEN_HEIGHT : level.heightPx
   cv.width = Math.ceil(renderWidth * scale)
   cv.height = Math.ceil(renderHeight * scale)
   const ctx = cv.getContext('2d')!
@@ -32,8 +32,9 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
     const original = c64BoardImage(level.name)
     if (original) {
       ctx.imageSmoothingEnabled = false
-      // The source is the full 320x200 C64 bitmap: 240x192 board, 80px
-      // original LOCOMOTION side panel, and the bottom 8px status character row.
+      // The exported asset is cropped to the visible 312x192 raster: 240px
+      // board, 72px title panel. The rightmost column and bottom row are VIC
+      // border and were excluded by the source decoder.
       ctx.drawImage(original, 0, 0)
       return cv
     }

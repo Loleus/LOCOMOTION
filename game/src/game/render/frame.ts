@@ -14,7 +14,7 @@ import type { Pt } from './util'
 import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
-import { c64BoardImage, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
+import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { c64StationWarningColor, drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 
@@ -108,8 +108,8 @@ export function renderFrame(
   // pixels, the CPU/GPU pays for all of them)
   let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-  const renderWidth = level.widthPx + (c64Mode ? 80 : 0)
-  const renderHeight = level.heightPx + (c64Mode ? 8 : 0)
+  const renderWidth = c64Mode ? C64_SCREEN_WIDTH : level.widthPx
+  const renderHeight = c64Mode ? C64_SCREEN_HEIGHT : level.heightPx
   const w = Math.ceil(renderWidth * scale)
   const h = Math.ceil(renderHeight * scale)
   {
