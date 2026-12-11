@@ -292,6 +292,16 @@ for (const board of BOARDS) {
   const rawTileCanvas = createCanvas(240, 192), rawTileCtx = rawTileCanvas.getContext('2d')
   const charset = decodeTileBytes(tileSource.shapes[String(sourceBoard.shape)])
   const boardColors = decodeTileBytes(sourceBoard.cellColorsB64)
+  if (board.name === 'A1') {
+    assert.equal(boardColors[3], 5, 'A1 keeps its original green Color-RAM ground palette')
+  }
+  if (board.name === 'B1') {
+    assert.equal(boardColors[3], 7, 'B1 must load SHAPES2 through the original selector path and capture its yellow Color-RAM ground, not inherit SHAPES1 green/ballast colors')
+    for (const [x, y] of [[9, 17], [48, 10], [100, 8], [100, 15], [100, 20]] as const) {
+      const pixel = screenCtx.getImageData(x, y, 1, 1).data
+      assert.deepEqual(Array.from(pixel.slice(0, 3)), [226, 226, 86], `B1 source pixel ${x},${y} stays yellow background; no false 8px artifact or track bed`)
+    }
+  }
   for (let tileY = 0; tileY < 8; tileY++) for (let tileX = 0; tileX < 10; tileX++) {
     const tileCode = sourceBoard.tiles[tileY][tileX]
     const tileOffset = tileCode * 72

@@ -97,32 +97,89 @@ class CaptureCPU(CPU):
 
 
 def clean_capture(gi, brett):
-    """Level-start rebuild for game gi, Brett b: inject its DEPACKED DATA
-    (chunks+params) and the correct SHAPESn charset, patch the charset tables
-    and the loader Brett index ($695E = operand of LDX #$00 before $7844),
-    run the $6909 game path, stop at $6997 (RTS of the board builder $6982)."""
+    """Rebuild a board through the original selector and SHAPES-load path.
+
+    Start with the game's resident SHAPES1, let $6975 compare the selected
+    DATA[$7CC9 + 2*Brett] value against the live charset marker, and, on a
+    mismatch, service the deferred load through $68A5/$7882/$CFA0.  This is
+    important: loading SHAPESn also initializes the board's screen/Color-RAM
+    palette.  Injecting an already-depacked SHAPESn and forcing $6FA6 to match
+    skips that source path and produces incorrect ground/track colors.
+    """
     L = chr(ord('A') + gi)
     mem = bytearray(open(GAME, 'rb').read())
     img = open('%s/LOCOMOTION_DATA%s.bin' % (DEP, L), 'rb').read()
     n = charset_for_board(gi, brett, img)
-    shp = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
-    mem[0x7B00:0x7CFF] = img[0x7B00:0x7CFF]
-    mem[0x4000:0x6000] = shp[0x4000:0x6000]
-    # DATA's $7CC9 table is already copied above; preserve all three original
-    # per-Brett selectors, and seed the currently loaded charset to this board.
-    mem[0x6FA6] = n + 0x30
-    mem[0x7D00] = 0x60          # neutralize disk-load stub
+    initial_shapes = open('%s/SHAPES1_____MPIC.bin' % DEP, 'rb').read()
+    mem[0x7B00:0x7D00] = img[0x7B00:0x7D00]
+    mem[0x4000:0x6000] = initial_shapes[0x4000:0x6000]
+    mem[0x7D00] = 0x60          # neutralize the DATA disk-load stub
     mem[0x20] = 1               # force GAME path
     mem[0x695E] = brett         # LDX #$00 -> LDX #brett (Brett 0/1/2)
     cpu = CaptureCPU(mem)
     cpu.mem[1] = 0x37
     cpu.SP = 0x80
     cpu.PC = 0x6909
-    steps = 0
-    while cpu.PC != 0x6997 and steps < 3_000_000:
-        cpu.step()
-        steps += 1
-    assert cpu.PC == 0x6997, '%s%d: breakpoint missed (steps=%d)' % (L, brett, steps)
+
+    def kernal_rts():
+        lo = cpu.pop()
+        hi = cpu.pop()
+        cpu.PC = (((hi << 8) | lo) + 1) & 0xFFFF
+
+    def run_to_board(limit, load_shapes=False, stop_on_selector_mismatch=False):
+        loaded = []
+        shape_paths = {
+            shape_id: '%s/SHAPES%d     MPIC.PRG' % (ROOT + '/asm', shape_id)
+            for shape_id in range(1, 7)
+        }
+        for steps in range(limit):
+            pc = cpu.PC
+            if pc == 0x6997 or (stop_on_selector_mismatch and pc == 0x6971):
+                return steps, loaded
+            if pc in (0xFFBA, 0xFFBD, 0xFFC0, 0xFFC9, 0xFFCF, 0xFFD2):
+                kernal_rts()
+                continue
+            if pc == 0xFFD5:
+                if not load_shapes:
+                    raise RuntimeError('%s%d: unexpected KERNAL LOAD before selector mismatch' % (L, brett + 1))
+                shape_id = cpu.mem[0x78DB] - 0x30
+                if shape_id != n:
+                    raise RuntimeError('%s%d: source requested SHAPES%d, DATA selects SHAPES%d' % (L, brett + 1, shape_id, n))
+                prg = open(shape_paths[shape_id], 'rb').read()
+                load = prg[0] | (prg[1] << 8)
+                payload = prg[2:]
+                end = load + len(payload)
+                cpu.mem[load:end] = payload
+                cpu.mem[0xAE] = end & 0xFF
+                cpu.mem[0xAF] = (end >> 8) & 0xFF
+                cpu.A = 0                # KERNAL LOAD success
+                cpu.C = 0
+                loaded.append(shape_id)
+                kernal_rts()
+                continue
+            cpu.step()
+        raise RuntimeError('%s%d: source board redraw timed out at $%04X (loads=%s)' %
+                           (L, brett + 1, cpu.PC, loaded))
+
+    steps, loaded = run_to_board(500_000, stop_on_selector_mismatch=True)
+    if cpu.PC != 0x6997:
+        # $6971 returns to the game's wait/IRQ path after recording the
+        # requested selector. Run the original deferred load/redraw service.
+        if cpu.PC != 0x6971 or cpu.mem[0x78DB] != n + 0x30:
+            raise RuntimeError('%s%d: selector path stopped at unexpected $%04X' % (L, brett + 1, cpu.PC))
+        cpu.SP = 0xFF
+        cpu.push(0x01)
+        cpu.push(0xFF)
+        cpu.PC = 0x68A5
+        extra_steps, loaded = run_to_board(1_500_000, load_shapes=True)
+        steps += extra_steps
+        if loaded != [n]:
+            raise RuntimeError('%s%d: expected one original SHAPES%d load, got %s' % (L, brett + 1, n, loaded))
+    assert cpu.PC == 0x6997, '%s%d: breakpoint missed (steps=%d)' % (L, brett + 1, steps)
+    # The initial resident set is already active for selector 1; every other
+    # board must have gone through the original disk/depack selection above.
+    if n == 1 and loaded:
+        raise RuntimeError('%s%d: unexpected SHAPES load for selector 1' % (L, brett + 1))
     # Store captured I/O state in the returned snapshot for easy indexing.
     cpu.mem[0xD000:0xD040] = cpu.vic
     cpu.mem[0xD800:0xDC00] = cpu.color_ram
