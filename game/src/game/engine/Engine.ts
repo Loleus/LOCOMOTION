@@ -129,7 +129,7 @@ export class Engine {
   private pendingCollisionRandomDraws = 0
   /** $6AE5 materializations since the level started; $6B93-$6B9F rotate. */
   private sourceSpawnCount = 0
-  /** Explicit test-only opt-in to the old empty-board fast-forward adaptation. */
+  /** Shorten empty scheduler-only startup waits; source-oracle runs opt out. */
   private readonly trafficCompressIdle: boolean
   /** Use the original byte-coordinate collision window on campaign boards. */
   private readonly c64CollisionGeometry: boolean
@@ -162,12 +162,13 @@ export class Engine {
     this.timeLeft = this.params.time
     this.events = events
     this.rnd = rnd
-    this.trafficCompressIdle = opts.trafficBootstrapRaw === false
+    this.trafficCompressIdle = opts.trafficBootstrapRaw !== true
     this.c64CollisionGeometry = opts.c64CollisionGeometry === true && /^[A-L][1-3]$/.test(this.level.name)
     const interval = levelMeta(levelIdx1).spawnInterval
-    // Entropy selects an original startup tuple. Production starts from the
-    // unmodified source counters; tests may explicitly opt into the former
-    // HD-only empty-board fast-forward adaptation.
+    // Entropy selects an original startup tuple. The playable game skips only
+    // scheduler attempts that cannot spawn or consume RNG, so the first warning
+    // is not delayed by a long empty-board counter; source-oracle tests can opt
+    // into the unmodified source counters.
     const entropy = opts.trafficRandom ?? Math.random
     const randomByte = () => Math.min(255, Math.max(0, Math.floor(entropy() * 256)))
     const stationCount = this.level.stations.length
@@ -184,9 +185,9 @@ export class Engine {
       // ($5B) is always 0 — the ninth raster bit never reaches $71F1.
       const control = opts.trafficRaster ? opts.trafficRaster.control & 255 : 0
       const originalCounters = sourceBootstrapCounters(stationCount, seed, control)
-      const opening = opts.trafficBootstrapRaw === false
-        ? accelerateOpening(originalCounters, interval, divider)
-        : { counters: originalCounters, destination: 0 }
+      const opening = opts.trafficBootstrapRaw === true
+        ? { counters: originalCounters, destination: 0 }
+        : accelerateOpening(originalCounters, interval, divider)
       // $6A76 has consumed one draw per station. Read the scheduler's known
       // mutable fields live; other bytes remain an approximate snapshot or
       // browser entropy, not a complete model of C64 memory.
@@ -442,11 +443,11 @@ export class Engine {
       return
     }
 
-    // After a delivery or crash, the original timer can leave the board empty
-    // for many seconds. Skip only scheduler attempts that cannot warn, spawn
-    // or draw RNG, keeping counters, destination and timer phase consistent.
-    // Do not skip while anything is active, reserved or still being resolved.
-    if (this.trafficCompressIdle && this.traffic && this.sourceTrafficEnabled &&
+    // The original startup counters can leave the board empty for many seconds.
+    // Shorten only this pre-first-train idle window; later gaps retain source
+    // timing. Skip only scheduler attempts that cannot warn, spawn or draw RNG,
+    // keeping counters, destination and timer phase consistent.
+    if (this.trafficCompressIdle && this.sourceSpawnCount === 0 && this.traffic && this.sourceTrafficEnabled &&
         this.liveCount() === 0 && this.crashingSlots.length === 0 &&
         this.trafficDeferredDeliveries === 0 && this.pendingCollisionRandomDraws === 0 &&
         this.traffic.spawner.warnings.every(w => w === 0)) {

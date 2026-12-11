@@ -39,6 +39,12 @@ export function c64TrainColor(spawnOrder: number): string {
   return C64_RGB[index]
 }
 
+/** Source $6BAF alternates a pending station's color between palette 7 and 10. */
+export function c64StationWarningColor(count: number, phase: number): string | null {
+  if (count <= 0) return null
+  return (phase & 255) < 15 ? C64_RGB[7] : C64_RGB[10]
+}
+
 function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number, trainColor: string) {
   for (let pair = 0; pair < 4; pair++) {
     const colorCode = (packed >> (6 - pair * 2)) & 3
@@ -67,13 +73,11 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
   }
 }
 
-/** Draw the original vertical C64 sprite continuously aligned to the travel
- * tangent. The game updates headings continuously while a train traverses a
- * curve, so choosing the nearest one of the 20 stored turn frames introduced
- * visible 5–15 degree snaps. Rotating source frame $20 at the subpixel canvas
- * level preserves smooth steering across that entire range. The label is a
- * separate source glyph and remains upright, just as it is written outside
- * the body by $6AE5. */
+/** Draw the original C64 sprite continuously aligned to the travel tangent.
+ * The game updates headings throughout a curve, so rotating source frame $20
+ * smoothly avoids the snaps from choosing the nearest stored turn frame. The
+ * destination glyph is composed into the reserved third sprite byte by $6AE5
+ * and turns with the train rather than floating beside it. */
 export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
@@ -86,19 +90,23 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   ctx.save()
   ctx.translate(Math.round(x), Math.round(y))
   ctx.rotate(angle)
-  const left = -12
+  // Frame $20 has a two-byte-wide train body and a reserved third byte for
+  // the goal glyph. Center the body (16 px) on the rail path, not the full
+  // 24 px hardware sprite; the old -12 origin shifted the body 4 px sideways.
+  const left = -8
   const top = -10
   for (let row = 0; row < 21; row++) {
     for (let byte = 0; byte < 3; byte++) {
       drawPackedByte(ctx, frame[row * 3 + byte], left + byte * 8, top + row, trainColor)
     }
   }
-  ctx.restore()
   if (showDestination) {
-    const glyphLeft = Math.round(x) + 8
-    const glyphTop = Math.round(y) - 12
+    // $6AE5 writes the destination glyph into byte 3 of these same sprite
+    // rows. Keeping it inside the rotated sprite avoids the detached coloured
+    // letter that used to trail above/to the side of the train.
     for (let row = 0; row < glyph.length; row++) {
-      drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
+      drawPackedByte(ctx, glyph[row], left + 16, top + row, trainColor)
     }
   }
+  ctx.restore()
 }

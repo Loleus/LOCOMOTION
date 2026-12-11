@@ -15,7 +15,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { drawC64StationGlyph, drawC64Train } from './c64Train'
+import { c64StationWarningColor, drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
@@ -313,7 +313,15 @@ export function renderFrame(
       const length = Math.hypot(dx, dy) || 1
       const labelX = Math.max(5, Math.min(235, st.px - dx / length * 8))
       const labelY = Math.max(5, Math.min(187, st.py - dy / length * 8))
-      drawC64StationGlyph(ctx, st.letter, labelX, labelY)
+      let warning = engine.traffic?.spawner.warnings[st.idx] ?? 0
+      if (warning <= 0) {
+        for (let i = 0; i < engine.pendingEntries.length; i++) {
+          if (engine.pendingEntries[i].station === st.idx) { warning = 1; break }
+        }
+      }
+      const phase = engine.traffic?.warnings.phase ?? Math.floor(engine.time * 50) % 30
+      const color = c64StationWarningColor(warning, phase) ?? '#ffffff'
+      drawC64StationGlyph(ctx, st.letter, labelX, labelY, color)
     }
     drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }

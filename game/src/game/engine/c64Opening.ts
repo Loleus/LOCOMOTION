@@ -1,5 +1,6 @@
-// Optional legacy HD usability policy retained for controlled comparisons.
-// Production gameplay now keeps the original empty-board scheduler timing.
+// Bounded playable-game wait: skip scheduler-only empty attempts so the first
+// station warning begins within roughly two seconds of PAL time. Source-oracle
+// runs can opt out and retain the original unmodified counters.
 export const MAX_INITIAL_WARNING_FRAMES = 100
 export function accelerateOpening(counters: number[], interval: number, divider: number) {
   // DEC zero wraps to 255: it needs 256 decrements to trigger.

@@ -4,7 +4,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, buildGraph} from '../src/game/level'
-import {C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_SPRITE, c64TrainColor, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
+import {C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {c64PartnerTile, isOriginalBoardName} from '../src/game/render/c64Art'
 
@@ -22,9 +22,8 @@ for (let row = 0; row < 21; row++) assert.equal(C64_TRAIN_SPRITE[row * 3 + 2], 0
 const trainCanvas = createCanvas(48, 48), trainCtx = trainCanvas.getContext('2d')
 drawC64Train(trainCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24)
 const trainPixels = trainCtx.getImageData(0, 0, 48, 48).data
-const colorAt = (x: number, y: number) => Array.from(trainPixels.slice((y * 48 + x) * 4, (y * 48 + x) * 4 + 4))
 assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some((rgba) => rgba[0] === 87 && rgba[1] === 89 && rgba[2] === 228 && rgba[3] === 255), 'source $71AF/$C875 body uses the rotating C64 train color without interpolation')
-assert.deepEqual(colorAt(36, 12), [255, 255, 255, 255], 'the independent $6AE5 goal letter stays in the sprite upper-right')
+assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some(rgba => rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255 && rgba[3] === 255), 'the $6AE5 goal glyph is composited into the source sprite byte')
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
 assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 sprite orientation must change between horizontal and vertical track')
@@ -36,11 +35,13 @@ const axisBounds = (horizontal: boolean) => {
   for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (data[(y * 48 + x) * 4 + 3]) {
     minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y)
   }
-  return {width: maxX - minX + 1, height: maxY - minY + 1}
+  return {minX, minY, maxX, maxY, width: maxX - minX + 1, height: maxY - minY + 1}
 }
 const verticalBody = axisBounds(false), horizontalBody = axisBounds(true)
 assert.ok(verticalBody.height > verticalBody.width, 'native C64 train body is vertical on north/south rails')
 assert.ok(horizontalBody.width > horizontalBody.height, 'C64 train body rotates lengthwise to match east/west rails')
+assert.ok(Math.abs((verticalBody.minX + verticalBody.maxX + 1) / 2 - 24) < 1, 'vertical train body is centered on the rail path, not shifted to one side')
+assert.ok(Math.abs((horizontalBody.minY + horizontalBody.maxY + 1) / 2 - 24) < 1, 'horizontal train body is centered on the rail path, not shifted to one side')
 const renderHeading = (degrees: number) => {
   const canvas = createCanvas(64, 64), ctx = canvas.getContext('2d')
   const angle = degrees * Math.PI / 180
@@ -60,6 +61,9 @@ assert.ok(nearTurnChange > 0 && nearTurnChange < fullTurnChange, 'one-degree hea
 const stationGlyphCanvas = createCanvas(16, 16), stationGlyphCtx = stationGlyphCanvas.getContext('2d')
 drawC64StationGlyph(stationGlyphCtx as unknown as CanvasRenderingContext2D, 'A', 8, 8)
 assert.ok(Array.from(stationGlyphCtx.getImageData(0, 0, 16, 16).data).some((value, i, all) => i % 4 === 0 && value === 255 && all[i + 3] === 255), 'station labels use the original $6AE5 sprite glyphs')
+assert.equal(c64StationWarningColor(0, 0), null, 'inactive stations do not show a warning flash')
+assert.equal(c64StationWarningColor(1, 0), '#e2e256', 'source warning phase 0 uses C64 palette color 7')
+assert.equal(c64StationWarningColor(1, 15), '#ed7b62', 'source warning phase 15 switches to C64 palette color 10')
 const hudCanvas = createCanvas(320, 200), hudCtx = hudCanvas.getContext('2d')
 const a1 = BOARDS.find(board => board.name === 'A1')!
 drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, a1, 15, 8, 259)

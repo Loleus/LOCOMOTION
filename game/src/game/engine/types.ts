@@ -108,7 +108,7 @@ export interface EngineOptions {
   trafficRandom?: () => number
   /** Test/oracle only: explicit values from the two original VIC reads. */
   trafficRaster?: { low: number; control: number }
-  /** Test-only: false opts into the old opening-time compression adaptation. */
+  /** Test/oracle control: true preserves raw source opening counters; default caps idle startup delay. */
   trafficBootstrapRaw?: boolean
   /** Original byte-coordinate collision window for C64 campaign boards. */
   c64CollisionGeometry?: boolean
