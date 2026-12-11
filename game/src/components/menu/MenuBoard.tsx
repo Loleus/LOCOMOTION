@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { renderFrame } from '../../game/render'
 
-export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
+export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; graphicsMode: 'hd' | 'c64' }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<Engine | null>(null)
   const [fitTick, setFitTick] = useState(0)
@@ -42,14 +42,14 @@ export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     const availH = Math.max(200, window.innerHeight)
     const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 6)
     try {
-      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false, graphicsMode })
     } catch (err) {
       console.error('MenuBoard render failed for level', levelIdx1, err)
     }
     const onResize = () => setFitTick((t) => t + 1)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [levelIdx1, fitTick])
+  }, [levelIdx1, fitTick, graphicsMode])
   return (
     <>
       <canvas ref={ref} className="menuBoard" />

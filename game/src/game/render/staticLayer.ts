@@ -12,14 +12,27 @@ import { drawStationDepots } from './depot'
 import { drawStationPlatforms } from './platform'
 import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
+import { c64BoardImage } from './c64Art'
 
 
-export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
+export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   cv.width = Math.ceil(level.widthPx * scale)
   cv.height = Math.ceil(level.heightPx * scale)
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
+
+  // Authentic campaign boards are exact captures reconstructed from the C64
+  // bitmap and colour RAM. Keep them at native pixel geometry; dynamic switch
+  // states and train sprites are painted by the frame pass.
+  if (graphicsMode === 'c64') {
+    const original = c64BoardImage(level.name)
+    if (original) {
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(original, 0, 0, level.widthPx, level.heightPx)
+      return cv
+    }
+  }
 
   // Ground texture for this game set. The 12 source tiles in kafle/ are
   // already seamless, so every cell is drawn in the SAME orientation — no

@@ -180,7 +180,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // draft canvas and needs no campaign preview behind it
   const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, centerHead = false) => (
     <div className="wwrap" ref={wrapRef}>
-      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} />}
+      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
       <div className="wcard">
         <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
           <div>
@@ -313,6 +313,18 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             {t('musicOn', 'MUZYKA')}
             {t('sfxOn', 'EFEKTY')}
           </div>
+        </div>
+        <div className="wgroup">
+          <div className="wgroupTitle">GRAFIKA</div>
+          <div className="wgrid2">
+            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64' })}>
+              C64 AUTHENTIC {save.settings.graphicsMode === 'c64' ? 'ON' : ''}
+            </button>
+            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd' })}>
+              HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
+            </button>
+          </div>
+          <div className="wgroupHint">Kampania: plansze, przełączane kafle i litery pociągów z oryginalnych danych C64. Edytor pozostaje HD.</div>
         </div>
         <div className="wgrid3 trainerRow">
           {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}

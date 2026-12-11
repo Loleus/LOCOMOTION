@@ -14,6 +14,8 @@ import type { Pt } from './util'
 import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
+import { c64BoardImage, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
+import { drawC64Train } from './c64Train'
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
 function stationAxes(level: LevelGraph) {
@@ -77,6 +79,7 @@ export interface RenderOpts {
   /** Gameplay only: remaining deliveries, crashes and time on the board. */
   showBoardCounter?: boolean
   infiniteTime?: boolean
+  graphicsMode?: 'hd' | 'c64'
 }
 
 // ---- CANONICAL TILESET (C64 charset model) ----
@@ -91,6 +94,9 @@ export function renderFrame(
 ) {
   const level = engine.level
   const scale = opts.scale
+  const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
+  canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
+  canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
   const ctx = canvas.getContext('2d')!
   // dpr<=2: with 256px ground tiles and 240px vector tiles every raster
   // operation is a downscale on any realistic device (24 x scale x dpr).
@@ -118,8 +124,9 @@ export function renderFrame(
   // the cache key MUST include the scale: the menu preview and the game
   // render the same level at DIFFERENT scales and used to steal each
   // other's static layer (the menu came back zoomed to the game's scale)
-  if (staticLayerStale(level.idx, scale)) {
-    commitStaticLayer(buildStatic(level, scale * dpr), level.idx, scale)
+  const graphicsKey = c64Mode ? 'c64' : 'hd'
+  if (staticLayerStale(level.idx, scale, graphicsKey)) {
+    commitStaticLayer(buildStatic(level, scale * dpr, c64Mode ? 'c64' : 'hd'), level.idx, scale, graphicsKey)
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -129,7 +136,7 @@ export function renderFrame(
 
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
 
-  if (opts.showBoardCounter) {
+  if (opts.showBoardCounter && !c64Mode) {
     const { x, y } = boardCounterPosition(level)
     ctx.save()
     ctx.fillStyle = 'rgba(8, 13, 17, 0.92)'
@@ -164,7 +171,7 @@ export function renderFrame(
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const axes = stationAxes(level)
-  for (const st of level.stations) {
+  if (!c64Mode) for (const st of level.stations) {
     if (st.vertex.edges.length !== 1) continue
     const e0 = st.vertex.edges[0]
     const o = e0.a === st.vertex ? e0.b : e0.a
@@ -226,6 +233,9 @@ export function renderFrame(
     if (pending) ctx.globalAlpha = 1
   }
 
+  if (c64Mode) {
+    drawC64SwitchTiles(ctx, level)
+  } else {
   // Dynamic switch tiles show the active connection and a sleeper-free alternate.
   // A committed robot keeps its selected pair visible until it exits.
   resetFallbacks()
@@ -284,6 +294,7 @@ export function renderFrame(
       ctx.fill()
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.7; ctx.stroke()
     }
+  }
   }
 
   // Flash at a comfortable real-time rate even when simulation is sped up.
@@ -375,13 +386,14 @@ export function renderFrame(
         break
       }
     }
-    drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime)
+    if (c64Mode) drawC64Train(ctx, r, x, y)
+    else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the
   // fade goes through globalAlpha (template hsla() per spark per frame
   // was GC fodder)
-  for (const s of engine.sparks) {
+  if (!c64Mode) for (const s of engine.sparks) {
     const a = Math.max(0, s.life / s.maxLife)
     ctx.fillStyle = s.style
     ctx.globalAlpha = a
@@ -392,7 +404,7 @@ export function renderFrame(
   // floating texts
   ctx.font = 'bold 11px monospace'
   ctx.textAlign = 'center'
-  for (const f of engine.floats) {
+  if (!c64Mode) for (const f of engine.floats) {
     ctx.fillStyle = f.color
     ctx.globalAlpha = Math.min(1, f.life)
     ctx.fillText(f.text, f.x, f.y - (1.2 - f.life) * 18)
@@ -400,7 +412,7 @@ export function renderFrame(
   }
 
   // cursor / hover
-  if (opts.hoverJunction !== undefined && opts.hoverJunction >= 0) {
+  if (!c64Mode && opts.hoverJunction !== undefined && opts.hoverJunction >= 0) {
     const j = level.junctions[opts.hoverJunction]
     if (j) {
       ctx.strokeStyle = 'rgba(255,211,77,0.9)'
@@ -410,7 +422,7 @@ export function renderFrame(
       ctx.stroke()
     }
   }
-  if (opts.cursor) {
+  if (!c64Mode && opts.cursor) {
     ctx.strokeStyle = 'rgba(255,255,255,0.75)'
     ctx.lineWidth = 1.5
     ctx.beginPath()

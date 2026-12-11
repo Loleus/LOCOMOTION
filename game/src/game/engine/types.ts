@@ -106,8 +106,10 @@ export interface EngineOptions {
   trafficRandom?: () => number
   /** Test/oracle only: explicit values from the two original VIC reads. */
   trafficRaster?: { low: number; control: number }
-  /** Test/oracle only: disable the HD empty-board time compression. */
+  /** Test-only: false opts into the old opening-time compression adaptation. */
   trafficBootstrapRaw?: boolean
+  /** Original byte-coordinate collision window for C64 campaign boards. */
+  c64CollisionGeometry?: boolean
   /** Test/oracle only: supply subsequent original $71F1 outputs. */
   trafficRandomByte?: () => number
   /** TRAINER: freeze the countdown timer */

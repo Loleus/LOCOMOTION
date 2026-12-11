@@ -15,7 +15,7 @@ for(const row of rows){
 }
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(let level=1;level<=108;level++){
- const ref=new Engine(level,0,ev,()=>.5),n=ref.level.stations.length,divider=Math.round(ref.params.tick*100),interval=ref.traffic!.spawner.interval
+ const ref=new Engine(level,0,ev,()=>.5,{trafficBootstrapRaw:false}),n=ref.level.stations.length,divider=Math.round(ref.params.tick*100),interval=ref.traffic!.spawner.interval
  for(let entropy=0;entropy<256;entropy++){
   const original=sourceBootstrapCounters(n,entropy)
   const opening=accelerateOpening(original,interval,divider)
@@ -32,7 +32,7 @@ for(let level=1;level<=108;level++){
  // An actual engine with each edge of the entropy range must produce a
  // warning within the cap; materialization/hold follow original timing.
  for(const entropy of [0,63,127,191,255]){
-  const e=new Engine(level,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>entropy/256});e.setPhase('running')
+  const e=new Engine(level,0,ev,()=>.5,{ghost:true,infiniteTime:true,trafficRandom:()=>entropy/256,trafficBootstrapRaw:false});e.setPhase('running')
   for(let frame=0;frame<MAX_INITIAL_WARNING_FRAMES;frame++)e.step(.02)
   assert.ok(e.pendingEntries.length||e.robots.length,`level ${level}, entropy ${entropy}: opening is not blank`)
  }

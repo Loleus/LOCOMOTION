@@ -3,7 +3,7 @@
 import { buildLevel, CELL, levelMeta, type Edge, type LevelGraph, type Vertex } from '../level'
 import { stationHue } from '../render'
 import { music } from '../audio'
-import { contactPass, approachPass, curveContactPass, adjacentRearEndPass } from './collisions'
+import { contactPass, approachPass, curveContactPass, adjacentRearEndPass, c64CollisionPass } from './collisions'
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
 import { bfsDistances, chooseCrossingExit, junctionAtTile } from './routing'
 import { c64SmoothTravelDistance } from './c64CurvePace'
@@ -129,8 +129,10 @@ export class Engine {
   private pendingCollisionRandomDraws = 0
   /** $6AE5 materializations since the level started; $6B93-$6B9F rotate. */
   private sourceSpawnCount = 0
-  /** Preserve unmodified source timing for controlled original-code oracles. */
+  /** Explicit test-only opt-in to the old empty-board fast-forward adaptation. */
   private readonly trafficCompressIdle: boolean
+  /** Use the original byte-coordinate collision window on campaign boards. */
+  private readonly c64CollisionGeometry: boolean
   private events: EngineEvents
   private rnd: () => number
   infiniteTime: boolean
@@ -160,10 +162,12 @@ export class Engine {
     this.timeLeft = this.params.time
     this.events = events
     this.rnd = rnd
-    this.trafficCompressIdle = !opts.trafficBootstrapRaw
+    this.trafficCompressIdle = opts.trafficBootstrapRaw === false
+    this.c64CollisionGeometry = opts.c64CollisionGeometry === true && /^[A-L][1-3]$/.test(this.level.name)
     const interval = levelMeta(levelIdx1).spawnInterval
-    // Entropy selects an original startup tuple. To avoid an apparently
-    // frozen empty board, HD fast-forwards idle scheduler attempts at startup.
+    // Entropy selects an original startup tuple. Production starts from the
+    // unmodified source counters; tests may explicitly opt into the former
+    // HD-only empty-board fast-forward adaptation.
     const entropy = opts.trafficRandom ?? Math.random
     const randomByte = () => Math.min(255, Math.max(0, Math.floor(entropy() * 256)))
     const stationCount = this.level.stations.length
@@ -180,9 +184,9 @@ export class Engine {
       // ($5B) is always 0 — the ninth raster bit never reaches $71F1.
       const control = opts.trafficRaster ? opts.trafficRaster.control & 255 : 0
       const originalCounters = sourceBootstrapCounters(stationCount, seed, control)
-      const opening = opts.trafficBootstrapRaw
-        ? { counters: originalCounters, destination: 0 }
-        : accelerateOpening(originalCounters, interval, divider)
+      const opening = opts.trafficBootstrapRaw === false
+        ? accelerateOpening(originalCounters, interval, divider)
+        : { counters: originalCounters, destination: 0 }
       // $6A76 has consumed one draw per station. Read the scheduler's known
       // mutable fields live; other bytes remain an approximate snapshot or
       // browser entropy, not a complete model of C64 memory.
@@ -644,10 +648,14 @@ export class Engine {
     }
 
     if (!this.ghost && this.collisionsEnabled) {
-      contactPass(live, (a, b) => this.crash(a, b), this.level)
-      adjacentRearEndPass(live, this.level, (a, b) => this.crash(a, b))
-      approachPass(live, this.apprList, false, (a, b) => this.crash(a, b), this.level)
-      curveContactPass(live, this.level, (a, b) => this.crash(a, b))
+      if (this.c64CollisionGeometry) {
+        c64CollisionPass(live, this.level, (a, b) => this.crash(a, b))
+      } else {
+        contactPass(live, (a, b) => this.crash(a, b), this.level)
+        adjacentRearEndPass(live, this.level, (a, b) => this.crash(a, b))
+        approachPass(live, this.apprList, false, (a, b) => this.crash(a, b), this.level)
+        curveContactPass(live, this.level, (a, b) => this.crash(a, b))
+      }
     }
 
     // $70CF consumes one $71F1 byte per collision after $6AB3. A smooth
@@ -786,7 +794,7 @@ export class Engine {
     // moment ago. A newly materialised robot has no collision immunity.
     const pass = this.vertexPass.get(v)
     const passId = pass === undefined ? -1 : Math.floor(pass / 1e7)
-    if (!this.ghost && this.collisionsEnabled && !takesCurveAt(this.level, r, v) && pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
+    if (!this.ghost && this.collisionsEnabled && !this.c64CollisionGeometry && !takesCurveAt(this.level, r, v) && pass !== undefined && passId !== r.id && this.time - (pass - passId * 1e7) / 1000 < 0.15) {
       let other: Robot | undefined
       for (const q of this.robots) {
         if (q.id === passId && !q.dead) {

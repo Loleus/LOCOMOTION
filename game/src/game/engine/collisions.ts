@@ -7,6 +7,31 @@ import type { LevelGraph } from '../level'
 import { robotCurvePosition } from '../render/robotPath'
 import { ROBOT_DRAW_SCALE } from '../render/robot'
 
+/** Original $70CF byte-window check: unsigned SBC accepts 0..9 and -11..-1. */
+export function c64CollisionCoordinatesOverlap(ax: number, ay: number, bx: number, by: number): boolean {
+  const near = (a: number, b: number) => {
+    const delta = (Math.round(a) - Math.round(b)) & 255
+    return delta < 10 || delta >= 245
+  }
+  return near(ax, bx) && near(ay, by)
+}
+
+/** Apply the original sprite-coordinate collision window to campaign trains.
+ *  Positions are the same rounded board-pixel coordinates used by C64 art. */
+export function c64CollisionPass(live: Robot[], level: LevelGraph, onCrash: (a: Robot, b: Robot) => void) {
+  for (let i = 0; i < live.length - 1; i++) {
+    const a = live[i]
+    if (a.dead) continue
+    const pa = robotCurvePosition(level, a)
+    for (let j = i + 1; j < live.length; j++) {
+      const b = live[j]
+      if (b.dead) continue
+      const pb = robotCurvePosition(level, b)
+      if (c64CollisionCoordinatesOverlap(pa.x, pa.y, pb.x, pb.y)) onCrash(a, b)
+    }
+  }
+}
+
 /** same-edge contact scan: rear-end/merged convoys and head-on hits.
  *  (ghost mode skips the call entirely — the engine guards it.) */
 export function contactPass(live: Robot[], onCrash: (a: Robot, b: Robot) => void, level?: LevelGraph) {

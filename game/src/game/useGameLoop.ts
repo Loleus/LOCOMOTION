@@ -101,6 +101,7 @@ export function useGameLoop(d: GameLoopDeps) {
       o.cursor = cursorRef.current
       o.hoverJunction = hoverRef.current
       o.showTargets = saveRef.current.settings.trainerShowTargets
+      o.graphicsMode = saveRef.current.settings.graphicsMode
       o.showBoardCounter = true
       o.infiniteTime = engine.infiniteTime
       const d0 = performance.now()

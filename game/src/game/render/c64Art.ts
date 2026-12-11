@@ -1,0 +1,101 @@
+/** Exact original C64 board bitmaps and tile sheets extracted from the game's
+ *  bitmap/color RAM by tools/extract_tiles.py. The board PNGs are the original
+ *  240x192 campaign canvases; sheets are the actual 24x24 ROM tiles, not the
+ *  HD vector renderer. */
+import { gfxUrl } from './assets'
+import { invalidateStatic } from './state'
+import type { LevelGraph } from '../level'
+
+const BOARD_NAMES = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 + i))
+  .flatMap(letter => [1, 2, 3].map(n => `${letter}${n}`))
+const FILES = [
+  ...BOARD_NAMES.map(name => `gfx/c64/boards/board_${name}.png`),
+  ...[1, 2, 3, 4, 5, 6].map(n => `gfx/c64/tiles/tiles_${n}.png`),
+]
+
+type Entry = { image: HTMLImageElement; ready: boolean; promise: Promise<void> }
+const entries = new Map<string, Entry>()
+
+function entry(path: string): Entry | null {
+  if (typeof Image === 'undefined') return null
+  let item = entries.get(path)
+  if (item) return item
+  const image = new Image()
+  let settle!: () => void
+  const promise = new Promise<void>(resolve => { settle = resolve })
+  item = { image, ready: false, promise }
+  entries.set(path, item)
+  image.onload = () => {
+    item!.ready = true
+    invalidateStatic()
+    settle()
+  }
+  image.onerror = () => {
+    item!.ready = false
+    invalidateStatic()
+    settle()
+  }
+  image.src = gfxUrl(path)
+  return item
+}
+
+function readyImage(path: string): HTMLImageElement | null {
+  const item = entry(path)
+  return item?.ready ? item.image : null
+}
+
+export function isOriginalBoardName(name: string): boolean {
+  return /^[A-L][1-3]$/.test(name)
+}
+
+export function c64BoardImage(name: string): HTMLImageElement | null {
+  if (!isOriginalBoardName(name)) return null
+  return readyImage(`gfx/c64/boards/board_${name}.png`)
+}
+
+export function c64TileSheet(sheetN: number): HTMLImageElement | null {
+  if (!Number.isInteger(sheetN) || sheetN < 1 || sheetN > 6) return null
+  return readyImage(`gfx/c64/tiles/tiles_${sheetN}.png`)
+}
+
+/** C64 $6D10 partner mapping used by the original click handler. */
+export function c64PartnerTile(tile: number): number | null {
+  if (tile >= 1 && tile <= 18) return tile % 2 === 1 ? tile + 1 : tile - 1
+  if (tile === 25 || tile === 27) return tile + 1
+  if (tile === 26 || tile === 28) return tile - 1
+  return null
+}
+
+/** Repaint only switched cells from the authentic C64 atlas; the base board
+ *  image already contains the initial state of every switch and signal. */
+export function drawC64SwitchTiles(ctx: CanvasRenderingContext2D, level: LevelGraph) {
+  const atlas = c64TileSheet(level.sheetN)
+  if (!atlas) return
+  for (const junction of level.junctions) {
+    if (junction.state === 0) continue
+    const tx = Math.floor(junction.vertex.px / 24)
+    const ty = Math.floor(junction.vertex.py / 24)
+    const tile = level.tiles[ty]?.[tx]
+    const partner = typeof tile === 'number' ? c64PartnerTile(tile) : null
+    if (partner === null) continue
+    ctx.drawImage(atlas, (partner % 10) * 24, Math.floor(partner / 10) * 24, 24, 24,
+      tx * 24, ty * 24, 24, 24)
+  }
+}
+
+/** Load the small extracted art set before gameplay so authentic mode never
+ *  flashes HD assets first. Failed requests resolve too; the HD renderer stays
+ *  available if a deployment is missing an original file. */
+export function preloadC64Art(onPct?: (pct: number) => void): Promise<void> {
+  if (typeof Image === 'undefined') return Promise.resolve()
+  let done = 0
+  const total = FILES.length
+  return Promise.all(FILES.map(path => {
+    const item = entry(path)
+    if (!item) return Promise.resolve()
+    return item.promise.then(() => {
+      done++
+      onPct?.(done / total)
+    })
+  })).then(() => undefined)
+}

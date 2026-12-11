@@ -11,7 +11,7 @@ import {
   TurboGate,
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { invalidateStatic, preloadTileFiles } from './game/render'
+import { invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
@@ -55,17 +55,19 @@ function hideLoadingScreen() {
 }
 // BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
 // has loaded (the lukami-shown event from main.tsx) — and only THEN do the
-// asset preloads start: the tile/robot files and all 12 generated ground tiles
-// under the ONE loading bar (15 files total). The boot screen hides only
-// after the assets are complete AND the credit has held its minimum time.
+// asset preloads start: the tile/robot files, generated grounds, extracted
+// C64 campaign boards/tile sheets, and fonts under the ONE loading bar.
+// The boot screen hides only after every visual set is complete AND the
+// credit has held its minimum time.
 let tilePct = 0
 let groundPct = 0
+let c64Pct = 0
 let fontPct = 0
 let revealed = false
 let logoShownAt = 0
 let preloadsStarted = false
 const applyBootPct = () => {
-  const pct = (tilePct + groundPct + fontPct) / 3
+  const pct = (tilePct + groundPct + c64Pct + fontPct) / 4
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
   if (pct >= 1 && logoShownAt > 0 && !revealed) {
@@ -88,6 +90,10 @@ const startPreloads = () => {
   })
   void preloadGrounds((pct) => {
     groundPct = pct
+    applyBootPct()
+  })
+  void preloadC64Art((pct) => {
+    c64Pct = pct
     applyBootPct()
   })
   // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
@@ -145,7 +151,7 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64' })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
@@ -278,6 +284,7 @@ export default function App() {
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       ...effectiveTrainers(saveRef.current.settings, scoring),
       trafficWarningMemory: trafficWarningMemory.current,
+      c64CollisionGeometry: true,
       scoring,
     })
     engineRef.current = engine

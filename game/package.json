@@ -105,7 +105,9 @@
     "test:traffic-balance": "esbuild tools/traffic-balance-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/traffic-balance-test.mjs && node node_modules/.tmp/traffic-balance-test.mjs",
     "test:trainers": "esbuild tools/trainers-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/trainers-test.mjs && node node_modules/.tmp/trainers-test.mjs",
     "test:all": "bash tools/run-all-tests.sh",
-    "test:c64:tile-trace": "esbuild tools/c64-tile-trace-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-tile-trace.mjs && node node_modules/.tmp/c64-tile-trace.mjs"
+    "test:c64:tile-trace": "esbuild tools/c64-tile-trace-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-tile-trace.mjs && node node_modules/.tmp/c64-tile-trace.mjs",
+    "test:c64:graphics": "esbuild tools/c64-graphics-parity-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-graphics-parity.mjs && node node_modules/.tmp/c64-graphics-parity.mjs",
+    "test:c64:source-rules": "esbuild tools/c64-source-rules-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-source-rules.mjs && node node_modules/.tmp/c64-source-rules.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

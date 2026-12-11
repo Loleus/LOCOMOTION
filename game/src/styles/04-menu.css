@@ -391,6 +391,13 @@ display: inline-block;
   color: #63405c;
 }
 
+.wgroupHint {
+  color: #63405c;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
+}
+
 /* the audio row: the LEAST important controls — small text, tight box */
 .wbar {
   display: flex;
