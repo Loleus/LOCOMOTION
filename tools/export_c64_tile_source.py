@@ -60,19 +60,35 @@ def build_asset() -> dict:
             name = f'{letter}{shown_brett}'
             tile_map = []
             packed_colors = bytearray()
+            switch_states: dict[str, dict] = {}
             for row in range(8):
                 tile_row = []
                 for column in range(13):
                     slot = 13 * row + column
-                    tile_row.append(memory[0x78E5 + slot])
+                    tile_code = memory[0x78E5 + slot]
+                    tile_row.append(tile_code)
                     colors = source.screen_cell_colors(memory, row, column)
                     packed_colors.extend(channel for cell in colors for channel in cell)
+                    partner = source.switch_partner(tile_code)
+                    if partner is not None:
+                        # Re-run the actual C64 board builder for this partner
+                        # tile. Switching changes the cell's screen/color RAM
+                        # palette as well as its bitmap glyph.
+                        alternate = source.rebuild_board_for_tile(memory, slot, partner)
+                        alternate_colors = source.screen_cell_colors(alternate, row, column)
+                        packed_alternate = bytes(channel for cell in alternate_colors for channel in cell)
+                        switch_states[f'{column},{row}'] = {
+                            'tile': tile_code,
+                            'partner': partner,
+                            'cellColorsB64': base64.b64encode(packed_alternate).decode('ascii'),
+                        }
                 tile_map.append(tile_row)
             boards[name] = {
                 'shape': shape_id,
                 'tiles': tile_map,
                 # 8x13x9x4 source palette indices, packed as bytes.
                 'cellColorsB64': base64.b64encode(packed_colors).decode('ascii'),
+                'switches': switch_states,
             }
 
     return {

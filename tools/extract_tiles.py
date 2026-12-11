@@ -31,6 +31,7 @@ Outputs (tools/visuals/):
   switch_<G><b>.png  transparent alternate-state overlays with captured cell colors
   logo.png           original 80x200 vertical LOCOMOTION side panel
 """
+import base64
 import json
 import os
 import sys
@@ -172,6 +173,74 @@ def render_screen(st, include_border=False):
     return image
 
 
+def rebuild_board_for_tile(st, slot, tile):
+    """Run the original $6982 screen builder after changing one map tile.
+
+    This reproduces not only the alternate glyph but also the tile-local
+    SCREEN/COLOR RAM values which the C64 selects for that state. Reusing the
+    initial state's palette is visually wrong for several brown sleepers.
+    """
+    cpu = CaptureCPU(bytearray(st))
+    cpu.color_ram = bytearray(st[0xD800:0xDC00])
+    cpu.vic = bytearray(st[0xD000:0xD040])
+    cpu.mem[1] = 0x37
+    cpu.mem[0x78E5 + slot] = tile
+    cpu.SP = 0xFF
+    cpu.push(0x01)
+    cpu.push(0xFF)
+    cpu.PC = 0x6982
+    for _ in range(1_000_000):
+        if cpu.PC == 0x0200:
+            break
+        cpu.step()
+    else:
+        raise RuntimeError('source board redraw $6982 did not return')
+    cpu.mem[0xD000:0xD040] = cpu.vic
+    cpu.mem[0xD800:0xDC00] = cpu.color_ram
+    return bytes(cpu.mem)
+
+
+def hidden_border_records(st):
+    """Pack exact source RAM for VIC-clipped cells without displaying it.
+
+    Each 12-byte record is x, y, screen RAM, Color RAM, then the eight
+    bitmap bytes. These are retained as analysis/source data only; the game
+    renderer uses opaque black in these bands.
+    """
+    records = bytearray()
+    for cy in range(25):
+        for cx in range(40):
+            if cx != 39 and cy != 24:
+                continue
+            records.extend((cx, cy, st[0x0400 + cy * 40 + cx], st[0xD800 + cy * 40 + cx] & 0x0F))
+            records.extend(st[0x2000 + cy * 320 + cx * 8:0x2000 + cy * 320 + cx * 8 + 8])
+    assert len(records) == 64 * 12
+    return bytes(records)
+
+
+def render_bitmap_tile(st, tile_x, tile_y):
+    """Render one 24x24 source-screen tile from its current RAM/color RAM."""
+    from PIL import Image
+    image = Image.new('RGB', (24, 24), (0, 0, 0))
+    px = image.load()
+    for band in range(3):
+        for character in range(3):
+            cx = tile_x * 3 + character
+            cy = tile_y * 3 + band
+            screen = st[0x0400 + cy * 40 + cx]
+            color_ram = st[0xD800 + cy * 40 + cx] & 0x0F
+            palette = [PAL[st[0xD021] & 0x0F], PAL[screen >> 4], PAL[screen & 0x0F], PAL[color_ram]]
+            base = 0x2000 + cy * 320 + cx * 8
+            for y in range(8):
+                row = st[base + y]
+                for pair in range(4):
+                    color = palette[(row >> (6 - pair * 2)) & 0x03]
+                    x = character * 8 + pair * 2
+                    px[x, band * 8 + y] = color
+                    px[x + 1, band * 8 + y] = color
+    return image
+
+
 def render_tile(shp, src_of, t, cols):
     """Decode a 24x24 multicolor-bitmap tile from three $140-spaced strips.
 
@@ -281,6 +350,23 @@ def main():
     assert len(boards) == 36, 'expected every campaign board exactly once'
     print('mapped all 36 C64 DATA grids; A/J Brett 1 and 3 correctly reversed')
 
+    # Retain the cells underneath the VIC-clipped black strips as source data.
+    # These can contain board-specific graphics, but must not leak into the UI.
+    hidden_source = {
+        'format': 'locomotion-c64-offscreen-border-v1',
+        'source': 'original $2000 bitmap + $0400 screen RAM + $D800 Color RAM after $6982',
+        'displayPolicy': 'archive only; never draw hidden cells; keep visible right/bottom bands black',
+        'geometry': {'screenWidth': 320, 'screenHeight': 200, 'activeWidth': 312, 'activeHeight': 192, 'recordBytes': 12, 'recordsPerBoard': 64},
+        'boards': {},
+    }
+    for name, (gi, b) in sorted(board_sources.items()):
+        st = captures[(gi, b)]
+        hidden_source['boards'][name] = {
+            'backgroundColor': st[0xD021] & 0x0F,
+            'cellsB64': base64.b64encode(hidden_border_records(st)).decode('ascii'),
+            'switches': {},
+        }
+
     # Both states of every switch must exist in the atlas. The initial board
     # only contains one state, so the partner's glyph otherwise stays black.
     # The full source atlas contains 80 cells; codes 0x34-0x4C are used by
@@ -331,7 +417,16 @@ def main():
                 tile_render.paste(Image.frombytes('RGB', (24, 24), rgb), pos)
                 partner = switch_partner(t)
                 if partner is not None:
-                    alternate, _ = render_tile(shp, src_of, partner, cols)
+                    alternate_capture = rebuild_board_for_tile(st, slot, partner)
+                    hidden_source['boards'][name]['switches']['%d,%d' % (c, r)] = {
+                        'tile': t,
+                        'partner': partner,
+                        'cellsB64': base64.b64encode(hidden_border_records(alternate_capture)).decode('ascii'),
+                    }
+                    alternate_colors = screen_cell_colors(alternate_capture, r, c)
+                    alternate, _ = render_tile(shp, src_of, partner, alternate_colors)
+                    alternate_raster = render_bitmap_tile(alternate_capture, c, r)
+                    assert alternate == alternate_raster.tobytes(), '%s switch %d,%d differs from source $6982 redraw' % (name, c, r)
                     alt = Image.frombytes('RGB', (24, 24), alternate).convert('RGBA')
                     switch_img.alpha_composite(alt, pos)
         active_screen = render_screen(st)
@@ -348,6 +443,9 @@ def main():
             # the full 320x200 source raster.
             full_screen.crop((240, 0, 310, 193)).save('%s/logo-brand.png' % OUTDIR)
         switch_img.save('%s/switch_%s.png' % (OUTDIR, name))
+    with open(ROOT + '/tools/visuals/offscreen-c64-border-source.json', 'w') as f:
+        json.dump(hidden_source, f, separators=(',', ':'))
+        f.write('\n')
     print('36 board renders and per-board color-correct switch overlays -> %s' % OUTDIR)
 
 

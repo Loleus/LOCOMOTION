@@ -10,8 +10,10 @@ import type { LevelGraph } from '../level'
 export const C64_SCREEN_WIDTH = 40 * 8
 export const C64_SCREEN_HEIGHT = 25 * 8
 
-type SourceBoardAsset = { shape: number; tiles: number[][]; cellColorsB64: string }
-type SourceBoard = { shape: number; tiles: number[][]; cellColors: Uint8Array }
+type SourceSwitchPaletteAsset = { tile: number; partner: number; cellColorsB64: string }
+type SourceSwitchPalette = { tile: number; partner: number; cellColors: Uint8Array }
+type SourceBoardAsset = { shape: number; tiles: number[][]; cellColorsB64: string; switches: Record<string, SourceSwitchPaletteAsset> }
+type SourceBoard = { shape: number; tiles: number[][]; cellColors: Uint8Array; switches: Map<string, SourceSwitchPalette> }
 type SourceTiles = { boards: Record<string, SourceBoardAsset>; shapes: Record<string, string>; paletteRgb: number[][] }
 let SOURCE_BOARDS: Record<string, SourceBoard> | null = null
 let SOURCE_SHAPES: Record<string, Uint8Array> | null = null
@@ -35,6 +37,11 @@ export function ensureC64TileSource(): Promise<void> {
         shape: board.shape,
         tiles: board.tiles,
         cellColors: decodeBase64(board.cellColorsB64),
+        switches: new Map(Object.entries(board.switches).map(([position, state]) => [position, {
+          tile: state.tile,
+          partner: state.partner,
+          cellColors: decodeBase64(state.cellColorsB64),
+        }])),
       }]))
     })
   }
@@ -112,19 +119,20 @@ export function c64PartnerTile(tile: number): number | null {
   return null
 }
 
-function drawSourceTile(ctx: CanvasRenderingContext2D, board: SourceBoard, tileCode: number, tileX: number, tileY: number) {
+function drawSourceTile(ctx: CanvasRenderingContext2D, board: SourceBoard, tileCode: number, tileX: number, tileY: number, cellPalette?: Uint8Array) {
   const shape = SOURCE_SHAPES?.[String(board.shape)]
   if (!shape || tileX < 0 || tileY < 0 || tileX >= 13 || tileY >= 8) return
   const tileOffset = tileCode * 72
   const colorOffset = (tileY * 13 + tileX) * 36
   for (let band = 0; band < 3; band++) {
     for (let character = 0; character < 3; character++) {
-      const paletteOffset = colorOffset + (band * 3 + character) * 4
+      const paletteOffset = (cellPalette ? 0 : colorOffset) + (band * 3 + character) * 4
+      const palette = cellPalette ?? board.cellColors
       for (let scanline = 0; scanline < 8; scanline++) {
         const packed = shape[tileOffset + band * 24 + character * 8 + scanline]
         for (let pair = 0; pair < 4; pair++) {
           const colorIndex = (packed >> (6 - pair * 2)) & 3
-          ctx.fillStyle = SOURCE_RGB[board.cellColors[paletteOffset + colorIndex]]
+          ctx.fillStyle = SOURCE_RGB[palette[paletteOffset + colorIndex]]
           ctx.fillRect(tileX * 24 + character * 8 + pair * 2, tileY * 24 + band * 8 + scanline, 2, 1)
         }
       }
@@ -133,7 +141,7 @@ function drawSourceTile(ctx: CanvasRenderingContext2D, board: SourceBoard, tileC
 }
 
 /** Repaint switched cells from the original SHAPES bytes and the exact
- *  screen/color-RAM palette captured for that board cell. */
+ *  screen/color-RAM palette rebuilt by the source $6982 path for that state. */
 export function drawC64SwitchTiles(ctx: CanvasRenderingContext2D, level: LevelGraph) {
   const board = SOURCE_BOARDS?.[level.name]
   if (!board) return
@@ -145,7 +153,9 @@ export function drawC64SwitchTiles(ctx: CanvasRenderingContext2D, level: LevelGr
     if (sourceCode === undefined) continue
     const alternateCode = c64PartnerTile(sourceCode)
     if (alternateCode === null) continue
-    drawSourceTile(ctx, board, alternateCode, tileX, tileY)
+    const alternateState = board.switches.get(`${tileX},${tileY}`)
+    if (!alternateState || alternateState.tile !== sourceCode || alternateState.partner !== alternateCode) continue
+    drawSourceTile(ctx, board, alternateCode, tileX, tileY, alternateState.cellColors)
   }
 }
 
