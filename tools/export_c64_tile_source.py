@@ -53,9 +53,9 @@ def build_asset() -> dict:
     boards: dict[str, dict] = {}
     for game_index in range(12):
         letter = chr(ord('A') + game_index)
-        shape_id = source.shapes_n(game_index)
         for brett in range(3):
             memory = source.clean_capture(game_index, brett)
+            shape_id = source.charset_for_board(game_index, brett, memory)
             shown_brett = 4 - (brett + 1) if letter in ('A', 'J') else brett + 1
             name = f'{letter}{shown_brett}'
             tile_map = []

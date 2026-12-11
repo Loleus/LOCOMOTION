@@ -190,6 +190,11 @@ for (let y = 0; y < 24; y++) {
     assert.equal(`#${pixel.slice(0, 3).map(value => value.toString(16).padStart(2, '0')).join('')}`, expected, `production HUD raster matches original A1 source pixel ${x},${y}`)
   }
 }
+const sourceShapesByGame: Record<string, number[]> = {
+  A: [1, 1, 1], B: [2, 2, 2], C: [3, 3, 3], D: [5, 5, 5],
+  E: [5, 5, 5], F: [6, 6, 6], G: [1, 2, 3], H: [4, 5, 6],
+  I: [1, 2, 3], J: [4, 5, 6], K: [2, 4, 5], L: [1, 4, 6],
+}
 for (const board of BOARDS) {
   const blanks = board.tiles.flatMap((row, y) => row.flatMap((tile, x) => tile === 0 ? [{x, y}] : []))
   assert.equal(blanks.length, 1, `${board.name} source map declares exactly one reserved empty HUD cell`)
@@ -273,7 +278,9 @@ for (const board of BOARDS) {
   assert.ok(sideColors.size >= 4, `${board.name} visible right-side C64 title panel must remain inside the active picture`)
   const sourceBoard = tileSource.boards[board.name]
   assert.ok(sourceBoard, `${board.name} must have a directly extracted tile/palette record`)
-  assert.equal(sourceBoard.shape, 1 + ((board.name.charCodeAt(0) - 65) >> 1), `${board.name} uses its original SHAPES charset`)
+  const displayedBoard = Number(board.name[1])
+  const sourceBrett = board.name[0] === 'A' || board.name[0] === 'J' ? 4 - displayedBoard : displayedBoard
+  assert.equal(sourceBoard.shape, sourceShapesByGame[board.name[0]][sourceBrett - 1], `${board.name} uses the SHAPES selector stored for this exact Brett in its original DATA file`)
   assert.deepEqual(sourceBoard.tiles.map(row => row.slice(0, 10)), board.tiles, `${board.name} tile IDs come directly from source DATA`)
   const rawTileCanvas = createCanvas(312, 192), rawTileCtx = rawTileCanvas.getContext('2d')
   const charset = decodeTileBytes(tileSource.shapes[String(sourceBoard.shape)])

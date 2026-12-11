@@ -19,8 +19,9 @@ Proven model (verified 80/80 cells on clean emulated captures of ALL 12 games):
   (solid-block glyphs for empty cells).
 - In multicolor bitmap mode, each 8x8 cell uses D021 + the two screen-RAM
   nibbles at $0400-$07E7 + its captured Color-RAM nibble at $D800-$DBE7.
-- SHAPESn per game pair: 1=A/B, 2=C/D, 3=E/F, 4=G/H, 5=I/J, 6=K/L. The game keeps
-  the current charset id in $7CC9[X=2*Brett] / $6FA6 (checked at $6975).
+- The charset is selected per Brett by the original $7CC9[X=2*Brett] value;
+  $6975 compares that selector + $30 with the active SHAPES id at $6FA6. Do not
+  infer SHAPESn from the game letter: several games use different sets per board.
 - The DATA depack (chunks + params -> $7B00) happens at DISK-LOAD time via $CFA0
   ($FFD5 + $B500 MPIC), NOT in the level-start path.
 
@@ -50,8 +51,15 @@ PAL = [(0, 0, 0), (255, 255, 255), (136, 57, 50), (115, 228, 238), (191, 87, 191
        (226, 226, 226)]
 
 
-def shapes_n(gi):
-    return 1 + gi // 2
+def charset_for_board(gi, brett, data=None):
+    """Return the original SHAPES selector stored per Brett in its DATA file."""
+    if data is None:
+        letter = chr(ord('A') + gi)
+        data = open('%s/LOCOMOTION_DATA%s.bin' % (DEP, letter), 'rb').read()
+    shape_id = data[0x7CC9 + 2 * brett]
+    if not 1 <= shape_id <= 6:
+        raise ValueError('game %s Brett %d has invalid SHAPES selector %d' % (chr(ord('A') + gi), brett + 1, shape_id))
+    return shape_id
 
 
 class CaptureCPU(CPU):
@@ -92,13 +100,14 @@ def clean_capture(gi, brett):
     and the loader Brett index ($695E = operand of LDX #$00 before $7844),
     run the $6909 game path, stop at $6997 (RTS of the board builder $6982)."""
     L = chr(ord('A') + gi)
-    n = shapes_n(gi)
     mem = bytearray(open(GAME, 'rb').read())
     img = open('%s/LOCOMOTION_DATA%s.bin' % (DEP, L), 'rb').read()
+    n = charset_for_board(gi, brett, img)
     shp = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
     mem[0x7B00:0x7CFF] = img[0x7B00:0x7CFF]
     mem[0x4000:0x6000] = shp[0x4000:0x6000]
-    mem[0x7CC9:0x7CD1] = bytes([n, 0, n, 0, n, 0x1A, 0x1A, 0x1A])
+    # DATA's $7CC9 table is already copied above; preserve all three original
+    # per-Brett selectors, and seed the currently loaded charset to this board.
     mem[0x6FA6] = n + 0x30
     mem[0x7D00] = 0x60          # neutralize disk-load stub
     mem[0x20] = 1               # force GAME path
@@ -302,7 +311,7 @@ def main():
     pair_colors = {}   # charset n -> tile -> tuple of 9 (bg, screen-hi, screen-lo, color-RAM)
     for (gi, b), st in sorted(captures.items()):
         L = chr(ord('A') + gi)
-        n = shapes_n(gi)
+        n = charset_for_board(gi, b, st)
         shp_source = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
         ok = 0
         for r in range(8):
@@ -401,9 +410,9 @@ def main():
     for name, grid in sorted(boards.items()):
         gi, b = board_sources[name]
         L = name[0]
-        n = shapes_n(gi)
-        shp = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
         st = captures[(gi, b)]
+        n = charset_for_board(gi, b, st)
+        shp = open('%s/SHAPES%d_____MPIC.bin' % (DEP, n), 'rb').read()
         tile_render = Image.new('RGB', (240, 192), (0, 0, 0))
         switch_img = Image.new('RGBA', (240, 192), (0, 0, 0, 0))
         for r in range(8):
