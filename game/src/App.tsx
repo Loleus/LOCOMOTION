@@ -35,8 +35,8 @@ interface RunState {
   scoring: boolean
 }
 
-// Keep the boot cover until all game art has loaded, then remove it in one
-// paint. No unrelated credits or placeholder title copy on the loading screen.
+// Keep the boot cover until the loader credit and all game assets have shown
+// for one complete paint; reveal the application as a single frame.
 function hideLoadingScreen() {
   const b = document.getElementById('boot')
   if (b) b.style.display = 'none'
@@ -51,11 +51,19 @@ let c64Pct = 0
 let fontPct = 0
 let revealed = false
 let preloadsStarted = false
+let creditShown = false
+let creditShownAt = 0
+let revealTimer = 0
 const applyBootPct = () => {
   const pct = (tilePct + groundPct + c64Pct + fontPct) / 4
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1 && !revealed) {
+  if (pct >= 1 && creditShown && !revealed) {
+    const hold = Math.max(0, 400 - (performance.now() - creditShownAt))
+    if (hold > 0) {
+      if (!revealTimer) revealTimer = window.setTimeout(() => { revealTimer = 0; applyBootPct() }, hold)
+      return
+    }
     revealed = true
     platform.loadingFinished()
     requestAnimationFrame(hideLoadingScreen)
@@ -94,14 +102,18 @@ const startPreloads = () => {
     })
   }
 }
-const onAppReady = () => {
+const onLoaderCreditShown = () => {
+  if (creditShown) return
+  creditShown = true
+  creditShownAt = performance.now()
   if (!preloadsStarted) {
     preloadsStarted = true
     startPreloads()
   }
   applyBootPct()
 }
-onAppReady()
+window.addEventListener('lukami-shown', onLoaderCreditShown, { once: true })
+if (document.documentElement.dataset.lukamiShown === '1') onLoaderCreditShown()
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
 setTimeout(hideLoadingScreen, 6000)
 

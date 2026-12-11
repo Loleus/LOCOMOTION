@@ -174,7 +174,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCOMOTION', null, null, (
+    return card('LOCOMOTION', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
         <div className="menuTopRow">
           <input
