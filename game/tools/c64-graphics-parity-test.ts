@@ -26,12 +26,20 @@ const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getCon
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
 assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 train body must rotate to follow vertical track while its goal glyph remains screen-upright')
 const hudCanvas = createCanvas(320, 200), hudCtx = hudCanvas.getContext('2d')
-drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, 15, 8, 259)
-const hudPixels = hudCtx.getImageData(136, 41, 24, 25).data
+drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, 'A1', 15, 8, 259)
+const hudPixels = hudCtx.getImageData(96, 24, 24, 24).data
 const hudColors = new Set<string>()
 for (let i = 0; i < hudPixels.length; i += 4) hudColors.add(`${hudPixels[i]},${hudPixels[i + 1]},${hudPixels[i + 2]}`)
-assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover underlying board art with its black panel')
+assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover the source HUD window with its black panel')
 assert.ok(hudColors.has('255,255,255') && hudColors.has('87,89,228') && hudColors.has('226,226,86'), 'C64 HUD must show the original white/blue/yellow counter rows')
+for (const [board, x, y] of [['A1', 96, 24], ['A2', 192, 48], ['A3', 48, 96]] as const) {
+  const target = createCanvas(320, 200), targetCtx = target.getContext('2d')
+  drawC64Hud(targetCtx as unknown as CanvasRenderingContext2D, board, 15, 8, 259)
+  const sourceBox = targetCtx.getImageData(x, y, 24, 24).data
+  const staleBox = targetCtx.getImageData(136, 41, 24, 24).data
+  assert.ok(sourceBox.some((_, i) => i % 4 === 3 && sourceBox[i] > 0), `${board} uses the source-defined HUD position`)
+  if (board !== 'A1') assert.ok(staleBox.every((value, i) => i % 4 !== 3 || value === 0), `${board} must not fall back to the fabricated fixed position`)
+}
 const logoPath = resolve(publicGfx, 'logo.png')
 const sourceLogoPath = resolve(root, 'tools/visuals/logo.png')
 assert.ok(existsSync(logoPath), 'missing original C64 LOCOMOTION side-logo asset')

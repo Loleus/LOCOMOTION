@@ -31,14 +31,23 @@ const drawNumber = (ctx: CanvasRenderingContext2D, value: number, width: number,
   }
 }
 
-/** Draw crisp pixel values over the reserved native C64 screen coordinates. */
-export function drawC64Hud(ctx: CanvasRenderingContext2D, orders: number, crashes: number, time: number) {
-  // The live C64 screen reserves this 24×24 patch for the counter. Paint the
-  // backing too: several source boards have track art beneath the same HUD.
+/** Native positions used by the original C64 display routine. The screen
+ * builder writes this 24x24 counter into one of three board slots; these
+ * coordinates were recovered by running the original level/frame code, not
+ * selected by the web renderer. */
+const SOURCE_HUD_POSITIONS: Record<string, { x: number; y: number }> = {
+  '1': { x: 96, y: 24 },
+  '2': { x: 192, y: 48 },
+  '3': { x: 48, y: 96 },
+}
+
+/** Draw the live counters at the source C64 board's native HUD location. */
+export function drawC64Hud(ctx: CanvasRenderingContext2D, boardName: string, orders: number, crashes: number, time: number) {
+  const { x, y } = SOURCE_HUD_POSITIONS[boardName.slice(-1)] ?? SOURCE_HUD_POSITIONS['1']
   ctx.fillStyle = '#000000'
-  ctx.fillRect(136, 41, 24, 25)
-  const centerX = 148
-  drawNumber(ctx, orders, 2, centerX, 42, '#ffffff')
-  drawNumber(ctx, crashes, 2, centerX, 50, '#5759e4')
-  drawNumber(ctx, time, 3, centerX, 58, '#e2e256')
+  ctx.fillRect(x, y, 24, 24)
+  const centerX = x + 12
+  drawNumber(ctx, orders, 2, centerX, y + 1, '#ffffff')
+  drawNumber(ctx, crashes, 2, centerX, y + 9, '#5759e4')
+  drawNumber(ctx, time, 3, centerX, y + 17, '#e2e256')
 }

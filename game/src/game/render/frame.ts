@@ -301,7 +301,7 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    drawC64Hud(ctx, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
+    drawC64Hud(ctx, level.name, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }
 
   // Flash at a comfortable real-time rate even when simulation is sped up.
