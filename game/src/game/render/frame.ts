@@ -301,9 +301,8 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    // The static source board shows station platforms but their letter labels
-    // are dynamic sprite glyphs in the original game. Reuse the exact $6AE5
-    // glyph data recovered for train destinations rather than a web font.
+    // Draw station lettering from the source $C678/$6AE5 glyph table, keeping
+    // the label transparent outside its lit C64 pixels.
     for (const st of level.stations) {
       const edge = st.vertex.edges[0]
       if (!edge) continue

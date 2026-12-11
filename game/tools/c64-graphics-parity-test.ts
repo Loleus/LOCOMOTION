@@ -83,12 +83,19 @@ const pixelDifference = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
   }
   return changed
 }
-const nearTurnChange = pixelDifference(renderHeading(43), renderHeading(44))
-const fullTurnChange = pixelDifference(renderHeading(43), renderHeading(90))
+const paletteSet = new Set(C64_PALETTE_RGB.map(rgb => rgb.slice(1).match(/.{2}/g)!.map(channel => parseInt(channel, 16)).join(',')))
+const nearTurnPixels = renderHeading(43)
+for (let i = 0; i < nearTurnPixels.length; i += 4) {
+  if (nearTurnPixels[i + 3] === 0) continue
+  assert.ok(paletteSet.has(`${nearTurnPixels[i]},${nearTurnPixels[i + 1]},${nearTurnPixels[i + 2]}`), 'rotated C64 train pixels remain solid source palette colors with no antialias blends')
+}
+const nearTurnChange = pixelDifference(nearTurnPixels, renderHeading(44))
+const fullTurnChange = pixelDifference(nearTurnPixels, renderHeading(90))
 assert.ok(nearTurnChange > 0 && nearTurnChange < fullTurnChange, 'one-degree heading changes render as a small continuous rotation, not a discrete frame snap')
 const stationGlyphCanvas = createCanvas(16, 16), stationGlyphCtx = stationGlyphCanvas.getContext('2d')
 drawC64StationGlyph(stationGlyphCtx as unknown as CanvasRenderingContext2D, 'A', 8, 8)
-assert.ok(Array.from(stationGlyphCtx.getImageData(0, 0, 16, 16).data).some((value, i, all) => i % 4 === 0 && value === 255 && all[i + 3] === 255), 'station labels use the original $6AE5 sprite glyphs')
+assert.ok(Array.from(stationGlyphCtx.getImageData(0, 0, 16, 16).data).some((value, i, all) => i % 4 === 0 && value === 255 && all[i + 3] === 255), 'train destinations use the original $6AE5 sprite glyphs')
+assert.equal(stationGlyphCtx.getImageData(0, 0, 1, 1).data[3], 0, '$6AE5 glyph stays transparent outside its source pixels; no invented black label plate')
 assert.equal(c64StationWarningColor(0, 0), null, 'inactive stations do not show a warning flash')
 assert.equal(c64StationWarningColor(1, 0), '#e2e256', 'source warning phase 0 uses C64 palette color 7')
 assert.equal(c64StationWarningColor(1, 15), '#ed7b62', 'source warning phase 15 switches to C64 palette color 10')
