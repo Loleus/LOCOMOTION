@@ -13,6 +13,7 @@ import { drawStationPlatforms } from './platform'
 import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH } from './c64Art'
+import { c64RasterBackingSize } from './c64Raster'
 
 
 export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
@@ -20,8 +21,11 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
   const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
   const renderWidth = c64Screen ? C64_SCREEN_WIDTH : level.widthPx
   const renderHeight = c64Screen ? C64_SCREEN_HEIGHT : level.heightPx
-  cv.width = Math.ceil(renderWidth * scale)
-  cv.height = Math.ceil(renderHeight * scale)
+  const backingSize = c64Screen
+    ? c64RasterBackingSize(renderWidth, renderHeight, scale)
+    : { width: Math.ceil(renderWidth * scale), height: Math.ceil(renderHeight * scale) }
+  cv.width = backingSize.width
+  cv.height = backingSize.height
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
 

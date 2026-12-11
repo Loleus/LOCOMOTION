@@ -17,7 +17,7 @@ import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { c64StationWarningColor, drawC64CrashTrain, drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
-import { blitC64Raster } from './c64Raster'
+import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 
 let c64DynamicRaster: HTMLCanvasElement | null = null
 function getC64DynamicRaster(): HTMLCanvasElement {
@@ -129,9 +129,17 @@ export function renderFrame(
     const need = w * scale * dpr * (h * scale * dpr)
     if (need > budget) dpr = Math.max(0.75, Math.sqrt(budget / (w * scale * h * scale)))
   }
-  if (canvas.width !== Math.ceil(w * dpr) || canvas.height !== Math.ceil(h * dpr)) {
-    canvas.width = Math.ceil(w * dpr)
-    canvas.height = Math.ceil(h * dpr)
+  // For authentic C64 mode, match the static layer's single-rounding scale
+  // exactly. Using ceil(ceil(size * scale) * dpr) here can be one backing
+  // pixel larger than the static raster; stretching dynamic pixels to that
+  // extra pixel creates tiny colored rectangles/gaps along sleepers and switch
+  // edges at fractional CSS/DPR scales.
+  const backingSize = c64Mode
+    ? c64RasterBackingSize(renderWidth, renderHeight, scale, dpr)
+    : { width: Math.ceil(w * dpr), height: Math.ceil(h * dpr) }
+  if (canvas.width !== backingSize.width || canvas.height !== backingSize.height) {
+    canvas.width = backingSize.width
+    canvas.height = backingSize.height
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
     invalidateStatic()
