@@ -8,7 +8,9 @@ Proven model (verified 80/80 cells on clean emulated captures of ALL 12 games):
   (r,c) at charrow 3r, charcol 3c -> board fills charrows 0-23, charcols 0-29.
   Bottom charrow 24 = status line. Right side (charcols 30-39) = C64 decoration panel.
 - $7844/$7856 copies the level's chunk (BRETT) into buffer $78E5 (src stride 10,
-  dst stride 13; cols 10-12 = decoration tile IDs $34-$4C).
+  dst stride 13; cols 10-12 = inherited decoration tile IDs $34-$4C). The right
+  LOCOMOTION panel is carried from the initial SHAPES1 board; do not redraw it
+  from each board's selected SHAPESn charset.
 - $7403 fills 4 static pointer tables (stride $18 = one 24-byte tile strip):
     $CDAD/$CE15 = pointer lo/hi into the SCREEN bitmap (dest per slot, slot=13r+c);
                   the same table with hi+$20 points into the TILE ATLAS = the loaded
@@ -406,6 +408,12 @@ def main():
     with open('%s/tiles.json' % OUTDIR, 'w') as f:
         json.dump(tiles_json, f)
 
+    # The 13x8 bitmap buffer carries the A1 decoration panel forward in the
+    # original campaign. Its tile codes $34-$4C are inherited screen art, not
+    # part of the board's per-Brett SHAPES selection. Capture this once from
+    # the initial SHAPES1 screen, then preserve it for every exported board.
+    inherited_panel = render_screen(captures[(0, 0)], include_border=True).crop((240, 0, 312, 192))
+
     # ---- 36 board renders ----
     for name, grid in sorted(boards.items()):
         gi, b = board_sources[name]
@@ -443,7 +451,9 @@ def main():
         # Preserve the complete native C64 raster. The extra right/bottom
         # pixels are the black bands present in the original fullscreen view.
         full_screen = render_screen(st, include_border=True)
-        assert full_screen.crop((0, 0, 312, 192)).tobytes() == active_screen.tobytes(), '%s full raster does not preserve the active picture' % name
+        assert full_screen.crop((0, 0, 240, 192)).tobytes() == active_screen.crop((0, 0, 240, 192)).tobytes(), '%s playfield differs from its selected SHAPES charset' % name
+        full_screen.paste(inherited_panel, (240, 0))
+        assert full_screen.crop((240, 0, 312, 192)).tobytes() == inherited_panel.tobytes(), '%s must retain the A1-inherited decoration panel' % name
         full_screen.save('%s/board_%s.png' % (OUTDIR, name))
         if name == 'A1':
             full_screen.crop((240, 0, 320, 200)).save('%s/logo.png' % OUTDIR)

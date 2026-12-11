@@ -195,6 +195,10 @@ const sourceShapesByGame: Record<string, number[]> = {
   E: [5, 5, 5], F: [6, 6, 6], G: [1, 2, 3], H: [4, 5, 6],
   I: [1, 2, 3], J: [4, 5, 6], K: [2, 4, 5], L: [1, 4, 6],
 }
+const inheritedPanelImage = await loadImage(resolve(publicGfx, 'boards', 'board_A1.png'))
+const inheritedPanelCanvas = createCanvas(72, 192), inheritedPanelCtx = inheritedPanelCanvas.getContext('2d')
+inheritedPanelCtx.drawImage(inheritedPanelImage, 240, 0, 72, 192, 0, 0, 72, 192)
+const inheritedPanelPixels = inheritedPanelCtx.getImageData(0, 0, 72, 192).data
 for (const board of BOARDS) {
   const blanks = board.tiles.flatMap((row, y) => row.flatMap((tile, x) => tile === 0 ? [{x, y}] : []))
   assert.equal(blanks.length, 1, `${board.name} source map declares exactly one reserved empty HUD cell`)
@@ -282,10 +286,10 @@ for (const board of BOARDS) {
   const sourceBrett = board.name[0] === 'A' || board.name[0] === 'J' ? 4 - displayedBoard : displayedBoard
   assert.equal(sourceBoard.shape, sourceShapesByGame[board.name[0]][sourceBrett - 1], `${board.name} uses the SHAPES selector stored for this exact Brett in its original DATA file`)
   assert.deepEqual(sourceBoard.tiles.map(row => row.slice(0, 10)), board.tiles, `${board.name} tile IDs come directly from source DATA`)
-  const rawTileCanvas = createCanvas(312, 192), rawTileCtx = rawTileCanvas.getContext('2d')
+  const rawTileCanvas = createCanvas(240, 192), rawTileCtx = rawTileCanvas.getContext('2d')
   const charset = decodeTileBytes(tileSource.shapes[String(sourceBoard.shape)])
   const boardColors = decodeTileBytes(sourceBoard.cellColorsB64)
-  for (let tileY = 0; tileY < 8; tileY++) for (let tileX = 0; tileX < 13; tileX++) {
+  for (let tileY = 0; tileY < 8; tileY++) for (let tileX = 0; tileX < 10; tileX++) {
     const tileCode = sourceBoard.tiles[tileY][tileX]
     const tileOffset = tileCode * 72
     assert.ok(tileOffset + 72 <= charset.length, `${board.name} tile $${tileCode.toString(16)} retains all 72 source bitmap bytes`)
@@ -299,8 +303,9 @@ for (const board of BOARDS) {
       }
     }
   }
-  assert.deepEqual(rawTileCtx.getImageData(0, 0, 312, 192).data, screenCtx.getImageData(0, 0, 312, 192).data, `${board.name} 13x8 raw tiles and source palettes reconstruct the original visible raster pixel-for-pixel`)
-  assert.deepEqual(readFileSync(boardPath), readFileSync(sourceBoardPath), `${board.name} must be the exact C64 multicolor screen render`)
+  assert.deepEqual(rawTileCtx.getImageData(0, 0, 240, 192).data, screenCtx.getImageData(0, 0, 240, 192).data, `${board.name} 10x8 track tiles and its selected SHAPES charset reconstruct the source playfield pixel-for-pixel`)
+  assert.deepEqual(screenCtx.getImageData(240, 0, 72, 192).data, inheritedPanelPixels, `${board.name} preserves the A1-inherited LOCOMOTION decoration panel without per-level charset artifacts`)
+  assert.deepEqual(readFileSync(boardPath), readFileSync(sourceBoardPath), `${board.name} public raster must match the generated board with its inherited title panel`)
   assert.deepEqual(readFileSync(overlayPath), readFileSync(sourceOverlayPath), `${board.name} switches must retain their original screen color RAM`)
   const overlayImage = await loadImage(overlayPath)
   const overlayCanvas = createCanvas(240, 192)
