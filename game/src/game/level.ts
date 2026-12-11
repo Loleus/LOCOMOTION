@@ -1,4 +1,5 @@
 import rawData from '../data/levels.json'
+import type { CustomBoardParams } from './storage'
 
 /** A track board (BRETT 1-3 of a game) — the network layout.
  *  W/H are in TILE units (10x8, CELL px per tile); `tiles` = the original
@@ -33,6 +34,8 @@ export interface RawLevelMeta {
   crashes?: number
   /** C64 game-tick seconds — paces the station announcement blink */
   tick?: number
+  /** Custom editor option: show each train's destination marker. */
+  destInfo?: boolean
 }
 
 export const CELL = 24 // px per board tile (a 3x3-char C64 tile, native 24x24 px)
@@ -270,8 +273,27 @@ const graphCache = new Map<number, LevelGraph>()
  *  Returns the 1-based level index to play. Names are namespaced 'U:' so
  *  they can never collide with the campaign (A1..L3). Updating a name
  *  invalidates its cached graph. */
-export function registerCustomLevel(raw: RawLevel): number {
-  const meta: RawLevelMeta = { name: raw.name, board: raw.name, orders: 1, time: 150, traffic: 0.5, maxRobots: 6, speed: 0.6, tick: 0.02 }
+export function registerCustomLevel(raw: RawLevel, customParams?: CustomBoardParams): number {
+  const densityValue = customParams?.density
+  const density: CustomBoardParams['density'] = densityValue === 'low' || densityValue === 'medium' || densityValue === 'high' ? densityValue : 'high'
+  const speedValue = customParams?.speed
+  const speed: CustomBoardParams['speed'] = speedValue === 'slow' || speedValue === 'normal' || speedValue === 'fast' ? speedValue : 'normal'
+  const intParam = (value: number | undefined, fallback: number, min: number, max: number) =>
+    Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value!))) : fallback
+  const orders = intParam(customParams?.orders, 1, 1, 99)
+  const timePerOrder = intParam(customParams?.timePerOrder, 130, 1, 999)
+  const meta: RawLevelMeta = {
+    name: raw.name,
+    board: raw.name,
+    orders,
+    time: customParams ? 20 + orders * timePerOrder : 150,
+    traffic: customParams ? ({ low: 4, medium: 2, high: 0.5 } as const)[density] : 0.5,
+    maxRobots: intParam(customParams?.maxRobots, 6, 1, 12),
+    speed: customParams ? ({ slow: 0.35, normal: 0.6, fast: 0.9 } as const)[speed] : 0.6,
+    crashes: intParam(customParams?.crashes, 6, 0, 99),
+    tick: 0.02,
+    destInfo: typeof customParams?.destInfo === 'boolean' ? customParams.destInfo : true,
+  }
   const existingBoard = boardIdxByName.get(raw.name)
   if (existingBoard !== undefined) {
     BOARDS[existingBoard] = raw

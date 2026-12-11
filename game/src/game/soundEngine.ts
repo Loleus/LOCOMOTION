@@ -1,5 +1,5 @@
 /**
- * LOCOBOTS sound engine — jelly_lifting `soundEngine.ts` (proceduralna
+ * Locomotion sound engine — jelly_lifting `soundEngine.ts` (proceduralna
  * synteza WebAudio + FX wypalane offline), okrojony do potrzeb tej gry:
  * jedna ścieżka muzyki (MENU — jedyna) i efekty jelly_lifting: land,
  * ballBounce, coin/checkpoint, gameOver, win oraz bonk na własnym busie,

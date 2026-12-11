@@ -332,6 +332,10 @@ def main():
         screen_img.save('%s/board_%s.png' % (OUTDIR, name))
         if name == 'A1':
             screen_img.crop((240, 0, 320, 200)).save('%s/logo.png' % OUTDIR)
+            # UI brand crop: the actual orange LOCOMOTION sign, without the
+            # neighbouring sprite/overscan pixels and footer that belong to
+            # the full 320x200 gameplay screen.
+            screen_img.crop((240, 0, 310, 193)).save('%s/logo-brand.png' % OUTDIR)
         switch_img.save('%s/switch_%s.png' % (OUTDIR, name))
     print('36 board renders and per-board color-correct switch overlays -> %s' % OUTDIR)
 

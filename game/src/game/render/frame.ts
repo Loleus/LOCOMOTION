@@ -16,6 +16,7 @@ import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { drawC64Train } from './c64Train'
+import { drawC64Hud } from './c64Hud'
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
 function stationAxes(level: LevelGraph) {
@@ -299,6 +300,10 @@ export function renderFrame(
   }
   }
 
+  if (c64Mode) {
+    drawC64Hud(ctx, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
+  }
+
   // Flash at a comfortable real-time rate even when simulation is sped up.
   const flashTime = performance.now() / 1000
   // robots (interpolated positions)
@@ -388,8 +393,8 @@ export function renderFrame(
         break
       }
     }
-    if (c64Mode) drawC64Train(ctx, r, x, y)
-    else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime)
+    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo)
+    else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the

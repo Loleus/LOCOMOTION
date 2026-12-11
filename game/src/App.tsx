@@ -11,7 +11,7 @@ import {
   TurboGate,
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
+import { gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
@@ -24,7 +24,7 @@ import { FsButton } from './components/FsButton'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 
-type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
+type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'intro' | 'editor'
 
 interface RunState {
   levelIdx1: number
@@ -624,7 +624,7 @@ export default function App() {
 
   // level info lives in the SIDE panel, not on the board
 
-  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor') {
+  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'intro' || screen === 'editor') {
     return (
       <>
       <FsButton />
@@ -697,7 +697,7 @@ export default function App() {
           USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION" /></button>
         </div>
         <div className="gtRight">
           <button

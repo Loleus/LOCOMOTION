@@ -1,7 +1,7 @@
 {
-  "name": "LOCOBOTS",
-  "short_name": "LocoBots",
-  "description": "Remake Locomotion (C64 1992) — sterujesz zwrotnicami, roboty dowiozą przesyłki.",
+  "name": "LOCOMOTION",
+  "short_name": "Locomotion",
+  "description": "Fanowski port Locomotion z Commodore 64 (Kingsoft, 1992).",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

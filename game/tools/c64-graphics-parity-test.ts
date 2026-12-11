@@ -5,6 +5,7 @@ import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, buildGraph} from '../src/game/level'
 import {C64_TRAIN_GLYPHS, C64_TRAIN_SPRITE, c64TrainColor, drawC64Train} from '../src/game/render/c64Train'
+import {drawC64Hud} from '../src/game/render/c64Hud'
 import {c64PartnerTile, isOriginalBoardName} from '../src/game/render/c64Art'
 
 const root = resolve('..')
@@ -21,12 +22,27 @@ const trainPixels = trainCtx.getImageData(0, 0, 48, 48).data
 const colorAt = (x: number, y: number) => Array.from(trainPixels.slice((y * 48 + x) * 4, (y * 48 + x) * 4 + 4))
 assert.deepEqual(colorAt(22, 16), [87, 89, 228, 255], 'source $71AF/$C875 body uses the rotating C64 train color')
 assert.deepEqual(colorAt(36, 12), [255, 255, 255, 255], 'the independent $6AE5 goal letter stays in the sprite upper-right')
+const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
+drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
+assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 train body must rotate to follow vertical track while its goal glyph remains screen-upright')
+const hudCanvas = createCanvas(320, 200), hudCtx = hudCanvas.getContext('2d')
+drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, 15, 8, 259)
+const hudPixels = hudCtx.getImageData(136, 41, 24, 25).data
+const hudColors = new Set<string>()
+for (let i = 0; i < hudPixels.length; i += 4) hudColors.add(`${hudPixels[i]},${hudPixels[i + 1]},${hudPixels[i + 2]}`)
+assert.ok(hudColors.has('0,0,0'), 'C64 counter must cover underlying board art with its black panel')
+assert.ok(hudColors.has('255,255,255') && hudColors.has('87,89,228') && hudColors.has('226,226,86'), 'C64 HUD must show the original white/blue/yellow counter rows')
 const logoPath = resolve(publicGfx, 'logo.png')
 const sourceLogoPath = resolve(root, 'tools/visuals/logo.png')
 assert.ok(existsSync(logoPath), 'missing original C64 LOCOMOTION side-logo asset')
 const logo = await loadImage(logoPath)
 assert.deepEqual([logo.width, logo.height], [80, 200], 'native C64 side logo dimensions')
 assert.deepEqual(readFileSync(logoPath), readFileSync(sourceLogoPath), 'logo must be cropped from original C64 bitmap screen')
+const brandLogoPath = resolve(publicGfx, 'logo-brand.png')
+const sourceBrandLogoPath = resolve(root, 'tools/visuals/logo-brand.png')
+const brandLogo = await loadImage(brandLogoPath)
+assert.deepEqual([brandLogo.width, brandLogo.height], [70, 193], 'UI logo crop excludes neighboring screen artifacts')
+assert.deepEqual(readFileSync(brandLogoPath), readFileSync(sourceBrandLogoPath), 'UI logo must use the clean crop of the source side panel')
 const c64Rgb = ['#000000', '#ffffff', '#883932', '#73e4ee', '#bf57bf', '#65cd65', '#5759e4', '#e2e256', '#dd8831', '#8e592e', '#ed7b62', '#5b5b5b', '#aaaaaa', '#adffad', '#75ddff', '#e2e2e2']
 assert.deepEqual(oracle.palette.map((index: number) => c64Rgb[index]), Array.from({length: 13}, (_, i) => c64TrainColor(i)), 'per-spawn train colors must match original $6B93 palette')
 assert.equal(isOriginalBoardName('A1'), true)

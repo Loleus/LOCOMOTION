@@ -5,40 +5,19 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
-import type { SaveData, Settings, CustomBoard } from '../game/storage'
+import { DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
-/** The menu logo frame's TOP cream gap must equal its SIDE cream gap
- *  (three-side equality). CSS alone cannot know the RENDERED chip width —
- *  font metrics differ per engine and offline measures lied twice — so
- *  measure it in the browser: margin-top = (content width - chip width) / 2,
- *  which is by definition the exact distance the sides get. The 22px in
- *  .logoGap is only the no-JS first-paint value; ResizeObserver re-fits on
- *  resize/zoom AND when the logo font finishes loading (the chip widens).
- *  A dynamic measured value — same category as the editor's drag palette. */
-function EqualTopGap({ children }: { children: ReactNode }) {
-  const gap = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    const el = gap.current
-    const parent = el?.parentElement as HTMLElement | null
-    const chip = el?.firstElementChild as HTMLElement | null
-    if (!el || !parent || !chip) return
-    const fit = () => {
-      const side = Math.max(0, (parent.clientWidth - chip.offsetWidth) / 2)
-      el.style.marginTop = `${side}px`
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(parent)
-    ro.observe(chip)
-    return () => ro.disconnect()
-  }, [])
-  return <div ref={gap} className="logoGap">{children}</div>
-}
 import { BUILD_ID } from '../game/build'
 import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'intro' | 'editor' | 'game'
+
+const INTRO_SLIDES = [
+  { title: 'POWRÓT NA TORY', text: 'Locomotion — klasyczna gra Kingsoft na Commodore 64 z 1992 roku. Ten port odtwarza oryginalne plansze i zasady.' },
+  { title: 'USTAW TRASĘ', text: 'Pociągi jadą samodzielnie. Klikaj zwrotnice, aby zmienić ich kierunek; możesz też włączyć turbo i przyspieszyć ruch.' },
+  { title: 'DOWIEŹ ZAMÓWIENIA', text: 'Każdy pociąg ma literę stacji docelowej. Doprowadź go do właściwej stacji, unikaj zderzeń i ukończ wszystkie dostawy przed końcem czasu.' },
+] as const
 
 interface Props {
   screen: Screen
@@ -70,7 +49,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
-  const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
+  const [introStep, setIntroStep] = useState(0)
+  const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
 
   // Confirmations expire and cannot survive leaving/reopening settings.
   useEffect(() => {
@@ -186,10 +166,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
           <div>
             {centerHead ? (
-              // the menu logo wears THE SAME frame as the in-game/editor
-              // LOCOBOTS chip; EqualTopGap sets the TOP cream gap to exactly
-              // the side one (measured in the browser, see the component)
-              <EqualTopGap><div className="logoChip"><div className="wtitle wlogo">{title}</div></div></EqualTopGap>
+              // The menu uses the original vertical title artwork.
+              <div className="menuBrandLogo"><img src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION" /></div>
             ) : (
               <div className="wtitle">{title}</div>
             )}
@@ -208,7 +186,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">(c)2026 LUKAMI</a>, null, (
+    return card('LOCOMOTION', <span>PORT GRY Z C64 • KINGSOFT 1992 · <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">PROJEKT FANOWSKI</a></span>, null, (
       <>
         <div className="menuTopRow">
           <input
@@ -281,6 +259,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
           <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
         </div>
+        <button className="wbtn introLaunch" onClick={() => { setIntroStep(0); setScreen('intro') }}>OBEJRZYJ INTRO</button>
 
         {trainer && (
           <div className="wbanner">
@@ -401,6 +380,30 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     ))
   }
 
+  if (screen === 'intro') {
+    const slide = INTRO_SLIDES[introStep]
+    return card('INTRO', null, () => setScreen('menu'), (
+      <div className="introBody">
+        <div className="introPanel" key={introStep} aria-live="polite">
+          <img src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION — oryginalne logo C64" />
+          <div className="introCopy">
+            <div className="introCount">WPROWADZENIE · {String(introStep + 1).padStart(2, '0')} / {INTRO_SLIDES.length}</div>
+            <h2>{slide.title}</h2>
+            <p>{slide.text}</p>
+          </div>
+        </div>
+        <div className="wgrid2 introNav">
+          <button className="wbtn muted" disabled={introStep === 0} onClick={() => setIntroStep((step) => Math.max(0, step - 1))}>POPRZEDNI</button>
+          <button className="wbtn" onClick={() => introStep + 1 < INTRO_SLIDES.length ? setIntroStep((step) => step + 1) : setScreen('menu')}>
+            {introStep + 1 < INTRO_SLIDES.length ? 'DALEJ' : 'DO MENU'}
+          </button>
+        </div>
+        <button className="wbtn big" onClick={start}>ZAGRAJ TERAZ</button>
+        <div className="wnote wnoteCenter">Intro można pominąć — to tylko opcjonalne wprowadzenie.</div>
+      </div>
+    ))
+  }
+
   if (screen === 'help') {
     return card('INSTRUKCJA', null, () => setScreen('menu'), (
       <>
@@ -421,7 +424,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     return card('WYNIKI', null, () => setScreen('menu'), (
       <>
         <div className={`scoreScreen ${save.settings.graphicsMode === 'c64' ? 'scoreScreenC64' : ''}`}>
-          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/logo.png')} alt="" aria-hidden="true" />}
+          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/logo-brand.png')} alt="" aria-hidden="true" />}
           <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
             const e = save.scores[i]

@@ -51,22 +51,37 @@ function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: num
 
 /** Draw source-derived 24x21 multicolor sprite; the letter remains a distinct
  * top-right mark in the sprite's reserved byte, not the train body itself. */
-export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number) {
+export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const left = Math.round(x) - 8
   const top = Math.round(y) - 13
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
 
+  // Keep the source bitmap crisp: the sprite turns in quarter-turn steps as
+  // it follows the orthogonal C64 rails. The destination glyph is a separate
+  // mark (written by $6AE5), so it remains upright at the sprite's upper-right.
+  let angle = 0
+  if (Math.abs(headingX) >= Math.abs(headingY)) angle = headingX < 0 ? Math.PI : 0
+  else angle = headingY < 0 ? -Math.PI / 2 : Math.PI / 2
+  ctx.save()
+  if (angle !== 0) {
+    ctx.translate(left + 12, top + 10.5)
+    ctx.rotate(angle)
+    ctx.translate(-(left + 12), -(top + 10.5))
+  }
   for (let row = 0; row < 21; row++) {
     const rowOffset = row * 3
     for (let byte = 0; byte < 3; byte++) {
       drawPackedByte(ctx, C64_TRAIN_SPRITE[rowOffset + byte], left + byte * 8, top + row, trainColor)
     }
   }
+  ctx.restore()
 
   // $6AE5 starts at byte $E45 (row 1, third byte), then advances by three
   // bytes per glyph row. The font mask's 1 bits become multicolor code 3.
-  for (let row = 0; row < glyph.length; row++) {
-    drawPackedByte(ctx, glyph[row], left + 16, top + row + 1, trainColor)
+  if (showDestination) {
+    for (let row = 0; row < glyph.length; row++) {
+      drawPackedByte(ctx, glyph[row], left + 16, top + row + 1, trainColor)
+    }
   }
 }

@@ -125,7 +125,7 @@ export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destL
 }
 
 /** Draw one derelict robot — sprite blit + the live rolling tread marks. */
-export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
+export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number, showDestination = true) {
   // Tangent comes from the visible rail curve; subtle oscillation never
   // changes which way the front faces. Keep the stored heading while parked.
   const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
@@ -180,17 +180,19 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   // before): drawn live on top of the sprite, un-rotated; robots are NOT
   // the signalling layer — the STATION carries the state
   ctx.rotate(-ang)
-  ctx.fillStyle = 'rgba(10,6,3,0.94)'
-  roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
-  ctx.fill()
-  ctx.strokeStyle = r.paintBorder
-  ctx.lineWidth = 1
-  ctx.stroke()
-  ctx.fillStyle = r.paintLetter
-  ctx.font = 'bold 9px monospace'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
+  if (showDestination) {
+    ctx.fillStyle = 'rgba(10,6,3,0.94)'
+    roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
+    ctx.fill()
+    ctx.strokeStyle = r.paintBorder
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.fillStyle = r.paintLetter
+    ctx.font = 'bold 9px monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
+  }
   ctx.rotate(ang)
 
   // exhaust smoke puffs

@@ -1,8 +1,7 @@
-# LOCOMOTION → LOCO BOTS
+# LOCOMOTION — fanowski port z C64
 
-Remake gry **Locomotion** (C64, Kingsoft 1992) jako gra przeglądarkowa.
-Zamiast pociągów — **szalone, zdezelowane roboty**. Plansze, zasady i timing
-odwzorowane z oryginalnego kodu C64 (dumpy + emulator w `tools/`).
+Przeglądarkowy port gry **Locomotion** (Kingsoft, 1992), odtwarzający oryginalne
+plansze, zasady i timing na podstawie kodu C64 (dumpy + emulator w `tools/`).
 
 ## ▶️ Jak uruchomić (wersja developerska = `game/`)
 

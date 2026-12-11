@@ -22,11 +22,33 @@ export interface Progress {
   score: number
 }
 
-/** a user-made board from the plan editor (minimal editor state) */
+/** Parameters exposed by the original board editor, adapted to the browser engine. */
+export interface CustomBoardParams {
+  orders: number
+  timePerOrder: number
+  crashes: number
+  maxRobots: number
+  density: 'low' | 'medium' | 'high'
+  speed: 'slow' | 'normal' | 'fast'
+  destInfo: boolean
+}
+
+export const DEFAULT_CUSTOM_PARAMS: CustomBoardParams = {
+  orders: 5,
+  timePerOrder: 25,
+  crashes: 10,
+  maxRobots: 3,
+  density: 'high',
+  speed: 'fast',
+  destInfo: true,
+}
+
+/** a user-made board from the plan editor */
 export interface CustomBoard {
   name: string
   edges: number[][] // polylines in tile-center coords, same units as RawLevel.edges
   stations: [number, number][]
+  params?: CustomBoardParams // absent on older saved/imported boards
 }
 
 export interface SaveData {
@@ -155,6 +177,7 @@ export interface EditorDraft {
   name: string
   edges: number[][]
   stations: [number, number][]
+  params?: CustomBoardParams
 }
 export function saveEditorDraft(d: EditorDraft) {
   try {

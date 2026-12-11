@@ -83,12 +83,13 @@ export interface LevelParams {
   /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
   crashes: number
   tick: number // C64 divider / 100; original PAL logic tick is divider / 50 seconds
+  destInfo: boolean // show the destination marker on custom-board trains
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {
   // per-level parameters from the level data (12 games x 9 levels)
   const meta = levelMeta(levelIdx1)
-  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0 }
+  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0, destInfo: meta.destInfo ?? true }
 }
 
 

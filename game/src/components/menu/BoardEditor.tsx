@@ -6,7 +6,7 @@ import { renderFrame, gfxUrl } from '../../game/render'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../../game/storage'
-import type { CustomBoard } from '../../game/storage'
+import { DEFAULT_CUSTOM_PARAMS, type CustomBoard, type CustomBoardParams } from '../../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../../game/customBoard'
 
 function loadPalPos(): { x: number; y: number } | null {
@@ -59,6 +59,8 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
   // visible while idle, HIDDEN while actively painting, back on release
   const [palOpen, setPalOpen] = useState(true)
   const [name, setName] = useState(initial ? initial.name.slice(2) : (loadEditorDraft()?.name ?? 'PLAN 1'))
+  const [params, setParams] = useState<CustomBoardParams>(() => ({ ...DEFAULT_CUSTOM_PARAMS, ...(initial ?? loadEditorDraft())?.params }))
+  const [paramsOpen, setParamsOpen] = useState(false)
   const [version, setVersion] = useState(0)
   const [confirmResetLevels, setConfirmResetLevels] = useState(false)
   useEffect(() => {
@@ -73,8 +75,8 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
   // AUTO-PERSIST the draft on every change: the workbench state survives
   // playing, navigation and reloads — the user never loses an unfinished plan
   useEffect(() => {
-    saveEditorDraft({ name, edges, stations })
-  }, [name, edges, stations])
+    saveEditorDraft({ name, edges, stations, params })
+  }, [name, edges, stations, params])
 
   // preview = the REAL renderer (static layer + junction tiles from the
   // Y-atlas) over the DRAFT graph; every edit bumps version -> fresh cache
@@ -215,8 +217,8 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
     }
     // GRAJ = AUTO-ZAPIS: the plan lands in the saved list BEFORE the run —
     // exiting the game can never "lose" the level; it is always re-editable
-    onSave({ name: boardName(), edges, stations })
-    onPlay(registerCustomLevel(customRaw({ name: boardName(), edges, stations })))
+    onSave({ name: boardName(), edges, stations, params })
+    onPlay(registerCustomLevel(customRaw({ name: boardName(), edges, stations }), params))
   }
 
   const save = () => {
@@ -224,7 +226,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
       showToast(error)
       return
     }
-    onSave({ name: boardName(), edges, stations })
+    onSave({ name: boardName(), edges, stations, params })
   }
 
   const clear = () => {
@@ -254,10 +256,11 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
         if (!list) throw new Error('no boards')
         const valid: CustomBoard[] = []
         for (const it of list as unknown[]) {
-          const b = it as { name?: unknown; edges?: unknown; stations?: unknown }
+          const b = it as { name?: unknown; edges?: unknown; stations?: unknown; params?: unknown }
           if (typeof b.name !== 'string' || !b.name.startsWith('U:')) continue
           if (!Array.isArray(b.edges) || !Array.isArray(b.stations)) continue
-          valid.push({ name: b.name, edges: b.edges as number[][], stations: b.stations as [number, number][] })
+          const imported = { name: b.name, edges: b.edges as number[][], stations: b.stations as [number, number][] }
+          valid.push({ ...imported, params: b.params && typeof b.params === 'object' ? { ...DEFAULT_CUSTOM_PARAMS, ...(b.params as Partial<CustomBoardParams>) } : undefined })
         }
         if (!valid.length) throw new Error('empty')
         onImportBoards(valid)
@@ -433,6 +436,18 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
       {/* the ops are SEPARATE from the palette: own bar, bottom-left */}
       <div className="edOps">
         <input className="winput edOpsName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="Nazwa planu" />
+        <button className={`wbtn ${paramsOpen ? 'on-green' : ''}`} aria-expanded={paramsOpen} onClick={() => setParamsOpen((open) => !open)}>PARAMETRY PLANSZY</button>
+        {paramsOpen && (
+          <section className="edParams" aria-label="Parametry planszy">
+            <label>DOSTAWY<input type="number" min={1} max={99} value={params.orders} onChange={(e) => setParams((p) => ({ ...p, orders: Number(e.target.value) }))} /></label>
+            <label>CZAS / DOSTAWĘ (s)<input type="number" min={1} max={999} value={params.timePerOrder} onChange={(e) => setParams((p) => ({ ...p, timePerOrder: Number(e.target.value) }))} /></label>
+            <label>DOZWOLONE KOLIZJE<input type="number" min={0} max={99} value={params.crashes} onChange={(e) => setParams((p) => ({ ...p, crashes: Number(e.target.value) }))} /></label>
+            <label>MAKS. POCIĄGÓW<input type="number" min={1} max={12} value={params.maxRobots} onChange={(e) => setParams((p) => ({ ...p, maxRobots: Number(e.target.value) }))} /></label>
+            <label>GĘSTOŚĆ RUCHU<select value={params.density} onChange={(e) => setParams((p) => ({ ...p, density: e.target.value as CustomBoardParams['density'] }))}><option value="low">NISKA</option><option value="medium">ŚREDNIA</option><option value="high">WYSOKA</option></select></label>
+            <label>PRĘDKOŚĆ<select value={params.speed} onChange={(e) => setParams((p) => ({ ...p, speed: e.target.value as CustomBoardParams['speed'] }))}><option value="slow">NISKA</option><option value="normal">NORMALNA</option><option value="fast">BARDZO WYSOKA</option></select></label>
+            <label className="edParamsCheck"><input type="checkbox" checked={params.destInfo} onChange={(e) => setParams((p) => ({ ...p, destInfo: e.target.checked }))} /> INFORMACJA O CELU</label>
+          </section>
+        )}
         <button className="wbtn" onClick={save}>ZAPISZ</button>
         <button className="wbtn on-green" onClick={play}>GRAJ</button>
         <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
@@ -451,6 +466,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
                       // load the plan INTO the workbench (edit + re-save)
                       setConns(connsFromEdges(b.edges))
                       setStations([...b.stations])
+                      setParams({ ...DEFAULT_CUSTOM_PARAMS, ...b.params })
                       setName(b.name.slice(2))
                       setVersion((v) => v + 1)
                       showToast(`${b.name.slice(2)} wczytany do edycji.`)
@@ -491,8 +507,8 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
           {confirmResetLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'PRZYWRÓĆ ORYGINALNE'}
         </button>
       </div>
-      {/* exit = the LOCOBOTS logo chip, top-left, EXACTLY like in the game */}
-      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
+      {/* Original title artwork returns to the main menu. */}
+      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION" /></button>
     </div>
   )
 }
