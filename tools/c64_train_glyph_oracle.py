@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
 MEMORY = (ROOT / 'tools/unpacked_game.bin').read_bytes()
+from extract_tiles import PAL
 
 # Pin the actual $6AE5 machine instructions that implement the transfer.
 expected = {
@@ -35,6 +37,6 @@ if palette != [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15]:
     raise SystemExit('C64 station sprite palette table at $6B93 changed')
 
 if '--json' in sys.argv:
-    print(json.dumps({'glyphs': letters, 'palette': palette}, separators=(',', ':')))
+    print(json.dumps({'glyphs': letters, 'palette': palette, 'paletteRgb': PAL}, separators=(',', ':')))
 else:
     print('C64 train glyphs A-L recovered from $C678 via $6AE5')

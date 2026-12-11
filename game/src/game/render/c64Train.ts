@@ -1,48 +1,34 @@
-/** Original C64 VIC train sprites and turn frames.
+/** Source-derived C64 sprite data and its browser rasterizer.
  *
- * $71AF feeds each slot's $70,X frame to $C875; the track script selects
- * frames $20-$33 as the train turns. These bitmaps are extracted by executing
- * that original sprite-copy routine, not transformed with a canvas rotation.
- * $6AE5 writes the destination glyph separately in the reserved right byte.
- */
+ * Body frames are exported by executing $C875/$71AF against the unpacked
+ * program; glyphs, train color order and VIC palette are exported from
+ * $C678/$6AE5/$6B93 and the original palette. Keep the browser layer limited
+ * to mapping those bytes onto canvas pixels and world coordinates. */
 import type { Robot } from '../engine/types'
 import trainFrames from '../../data/c64TrainFrames.json'
+import trainGlyphData from '../../data/c64TrainGlyphs.json'
 
 export const C64_TRAIN_FRAMES = trainFrames as Record<string, readonly number[]>
 export const C64_TRAIN_SPRITE = C64_TRAIN_FRAMES['20']
+export const C64_TRAIN_GLYPHS = trainGlyphData.glyphs as Record<string, readonly number[]>
+export const C64_TRAIN_PALETTE: readonly number[] = trainGlyphData.paletteIndices
+export const C64_TRAIN_GLYPH_PLACEMENT = trainGlyphData.glyphPlacement
+export const C64_PALETTE_RGB = trainGlyphData.paletteRgb.map(rgb =>
+  `#${rgb.map(channel => channel.toString(16).padStart(2, '0')).join('')}`,
+)
 
-export const C64_TRAIN_GLYPHS: Record<string, readonly number[]> = {
-  A: [0x0c, 0x33, 0x33, 0x3f, 0x33, 0x33],
-  B: [0x3c, 0x33, 0x3c, 0x33, 0x33, 0x3c],
-  C: [0x0c, 0x33, 0x30, 0x30, 0x33, 0x0c],
-  D: [0x3c, 0x33, 0x33, 0x33, 0x33, 0x3c],
-  E: [0x3f, 0x30, 0x3c, 0x30, 0x30, 0x3f],
-  F: [0x3f, 0x30, 0x3c, 0x30, 0x30, 0x30],
-  G: [0x0c, 0x30, 0x33, 0x33, 0x33, 0x0c],
-  H: [0x33, 0x33, 0x3f, 0x33, 0x33, 0x33],
-  I: [0x0c, 0x0c, 0x0c, 0x0c, 0x0c, 0x0c],
-  J: [0x03, 0x03, 0x03, 0x03, 0x33, 0x0c],
-  K: [0x33, 0x33, 0x3c, 0x33, 0x33, 0x33],
-  L: [0x30, 0x30, 0x30, 0x30, 0x30, 0x3f],
-}
-
-const C64_TRAIN_PALETTE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15]
-const C64_RGB = [
-  '#000000', '#ffffff', '#883932', '#73e4ee', '#bf57bf', '#65cd65', '#5759e4', '#e2e256',
-  '#dd8831', '#8e592e', '#ed7b62', '#5b5b5b', '#aaaaaa', '#adffad', '#75ddff', '#e2e2e2',
-]
-const SOURCE_SHARED_1 = C64_RGB[0]
-const SOURCE_SHARED_2 = C64_RGB[1]
+const SOURCE_SHARED_1 = C64_PALETTE_RGB[0]
+const SOURCE_SHARED_2 = C64_PALETTE_RGB[1]
 
 export function c64TrainColor(spawnOrder: number): string {
   const index = C64_TRAIN_PALETTE[((spawnOrder % C64_TRAIN_PALETTE.length) + C64_TRAIN_PALETTE.length) % C64_TRAIN_PALETTE.length]
-  return C64_RGB[index]
+  return C64_PALETTE_RGB[index]
 }
 
 /** Source $6BAF alternates a pending station's color between palette 7 and 10. */
 export function c64StationWarningColor(count: number, phase: number): string | null {
   if (count <= 0) return null
-  return (phase & 255) < 15 ? C64_RGB[7] : C64_RGB[10]
+  return (phase & 255) < 15 ? C64_PALETTE_RGB[7] : C64_PALETTE_RGB[10]
 }
 
 function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number, trainColor: string) {
@@ -54,14 +40,13 @@ function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: num
   }
 }
 
-/** Paint one of the original $6AE5 station/destination glyphs. The source
- * glyphs are packed as multicolour sprite bytes; keep that 2-pixel encoding
- * rather than substituting a browser font. */
-export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, color = '#ffffff') {
+/** Paint a source $6AE5 station/destination glyph using its VIC multicolor
+ * byte; the art bytes themselves are generated from the original program. */
+export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, color = C64_PALETTE_RGB[1]) {
   const glyph = C64_TRAIN_GLYPHS[letter] ?? C64_TRAIN_GLYPHS.A
   const left = Math.round(centerX) - 4
   const top = Math.round(centerY) - 3
-  ctx.fillStyle = '#000000'
+  ctx.fillStyle = C64_PALETTE_RGB[0]
   ctx.fillRect(left - 1, top - 1, 10, 8)
   for (let row = 0; row < glyph.length; row++) {
     for (let pair = 0; pair < 4; pair++) {
@@ -73,11 +58,10 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
   }
 }
 
-/** Draw the original C64 sprite continuously aligned to the travel tangent.
- * The game updates headings throughout a curve, so rotating source frame $20
- * smoothly avoids the snaps from choosing the nearest stored turn frame. The
- * `$6AE5` destination glyph occupies the reserved third byte but is drawn as
- * a separate, upright overlay; it must not rotate with the train body. */
+/** Draw source frame $20 continuously aligned to the travel tangent. The
+ * sprite bitmap/glyph/palette are extracted from the original; only body
+ * orientation is smoothly interpolated for the browser's continuous motion.
+ * The `$6AE5` goal glyph remains upright in its source-declared sprite byte. */
 export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
@@ -87,26 +71,22 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   }
   const angle = Math.atan2(headingY, headingX) - Math.PI / 2
   const frame = C64_TRAIN_SPRITE
+  // Sprite $20's third byte is reserved for the separate source glyph. The
+  // first 16 px are the train body; center those source pixels on the track.
+  const left = -8
+  const top = -10
   ctx.save()
   ctx.translate(Math.round(x), Math.round(y))
   ctx.rotate(angle)
-  // Frame $20 has a two-byte-wide train body and a reserved third byte for
-  // the goal glyph. Center the body (16 px) on the rail path, not the full
-  // 24 px hardware sprite; the old -12 origin shifted the body 4 px sideways.
-  const left = -8
-  const top = -10
   for (let row = 0; row < 21; row++) {
-    for (let byte = 0; byte < 3; byte++) {
+    for (let byte = 0; byte < 2; byte++) {
       drawPackedByte(ctx, frame[row * 3 + byte], left + byte * 8, top + row, trainColor)
     }
   }
   ctx.restore()
   if (showDestination) {
-    // The source keeps the destination character upright in sprite byte 3.
-    // It is positioned at that byte's native screen offset, but outside the
-    // body transform so it never rotates on curves.
-    const glyphLeft = Math.round(x) + 8
-    const glyphTop = Math.round(y) - 10
+    const glyphLeft = Math.round(x) + left + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
+    const glyphTop = Math.round(y) + top + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
     for (let row = 0; row < glyph.length; row++) {
       drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
     }
