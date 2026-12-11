@@ -156,8 +156,11 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
     }
   }
   if (showDestination) {
-    const glyphLeft = Math.round(x) - 8 + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
-    const glyphTop = Math.round(y) - 10 + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
+    // The goal glyph is byte three of the same hardware sprite. Apply the
+    // frame's centering offset to it too; a fixed `$20` anchor leaves a
+    // detached glyph/ghost tile when a differently bounded turn frame is used.
+    const glyphLeft = left + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
+    const glyphTop = top + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
     for (let row = 0; row < glyph.length; row++) {
       drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
     }

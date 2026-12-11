@@ -71,9 +71,9 @@ assert.deepEqual(tileSource.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16
 const spriteOracle = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--json'], {encoding: 'utf8'})) as number[]
 assert.deepEqual(C64_TRAIN_SPRITE, spriteOracle, 'frame $20 must match the original $71AF/$C875 source builder across all 108 levels')
 assert.equal(C64_TRAIN_SPRITE.length, 63, 'original VIC train body has 21 rows of three bytes')
-const assertNativeTrainMask = (headingX: number, headingY: number, frameId: number) => {
+const assertNativeTrainMask = (headingX: number, headingY: number, frameId: number, showDestination = false) => {
   const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
-  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, headingX, headingY, false)
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, headingX, headingY, showDestination)
   const actual = ctx.getImageData(0, 0, 48, 48).data
   const sourceFrame = C64_TRAIN_FRAMES[frameId.toString(16).padStart(2, '0')]
   const opaque = (x: number, y: number) => {
@@ -90,12 +90,23 @@ const assertNativeTrainMask = (headingX: number, headingY: number, frameId: numb
       const packed = sourceFrame[localY * 3 + Math.floor(localX / 8)]
       expectedOpaque = ((packed >> (6 - (Math.floor(localX % 8 / 2) * 2))) & 3) !== 0
     }
-    assert.equal(actual[(y * 48 + x) * 4 + 3] !== 0, expectedOpaque, `heading ${headingX},${headingY} must render source frame $${frameId.toString(16)} at its native pixel coordinates (${x},${y})`)
+    if (showDestination && !expectedOpaque) {
+      const glyphRow = localY - C64_TRAIN_GLYPH_PLACEMENT.rowOffset
+      const glyphColumn = localX - C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
+      const glyph = C64_TRAIN_GLYPHS.A
+      if (glyphRow >= 0 && glyphRow < glyph.length && glyphColumn >= 0 && glyphColumn < 8) {
+        const code = (glyph[glyphRow] >> (6 - Math.floor(glyphColumn / 2) * 2)) & 3
+        expectedOpaque = code !== 0
+      }
+    }
+    assert.equal(actual[(y * 48 + x) * 4 + 3] !== 0, expectedOpaque, `heading ${headingX},${headingY} must render source frame $${frameId.toString(16)} and its co-aligned destination glyph (${x},${y})`)
   }
 }
 assertNativeTrainMask(1, 0, 0x2a)
 assertNativeTrainMask(0, 1, 0x20)
 assertNativeTrainMask(1, 1, 0x30)
+assertNativeTrainMask(1, 0, 0x2a, true)
+assertNativeTrainMask(1, 1, 0x30, true)
 const sourceFrames = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--frames-json'], {encoding: 'utf8'})) as Record<string, number[]>
 assert.deepEqual(C64_TRAIN_FRAMES, sourceFrames, 'all train-turn bitmaps must be copied from the original $C875 frame table')
 assert.equal(Object.keys(C64_TRAIN_FRAMES).length, 20, 'the original train turn animation has source frames $20-$33')
@@ -116,16 +127,6 @@ assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trai
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
 assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 sprite orientation must change between horizontal and vertical track')
-const goalMask = (headingX: number, headingY: number) => {
-  const noGoal = createCanvas(48, 48), goal = createCanvas(48, 48)
-  const robot = {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never
-  drawC64Train(noGoal.getContext('2d') as unknown as CanvasRenderingContext2D, robot, 24, 24, headingX, headingY, false)
-  drawC64Train(goal.getContext('2d') as unknown as CanvasRenderingContext2D, robot, 24, 24, headingX, headingY, true)
-  const a = noGoal.getContext('2d').getImageData(0, 0, 48, 48).data
-  const b = goal.getContext('2d').getImageData(0, 0, 48, 48).data
-  return Array.from({length: a.length / 4}, (_, i) => a.slice(i * 4, i * 4 + 4).some((v, c) => v !== b[i * 4 + c]))
-}
-assert.deepEqual(goalMask(1, 0), goalMask(0, 1), 'destination letter remains upright at the same relative screen position on vertical and horizontal track')
 const axisBounds = (horizontal: boolean) => {
   const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
   drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, horizontal ? 1 : 0, horizontal ? 0 : 1, false)
