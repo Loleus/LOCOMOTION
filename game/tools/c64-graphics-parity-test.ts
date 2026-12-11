@@ -6,8 +6,16 @@ import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, buildGraph} from '../src/game/level'
 import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
-import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, isOriginalBoardName} from '../src/game/render/c64Art'
+import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
+import c64TileSource from '../src/data/c64TileSource.json'
 
+type C64TileSource = {
+  paletteRgb: number[][]
+  shapes: Record<string, string>
+  boards: Record<string, {shape: number, tiles: number[][], cellColorsB64: string}>
+}
+const tileSource = c64TileSource as unknown as C64TileSource
+const decodeTileBytes = (value: string) => Uint8Array.from(atob(value), character => character.charCodeAt(0))
 const root = resolve('..')
 const publicGfx = resolve('public/gfx/c64')
 assert.deepEqual([C64_SCREEN_WIDTH, C64_SCREEN_HEIGHT], [312, 192], 'fit, canvas and decoded C64 board share the visible 39x24-cell raster')
@@ -17,6 +25,9 @@ assert.deepEqual(C64_TRAIN_PALETTE, oracle.palette, 'train color order must matc
 assert.deepEqual(C64_PALETTE_RGB, oracle.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`), 'VIC RGB palette must come from the original capture palette')
 assert.deepEqual(C64_TRAIN_GLYPH_PLACEMENT, {byteColumn: 2, rowOffset: 1, bytesPerRow: 3}, '$6AE5 writes the upright letter at the source sprite row/byte offset')
 execFileSync('python3', ['../tools/export_c64_train_glyphs.py', '--check'])
+execFileSync('python3', ['../tools/export_c64_tile_source.py', '--check'])
+await ensureC64TileSource()
+assert.deepEqual(tileSource.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`), C64_PALETTE_RGB, 'raw tile source and VIC RGB table share the same palette')
 const spriteOracle = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--json'], {encoding: 'utf8'})) as number[]
 assert.deepEqual(C64_TRAIN_SPRITE, spriteOracle, 'frame $20 must match the original $71AF/$C875 source builder across all 108 levels')
 assert.equal(C64_TRAIN_SPRITE.length, 63, 'original VIC train body has 21 rows of three bytes')
@@ -144,6 +155,28 @@ for (const board of BOARDS) {
   const sideColors = new Set<string>()
   for (let i = 0; i < screenPixels.length; i += 4) sideColors.add(`${screenPixels[i]},${screenPixels[i + 1]},${screenPixels[i + 2]}`)
   assert.ok(sideColors.size >= 4, `${board.name} visible right-side C64 title panel must remain; only the 40th border column is removed`)
+  const sourceBoard = tileSource.boards[board.name]
+  assert.ok(sourceBoard, `${board.name} must have a directly extracted tile/palette record`)
+  assert.equal(sourceBoard.shape, 1 + ((board.name.charCodeAt(0) - 65) >> 1), `${board.name} uses its original SHAPES charset`)
+  assert.deepEqual(sourceBoard.tiles.map(row => row.slice(0, 10)), board.tiles, `${board.name} tile IDs come directly from source DATA`)
+  const rawTileCanvas = createCanvas(312, 192), rawTileCtx = rawTileCanvas.getContext('2d')
+  const charset = decodeTileBytes(tileSource.shapes[String(sourceBoard.shape)])
+  const boardColors = decodeTileBytes(sourceBoard.cellColorsB64)
+  for (let tileY = 0; tileY < 8; tileY++) for (let tileX = 0; tileX < 13; tileX++) {
+    const tileCode = sourceBoard.tiles[tileY][tileX]
+    const tileOffset = tileCode * 72
+    assert.ok(tileOffset + 72 <= charset.length, `${board.name} tile $${tileCode.toString(16)} retains all 72 source bitmap bytes`)
+    const colorOffset = (tileY * 13 + tileX) * 36
+    for (let band = 0; band < 3; band++) for (let ch = 0; ch < 3; ch++) for (let scan = 0; scan < 8; scan++) {
+      const packed = charset[tileOffset + band * 24 + ch * 8 + scan]
+      for (let pair = 0; pair < 4; pair++) {
+        const paletteIndex = boardColors[colorOffset + (band * 3 + ch) * 4 + ((packed >> (6 - pair * 2)) & 3)]
+        rawTileCtx.fillStyle = C64_PALETTE_RGB[paletteIndex]
+        rawTileCtx.fillRect(tileX * 24 + ch * 8 + pair * 2, tileY * 24 + band * 8 + scan, 2, 1)
+      }
+    }
+  }
+  assert.deepEqual(rawTileCtx.getImageData(0, 0, 312, 192).data, screenCtx.getImageData(0, 0, 312, 192).data, `${board.name} 13x8 raw tiles and source palettes reconstruct the original visible raster pixel-for-pixel`)
   assert.deepEqual(readFileSync(boardPath), readFileSync(sourceBoardPath), `${board.name} must be the exact C64 multicolor screen render`)
   assert.deepEqual(readFileSync(overlayPath), readFileSync(sourceOverlayPath), `${board.name} switches must retain their original screen color RAM`)
   const overlayImage = await loadImage(overlayPath)
@@ -158,6 +191,11 @@ for (const board of BOARDS) {
     const alpha = pixels[((y * 24 + 12) * 240 + x * 24 + 12) * 4 + 3]
     assert.equal(alpha > 0, hasSwitch, `${board.name} cell ${x},${y} alternate-state art must align with the C64 logic map`)
   }
+  const allOpenGraph = buildGraph(0, board)
+  for (const junction of allOpenGraph.junctions) junction.state = 1
+  const directSwitchCanvas = createCanvas(240, 192), directSwitchCtx = directSwitchCanvas.getContext('2d')
+  drawC64SwitchTiles(directSwitchCtx as unknown as CanvasRenderingContext2D, allOpenGraph)
+  assert.deepEqual(directSwitchCtx.getImageData(0, 0, 240, 192).data, pixels, `${board.name} live switches render directly from source tile bytes and that cell's captured color RAM`)
 }
 for (let sheetN = 1; sheetN <= 6; sheetN++) {
   const sheetPath = resolve(publicGfx, 'tiles', `tiles_${sheetN}.png`)
