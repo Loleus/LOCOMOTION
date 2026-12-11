@@ -53,6 +53,17 @@ export interface Robot {
 }
 
 
+export interface C64CrashSprite {
+  x: number
+  y: number
+  previousX: number
+  previousY: number
+  frame: number
+  direction: number
+  ticksRemaining: number
+  paletteIndex: number
+}
+
 export interface Spark {
   x: number
   y: number

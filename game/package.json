@@ -107,6 +107,7 @@
     "test:all": "bash tools/run-all-tests.sh",
     "test:c64:tile-trace": "esbuild tools/c64-tile-trace-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-tile-trace.mjs && node node_modules/.tmp/c64-tile-trace.mjs",
     "test:c64:graphics": "esbuild tools/c64-graphics-parity-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-graphics-parity.mjs && node node_modules/.tmp/c64-graphics-parity.mjs",
+    "test:c64:crash-animation": "esbuild tools/c64-crash-animation-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-crash-animation.mjs && node node_modules/.tmp/c64-crash-animation.mjs",
     "test:c64:source-rules": "esbuild tools/c64-source-rules-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-source-rules.mjs && node node_modules/.tmp/c64-source-rules.mjs",
     "test:editor:params": "esbuild tools/editor-params-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/editor-params.mjs && node node_modules/.tmp/editor-params.mjs"
   },

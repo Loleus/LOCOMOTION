@@ -4,7 +4,7 @@
  * program; glyphs, train color order and VIC palette are exported from
  * $C678/$6AE5/$6B93 and the original palette. Keep the browser layer limited
  * to mapping those bytes onto canvas pixels and world coordinates. */
-import type { Robot } from '../engine/types'
+import type { C64CrashSprite, Robot } from '../engine/types'
 import trainFrames from '../../data/c64TrainFrames.json'
 import trainGlyphData from '../../data/c64TrainGlyphs.json'
 
@@ -99,6 +99,22 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
       if (((glyph[row] >> (6 - pair * 2)) & 3) === 3) {
         ctx.fillRect(left + pair * 2, top + row, 2, 1)
       }
+    }
+  }
+}
+
+/** Draw one original 24x21 VIC collision frame without rotation. $7053
+ * changes the sprite bitmap itself while the two trains move in opposite
+ * source-selected diagonal directions. */
+export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, alpha = 1) {
+  const frame = C64_TRAIN_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
+  if (!frame) return
+  const x = Math.round(sprite.previousX + (sprite.x - sprite.previousX) * alpha) - 8
+  const y = Math.round(sprite.previousY + (sprite.y - sprite.previousY) * alpha) - 10
+  const trainColor = c64TrainColor(sprite.paletteIndex)
+  for (let row = 0; row < 21; row++) {
+    for (let column = 0; column < 3; column++) {
+      drawPackedByte(ctx, frame[row * 3 + column], x + column * 8, y + row, trainColor)
     }
   }
 }

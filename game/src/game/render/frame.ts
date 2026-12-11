@@ -15,7 +15,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { c64StationWarningColor, drawC64StationGlyph, drawC64Train } from './c64Train'
+import { c64StationWarningColor, drawC64CrashTrain, drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
@@ -416,6 +416,10 @@ export function renderFrame(
     }
     if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo)
     else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
+  }
+
+  if (c64Mode) {
+    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(ctx, sprite, alpha)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the

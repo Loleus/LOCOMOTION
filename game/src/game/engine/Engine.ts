@@ -13,8 +13,9 @@ import { sourceBootstrapCounters } from './c64TrafficBootstrap'
 import { C64Random } from './c64Random'
 import { sourceRandomSnapshotByte } from './c64RandomSnapshot'
 import { sourceTrafficMemoryByte } from './c64RandomMemory'
+import { createC64CrashSprite, setC64CrashDirections, tickC64CrashSprite, type C64CrashPair } from './c64CrashAnimation'
 import { accelerateOpening } from './c64Opening'
-import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
+import { TICK_RATE, TICK_MS, paramsForLevel, type Phase, type Robot, type Spark, type FloatText, type C64CrashSprite, type LevelParams, type PendingEntry, type EngineOptions, type EngineEvents } from './types'
 
 /** Give the last gameplay effects a brief moment before showing the result. */
 const RESULT_DELAY = 1.2
@@ -76,6 +77,9 @@ export class Engine {
   private resolveTimer = 0
   private pausedFrom: Phase = 'ready'
   robots: Robot[] = []
+  /** Source $70CF/$7053 sprite animation; consumed only by the C64 renderer. */
+  c64CrashSprites: C64CrashSprite[] = []
+  private pendingC64CrashPairs: C64CrashPair[] = []
   sparks: Spark[] = []
   floats: FloatText[] = []
   score = 0
@@ -664,15 +668,32 @@ export class Engine {
     // collision between boundaries is charged at the next logic boundary.
     if (clockTicks && this.traffic && this.sourceTrafficEnabled) {
       while (this.pendingCollisionRandomDraws > 0) {
-        this.trafficNextRandom?.()
+        const randomByte = this.trafficNextRandom?.()
+        const pair = this.pendingC64CrashPairs.shift()
+        if (pair) setC64CrashDirections(pair, randomByte ?? Math.floor(this.rnd() * 256))
         this.pendingCollisionRandomDraws--
+      }
+    }
+
+    // If the source traffic scheduler is disabled (test/practice setup), keep
+    // the visual animation moving with an independent browser entropy draw.
+    if (clockTicks && (!this.traffic || !this.sourceTrafficEnabled)) {
+      while (this.pendingC64CrashPairs.length) {
+        setC64CrashDirections(this.pendingC64CrashPairs.shift()!, Math.floor(this.rnd() * 256))
       }
     }
 
     // $7053 processes each crashing slot after collision detection and before
     // the clock. A collision starts two 32-tick timers; each freed slot
-    // costs one crash unit. Sparks do not determine the gameplay timing.
+    // costs one crash unit. The parallel sprite port advances the real $70
+    // frame counter and opposite diagonal offsets for the C64 render path.
     for (let tick = 0; tick < clockTicks; tick++) {
+      let spriteWrite = 0
+      for (let i = 0; i < this.c64CrashSprites.length; i++) {
+        const sprite = this.c64CrashSprites[i]
+        if (tickC64CrashSprite(sprite)) this.c64CrashSprites[spriteWrite++] = sprite
+      }
+      this.c64CrashSprites.length = spriteWrite
       let remaining = 0
       for (const slot of this.crashingSlots) {
         if (--slot.ticksLeft > 0) {
@@ -760,6 +781,16 @@ export class Engine {
     this.crashingSlots.push({ ticksLeft: 32 }, { ticksLeft: 32 })
     const ax = a.from.px + (a.to.px - a.from.px) * a.t
     const ay = a.from.py + (a.to.py - a.from.py) * a.t
+    if (this.c64CollisionGeometry) {
+      const bx = b.from.px + (b.to.px - b.from.px) * b.t
+      const by = b.from.py + (b.to.py - b.from.py) * b.t
+      const pair: C64CrashPair = [
+        createC64CrashSprite(ax, ay, a.c64PaletteIndex ?? a.id - 1),
+        createC64CrashSprite(bx, by, b.c64PaletteIndex ?? b.id - 1),
+      ]
+      this.c64CrashSprites.push(pair[0], pair[1])
+      this.pendingC64CrashPairs.push(pair)
+    }
     for (let k = 0; k < 26; k++) {
       const ang = this.rnd() * Math.PI * 2
       const spd = 60 + this.rnd() * 220
