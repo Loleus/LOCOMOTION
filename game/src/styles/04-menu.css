@@ -229,29 +229,20 @@
 }
 
 .menuBrandLogo {
-  width: 64px;
-  height: 160px;
-  margin: 12px auto 0;
-  border: 2px solid #ffd297;
-  background: #130c07;
-  box-shadow: 0 0 1px 2px #792f0a;
+  width: min(100%, 320px);
+  margin: 0 auto 10px;
   line-height: 0;
 }
-.menuBrandLogo img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.menuBrandLogo img { display: block; width: 100%; height: auto; image-rendering: auto; }
 .introLaunch { margin-top: -3px; }
-.introBody { display: flex; flex-direction: column; gap: 10px; }
-.introPanel {
-  display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 14px;
-  min-height: 152px; padding: 12px; border: 2px solid rgba(198, 90, 17, 0.72);
-  border-radius: 8px; background: rgba(255, 241, 223, 0.88);
+.c64IntroOverlay {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  overflow: hidden; background: #000; cursor: pointer;
 }
-.introPanel > img { width: 56px; height: 138px; object-fit: fill; image-rendering: pixelated; background: #14111a; }
-.introCopy { animation: intro-arrive 220ms ease-out both; }
-.introCount { color: #9c4310; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
-.introCopy h2 { margin: 6px 0; color: #35170b; font-size: 20px; line-height: 1.1; }
-.introCopy p { margin: 0; color: #53301c; font-size: 13px; line-height: 1.5; }
-.introNav .wbtn:disabled { opacity: 0.38; }
-@keyframes intro-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.c64IntroOverlay img {
+  display: block; width: min(100vw, 160dvh); aspect-ratio: 8 / 5; height: auto;
+  max-height: 100dvh; object-fit: contain; image-rendering: auto; user-select: none;
+}
 
 /* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
  * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
@@ -291,7 +282,7 @@ display: inline-block;
   font-size: 1em;
 }
 
-/* the menu head is CENTERED: logo + the LUKAMI credit under it */
+/* Center the original title-panel artwork above the menu controls. */
 .whead.wheadCenter {
   justify-content: center;
   text-align: center;
@@ -869,7 +860,7 @@ display: inline-block;
 }
 
 
-/* credit link under the logo (©2026 LUKAMI) */
+/* Original C64 logo artwork used in the menu header. */
 .wsubLink {
   color: #c65a11;
   text-decoration: none;

@@ -508,7 +508,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
         </button>
       </div>
       {/* Original title artwork returns to the main menu. */}
-      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION" /></button>
+      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo.png')} alt="LOCOMOTION" /></button>
     </div>
   )
 }

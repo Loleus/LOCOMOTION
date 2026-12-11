@@ -20,11 +20,24 @@ const trainCanvas = createCanvas(48, 48), trainCtx = trainCanvas.getContext('2d'
 drawC64Train(trainCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24)
 const trainPixels = trainCtx.getImageData(0, 0, 48, 48).data
 const colorAt = (x: number, y: number) => Array.from(trainPixels.slice((y * 48 + x) * 4, (y * 48 + x) * 4 + 4))
-assert.deepEqual(colorAt(22, 16), [87, 89, 228, 255], 'source $71AF/$C875 body uses the rotating C64 train color')
+assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some((rgba) => rgba[0] === 87 && rgba[1] === 89 && rgba[2] === 228 && rgba[3] === 255), 'source $71AF/$C875 body uses the rotating C64 train color without interpolation')
 assert.deepEqual(colorAt(36, 12), [255, 255, 255, 255], 'the independent $6AE5 goal letter stays in the sprite upper-right')
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)
-assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 train body must rotate to follow vertical track while its goal glyph remains screen-upright')
+assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 sprite orientation must change between horizontal and vertical track')
+const axisBounds = (horizontal: boolean) => {
+  const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, horizontal ? 1 : 0, horizontal ? 0 : 1, false)
+  const data = ctx.getImageData(0, 0, 48, 48).data
+  let minX = 48, minY = 48, maxX = -1, maxY = -1
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (data[(y * 48 + x) * 4 + 3]) {
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y)
+  }
+  return {width: maxX - minX + 1, height: maxY - minY + 1}
+}
+const verticalBody = axisBounds(false), horizontalBody = axisBounds(true)
+assert.ok(verticalBody.height > verticalBody.width, 'native C64 train body is vertical on north/south rails')
+assert.ok(horizontalBody.width > horizontalBody.height, 'C64 train body rotates lengthwise to match east/west rails')
 const hudCanvas = createCanvas(320, 200), hudCtx = hudCanvas.getContext('2d')
 drawC64Hud(hudCtx as unknown as CanvasRenderingContext2D, 'A1', 15, 8, 259)
 const hudPixels = hudCtx.getImageData(96, 24, 24, 24).data
@@ -49,8 +62,13 @@ assert.deepEqual(readFileSync(logoPath), readFileSync(sourceLogoPath), 'logo mus
 const brandLogoPath = resolve(publicGfx, 'logo-brand.png')
 const sourceBrandLogoPath = resolve(root, 'tools/visuals/logo-brand.png')
 const brandLogo = await loadImage(brandLogoPath)
-assert.deepEqual([brandLogo.width, brandLogo.height], [70, 193], 'UI logo crop excludes neighboring screen artifacts')
-assert.deepEqual(readFileSync(brandLogoPath), readFileSync(sourceBrandLogoPath), 'UI logo must use the clean crop of the source side panel')
+assert.deepEqual([brandLogo.width, brandLogo.height], [320, 82], 'UI logo crop matches the supplied original C64 title-panel logo')
+assert.deepEqual(readFileSync(brandLogoPath), readFileSync(sourceBrandLogoPath), 'UI logo must match the supplied original title-panel crop')
+const originalMenuPath = resolve(publicGfx, 'menu-original.png')
+const sourceOriginalMenuPath = resolve(root, 'tools/visuals/menu-original.png')
+const originalMenu = await loadImage(originalMenuPath)
+assert.deepEqual([originalMenu.width, originalMenu.height], [320, 200], 'optional title screen uses native C64 dimensions')
+assert.deepEqual(readFileSync(originalMenuPath), readFileSync(sourceOriginalMenuPath), 'optional title screen must match the supplied original screen crop')
 const c64Rgb = ['#000000', '#ffffff', '#883932', '#73e4ee', '#bf57bf', '#65cd65', '#5759e4', '#e2e256', '#dd8831', '#8e592e', '#ed7b62', '#5b5b5b', '#aaaaaa', '#adffad', '#75ddff', '#e2e2e2']
 assert.deepEqual(oracle.palette.map((index: number) => c64Rgb[index]), Array.from({length: 13}, (_, i) => c64TrainColor(i)), 'per-spawn train colors must match original $6B93 palette')
 assert.equal(isOriginalBoardName('A1'), true)

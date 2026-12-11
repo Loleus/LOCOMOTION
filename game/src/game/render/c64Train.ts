@@ -49,33 +49,47 @@ function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: num
   }
 }
 
-/** Draw source-derived 24x21 multicolor sprite; the letter remains a distinct
- * top-right mark in the sprite's reserved byte, not the train body itself. */
 export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const left = Math.round(x) - 8
   const top = Math.round(y) - 13
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
 
-  // Keep the source bitmap crisp: the sprite turns in quarter-turn steps as
-  // it follows the orthogonal C64 rails. The destination glyph is a separate
-  // mark (written by $6AE5), so it remains upright at the sprite's upper-right.
-  let angle = 0
-  if (Math.abs(headingX) >= Math.abs(headingY)) angle = headingX < 0 ? Math.PI : 0
-  else angle = headingY < 0 ? -Math.PI / 2 : Math.PI / 2
-  ctx.save()
-  if (angle !== 0) {
-    ctx.translate(left + 12, top + 10.5)
-    ctx.rotate(angle)
-    ctx.translate(-(left + 12), -(top + 10.5))
-  }
-  for (let row = 0; row < 21; row++) {
-    const rowOffset = row * 3
-    for (let byte = 0; byte < 3; byte++) {
-      drawPackedByte(ctx, C64_TRAIN_SPRITE[rowOffset + byte], left + byte * 8, top + row, trainColor)
+  // The source VIC frame is natively vertical (24x21). Leave it vertical on
+  // north/south rails; rotate it by a quarter-turn on east/west rails. The
+  // destination glyph is written separately by $6AE5 and stays upright above
+  // the sprite's right edge, independent of the train's travel direction.
+  const horizontal = Math.abs(headingX) > Math.abs(headingY)
+  if (!horizontal) {
+    for (let row = 0; row < 21; row++) {
+      const rowOffset = row * 3
+      for (let byte = 0; byte < 3; byte++) {
+        drawPackedByte(ctx, C64_TRAIN_SPRITE[rowOffset + byte], left + byte * 8, top + row, trainColor)
+      }
+    }
+  } else {
+    // Rotate the source bitmap at the pixel level rather than through the
+    // canvas transform: odd-height sprite centers otherwise land on half
+    // pixels and blur the original C64 multicolor pixels.
+    const rotatedLeft = Math.round(x) - 10
+    const rotatedTop = Math.round(y) - 12
+    for (let row = 0; row < 21; row++) {
+      for (let byte = 0; byte < 3; byte++) {
+        const packed = C64_TRAIN_SPRITE[row * 3 + byte]
+        for (let pair = 0; pair < 4; pair++) {
+          const colorCode = (packed >> (6 - pair * 2)) & 3
+          if (colorCode === 0) continue
+          ctx.fillStyle = colorCode === 1 ? SOURCE_SHARED_1 : colorCode === 2 ? trainColor : SOURCE_SHARED_2
+          for (let pixel = 0; pixel < 2; pixel++) {
+            const sourceX = byte * 8 + pair * 2 + pixel
+            const dx = headingX >= 0 ? 20 - row : row
+            const dy = headingX >= 0 ? sourceX : 23 - sourceX
+            ctx.fillRect(rotatedLeft + dx, rotatedTop + dy, 1, 1)
+          }
+        }
+      }
     }
   }
-  ctx.restore()
 
   // $6AE5 starts at byte $E45 (row 1, third byte), then advances by three
   // bytes per glyph row. The font mask's 1 bits become multicolor code 3.

@@ -35,52 +35,30 @@ interface RunState {
   scoring: boolean
 }
 
-// physical tile/robot FILES start loading immediately — the progress drives
-// the REVOLVE-style loading bar; when done the WHOLE loading screen hides
-// (spinner + bar + the LUKAMI credit — the credit lives ONLY on the loading
-// screen, never over the menu/board where its link would eat taps)
+// Keep the boot cover until all game art has loaded, then remove it in one
+// paint. No unrelated credits or placeholder title copy on the loading screen.
 function hideLoadingScreen() {
-  // the WHOLE boot layer (backdrop + spinner + bar + credit) disappears in
-  // one paint — the spinner can never linger over rendered content
   const b = document.getElementById('boot')
   if (b) b.style.display = 'none'
-  // a cached index.html without the #boot wrapper still carries the loose
-  // chrome — hide it too
   const sp = document.getElementById('loading-spinner')
   if (sp) sp.style.display = 'none'
   const lb = document.getElementById('loadbar')
   if (lb) lb.style.display = 'none'
-  const c = document.getElementById('credits')
-  if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
 }
-// BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
-// has loaded (the lukami-shown event from main.tsx) — and only THEN do the
-// asset preloads start: the tile/robot files, generated grounds, extracted
-// C64 campaign boards/tile sheets, and fonts under the ONE loading bar.
-// The boot screen hides only after every visual set is complete AND the
-// credit has held its minimum time.
 let tilePct = 0
 let groundPct = 0
 let c64Pct = 0
 let fontPct = 0
 let revealed = false
-let logoShownAt = 0
 let preloadsStarted = false
 const applyBootPct = () => {
   const pct = (tilePct + groundPct + c64Pct + fontPct) / 4
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1 && logoShownAt > 0 && !revealed) {
+  if (pct >= 1 && !revealed) {
     revealed = true
-    platform.loadingFinished() // portal builds: the loading screen is done
-    // reveal one frame later: the last asset's arrival dispatched resize, so
-    // the atomic preview redraw has painted before the chrome hides
-    requestAnimationFrame(() => {
-      // the credit HOLDS: at least 400 ms visible, measured from its own
-      // appearance — never a one-frame flash
-      const wait = Math.max(0, 400 - (performance.now() - logoShownAt))
-      window.setTimeout(hideLoadingScreen, wait)
-    })
+    platform.loadingFinished()
+    requestAnimationFrame(hideLoadingScreen)
   }
 }
 const startPreloads = () => {
@@ -116,17 +94,14 @@ const startPreloads = () => {
     })
   }
 }
-const onLogoShown = () => {
-  if (!logoShownAt) logoShownAt = performance.now()
+const onAppReady = () => {
   if (!preloadsStarted) {
     preloadsStarted = true
     startPreloads()
   }
   applyBootPct()
 }
-window.addEventListener('lukami-shown', onLogoShown)
-// insurance if the flag was set before this listener attached
-if ((window as unknown as { __lukamiShown?: boolean }).__lukamiShown) onLogoShown()
+onAppReady()
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
 setTimeout(hideLoadingScreen, 6000)
 
@@ -697,7 +672,7 @@ export default function App() {
           USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION" /></button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo.png')} alt="LOCOMOTION" /></button>
         </div>
         <div className="gtRight">
           <button

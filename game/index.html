@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#12101c" />
-  <meta name="description" content="Locomotion — fanowski port gry Kingsoft z Commodore 64, wydanej w 1992 roku." />
+  <meta name="description" content="Locomotion — gra Kingsoft na Commodore 64, wydana w 1992 roku." />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -15,20 +15,11 @@
 </head>
 <body>
   <div id="root"></div>
-  <!-- BOOT SCREEN: one opaque fullscreen layer covering the app until the
-       boot gate reveals it — the spinner, the load bar and the LUKAMI credit
-       live inside it. Inline-styled so the very first parse paint is already
-       the black cover. -->
+  <!-- Boot cover stays opaque until the game assets are ready. Inline styles
+       ensure the first parse paint is already the black cover. -->
   <div id="boot" style="position:fixed;inset:0;z-index:200;background:#000">
     <div id="loadbar" role="progressbar" aria-label="Ładowanie gry"><div id="loadbar-fill"></div></div>
     <div id="loading-spinner" class="spinner" role="status" aria-label="Loading game"></div>
-    <!-- revealed by main.tsx once the Yarin font has loaded; vanishes with
-         the whole layer at the reveal. -->
-    <div id="credits" style="visibility: hidden">
-      <a href="https://loleus.github.io/" target="_blank" rel="noopener noreferrer">
-        ©2026 LUKAMI
-      </a>
-    </div>
   </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
