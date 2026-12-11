@@ -15,7 +15,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { drawC64Train } from './c64Train'
+import { drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
@@ -301,6 +301,20 @@ export function renderFrame(
   }
 
   if (c64Mode) {
+    // The static source board shows station platforms but their letter labels
+    // are dynamic sprite glyphs in the original game. Reuse the exact $6AE5
+    // glyph data recovered for train destinations rather than a web font.
+    for (const st of level.stations) {
+      const edge = st.vertex.edges[0]
+      if (!edge) continue
+      const other = edge.a === st.vertex ? edge.b : edge.a
+      const dx = other.px - st.px
+      const dy = other.py - st.py
+      const length = Math.hypot(dx, dy) || 1
+      const labelX = Math.max(5, Math.min(235, st.px - dx / length * 8))
+      const labelY = Math.max(5, Math.min(187, st.py - dy / length * 8))
+      drawC64StationGlyph(ctx, st.letter, labelX, labelY)
+    }
     drawC64Hud(ctx, level.name, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }
 

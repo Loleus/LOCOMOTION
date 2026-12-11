@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Recover the real train body through the original C64 frame builder.
+"""Recover train animation frames from the original C64 VIC sprite builder.
 
-A train is not just its destination glyph. $71AF selects each active slot's
-sprite source and delegates to $C875; frame $20 selects the 24x21 body at
-$0800, while $6AE5 separately writes the destination glyph into the sprite's
-rightmost byte. The sprite body is identical for all 108 campaign levels.
+$71AF delegates all seven live sprite slots to $C875. Frames $20-$33 are
+source-authored turn/heading frames; the source writes the active frame to
+$70,X while following tile scripts. $6AE5 writes the destination glyph into
+its separate rightmost byte. We export each source frame, not a canvas-rotated
+approximation.
 """
 import hashlib
 import json
@@ -14,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from c64_startup_order import call, call_irq, depack, prepare
+from emu6502 import CPU
 
 MEMORY = (ROOT / 'tools/unpacked_game.bin').read_bytes()
 
@@ -28,6 +30,27 @@ for address, opcode in expected.items():
         raise SystemExit(f'${address:04X}: original train sprite routine changed')
 if MEMORY[0xC817 + 0x20] != 0x00 or MEMORY[0xC82F + 0x20] != 0x08:
     raise SystemExit('$20 sprite frame no longer selects original body at $0800')
+
+
+FRAME_IDS = tuple(range(0x20, 0x34))
+
+
+def source_frame(frame):
+    if frame not in FRAME_IDS:
+        raise ValueError(f'unsupported original train frame ${frame:02X}')
+    cpu = CPU(MEMORY)
+    cpu.mem[1] = 0x37
+    cpu.X = 0  # sprite slot 0 -> VIC sprite memory at $E40
+    cpu.Y = frame
+    call(cpu, 0xC875)
+    return bytes(cpu.mem[0xE40:0xE40 + 63])
+
+
+def all_source_frames():
+    frames = {frame: source_frame(frame) for frame in FRAME_IDS}
+    if len({frames[frame] for frame in FRAME_IDS}) != len(FRAME_IDS):
+        raise SystemExit('original C64 turn frame table unexpectedly contains duplicates')
+    return frames
 
 
 def source_body(level, blob):
@@ -79,9 +102,13 @@ def all_level_sprites():
 
 
 if __name__ == '__main__':
-    levels, sprite = all_level_sprites()
-    if '--json' in sys.argv:
-        print(json.dumps(list(sprite), separators=(',', ':')))
+    if '--frames-json' in sys.argv:
+        frames = all_source_frames()
+        print(json.dumps({f'{frame:02x}': list(data) for frame, data in frames.items()}, separators=(',', ':')))
     else:
-        digest = hashlib.sha256(sprite).hexdigest()[:16]
-        print(f'C64 train sprite parity ok: one $0800 body across {len(levels)} levels ({digest})')
+        levels, sprite = all_level_sprites()
+        if '--json' in sys.argv:
+            print(json.dumps(list(sprite), separators=(',', ':')))
+        else:
+            digest = hashlib.sha256(sprite).hexdigest()[:16]
+            print(f'C64 train sprite parity ok: one $0800 body across {len(levels)} levels ({digest})')

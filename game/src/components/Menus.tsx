@@ -11,7 +11,7 @@ import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDI
 import { BUILD_ID } from '../game/build'
 import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'intro' | 'editor' | 'game'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
 
 interface Props {
   screen: Screen
@@ -44,24 +44,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
-
-  // The optional intro is the original C64 title/menu screen, not explanatory
-  // replacement copy. It can be skipped with a click, Space, Enter or Escape.
-  useEffect(() => {
-    if (screen !== 'intro') return
-    const timer = window.setTimeout(() => setScreen('menu'), 10000)
-    const onKey = (event: KeyboardEvent) => {
-      if (event.code === 'Space' || event.code === 'Enter' || event.code === 'Escape') {
-        event.preventDefault()
-        setScreen('menu')
-      }
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => {
-      window.clearTimeout(timer)
-      window.removeEventListener('keydown', onKey, true)
-    }
-  }, [screen, setScreen])
 
   // Confirmations expire and cannot survive leaving/reopening settings.
   useEffect(() => {
@@ -270,7 +252,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
           <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
         </div>
-        <button className="wbtn introLaunch" onClick={() => setScreen('intro')}>OBEJRZYJ INTRO</button>
 
         {trainer && (
           <div className="wbanner">
@@ -389,14 +370,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         <div className="buildStamp">BUILD {BUILD_ID}</div>
       </>
     ))
-  }
-
-  if (screen === 'intro') {
-    return (
-      <div className="c64IntroOverlay" role="dialog" aria-modal="true" aria-label="Original C64 title screen" onClick={() => setScreen('menu')}>
-        <img src={gfxUrl('gfx/c64/menu-original.png')} alt="Oryginalny ekran tytułowy Locomotion" draggable={false} />
-      </div>
-    )
   }
 
   if (screen === 'help') {

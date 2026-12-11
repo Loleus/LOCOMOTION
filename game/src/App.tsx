@@ -24,7 +24,7 @@ import { FsButton } from './components/FsButton'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 
-type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'intro' | 'editor'
+type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
 
 interface RunState {
   levelIdx1: number
@@ -599,7 +599,7 @@ export default function App() {
 
   // level info lives in the SIDE panel, not on the board
 
-  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'intro' || screen === 'editor') {
+  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor') {
     return (
       <>
       <FsButton />
