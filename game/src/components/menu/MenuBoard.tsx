@@ -3,7 +3,7 @@
  *  started until START. Follows the level SELECT dropdown. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Engine, type EngineEvents } from '../../game/engine'
-import { renderFrame } from '../../game/render'
+import { renderFrame, waitForC64Board } from '../../game/render'
 
 export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; graphicsMode: 'hd' | 'c64' }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -19,6 +19,20 @@ export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; grap
     engineRef.current = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
     return () => { engineRef.current = null }
   }, [levelIdx1])
+  // The menu board is painted once, not every animation frame. If its native
+  // C64 capture is still loading on the first paint, request one clean redraw
+  // once that exact board is ready; otherwise the preview could stay on the
+  // generic HD tile layer and look like an offset overlay for the whole visit.
+  useEffect(() => {
+    if (graphicsMode !== 'c64') return
+    let active = true
+    const boardName = engineRef.current?.level.name
+    if (!boardName) return
+    void waitForC64Board(boardName).then(() => {
+      if (active) setFitTick((tick) => tick + 1)
+    })
+    return () => { active = false }
+  }, [levelIdx1, graphicsMode])
   // the fullscreenchange event fires BEFORE the UA applies the fullscreen
   // viewport dims — the refit is deferred two frames so the measurement
   // below reads the settled viewport; this handler does the only state bump

@@ -58,10 +58,6 @@
     --logoSize: clamp(30px, 8.5vw, 46px);
   }
 
-  .whead.wheadCenter {
-    margin-bottom: 14px;
-  }
-
   .logoGap {
     margin-top: 24px;
   }
@@ -120,10 +116,6 @@
 
   .wcard {
     --logoSize: clamp(24px, 6.5vw, 34px);
-  }
-
-  .whead.wheadCenter {
-    margin-bottom: 10px;
   }
 
   .logoGap {
@@ -228,13 +220,6 @@
   margin-top: 16px;
 }
 
-.menuBrandLogo {
-  width: min(100%, 320px);
-  margin: 0 auto 10px;
-  line-height: 0;
-}
-.menuBrandLogo img { display: block; width: 100%; height: auto; image-rendering: auto; }
-.introLaunch { margin-top: -3px; }
 
 /* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
  * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
@@ -272,22 +257,6 @@ display: inline-block;
 .logoChip .wlogo {
   width: auto;
   font-size: 1em;
-}
-
-/* Center the original title-panel artwork above the menu controls. */
-.whead.wheadCenter {
-  justify-content: center;
-  text-align: center;
-}
-
-/* wozzle spacing: the logo block is pulled AWAY from the menu items by
- * EMPTY VERTICAL SPACE (margin, not a line, not a separate panel) */
-.whead.wheadCenter {
-  margin-bottom: 26px;
-}
-
-.whead.wheadCenter>div {
-  width: 100%;
 }
 
 .wheadBtns {

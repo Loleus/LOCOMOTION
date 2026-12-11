@@ -152,18 +152,13 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // positioned inset:0 with NO max-width — spilled past the narrow editor
   // card as full-width dirt strips ("the tape"); the editor has its own
   // draft canvas and needs no campaign preview behind it
-  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, centerHead = false) => (
+  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
     <div className="wwrap" ref={wrapRef}>
       {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
       <div className="wcard">
-        <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
+        <div className="whead">
           <div>
-            {centerHead ? (
-              // The menu uses the original vertical title artwork.
-              <div className="menuBrandLogo"><img src={gfxUrl('gfx/c64/logo-brand.png')} alt="LOCOMOTION" /></div>
-            ) : (
-              <div className="wtitle">{title}</div>
-            )}
+            <div className="wtitle">{title}</div>
             {sub ? <div className="wsub">{sub}</div> : null}
           </div>
           {close && (
@@ -267,7 +262,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ), true, true)
+    ), true)
   }
 
   if (screen === 'settings') {

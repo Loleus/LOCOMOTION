@@ -55,6 +55,16 @@ export function c64BoardImage(name: string): HTMLImageElement | null {
   return readyImage(`gfx/c64/boards/board_${name}.png`)
 }
 
+/** Resolve when the exact full-screen source capture for one board has either
+ * loaded or failed. Menu previews render only once per fit, unlike gameplay's
+ * animation loop, so they must explicitly redraw after an asynchronous C64
+ * image load instead of keeping the temporary HD tile approximation. */
+export function waitForC64Board(name: string): Promise<void> {
+  if (!isOriginalBoardName(name)) return Promise.resolve()
+  const item = entry(`gfx/c64/boards/board_${name}.png`)
+  return item?.promise ?? Promise.resolve()
+}
+
 export function c64TileSheet(sheetN: number): HTMLImageElement | null {
   if (!Number.isInteger(sheetN) || sheetN < 1 || sheetN > 6) return null
   return readyImage(`gfx/c64/tiles/tiles_${sheetN}.png`)
