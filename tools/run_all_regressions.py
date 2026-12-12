@@ -36,6 +36,7 @@ REGRESSIONS = [
     'c64_same_station_oracle.py',
     'c64_stop_signal_oracle.py',
     'c64_menu_transition_sprite_audit.py', # source-driven 23-frame menu screen wipe
+    'c64_menu_circle_background_audit.py', # exact $9573 wallpaper vs menu reference
 ]
 
 
