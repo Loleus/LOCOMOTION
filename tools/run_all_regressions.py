@@ -35,6 +35,7 @@ REGRESSIONS = [
     'c64_pipeline_oracle.py',
     'c64_same_station_oracle.py',
     'c64_stop_signal_oracle.py',
+    'c64_menu_transition_sprite_audit.py', # source-driven 23-frame menu screen wipe
 ]
 
 
