@@ -739,22 +739,25 @@ display: inline-block;
 
 
 
-/* The HUD/editor logo uses the EXACT same complete frame as the menu logo:
- * cream edge, brown fill and hard dark shadow come from .logoChip; the
- * chrome lettering and its rim shadow come from the inner .wlogo. Only the
- * overall scale is smaller for the in-game corner button. */
+/* Keep the recovered menu wordmark itself in the HUD/editor corner: no
+ * inherited cream tile, brown fill, gray image matte or raised button frame. */
 .gtLogo {
   font-size: 17px;
   line-height: 1;
   cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .gtLogo .wlogo {
   width: auto;
   font-size: 1em;
 }
-.gtLogo.logoChip { padding: 2px; line-height: 0; }
-.brandChipImage { display: block; width: 108px; height: 19px; object-fit: contain; background: #444; image-rendering: pixelated; }
+.gtLogo.logoChip { padding: 0; line-height: 0; border: 0; background: transparent; box-shadow: none; }
+.brandChipImage { display: block; width: 108px; height: 19px; object-fit: contain; background: transparent; image-rendering: pixelated; }
 
 .gameSide {
   position: absolute;
