@@ -47,10 +47,74 @@ Measured IRQ durations in this simplified instruction/scanline model ranged
 from 81 to 1,655 modeled CPU cycles (mean about 670). That spread reflects
 source-path work and raster waits in the diagnostic model, not a cycle-exact
 hardware timing claim: bus steals and pixel timing are omitted. The recurring
-line-5 compare and RTI/stack checks are verified for this boot phase; coverage
-of the handler's alternate gameplay branches remains open. The longer run's
-later low-memory continuation is still a diagnostic limitation and is not
-evidence of an IRQ or game defect.
+line-5 compare and RTI/stack checks are verified for this startup phase; the
+natural capture does not take the alternate gameplay branches. A separate
+seeded model probe below now exercises several of them, without establishing
+that those states occur in authentic gameplay. The longer run's later low-
+memory continuation is still a diagnostic limitation, not evidence of an IRQ
+or game defect.
+
+## Seeded alternate IRQ path probe (not a boot trace)
+
+`python3 tools/c64_raster_irq_branch_oracle.py` adds repeatable **model-only
+instruction-path coverage** for the branch not reached by the natural intro
+capture. The fixture raises a modelled line-5 compare, then enters the original
+RAM vector `$8628`. Its explicitly seeded branch values are `$9F59=0`,
+`$8626=$3B`, and `$9F58=0`: the source at `$8643-$8659` then reaches `$9504`
+(sprite register updates), the two `$92C2` calls, `$87CD`, and the `$8680`
+raster polling loop before acknowledging `$D019` and returning through
+`$86B5`/RTI. With the image's `$9A97=0` and `$92B0=0`, it also reaches
+`$91F7` once. The fixture checks sprite-register writes, four polling clears,
+RTI register/status restoration, SP balance, and VIC acknowledgement. The
+`$91F7` call reaches the diagnostic machine's KERNAL stub at `$EA87`; this
+confirms instruction flow into the polling routine, not actual KERNAL keyboard
+behavior.
+
+A second fixture in the same script seeds `$9A96=1`, `$9A97=$40`,
+`$9A98=0` (values associated with the `$9A5E/$9A92` setup) and runs 24
+modelled raster IRQs against a tiny synthetic idle loop. It observes 23 calls
+to `$9A4B`, after which that routine clears `$9A96/$9A97`; the 24th IRQ no
+longer takes that sub-branch. All 24 entries return with balanced SP. This
+extends coverage of the animation timer, but remains a seeded state-machine
+test rather than a natural startup/gameplay trace.
+
+A third fixture seeds a one-character keyboard buffer (`$C6=1`, `$0277=$0D`)
+and `$92AF=1`. With the diagnostic `$EA87` KERNAL stub, `$91F7` parses the
+queued Return byte and sets `$92B0` at `$9233`; the next modelled IRQ then takes
+the opposite gate, skipping `$91F7` and `$87CD`. Both entries reach RTI with
+balanced SP. This covers the parser transition from prepared RAM, not actual
+KERNAL/CIA key acquisition or a naturally observed gameplay context.
+
+A fourth fixture seeds `$939A=0` to follow the other `$92C2` path through the
+`$DC00` port-A reads, the `$939A` state transition, and the return at `$9399`.
+The current machine model supplies fixed `$FF` for CIA reads, so this is only
+the model's no-input route; it does not establish real key/joystick handling.
+
+These are **test inputs, not a captured original gameplay snapshot**: the
+combined values are seeded to isolate the source branch, and the test does not
+claim that this sequence occurs during an authentic C64 boot or gameplay. In
+the source, `$9F59=0` is assigned at `$8044`, `$8626=$3B` at `$9E9A`, and
+`$9F58=0` at `$85F5` (also `$9F29`); they have not been observed together on a
+verified natural execution. `$9EA4` instead clears `$8626`, so it should not be
+read as evidence for the combined fixture state. The probe establishes that
+the present subset can execute the selected handler instructions coherently
+under the fixture, not that its VIC line/pixel timing or hardware behavior is
+cycle-exact.
+
+The first one-IRQ fixture leaves the `$9A97`-gated `$9A4B` timer inactive; the
+separate 24-IRQ fixture above covers that timer. Both sides of the `$92B0`
+gate are covered, and the `$9233` producer is exercised from a seeded queue;
+actual keyboard acquisition and its natural gameplay context remain
+unverified. `$92C2` has model-only coverage for its fixed-`$FF` CIA input, not
+for configurable peripheral states. The earlier million-instruction capture
+still provides separate natural startup evidence. Keep these categories
+distinct when interpreting future coverage.
+
+The checked snapshot also contains a separate trainer prompt at `$0121 →
+$0F00` which asks two Y/N questions and patches the crash-budget and clock
+code; see `C64_TRAINER_INPUT_ANALYSIS.md` and
+`c64_trainer_prompt_oracle.py`. Raster captures here start at `$8000` and do
+not traverse that prompt, so they are not full startup traces.
 
 ## Natural wait cadence through both intro text cards
 

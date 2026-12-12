@@ -26,6 +26,10 @@ Użytkownik potwierdził, że cyfry/litery w grze i oknie informacji oraz grafik
 
 Zmiana z commita `243d603` — wspólny anchor oparty o ramkę `$20` — przesunęła pociąg poza środek pojedynczego toru i została cofnięta na żądanie użytkownika. Renderer wrócił do centrowania każdej oryginalnej ramki na trasie. Wniosek o różnicy środków bounding-boxów nie był wystarczającym dowodem na przyczynę widocznego uskoku; nie używać go jako podstawy kolejnych zmian. Nie zmieniać geometrii/anchoru pociągów ani pozycji liter stacji bez najpierw ustalonego źródłowego artefaktu i jego przyczyny.
 
+## Nowy trop: prompt hasła
+
+Statyczna analiza `tools/unpacked_game.bin` wskazuje na dispatch state 9 do `$851C` po wybraniu pozycji z wyzerowaną flagą `$819E,X` w ścieżce `$813C`. Handler porównuje cztery bajty z tablicą od `$9177`; napisy promptu są w `$8EE4–$8F17`. To dowód implementacji statycznej, nie zaobserwowanego ekranu. Seeded probe `$91C3/$91F7` z GETIN-hookiem pokazał, że wpisanie literalnych rekordów nie daje bajtów tabeli po translacji, więc działające hasła pozostają nierozstrzygnięte. Tabela nie jest wyświetlaną listą kodów. Szczegóły, parser i granice dowodów: `tools/C64_LEVEL_PASSWORD_ANALYSIS.md`, `tools/c64_level_password_oracle.py`.
+
 ## Nadal nieustalone
 
 - Nie zidentyfikowano procedury renderującej rekordy tekstowe menu, ekranu wpisywania nicku ani ekranu przejściowego.
