@@ -660,13 +660,6 @@ export default function App() {
             return next
           })
         }}
-        onImportC64Banks={(banks) => {
-          setSave((prev) => {
-            const next = { ...prev, c64Banks: banks }
-            persist(next)
-            return next
-          })
-        }}
         onUnlockAll={() => {
           setSave((prev) => {
             const next = { ...prev, maxLevel: LEVEL_COUNT }

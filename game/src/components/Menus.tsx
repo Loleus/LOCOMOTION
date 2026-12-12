@@ -7,7 +7,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
-import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard, type C64BankStore } from '../game/storage'
+import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
@@ -31,11 +31,10 @@ interface Props {
   onSaveBoard: (b: CustomBoard) => void
   onDeleteBoard: (name: string) => void
   onImportBoards: (bs: CustomBoard[]) => void
-  onImportC64Banks: (banks: C64BankStore) => void
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, onImportC64Banks, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -486,7 +485,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         onExit={() => setScreen(editorReturnScreen.current)}
         showToast={showToast}
         boards={save.customBoards}
-        c64Banks={save.c64Banks}
         onPlayCustom={(b) => {
           setEditBoard(b)
           onPlayCustom(b)
@@ -495,7 +493,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         onImportBoards={(bs) => {
           for (const b of bs) onSaveBoard(b)
         }}
-        onImportBanks={onImportC64Banks}
         onResetLevels={resetLevels}
       />
     )

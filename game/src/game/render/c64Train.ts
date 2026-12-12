@@ -31,15 +31,6 @@ export function c64StationWarningColor(count: number, phase: number): string | n
   return (phase & 255) < 15 ? C64_PALETTE_RGB[7] : C64_PALETTE_RGB[10]
 }
 
-/** Position of the original station-letter plate relative to its terminal
- * rail. A1's captured bitmap pins vertical-track labels to the left and
- * horizontal-track labels above the rail. */
-export function c64StationMarkerPosition(stationX: number, stationY: number, trackX: number, trackY: number): { x: number; y: number } {
-  return Math.abs(trackX) >= Math.abs(trackY)
-    ? { x: Math.round(stationX), y: Math.round(stationY) - 9 }
-    : { x: Math.round(stationX) - 8, y: Math.round(stationY) - 1 }
-}
-
 function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number, trainColor: string) {
   for (let pair = 0; pair < 4; pair++) {
     const colorCode = (packed >> (6 - pair * 2)) & 3
@@ -109,49 +100,6 @@ export function c64TrainFrameForHeading(headingX: number, headingY: number): num
   return selected.id
 }
 
-/** Keep the bonus parcel adjacent to the train in every cardinal direction.
- * Northbound uses the requested upper-left corner at the destination-letter
- * row; the other headings rotate the badge to a clear tile corner instead of
- * leaving a stray mark behind the letter. */
-export function c64TrainArtifactPosition(x: number, y: number, headingX: number, headingY: number): { x: number; y: number } | null {
-  if (Math.hypot(headingX, headingY) < 0.5) return null
-  const tileLeft = Math.floor(x / 24) * 24
-  const tileTop = Math.floor(y / 24) * 24
-  if (Math.abs(headingY) >= Math.abs(headingX)) {
-    if (headingY < 0) {
-      const frameId = c64TrainFrameForHeading(headingX, headingY)
-      const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
-      return {
-        x: tileLeft + 1,
-        y: Math.round(y - layout.centerY) + C64_TRAIN_GLYPH_PLACEMENT.rowOffset,
-      }
-    }
-    return { x: tileLeft + 18, y: tileTop + 18 }
-  }
-  return headingX > 0
-    ? { x: tileLeft + 18, y: tileTop + 1 }
-    : { x: tileLeft + 1, y: tileTop + 18 }
-}
-
-/** Draw a compact pixel-art parcel without smoothing or covering the train's
- * own destination glyph. This bonus badge is a UI adaptation, not source C64 art. */
-export function drawC64TrainArtifact(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.save()
-  // Five-by-five parcel, using the original palette's gold and brown tones.
-  ctx.fillStyle = C64_PALETTE_RGB[9]
-  ctx.fillRect(x + 1, y, 3, 1)
-  ctx.fillRect(x, y + 1, 5, 3)
-  ctx.fillRect(x + 1, y + 4, 3, 1)
-  ctx.fillStyle = C64_PALETTE_RGB[7]
-  ctx.fillRect(x + 1, y + 1, 3, 3)
-  ctx.fillStyle = C64_PALETTE_RGB[9]
-  ctx.fillRect(x + 2, y + 1, 1, 3)
-  ctx.fillRect(x + 1, y + 2, 3, 1)
-  ctx.fillStyle = C64_PALETTE_RGB[1]
-  ctx.fillRect(x + 1, y + 1, 1, 1)
-  ctx.restore()
-}
-
 /** Paint a source $6AE5 station/destination glyph using its VIC multicolor
  * byte; the art bytes themselves are generated from the original program. */
 export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, color = C64_PALETTE_RGB[1]) {
@@ -168,18 +116,6 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
       }
     }
   }
-}
-
-/** Station markers in the captured board are yellow glyphs on a black plate;
- * train destination letters keep using the transparent sprite glyph above. */
-export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, color = C64_PALETTE_RGB[7]) {
-  const left = Math.round(centerX) - 4
-  const top = Math.round(centerY) - 3
-  ctx.save()
-  ctx.fillStyle = C64_PALETTE_RGB[0]
-  ctx.fillRect(left, top, 8, 6)
-  ctx.restore()
-  drawC64StationGlyph(ctx, letter, centerX, centerY, color)
 }
 
 /** Draw one original 24x21 VIC collision frame without rotation. $7053
@@ -200,7 +136,7 @@ export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64Cras
 
 /** Draw the nearest source-authored train frame for the travel tangent. The
  * `$6AE5` goal glyph remains upright in its source-declared sprite byte. */
-export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true, showArtifact = true) {
+export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
   if (Math.abs(headingX) + Math.abs(headingY) < 1e-8) {
@@ -228,11 +164,5 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
     for (let row = 0; row < glyph.length; row++) {
       drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
     }
-  }
-  // The requested train artifact is a visual marker, not the gameplay bonus
-  // flag: it appears beside every train in a direction-specific tile corner.
-  if (showArtifact) {
-    const artifact = c64TrainArtifactPosition(x, y, headingX, headingY)
-    if (artifact) drawC64TrainArtifact(ctx, artifact.x, artifact.y)
   }
 }

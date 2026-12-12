@@ -1,7 +1,3 @@
-import { emptyC64BankStore, normalizeC64BankStore } from './c64Banks'
-export type { C64BankStore } from './c64Banks'
-import type { C64BankStore } from './c64Banks'
-
 export interface Settings {
   musicOn: boolean
   sfxOn: boolean
@@ -75,7 +71,6 @@ export interface SaveData {
   scores: ScoreEntry[]
   lastScore: number
   customBoards: CustomBoard[] // editor plans (played as U:... levels, no campaign scoring)
-  c64Banks: C64BankStore // native editor banks M-X; each populated slot is the exact 462-byte save image
 }
 
 const KEY = 'locobots-save-v2'
@@ -89,7 +84,6 @@ const DEFAULTS: SaveData = {
   scores: [],
   lastScore: 0,
   customBoards: [],
-  c64Banks: emptyC64BankStore(),
 }
 
 /** total levels — keep in sync with LEVEL_COUNT (engine data) */
@@ -151,7 +145,6 @@ export function loadSave(): SaveData {
       scores: sanitizeScores(src.scores),
       lastScore: src.lastScore ?? 0,
       customBoards: Array.isArray(src.customBoards) ? src.customBoards.slice(0, 20) : [],
-      c64Banks: normalizeC64BankStore(src.c64Banks),
       playerName: typeof src.playerName === 'string' && src.playerName.trim() ? src.playerName.trim().slice(0, 12) : 'Player',
     }
   } catch {
