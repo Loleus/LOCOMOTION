@@ -7,11 +7,11 @@ export interface Settings {
   trainerNoCollisions: boolean // TRAINER: trains cannot crash
   trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
   graphicsMode: 'hd' | 'c64'
-  graphicsPalette: 'color' | 'bw' | 'green'
   crtEnabled: boolean
   crtAntialiasing: boolean
   crtRasterWidth: number
   crtIntensity: number
+  crtColorMode: 'color' | 'bw' | 'mono'
 }
 
 export interface ScoreEntry {
@@ -37,6 +37,12 @@ export interface CustomBoardParams {
   speed: 'slow' | 'normal' | 'fast'
   destInfo: boolean
 }
+
+export const CRT_MODE_DEFAULTS = {
+  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
+  bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
+  mono: { crtAntialiasing: false, crtRasterWidth: 1, crtIntensity: 0.45 },
+} as const
 
 export const DEFAULT_CUSTOM_PARAMS: CustomBoardParams = {
   orders: 5,
@@ -71,7 +77,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64', graphicsPalette: 'color', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -111,10 +117,9 @@ export function loadSave(): SaveData {
     const src = { ...legacy, ...parsed }
     const storedSettings = { ...(src.settings ?? {}) } as Partial<Settings> & {
       graphicsPalette?: unknown
-      crtColorMode?: unknown
     }
-    // Drop the obsolete CRT-only color selector from older saves.
-    delete storedSettings.crtColorMode
+    // Drop the unrelated C64-palette field introduced by the previous UI.
+    delete storedSettings.graphicsPalette
     return {
       // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
       // only the press itself opens the audio context (iOS keeps it closed
@@ -123,7 +128,7 @@ export function loadSave(): SaveData {
         ...DEFAULTS.settings,
         ...storedSettings,
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
-        graphicsPalette: src.settings?.graphicsPalette === 'bw' || src.settings?.graphicsPalette === 'green' ? src.settings.graphicsPalette : 'color',
+        crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
         crtEnabled: src.settings?.crtEnabled !== false,
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),

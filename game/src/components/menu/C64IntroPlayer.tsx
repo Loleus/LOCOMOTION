@@ -3,7 +3,7 @@ import { gfxUrl } from '../../game/render'
 import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
 import { C64OriginalMenu } from './C64OriginalMenu'
 
-type Props = { onExit: () => void; onMenu: () => void; palette: 'color' | 'bw' | 'green'; crt: CrtShaderParams }
+type Props = { onExit: () => void; onMenu: () => void; crt: CrtShaderParams }
 type IntroPhase = { kind: 'text' | 'blank' | 'bitmap' | 'wipe'; card?: 0 | 1; path?: string; duration: number }
 type View = { phase: number; textStep: number; wipeFrame: number }
 
@@ -66,7 +66,7 @@ function sameView(a: View, b: View) {
   return a.phase === b.phase && a.textStep === b.textStep && a.wipeFrame === b.wipeFrame
 }
 
-export function C64IntroPlayer({ onExit, onMenu, palette, crt }: Props) {
+export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
   const [view, setView] = useState<View>({ phase: 0, textStep: 0, wipeFrame: 0 })
   const rasterCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const endRef = useRef(onMenu)
@@ -148,7 +148,7 @@ export function C64IntroPlayer({ onExit, onMenu, palette, crt }: Props) {
   return (
     <main className="c64IntroShell">
       {(phase.kind === 'text' || phase.kind === 'bitmap') && (
-        <div className="c64IntroRaster" data-c64-palette={palette} aria-label={phase.kind === 'text' ? (phase.card === 0 ? 'KINGSOFT PRESENTS' : 'A GAME BY') : (phase.path?.includes('final') ? 'LOCOMOTION title card' : 'PRESTIGE title card')}>
+        <div className="c64IntroRaster" aria-label={phase.kind === 'text' ? (phase.card === 0 ? 'KINGSOFT PRESENTS' : 'A GAME BY') : (phase.path?.includes('final') ? 'LOCOMOTION title card' : 'PRESTIGE title card')}>
           <canvas ref={rasterCanvasRef} width={320} height={200} aria-hidden="true" />
         </div>
       )}
@@ -159,7 +159,6 @@ export function C64IntroPlayer({ onExit, onMenu, palette, crt }: Props) {
           onEditor={onExit}
           revealFrame={view.wipeFrame}
           transitionOnly
-          palette={palette}
           crt={crt}
         />
       )}

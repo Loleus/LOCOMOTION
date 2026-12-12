@@ -6,9 +6,9 @@ import { Engine, type EngineEvents } from '../../game/engine'
 import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, renderFrame, waitForC64Board } from '../../game/render'
 import type { CrtShaderParams } from '../../game/render/crtShader'
 
-type Props = { levelIdx1: number; graphicsMode: 'hd' | 'c64'; graphicsPalette: 'color' | 'bw' | 'green'; crt: CrtShaderParams }
+type Props = { levelIdx1: number; graphicsMode: 'hd' | 'c64'; crt: CrtShaderParams }
 
-export function MenuBoard({ levelIdx1, graphicsMode, graphicsPalette, crt }: Props) {
+export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<Engine | null>(null)
   const [fitTick, setFitTick] = useState(0)
@@ -69,9 +69,9 @@ export function MenuBoard({ levelIdx1, graphicsMode, graphicsPalette, crt }: Pro
     const onResize = () => setFitTick((t) => t + 1)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [levelIdx1, fitTick, graphicsMode, graphicsPalette, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [levelIdx1, fitTick, graphicsMode, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
   return (
-    <div className="menuBoardViewport" data-graphics-mode={graphicsMode} data-graphics-palette={graphicsPalette}>
+    <div className="menuBoardViewport" data-graphics-mode={graphicsMode}>
       <div className="menuBoardSurface">
         <canvas ref={ref} className="menuBoard" />
       </div>

@@ -506,6 +506,6 @@ export function renderFrame(
   if (c64Mode && c64Raster) {
     blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height)
   }
-  if (opts.crt) renderC64Crt(canvas, { ...opts.crt, enabled: opts.crt.enabled && c64Mode })
+  if (opts.crt) renderC64Crt(canvas, opts.crt)
 }
 

@@ -138,7 +138,7 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7 } })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7, colorMode: 'color' as const } })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
@@ -721,7 +721,7 @@ export default function App() {
         )}
       </div>
       <div className="stage" ref={stageRef}>
-          <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode} data-graphics-palette={save.settings.graphicsPalette}>
+          <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}
