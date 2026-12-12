@@ -165,6 +165,15 @@ export default function App() {
   const saveRef = useRef(save)
   saveRef.current = save
 
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.crtEnabled = String(save.settings.crtEnabled)
+    root.dataset.crtAntialiasing = String(save.settings.crtAntialiasing)
+    root.dataset.crtColorMode = save.settings.crtColorMode
+    root.style.setProperty('--crt-raster-width', String(save.settings.crtRasterWidth))
+    root.style.setProperty('--crt-intensity', String(save.settings.crtIntensity))
+  }, [save.settings.crtEnabled, save.settings.crtAntialiasing, save.settings.crtColorMode, save.settings.crtRasterWidth, save.settings.crtIntensity])
+
   // Live changes in the pause/settings screen apply to the current run.
   useEffect(() => {
     if (!engineRef.current || !run) return
@@ -721,6 +730,7 @@ export default function App() {
         )}
       </div>
       <div className="stage" ref={stageRef}>
+          <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}
@@ -730,8 +740,8 @@ export default function App() {
             onPointerCancel={endTurbo}
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
-
           />
+          </div>
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
           )}

@@ -8,6 +8,11 @@ export interface Settings {
   trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
   graphicsMode: 'hd' | 'c64'
   graphicsPalette: 'color' | 'bw' | 'green'
+  crtEnabled: boolean
+  crtAntialiasing: boolean
+  crtRasterWidth: number
+  crtIntensity: number
+  crtColorMode: 'color' | 'bw' | 'mono'
 }
 
 export interface ScoreEntry {
@@ -67,7 +72,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64', graphicsPalette: 'color' },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64', graphicsPalette: 'color', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -78,6 +83,12 @@ const DEFAULTS: SaveData = {
 
 /** total levels — keep in sync with LEVEL_COUNT (engine data) */
 const MAX_LEVELS = 108
+
+function clampSettingNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(min, Math.min(max, value))
+    : fallback
+}
 
 export function loadSave(): SaveData {
   try {
@@ -108,6 +119,11 @@ export function loadSave(): SaveData {
         ...(src.settings ?? {}),
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
         graphicsPalette: src.settings?.graphicsPalette === 'bw' || src.settings?.graphicsPalette === 'green' ? src.settings.graphicsPalette : 'color',
+        crtEnabled: src.settings?.crtEnabled !== false,
+        crtAntialiasing: src.settings?.crtAntialiasing === true,
+        crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),
+        crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.7),
+        crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
         musicOn: false,
         sfxOn: false,
       },

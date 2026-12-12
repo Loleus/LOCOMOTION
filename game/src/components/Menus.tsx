@@ -344,6 +344,27 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               </button>
             ))}
           </div>
+          <label className="crtSettingToggle">
+            <span>CRT RASTER SHADER</span>
+            <input type="checkbox" checked={save.settings.crtEnabled} onChange={(e) => setSettings({ crtEnabled: e.target.checked })} />
+          </label>
+          {save.settings.crtEnabled && <div className="crtSettingsPanel">
+            <label className="crtSettingToggle">
+              <span>ANTIALIASING</span>
+              <input type="checkbox" checked={save.settings.crtAntialiasing} onChange={(e) => setSettings({ crtAntialiasing: e.target.checked })} />
+            </label>
+            <label className="crtRangeSetting">
+              <span>RASTER WIDTH <b>{save.settings.crtRasterWidth.toFixed(1)}×</b></span>
+              <input type="range" min="0.5" max="2.5" step="0.1" value={save.settings.crtRasterWidth} onChange={(e) => setSettings({ crtRasterWidth: Number(e.target.value) })} />
+            </label>
+            <label className="crtRangeSetting">
+              <span>CRT INTENSITY <b>{Math.round(save.settings.crtIntensity * 100)}%</b></span>
+              <input type="range" min="0" max="1" step="0.05" value={save.settings.crtIntensity} onChange={(e) => setSettings({ crtIntensity: Number(e.target.value) })} />
+            </label>
+            <div className="wgrid3 crtColorModes" role="group" aria-label="CRT display color">
+              {(['color', 'bw', 'mono'] as const).map((mode) => <button key={mode} type="button" aria-pressed={save.settings.crtColorMode === mode} className={`wbtn ${save.settings.crtColorMode === mode ? 'on-green' : 'muted'}`} onClick={() => setSettings({ crtColorMode: mode })}>{mode === 'bw' ? 'B/W' : mode.toUpperCase()}</button>)}
+            </div>
+          </div>}
         </div>
         <div className="wgrid3 trainerRow">
           {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}

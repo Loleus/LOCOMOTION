@@ -166,3 +166,61 @@
   .c64IntroTopControls button { padding: 4px 7px; font-size: 10px; }
   .c64IntroEvidenceNote { font-size: 9px; }
 }
+
+/* Wozzle-style CRT controls: scan raster, phosphor mask, vignette, palette and AA. */
+:root {
+  --crt-raster-width: 1.4;
+  --crt-intensity: 0.7;
+  --crt-line-px: calc(var(--crt-raster-width) * 3px);
+}
+.gameCrtScreen {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  isolation: isolate;
+}
+.gameCrtScreen::after,
+.c64OriginalScreen::after,
+.c64IntroRaster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 1.5%;
+  pointer-events: none;
+  opacity: calc(var(--crt-intensity) * 0.72);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--crt-line-px) * 0.55), rgba(0,0,0,0.55) var(--crt-line-px)),
+    repeating-linear-gradient(to right, rgba(255,50,50,0.055) 0 1px, rgba(50,255,120,0.035) 1px 2px, rgba(80,100,255,0.055) 2px 3px),
+    radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,0.52) 100%);
+  box-shadow: inset 0 0 18px rgba(0,0,0,0.42);
+}
+.c64OriginalScreen::after,
+.c64IntroRaster::after { display: none; }
+html[data-crt-enabled="true"] .gameCrtScreen[data-graphics-mode="c64"]::after,
+html[data-crt-enabled="true"] .c64OriginalScreen::after,
+html[data-crt-enabled="true"] .c64IntroRaster::after { display: block; }
+html[data-crt-enabled="true"][data-crt-color-mode="bw"] .gameCrtScreen[data-graphics-mode="c64"],
+html[data-crt-enabled="true"][data-crt-color-mode="bw"] .c64OriginalScreen,
+html[data-crt-enabled="true"][data-crt-color-mode="bw"] .c64IntroRaster { filter: grayscale(1); }
+html[data-crt-enabled="true"][data-crt-color-mode="mono"] .gameCrtScreen[data-graphics-mode="c64"],
+html[data-crt-enabled="true"][data-crt-color-mode="mono"] .c64OriginalScreen,
+html[data-crt-enabled="true"][data-crt-color-mode="mono"] .c64IntroRaster { filter: grayscale(1) sepia(1) saturate(5) hue-rotate(75deg); }
+html[data-crt-enabled="true"][data-crt-antialiasing="true"] .gameCrtScreen[data-graphics-mode="c64"] canvas,
+html[data-crt-enabled="true"][data-crt-antialiasing="true"] .c64OriginalScreen canvas,
+html[data-crt-enabled="true"][data-crt-antialiasing="true"] .c64IntroRaster img { image-rendering: auto !important; }
+html[data-crt-enabled="true"][data-crt-antialiasing="false"] .gameCrtScreen[data-graphics-mode="c64"] canvas,
+html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64OriginalScreen canvas,
+html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64IntroRaster img { image-rendering: pixelated !important; }
+
+.crtSettingToggle,
+.crtRangeSetting { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #e7dfc7; font: 11px/1.3 var(--mono, monospace); letter-spacing: .06em; }
+.crtSettingToggle { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(220,220,220,.18); }
+.crtSettingToggle input { accent-color: #69ce68; width: 17px; height: 17px; }
+.crtSettingsPanel { display: grid; gap: 8px; margin-top: 7px; padding: 8px; border: 1px solid rgba(220,220,220,.18); background: rgba(0,0,0,.35); }
+.crtRangeSetting { display: grid; gap: 5px; }
+.crtRangeSetting span { display: flex; justify-content: space-between; }
+.crtRangeSetting b { color: #ffe38a; }
+.crtRangeSetting input { width: 100%; accent-color: #69ce68; }
+.crtColorModes { gap: 4px; }
+.crtColorModes .wbtn { min-width: 0; padding-inline: 3px; }
