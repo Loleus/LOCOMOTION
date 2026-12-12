@@ -6,7 +6,8 @@ import { renderFrame, gfxUrl } from '../../game/render'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../../game/storage'
-import { DEFAULT_CUSTOM_PARAMS, type CustomBoard, type CustomBoardParams } from '../../game/storage'
+import { DEFAULT_CUSTOM_PARAMS, type CustomBoard, type CustomBoardParams, type C64BankStore } from '../../game/storage'
+import { C64_BANK_LETTERS, isC64BankStore, normalizeC64BankStore } from '../../game/c64Banks'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../../game/customBoard'
 
 function loadPalPos(): { x: number; y: number } | null {
@@ -29,16 +30,18 @@ const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLe
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
+export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, c64Banks, onPlayCustom, onDeleteBoard, onImportBoards, onImportBanks, onResetLevels }: {
   initial: CustomBoard | null
   onPlay: (idx: number) => void
   onSave: (b: CustomBoard) => void
   onExit: () => void
   showToast: (m: string) => void
   boards: CustomBoard[]
+  c64Banks: C64BankStore
   onPlayCustom: (b: CustomBoard) => void
   onDeleteBoard: (nm: string) => void
   onImportBoards: (bs: CustomBoard[]) => void
+  onImportBanks: (banks: C64BankStore) => void
   onResetLevels: () => void
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -238,35 +241,44 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
 
   // ===== plan library + JSON transfer + originals — ALL inside the editor =====
   const exportJson = () => {
-    const data = JSON.stringify({ v: 1, boards }, null, 2)
+    const data = JSON.stringify({ v: 2, boards, banks: Object.fromEntries(C64_BANK_LETTERS.map((letter) => [letter, c64Banks[letter]])) }, null, 2)
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
     a.download = 'locobots-plany.json'
     a.click()
     URL.revokeObjectURL(url)
-    showToast(`Wyeksportowano ${boards.length} plan(ów) do JSON.`)
+    const bankCount = C64_BANK_LETTERS.filter((letter) => c64Banks[letter] !== null).length
+    showToast(`JSON: ${boards.length} plan(ów), banki M–X (${bankCount} zapisanych).`)
   }
   const importJson = (file: File) => {
     const rd = new FileReader()
     rd.onload = () => {
       try {
-        const j = JSON.parse(String(rd.result)) as { boards?: unknown } | unknown[]
-        const list = Array.isArray(j) ? j : Array.isArray(j.boards) ? j.boards : null
-        if (!list) throw new Error('no boards')
+        const parsed = JSON.parse(String(rd.result)) as unknown
+        const root = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? parsed as { boards?: unknown; banks?: unknown }
+          : null
+        const list = Array.isArray(parsed) ? parsed : Array.isArray(root?.boards) ? root.boards : null
+        const hasBanks = !!root && Object.prototype.hasOwnProperty.call(root, 'banks')
+        if (hasBanks && !isC64BankStore(root!.banks)) throw new Error('invalid banks')
+        if (!list && !hasBanks) throw new Error('no content')
         const valid: CustomBoard[] = []
-        for (const it of list as unknown[]) {
+        for (const it of list ?? []) {
           const b = it as { name?: unknown; edges?: unknown; stations?: unknown; params?: unknown }
           if (typeof b.name !== 'string' || !b.name.startsWith('U:')) continue
           if (!Array.isArray(b.edges) || !Array.isArray(b.stations)) continue
           const imported = { name: b.name, edges: b.edges as number[][], stations: b.stations as [number, number][] }
           valid.push({ ...imported, params: b.params && typeof b.params === 'object' ? { ...DEFAULT_CUSTOM_PARAMS, ...(b.params as Partial<CustomBoardParams>) } : undefined })
         }
-        if (!valid.length) throw new Error('empty')
-        onImportBoards(valid)
-        showToast(`Zaimportowano ${valid.length} plan(ów).`)
+        if (list && !valid.length && !hasBanks) throw new Error('empty')
+        if (valid.length) onImportBoards(valid)
+        if (hasBanks) onImportBanks(normalizeC64BankStore(root!.banks))
+        const bankCount = hasBanks ? C64_BANK_LETTERS.filter((letter) => (root!.banks as C64BankStore)[letter] !== null).length : null
+        const summary = [valid.length ? `${valid.length} plan(ów)` : '', bankCount !== null ? `banki M–X (${bankCount} zapisanych)` : ''].filter(Boolean).join(', ')
+        showToast(`Zaimportowano: ${summary}.`)
       } catch {
-        showToast('Błędny plik JSON — planów nie zmieniono.')
+        showToast('Błędny plik JSON — plany i banki niezmienione.')
       }
     }
     rd.readAsText(file)

@@ -21,6 +21,8 @@
     "test:routes:engine": "esbuild tools/c64-engine-route-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-engine-route.mjs && node node_modules/.tmp/c64-engine-route.mjs",
     "test:routes:flip": "esbuild tools/c64-engine-flip-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-engine-flip.mjs && node node_modules/.tmp/c64-engine-flip.mjs",
     "test:tiles": "esbuild tools/c64-tile-table-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-tile-table.mjs && node node_modules/.tmp/c64-tile-table.mjs",
+    "test:c64:banks": "esbuild tools/c64-bank-format-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/c64-bank-format.mjs && node node_modules/.tmp/c64-bank-format.mjs",
+    "test:c64:train-artifact": "esbuild tools/c64-train-artifact-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-train-artifact.mjs && node node_modules/.tmp/c64-train-artifact.mjs",
     "test:buffer": "esbuild tools/c64-route-buffer-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-route-buffer.mjs && node node_modules/.tmp/c64-route-buffer.mjs",
     "test:startup": "esbuild tools/c64-campaign-startup-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-campaign-startup.mjs && node node_modules/.tmp/c64-campaign-startup.mjs",
     "build:pwa": "node scripts/build.mjs pwa",

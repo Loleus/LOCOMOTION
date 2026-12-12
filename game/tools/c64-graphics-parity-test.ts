@@ -138,7 +138,7 @@ assert.deepEqual(C64_TRAIN_SPRITE, spriteOracle, 'frame $20 must match the origi
 assert.equal(C64_TRAIN_SPRITE.length, 63, 'original VIC train body has 21 rows of three bytes')
 const assertNativeTrainMask = (headingX: number, headingY: number, frameId: number, showDestination = false) => {
   const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
-  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, headingX, headingY, showDestination)
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, headingX, headingY, showDestination, false)
   const actual = ctx.getImageData(0, 0, 48, 48).data
   const sourceFrame = C64_TRAIN_FRAMES[frameId.toString(16).padStart(2, '0')]
   const opaque = (x: number, y: number) => {
@@ -194,7 +194,7 @@ drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64Pale
 assert.notDeepEqual(verticalCtx.getImageData(0, 0, 48, 48).data, trainPixels, 'C64 sprite orientation must change between horizontal and vertical track')
 const axisBounds = (horizontal: boolean) => {
   const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
-  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, horizontal ? 1 : 0, horizontal ? 0 : 1, false)
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, horizontal ? 1 : 0, horizontal ? 0 : 1, false, false)
   const data = ctx.getImageData(0, 0, 48, 48).data
   let minX = 48, minY = 48, maxX = -1, maxY = -1
   for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (data[(y * 48 + x) * 4 + 3]) {
@@ -210,7 +210,7 @@ assert.ok(Math.abs((horizontalBody.minY + horizontalBody.maxY + 1) / 2 - 24) < 1
 const renderHeading = (degrees: number) => {
   const canvas = createCanvas(64, 64), ctx = canvas.getContext('2d')
   const angle = degrees * Math.PI / 180
-  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 32, 32, Math.cos(angle), Math.sin(angle), false)
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 32, 32, Math.cos(angle), Math.sin(angle), false, false)
   return ctx.getImageData(0, 0, 64, 64).data
 }
 const paletteSet = new Set(C64_PALETTE_RGB.map(rgb => rgb.slice(1).match(/.{2}/g)!.map(channel => parseInt(channel, 16)).join(',')))
