@@ -31,6 +31,30 @@ Seeded depack w `emu6502.CPU` ma ponadto w pamięci wynikowej literały `LOCOMOT
 
 Najbezpieczniejszy wniosek: istnieją **dwie wizualnie odmienne fazy przed gameplayem** — depacker i późniejszy ekran tytułowo-tekstowy. To wiarygodnie pasuje do wspomnienia o „dwóch cracktros”, ale nie dowodzi dwóch osobnych, kompletnych cracktro-screenów ani dojścia do pierwszego poziomu.
 
+## Dalsza ścieżka `[I]` po wymuszonym odczycie przy `$0DE0`
+
+To jest dodatkowe badanie jednej gałęzi modelu, **nie potwierdzony boot na C64**. W poprzednim teście sztucznie zwrócono `$EF` dla odczytu `$DC01` przy `$0DE0`; nie ustalono, jaki klawisz lub naturalne zdarzenie miałoby dać tę wartość.
+
+Statycznie, gałąź trafia do `$0B40`: ustawia wektor `$0314/$0315` na `$EA31`, wywołuje stuby `$FF81/$FF84`, zeruje `$D021`, `$D020`, `$0286`, wywołuje `$E544` i skacze do `$0B00`. Z runtime’owego kodu `$0B00` wynika kolejny etap:
+
+1. Kopiuje 80 bajtów z `$0B18` do `$0340`, ustawia `SEI`, wycisza rejestr SID pod `$D400` i uruchamia skopiowany kod spod `$0340`.
+2. Kopiowany kod przełącza port `$01` na `$34` i wykonuje samo modyfikującą się pętlę kopiującą 210 stron: źródło `$2E00–$FFFF` trafia na `$0801–$DA00`. Następnie przywraca `$01=$37`, wykonuje `CLI` i `JSR $080B`; po powrocie przewidziany jest `JMP $A7AE`.
+3. Obraz pod `$0801` zaczyna się bajtami `0B 08 C6 07 9E 32 30 35 39 00`: wygląda jak osobny nagłówek BASIC `SYS 2059` (`$080B`) z maszynowym kodem od `$080B`. Rutyna `$080B` kopiuje następnie `$0718–$0798` do niskiej pamięci `$0001–$0081` i skacze do `$0002`, czyli rozpoczyna kolejny etap depackowania.
+
+W uproszczonym śladzie kontynuacja po `$080B` doszła po około 997 tys. instrukcji do kodu `$9E9A–$9EA7`; zawiera on pętlę odczytującą `$9F58` i czekającą, aż wartość stanie się zerowa. Aby przejść tę gałąź, w tym śladzie wyłączono dalsze dostarczanie IRQ, bo model nadal miał nierozliczoną ramkę pierwszego IRQ i zgłaszał błąd zagnieżdżonego IRQ po `CLI`. To interwencja diagnostyczna, a nie emulacja zachowania C64. W tym punkcie nie uzyskano stabilnej migawki wyświetlanego ekranu ani wejścia w pierwszą planszę gry.
+
+**Znaczenie dla pytania o dwa cracktra:** ścieżka dostarcza dowodu na dodatkowy, wieloetapowy łańcuch bootstrap/depacker po gałęzi `$0B40`, ale sama nie dowodzi kolejnego cracktro ani drugiego kompletnego ekranu. Wcześniejsze dane tekstopodobne w RAM (`LOCOMOTION` i wiadomość) nadal nie mówią, czy ekran był widoczny i jak długo. Liczbę oraz kolejność cracktro-screenów przed gameplayem trzeba zatem pozostawić jako nierozstrzygnięte; nie należy utożsamiać tego łańcucha depackowania z dwoma intro.
+
+## Czy ten tekst jest wyświetlany przez BASIC?
+
+Sprawdziłem wprost nagłówki BASIC dostępnych samostartujących PRG:
+
+- `[I]`, load `$0801`: bajty linii `0B 08 50 06 9E 32 30 35 31 00` — jedna linia BASIC nr 1616, zawierająca wyłącznie `SYS 2051` (`$0803`). Nie ma tu instrukcji `PRINT` ani tekstu intro w programie BASIC.
+- `FLT-LOCOMOTION+2`, load `$0801`: `0B 08 C6 07 9E 32 30 35 39 00` — jedna linia nr 1990, wyłącznie `SYS 2059` (`$080B`), również bez `PRINT`.
+- `LOCOMOTION IFFL!.PRG` ładuje się od `$1901`, zaczyna od `$7C $FE ...` i nie ma standardowego wrappera BASIC pod `$0801`. Ponieważ właściwy loader/stan poprzedzający `LOAD` tego pliku nie jest znany, nie da się z samego PRG ustalić, co BASIC lub loader pokazuje przed uruchomieniem.
+
+Są za to teksty w **kodzie maszynowym**: w analizie intro gry występują napisy `KINGSOFT PRESENTS` i `A GAME BY`, rysowane przez rutyny gry; w modelu `[I]` pojawiają się też tekstopodobne `LOCOMOTION` oraz `..AND AGAIN THE GUYS IN IMAGE` w RAM ekranu. To nie są linie `PRINT` z BASIC-a i same bajty/model nie dowodzą, że dokładnie tak wyglądał ekran na prawdziwym C64. Najściślejszy wynik: w dostępnych samostartujących plikach nie znalazłem BASIC-owego intro tekstowego; trop „napisy na początku” lepiej na razie opisywać jako możliwy ekran tekstowy rysowany maszynowo albo wyjście loadera przed `SYS`, nie jako potwierdzony program BASIC.
+
 ## Porównanie z wariantem FairLight FLT
 
 Osobny seeded start `asm/FLT-LOCOMOTION+2.PRG` od `$080B` doszedł do rozpoznanego entry `$0EC7` po 3 490 993 instrukcjach. W tym śladzie nie zarejestrowano zapisów do `$D020`, `$D418` ani Color RAM podczas depacku. Zarejestrowano 105 zapisów do widocznego zakresu screen RAM `$077F–$07E7` — ogon obszaru ekranu — w jednym krótkim przebiegu około 2 185 418–2 185 834 instrukcji. Mogło to dać chwilowy rząd zmieniających się znaków, ale nie ten sam jawny mechanizm kolorowania ramki, co `[I]`.
