@@ -109,28 +109,26 @@ export function c64TrainFrameForHeading(headingX: number, headingY: number): num
   return selected.id
 }
 
-/** Keep the bonus parcel adjacent to the train in every cardinal direction.
- * Northbound uses the requested upper-left corner at the destination-letter
- * row; the other headings rotate the badge to a clear tile corner instead of
- * leaving a stray mark behind the letter. */
+/** Keep the artifact attached in pixel space in every travel direction.
+ * Northbound uses the requested upper-left position at the destination-letter
+ * row; the other headings offset it around the train without snapping per tile. */
 export function c64TrainArtifactPosition(x: number, y: number, headingX: number, headingY: number): { x: number; y: number } | null {
   if (Math.hypot(headingX, headingY) < 0.5) return null
-  const tileLeft = Math.floor(x / 24) * 24
-  const tileTop = Math.floor(y / 24) * 24
+  const frameId = c64TrainFrameForHeading(headingX, headingY)
+  const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
+  const glyphTop = Math.round(y - layout.centerY) + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
+  // Follow the train in pixel space rather than snapping to a tile corner.
+  // At a 24px cell center, x-11 is exactly the upper-left inset used northbound.
   if (Math.abs(headingY) >= Math.abs(headingX)) {
-    if (headingY < 0) {
-      const frameId = c64TrainFrameForHeading(headingX, headingY)
-      const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
-      return {
-        x: tileLeft + 1,
-        y: Math.round(y - layout.centerY) + C64_TRAIN_GLYPH_PLACEMENT.rowOffset,
-      }
+    return {
+      x: Math.round(x - 11),
+      y: glyphTop + (headingY > 0 ? 7 : 0),
     }
-    return { x: tileLeft + 18, y: tileTop + 18 }
   }
-  return headingX > 0
-    ? { x: tileLeft + 18, y: tileTop + 1 }
-    : { x: tileLeft + 1, y: tileTop + 18 }
+  return {
+    x: Math.round(x - 11),
+    y: Math.round(y + (headingX > 0 ? -11 : 6)),
+  }
 }
 
 /** Draw a compact pixel-art parcel without smoothing or covering the train's
