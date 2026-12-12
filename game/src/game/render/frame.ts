@@ -15,7 +15,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { c64StationWarningColor, drawC64CrashTrain, drawC64StationGlyph, drawC64Train } from './c64Train'
+import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
@@ -336,17 +336,15 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    // Draw station lettering from the source $C678/$6AE5 glyph table, keeping
-    // the label transparent outside its lit C64 pixels.
+    // A1's captured bitmap pins the station-cell anchor, black backing size,
+    // and source-derived yellow glyph relative to each terminal rail.
     for (const st of level.stations) {
       const edge = st.vertex.edges[0]
       if (!edge) continue
       const other = edge.a === st.vertex ? edge.b : edge.a
       const dx = other.px - st.px
       const dy = other.py - st.py
-      const length = Math.hypot(dx, dy) || 1
-      const labelX = Math.max(5, Math.min(235, st.px - dx / length * 8))
-      const labelY = Math.max(5, Math.min(187, st.py - dy / length * 8))
+      const { x: labelX, y: labelY, plateWidth } = c64StationMarkerPosition(st.px, st.py, dx, dy)
       let warning = engine.traffic?.spawner.warnings[st.idx] ?? 0
       if (warning <= 0) {
         for (let i = 0; i < engine.pendingEntries.length; i++) {
@@ -354,8 +352,8 @@ export function renderFrame(
         }
       }
       const phase = engine.traffic?.warnings.phase ?? Math.floor(engine.time * 50) % 30
-      const color = c64StationWarningColor(warning, phase) ?? '#ffffff'
-      drawC64StationGlyph(ctx, st.letter, labelX, labelY, color)
+      const color = c64StationWarningColor(warning, phase) ?? C64_PALETTE_RGB[7]
+      drawC64StationMarker(ctx, st.letter, labelX, labelY, plateWidth, color)
     }
     drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }

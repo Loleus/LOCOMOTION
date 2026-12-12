@@ -31,6 +31,15 @@ export function c64StationWarningColor(count: number, phase: number): string | n
   return (phase & 255) < 15 ? C64_PALETTE_RGB[7] : C64_PALETTE_RGB[10]
 }
 
+/** A1's recovered bitmap fixes the marker anchor and horizontal extent:
+ * vertical terminal rails use a 10px backing; horizontal rails use 8px.
+ * The runtime height is the six glyph rows plus the observed single underline. */
+export function c64StationMarkerPosition(stationX: number, stationY: number, trackX: number, trackY: number): { x: number; y: number; plateWidth: number } {
+  return Math.abs(trackX) >= Math.abs(trackY)
+    ? { x: Math.round(stationX), y: Math.round(stationY) - 9, plateWidth: 8 }
+    : { x: Math.round(stationX) - 8, y: Math.round(stationY) - 1, plateWidth: 10 }
+}
+
 function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number, trainColor: string) {
   for (let pair = 0; pair < 4; pair++) {
     const colorCode = (packed >> (6 - pair * 2)) & 3
@@ -116,6 +125,18 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
       }
     }
   }
+}
+
+/** Station-cell bitmap art: a source black backing cell plus the extracted
+ * yellow/alert glyph. This is separate from the transparent train destination glyph. */
+export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, plateWidth: number, color = C64_PALETTE_RGB[7]) {
+  const left = Math.round(centerX) - 4
+  const top = Math.round(centerY) - 3
+  ctx.fillStyle = C64_PALETTE_RGB[0]
+  // The raster/user reference has one backing row below the six glyph rows;
+  // do not extend the plate above the letter or paint an extra bottom row.
+  ctx.fillRect(left, top, plateWidth, 7)
+  drawC64StationGlyph(ctx, letter, centerX, centerY, color)
 }
 
 /** Draw one original 24x21 VIC collision frame without rotation. $7053
