@@ -199,3 +199,9 @@
 .gameSide .speedControl { pointer-events: auto; display: flex; justify-content: space-between; gap: 8px; background: transparent; color: #6d1703; border: 1px solid #c65a11; border-radius: 4px; font: inherit; font-size: 12px; padding: 1px 3px; cursor: pointer; }
 /* A held turbo press must not become a touch scroll/long-press gesture. */
 .gameSide .speedControl { touch-action: none; user-select: none; }
+
+/* Keep the hidden-under-menu preview and its CRT canvas on the exact same
+   fitted raster; the window/card above remains unaffected. */
+.menuBoardViewport { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; pointer-events: none; }
+.menuBoardSurface { position: relative; display: inline-block; flex: none; line-height: 0; isolation: isolate; }
+.menuBoardViewport .menuBoard { position: relative; inset: auto; display: block; flex: none; margin: 0; max-width: none; z-index: auto; }

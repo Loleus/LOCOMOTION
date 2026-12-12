@@ -41,6 +41,7 @@ REGRESSIONS = [
     'c64_intro_rle_bounds_audit.py',   # execute $9F88; pin PRESTIGE overrun vs clean final-card return
     'c64_flt_prestige_source_compare.py', # distinguish pre-input PRG memory from later snapshot
     ('export_c64_title_card_wordmark.py', '--check'), # recovered PRESTIGE/final-card PNGs and metadata
+    ('export_c64_german_menu_base.py', '--check'), # German FLT source wallpaper/title base; no English raster input
     'export_c64_menu_wipe.py',         # exported 23-frame source sprite masks
 ]
 

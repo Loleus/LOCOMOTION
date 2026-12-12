@@ -7,7 +7,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
-import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
@@ -157,7 +157,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // draft canvas and needs no campaign preview behind it
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
-      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
+      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }} />}
       <div className="wcard">
         {titleFullWidth ? (
           <div className="wmainTitle">
@@ -183,21 +183,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} palette={save.settings.graphicsPalette} />
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }} />
   }
 
   if (screen === 'c64-menu') {
     return (
       <C64OriginalMenu
         onExit={() => setScreen('menu')}
-        onIntro={() => setScreen('intro')}
         onGame={onContinue}
+        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }}
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'
           setEditBoard(null)
           setScreen('editor')
         }}
-        palette={save.settings.graphicsPalette}
       />
     )
   }
@@ -330,20 +329,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
             </button>
           </div>
-          <div className="wgroupTitle c64PaletteTitle">C64 PALETTE</div>
-          <div className="wgrid3 c64PalettePresets" role="group" aria-label="C64 display palette">
-            {(['color', 'bw', 'green'] as const).map((palette) => (
-              <button
-                key={palette}
-                type="button"
-                aria-pressed={save.settings.graphicsPalette === palette}
-                className={`wbtn ${save.settings.graphicsPalette === palette && save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`}
-                onClick={() => setSettings({ graphicsMode: 'c64', graphicsPalette: palette })}
-              >
-                {palette === 'bw' ? 'B/W' : palette.toUpperCase()}
-              </button>
-            ))}
-          </div>
           <label className="crtSettingToggle">
             <span>CRT RASTER SHADER</span>
             <input type="checkbox" checked={save.settings.crtEnabled} onChange={(e) => setSettings({ crtEnabled: e.target.checked })} />
@@ -361,9 +346,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               <span>CRT INTENSITY <b>{Math.round(save.settings.crtIntensity * 100)}%</b></span>
               <input type="range" min="0" max="1" step="0.05" value={save.settings.crtIntensity} onChange={(e) => setSettings({ crtIntensity: Number(e.target.value) })} />
             </label>
-            <div className="wgrid3 crtColorModes" role="group" aria-label="CRT display color">
-              {(['color', 'bw', 'mono'] as const).map((mode) => <button key={mode} type="button" aria-pressed={save.settings.crtColorMode === mode} className={`wbtn ${save.settings.crtColorMode === mode ? 'on-green' : 'muted'}`} onClick={() => setSettings({ crtColorMode: mode, ...CRT_MODE_DEFAULTS[mode] })}>{mode === 'bw' ? 'B/W' : mode.toUpperCase()}</button>)}
-            </div>
           </div>}
         </div>
         <div className="wgrid3 trainerRow">

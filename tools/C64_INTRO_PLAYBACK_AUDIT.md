@@ -1,17 +1,14 @@
 # Odtwarzanie intra i działające menu C64
 
-## Co jest dostępne w aplikacji
+## Aktualny stan aplikacji
 
-W `USTAWIENIA → GRAFIKA` trzy presety `COLOR`, `B/W` i `GREEN` zapisują się w profilu i stosują do gameplayu, rastra oryginalnego menu oraz kart intra w trybie C64; wybór presetu włącza C64. `GREEN` to monochromatyczny zielony phosphor-look, nie kolejny zestaw dowolnych barw. Przełącznik HD pozostaje bez zmian.
+W `USTAWIENIA → GRAFIKA` nie ma wyboru palet ani kolorów. Zostały zwykłe kolory C64 oraz ustawienia CRT. Dla gameplayu, planszy pod menu, menu C64 i kart intra jest podłączony adapter WebGL CRT; bazowy shader zawiera krzywiznę ekranu. Fallback bez WebGL nie ma pełnej krzywizny, więc wynik należy jeszcze potwierdzić w przeglądarce.
 
-Z głównego menu można teraz otworzyć `INTRO C64` albo bezpośrednio `ORIGINAL MENU C64`. W intro tekst ma jasny, przezroczysty ink na czarnym rastrze, bez białej podkładki/ramki; źródłowe kroki jasności dotyczą liter. Odtwarzanie intra prowadzi przez cztery źródłowe etapy i kończy się menu 320×200; `SKIP TO C64 MENU` skraca przejście. Na odtworzonym menu:
+Intro jest pełnoekranowe, bez obcych przycisków i napisów. Odtwarza źródłowe etapy, a menu C64 ma tylko niewidzialne obszary interakcji dla gry i edytora; Escape wraca. Nie ma już etykiet/referencji angielskiego menu ani dodatkowych kontrolek.
 
-- `GAME` uruchamia bieżący poziom kampanii (kontynuację zapisanego postępu),
-- `EDITOR` otwiera produkcyjny edytor plansz; wyjście wraca do oryginalnego menu,
-- `REPLAY INTRO` ponawia sekwencję, a `BACK TO MAIN MENU` wraca do współczesnego menu aplikacji,
-- obszary przycisków działają dotykiem/myszą i są dostępne z klawiatury.
+`game/public/gfx/c64/menu-original-screen.png` to wyeksportowana baza 320×200: oryginalny inicjalizator wzoru `$9573` oraz przeniesiony z kodu bitmapowy wordmark. **To nie jest kompletna niemiecka plansza menu.** Teksty `SPIEL`, `EDITOR`, `SPIEL-AUSWAHL`, `START`, `HISCORES` i plansze edytora/parametrów/hiscore nadal wymagają odtworzenia jako widoczne oryginalne ekrany z ich procedur rysowania, a nie z angielskiego screenshotu. Szczegóły i ograniczenia: `C64_GERMAN_MENU_SOURCE_AUDIT.md`.
 
-Tło menu to pełny raster referencyjny 320×200 `game/public/gfx/c64/menu-original-screen.png`, nie crop wordmarka. To **angielska** referencja z `GAME`; niemiecka wersja Fairlight ma `SPIEL`, a druga pozycja pozostaje `EDITOR`. Wipem przy wejściu jest 23-klatkowa maska sprite’ów wyeksportowana ze źródłowych bajtów `$C000`; bezpośrednie otwarcie menu pokazuje końcowy raster od razu.
+Wipem intro→menu pozostaje 23-klatkowa maska sprite’ów wyeksportowana ze źródłowych bajtów `$C000`.
 
 ## Pomiar oryginalnych odstępów
 

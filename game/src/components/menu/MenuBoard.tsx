@@ -4,8 +4,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, renderFrame, waitForC64Board } from '../../game/render'
+import type { CrtShaderParams } from '../../game/render/crtShader'
 
-export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; graphicsMode: 'hd' | 'c64' }) {
+type Props = { levelIdx1: number; graphicsMode: 'hd' | 'c64'; crt: CrtShaderParams }
+
+export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<Engine | null>(null)
   const [fitTick, setFitTick] = useState(0)
@@ -59,17 +62,19 @@ export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; grap
     const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
     const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
     try {
-      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false, graphicsMode })
+      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false, graphicsMode, crt })
     } catch (err) {
       console.error('MenuBoard render failed for level', levelIdx1, err)
     }
     const onResize = () => setFitTick((t) => t + 1)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [levelIdx1, fitTick, graphicsMode])
+  }, [levelIdx1, fitTick, graphicsMode, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
   return (
-    <>
-      <canvas ref={ref} className="menuBoard" />
-    </>
+    <div className="menuBoardViewport">
+      <div className="menuBoardSurface">
+        <canvas ref={ref} className="menuBoard" />
+      </div>
+    </div>
   )
 }

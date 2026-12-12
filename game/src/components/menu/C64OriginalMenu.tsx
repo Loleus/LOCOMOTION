@@ -1,22 +1,22 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import wipeSource from '../../data/c64MenuWipe.json'
 import { gfxUrl } from '../../game/render'
+import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
 
 type Props = {
   onExit: () => void
-  onIntro: () => void
   onGame: () => void
   onEditor: () => void
   /** 0–22 shows the source reveal wipe; null/undefined shows the finished menu. */
   revealFrame?: number | null
   transitionOnly?: boolean
-  palette?: 'color' | 'bw' | 'green'
+  crt: CrtShaderParams
 }
 
 type WipeSource = { frames: number[][]; rasterBands: number[] }
 const wipe = wipeSource as WipeSource
 
-export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame = null, transitionOnly = false, palette = 'color' }: Props) {
+export function C64OriginalMenu({ onExit, onGame, onEditor, revealFrame = null, transitionOnly = false, crt }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<HTMLButtonElement | null>(null)
   const editorRef = useRef<HTMLButtonElement | null>(null)
@@ -29,12 +29,21 @@ export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame
   }, [])
 
   useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onExit()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [onExit])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx || !image) return
     ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, 320, 200)
     ctx.drawImage(image, 0, 0, 320, 200)
+    renderC64Crt(canvas, crt)
 
     if (revealFrame === null || revealFrame === undefined) return
     const frame = wipe.frames[Math.max(0, Math.min(wipe.frames.length - 1, revealFrame))]
@@ -69,9 +78,9 @@ export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame
       }
     }
     ctx.putImageData(overlay, 0, 0)
-  }, [image, revealFrame])
+  }, [image, revealFrame, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
 
-  const onKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeys = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
     const target = event.target as HTMLElement
@@ -82,7 +91,7 @@ export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame
 
   return (
     <div className="c64OriginalShell" onKeyDown={onKeys}>
-      <div className="c64OriginalScreen" data-c64-palette={palette} aria-label="Original C64 menu reference, English version">
+      <div className="c64OriginalScreen" aria-label="Original C64 menu">
         <canvas ref={canvasRef} width={320} height={200} aria-label="320 by 200 C64 menu raster" role="img" />
         {!transitionOnly && revealFrame == null && (
           <div className="c64OriginalHotspots" role="group" aria-label="Menu actions">
@@ -91,15 +100,7 @@ export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame
           </div>
         )}
       </div>
-      {!transitionOnly && revealFrame == null && (
-        <>
-          <p className="c64OriginalProvenance">English source raster (“GAME”); the German Fairlight label is “SPIEL”.</p>
-          <nav className="c64OriginalControls" aria-label="C64 screen controls">
-            <button type="button" onClick={onIntro}>REPLAY INTRO</button>
-            <button type="button" onClick={onExit}>BACK TO MAIN MENU</button>
-          </nav>
-        </>
-      )}
+
     </div>
   )
 }

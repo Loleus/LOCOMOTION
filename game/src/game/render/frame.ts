@@ -18,6 +18,7 @@ import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles,
 import { c64StationWarningColor, drawC64CrashTrain, drawC64StationGlyph, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
+import { renderC64Crt, type CrtShaderParams } from './crtShader'
 
 let c64DynamicRaster: HTMLCanvasElement | null = null
 function getC64DynamicRaster(): HTMLCanvasElement {
@@ -92,7 +93,7 @@ export interface RenderOpts {
   showBoardCounter?: boolean
   infiniteTime?: boolean
   graphicsMode?: 'hd' | 'c64'
-  graphicsPalette?: 'color' | 'bw' | 'green'
+  crt?: CrtShaderParams
 }
 
 // ---- CANONICAL TILESET (C64 charset model) ----
@@ -109,7 +110,6 @@ export function renderFrame(
   const scale = opts.scale
   const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
   canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
-  canvas.dataset.graphicsPalette = c64Mode ? (opts.graphicsPalette ?? 'color') : 'color'
   canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
   const outputCtx = canvas.getContext('2d')!
   let ctx = outputCtx
@@ -506,5 +506,6 @@ export function renderFrame(
   if (c64Mode && c64Raster) {
     blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height)
   }
+  if (opts.crt) renderC64Crt(canvas, { ...opts.crt, enabled: opts.crt.enabled && c64Mode })
 }
 

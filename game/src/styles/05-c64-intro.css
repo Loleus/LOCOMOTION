@@ -1,20 +1,4 @@
-/* Source-raster intro and the fully wired 320x200 C64 menu. */
-.c64PaletteTitle { margin-top: 4px; }
-.c64PalettePresets { gap: 4px; }
-.c64PalettePresets .wbtn { min-width: 0; text-align: center; letter-spacing: 0.06em; }
-
-/* Emulator-style output palettes are applied only to native C64 game rasters. */
-.gameCanvas[data-graphics-mode="c64"][data-graphics-palette="bw"],
-.c64OriginalScreen[data-c64-palette="bw"] canvas,
-.c64IntroRaster[data-c64-palette="bw"] {
-  filter: grayscale(1);
-}
-.gameCanvas[data-graphics-mode="c64"][data-graphics-palette="green"],
-.c64OriginalScreen[data-c64-palette="green"] canvas,
-.c64IntroRaster[data-c64-palette="green"] {
-  filter: grayscale(1) sepia(1) saturate(5) hue-rotate(65deg);
-}
-
+/* Source-raster intro and C64 menu, scaled edge-to-edge. */
 .c64OriginalShell,
 .c64IntroShell {
   position: fixed;
@@ -24,8 +8,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 0;
   overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   background: #000;
   color: #fff;
 }
@@ -34,15 +21,17 @@
 .c64IntroRaster {
   position: relative;
   flex: none;
-  width: min(100vw, calc((100vh - 90px) * 1.6));
-  aspect-ratio: 320 / 200;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  aspect-ratio: auto;
   overflow: hidden;
   background: #000;
   image-rendering: pixelated;
 }
 
 .c64OriginalScreen canvas,
-.c64IntroRaster img {
+.c64IntroRaster canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -84,65 +73,8 @@
   height: 12%;
 }
 
-.c64OriginalHotspot:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.c64OriginalHotspot:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -3px;
-}
-
-.c64OriginalControls,
-.c64IntroTopControls {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.c64OriginalControls button,
-.c64IntroTopControls button {
-  border: 1px solid #aaa;
-  border-radius: 2px;
-  padding: 6px 10px;
-  color: #fff;
-  background: #111;
-  font-family: monospace;
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.c64OriginalControls button:hover,
-.c64IntroTopControls button:hover {
-  background: #303030;
-}
-
-.c64OriginalProvenance,
-.c64IntroEvidenceNote {
-  width: min(92vw, 760px);
-  margin: 0;
-  color: #aaa;
-  font: 11px/1.35 monospace;
-  text-align: center;
-}
-
-.c64IntroTopControls {
-  position: fixed;
-  z-index: 2;
-  top: max(8px, env(safe-area-inset-top));
-  right: max(8px, env(safe-area-inset-right));
-}
-
-.c64IntroRaster {
-  overflow: hidden;
-}
-
-.c64IntroText img {
-  position: absolute;
-  inset: 0;
-}
+.c64OriginalHotspot:hover { background: transparent; }
+.c64OriginalHotspot:focus-visible { outline: none; }
 
 .c64IntroBlank {
   position: absolute;
@@ -150,74 +82,12 @@
   background: #000;
 }
 
-.c64IntroEvidenceNote {
-  position: fixed;
-  bottom: max(6px, env(safe-area-inset-bottom));
-  max-width: min(92vw, 900px);
-}
-
-@media (max-height: 440px) {
-  .c64OriginalShell { gap: 4px; }
-  .c64OriginalProvenance { display: none; }
-  .c64OriginalControls button { padding: 3px 7px; }
-}
-
-@media (max-width: 430px) {
-  .c64IntroTopControls button { padding: 4px 7px; font-size: 10px; }
-  .c64IntroEvidenceNote { font-size: 9px; }
-}
-
-/* Wozzle-style CRT controls: scan raster, phosphor mask, vignette, palette and AA. */
-:root {
-  --crt-line-px: 4.2px;
-  --crt-lit-px: 2.02px;
-  --crt-overlay-opacity: 0.504;
-}
 .gameCrtScreen {
   position: relative;
   display: inline-block;
   line-height: 0;
   isolation: isolate;
 }
-.gameCrtOverlay {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  border-radius: 1.5%;
-  box-shadow: inset 0 0 22px rgba(0,0,0,.55);
-  pointer-events: none;
-}
-.c64OriginalScreen::after,
-.c64IntroRaster::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  border-radius: 1.5%;
-  pointer-events: none;
-  opacity: var(--crt-overlay-opacity);
-  background-image:
-    repeating-linear-gradient(to bottom, transparent 0, transparent var(--crt-lit-px), rgba(0,0,0,0.55) var(--crt-lit-px), rgba(0,0,0,0.55) var(--crt-line-px)),
-    repeating-linear-gradient(to right, rgba(255,50,50,0.055) 0 1px, rgba(50,255,120,0.035) 1px 2px, rgba(80,100,255,0.055) 2px 3px),
-    radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,0.52) 100%);
-  box-shadow: inset 0 0 18px rgba(0,0,0,0.42);
-}
-.c64OriginalScreen::after,
-.c64IntroRaster::after { display: none; }
-html[data-crt-enabled="true"] .c64OriginalScreen::after,
-html[data-crt-enabled="true"] .c64IntroRaster::after { display: block; }
-html[data-crt-enabled="true"][data-crt-color-mode="bw"] .gameCrtScreen[data-graphics-mode="c64"],
-html[data-crt-enabled="true"][data-crt-color-mode="bw"] .c64OriginalScreen,
-html[data-crt-enabled="true"][data-crt-color-mode="bw"] .c64IntroRaster { filter: grayscale(1); }
-html[data-crt-enabled="true"][data-crt-color-mode="mono"] .gameCrtScreen[data-graphics-mode="c64"],
-html[data-crt-enabled="true"][data-crt-color-mode="mono"] .c64OriginalScreen,
-html[data-crt-enabled="true"][data-crt-color-mode="mono"] .c64IntroRaster { filter: grayscale(1) sepia(1) saturate(5) hue-rotate(75deg); }
-html[data-crt-enabled="true"][data-crt-antialiasing="true"] .gameCrtScreen[data-graphics-mode="c64"] canvas,
-html[data-crt-enabled="true"][data-crt-antialiasing="true"] .c64OriginalScreen canvas,
-html[data-crt-enabled="true"][data-crt-antialiasing="true"] .c64IntroRaster img { image-rendering: auto !important; }
-html[data-crt-enabled="true"][data-crt-antialiasing="false"] .gameCrtScreen[data-graphics-mode="c64"] canvas,
-html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64OriginalScreen canvas,
-html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64IntroRaster img { image-rendering: pixelated !important; }
 
 .crtSettingToggle,
 .crtRangeSetting { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #e7dfc7; font: 11px/1.3 var(--mono, monospace); letter-spacing: .06em; }
@@ -228,9 +98,6 @@ html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64IntroRaster img
 .crtRangeSetting span { display: flex; justify-content: space-between; }
 .crtRangeSetting b { color: #ffe38a; }
 .crtRangeSetting input { width: 100%; accent-color: #69ce68; }
-.crtColorModes { gap: 4px; }
-.crtColorModes .wbtn { min-width: 0; padding-inline: 3px; }
-
 /* Match Wozzle's compact dark OPTIONS/GRAPHIC panel instead of the legacy
    cream menu-card controls. These rules scope only the graphics settings. */
 .graphicsSettingsGroup {
@@ -300,4 +167,3 @@ html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64IntroRaster img
   accent-color: #706deb;
   cursor: pointer;
 }
-.graphicsSettingsGroup .crtColorModes .wbtn { min-height: 30px; padding-block: 4px; }

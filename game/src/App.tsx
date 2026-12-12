@@ -138,7 +138,7 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64', graphicsPalette: 'color' as Settings['graphicsPalette'] })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7 } })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
@@ -164,17 +164,6 @@ export default function App() {
   const hoverRef = useRef(-1)
   const saveRef = useRef(save)
   saveRef.current = save
-
-  useEffect(() => {
-    const root = document.documentElement
-    root.dataset.crtEnabled = String(save.settings.crtEnabled)
-    root.dataset.crtAntialiasing = String(save.settings.crtAntialiasing)
-    root.dataset.crtColorMode = save.settings.crtColorMode
-    const linePitch = Math.max(2, save.settings.crtRasterWidth * 3)
-    root.style.setProperty('--crt-line-px', `${linePitch.toFixed(2)}px`)
-    root.style.setProperty('--crt-lit-px', `${(linePitch * 0.48).toFixed(2)}px`)
-    root.style.setProperty('--crt-overlay-opacity', (save.settings.crtIntensity * 0.72).toFixed(3))
-  }, [save.settings.crtEnabled, save.settings.crtAntialiasing, save.settings.crtColorMode, save.settings.crtRasterWidth, save.settings.crtIntensity])
 
   // Live changes in the pause/settings screen apply to the current run.
   useEffect(() => {
@@ -686,13 +675,6 @@ export default function App() {
     )
   }
 
-  const crtPitch = Math.max(2, save.settings.crtRasterWidth * 3)
-  const crtLit = crtPitch * 0.48
-  const crtStrength = save.settings.crtIntensity
-  const crtScanAlpha = (0.9 * crtStrength).toFixed(3)
-  const crtMaskAlpha = (0.3 * crtStrength).toFixed(3)
-  const crtVignetteAlpha = (0.68 * crtStrength).toFixed(3)
-
   return (
     <div className="app appGame">
       {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
@@ -750,13 +732,6 @@ export default function App() {
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
           />
-          {save.settings.crtEnabled && save.settings.graphicsMode === 'c64' && (
-            <div
-              className="gameCrtOverlay"
-              aria-hidden="true"
-              style={{ backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${crtLit.toFixed(2)}px, rgba(0,0,0,${crtScanAlpha}) ${crtLit.toFixed(2)}px, rgba(0,0,0,${crtScanAlpha}) ${crtPitch.toFixed(2)}px), repeating-linear-gradient(to right, rgba(255,40,40,${crtMaskAlpha}) 0 1px, rgba(30,255,120,${crtMaskAlpha}) 1px 2px, rgba(70,80,255,${crtMaskAlpha}) 2px 3px), radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,${crtVignetteAlpha}) 100%)` }}
-            />
-          )}
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>

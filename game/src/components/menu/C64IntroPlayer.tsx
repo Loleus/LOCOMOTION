@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { gfxUrl } from '../../game/render'
+import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
 import { C64OriginalMenu } from './C64OriginalMenu'
 
-type Props = { onExit: () => void; onMenu: () => void; palette?: 'color' | 'bw' | 'green' }
+type Props = { onExit: () => void; onMenu: () => void; crt: CrtShaderParams }
 type IntroPhase = { kind: 'text' | 'blank' | 'bitmap' | 'wipe'; card?: 0 | 1; path?: string; duration: number }
 type View = { phase: number; textStep: number; wipeFrame: number }
 
@@ -65,8 +66,9 @@ function sameView(a: View, b: View) {
   return a.phase === b.phase && a.textStep === b.textStep && a.wipeFrame === b.wipeFrame
 }
 
-export function C64IntroPlayer({ onExit, onMenu, palette = 'color' }: Props) {
+export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
   const [view, setView] = useState<View>({ phase: 0, textStep: 0, wipeFrame: 0 })
+  const rasterCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const endRef = useRef(onMenu)
   endRef.current = onMenu
 
@@ -107,47 +109,60 @@ export function C64IntroPlayer({ onExit, onMenu, palette = 'color' }: Props) {
     }
   }, [])
 
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onExit()
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [onExit])
+
   const phase = SOURCE_PHASES[view.phase]
   const textOpacity = phase.kind === 'text'
     ? TEXT_STATE_OPACITY[TEXT_COLOR_STEPS[view.textStep].color]
     : 0
 
+  useEffect(() => {
+    if (phase.kind !== 'text' && phase.kind !== 'bitmap') return
+    const canvas = rasterCanvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const path = phase.kind === 'text'
+      ? `gfx/c64/intro/intro-text-0${(phase.card ?? 0) + 1}-ink.png`
+      : phase.path ?? ''
+    const image = new Image()
+    image.onload = () => {
+      canvas.width = 320
+      canvas.height = 200
+      ctx.imageSmoothingEnabled = false
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, 320, 200)
+      ctx.globalAlpha = phase.kind === 'text' ? textOpacity : 1
+      ctx.drawImage(image, 0, 0, 320, 200)
+      ctx.globalAlpha = 1
+      renderC64Crt(canvas, crt)
+    }
+    image.src = gfxUrl(path)
+  }, [phase.kind, phase.kind === 'text' ? phase.card : phase.kind === 'bitmap' ? phase.path : '', textOpacity, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+
   return (
     <main className="c64IntroShell">
-      <div className="c64IntroTopControls">
-        <button type="button" onClick={onExit}>EXIT INTRO</button>
-        <button type="button" onClick={onMenu}>SKIP TO C64 MENU</button>
-      </div>
-      {phase.kind === 'text' && (
-        <div className="c64IntroRaster c64IntroText" data-c64-palette={palette} aria-label={phase.card === 0 ? 'KINGSOFT PRESENTS' : 'A GAME BY'}>
-          <img
-            src={gfxUrl(`gfx/c64/intro/intro-text-0${(phase.card ?? 0) + 1}-ink.png`)}
-            alt=""
-            draggable={false}
-            style={{ opacity: textOpacity }}
-          />
-        </div>
-      )}
-      {phase.kind === 'bitmap' && (
-        <div className="c64IntroRaster" data-c64-palette={palette} aria-label={phase.path?.includes('final') ? 'LOCOMOTION final title card' : 'PRESTIGE source candidate'}>
-          <img src={gfxUrl(phase.path ?? '')} alt="" draggable={false} />
+      {(phase.kind === 'text' || phase.kind === 'bitmap') && (
+        <div className="c64IntroRaster" aria-label={phase.kind === 'text' ? (phase.card === 0 ? 'KINGSOFT PRESENTS' : 'A GAME BY') : (phase.path?.includes('final') ? 'LOCOMOTION title card' : 'PRESTIGE title card')}>
+          <canvas ref={rasterCanvasRef} width={320} height={200} aria-hidden="true" />
         </div>
       )}
       {phase.kind === 'wipe' && (
         <C64OriginalMenu
           onExit={onExit}
-          onIntro={onExit}
           onGame={onExit}
           onEditor={onExit}
           revealFrame={view.wipeFrame}
           transitionOnly
-          palette={palette}
+          crt={crt}
         />
       )}
       {(phase.kind === 'blank') && <div className="c64IntroBlank" aria-hidden="true" />}
-      <p className="c64IntroEvidenceNote">
-        Source-timed FLT reconstruction. PRESTIGE uses the RLE run recovered from the seeded loaded state ($D123/$D124); the later snapshot had changed it. The [I] PRG is separate.
-      </p>
     </main>
   )
 }
