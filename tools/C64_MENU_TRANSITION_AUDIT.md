@@ -1,6 +1,6 @@
 # C64 menu, przejścia i zakres kampanii — audyt źródłowy
 
-Kontynuacja inspekcji oryginalnego obrazu pamięci `tools/unpacked_game.bin`. Bez zmian w runtime/renderingu i bez zmian w mapowaniu plansz.
+Kontynuacja inspekcji oryginalnego obrazu pamięci `tools/unpacked_game.bin`. Bez zmian w mapowaniu plansz.
 
 ## Ustalenia z tej sesji
 
@@ -14,7 +14,17 @@ Uwaga do odczytu kodu: `$81B3–$81B8` tworzy znak nazwy pliku high-score `GAMEA
 
 ### Ślady menu i limit śledzenia wykonania
 
-Menu-stringi w `$8A94–$8B2E` nadal wyglądają na rekordy tekstowe z separatorami i bajtami sterującymi, a nie kod. `tools/c64_code_listing.py` potwierdza, że jest runnerem **scenariusza przygotowanego poziomu**: wykonałem `python3 tools/c64_code_listing.py 0x8000 0xcfff --level 1 --frames 1`, a śledzenie instrukcji obejmowało zakresy `$03xx`, `$06xx–$07xx`, `$Cxxx` (plus zapisany handler IRQ), lecz żadna z testowanych komórek tekstu menu `$8A96/$8AAB/$8AC1/$8AE7/$8AFA` nie była wykonana. Zatem to narzędzie w obecnej postaci nie odtwarza wyboru menu i nie może wskazać jego renderera ani przejść. Nie wyciągać z tego wniosku, że menu jest martwe.
+Menu-stringi w `$8A94–$8B2E` nadal wyglądają na rekordy tekstowe z separatorami i bajtami sterującymi, a nie kod. `tools/c64_code_listing.py` jest runnerem **scenariusza przygotowanego poziomu**: wykonanie `python3 tools/c64_code_listing.py 0x8000 0xcfff --level 1 --frames 1` obejmowało zakresy `$03xx`, `$06xx–$07xx`, `$Cxxx` (plus zapisany handler IRQ), lecz żadna z testowanych komórek tekstu menu `$8A96/$8AAB/$8AC1/$8AE7/$8AFA` nie była wykonana. Nie odtwarza on wyboru menu, więc nie wskazuje jego renderera ani przejść.
+
+Osobno sprawdzono start `C64RasterCPU` od `$8000`, który wykonuje ścieżkę intro i wywołuje `$8867/$9699` dla dwóch tekstowych kart. Po ręcznym zwolnieniu trzeciego oczekiwania stan przechodzi jednak poza poprawnie potwierdzony scenariusz; próba nie dostarczyła wiarygodnego śladu menu. Nie traktować tego skrótu ani jako prawdziwego bootu, ani jako dowodu o ekranach.
+
+### Uwaga z wizualnej walidacji i pociąg
+
+Użytkownik potwierdził, że cyfry/litery w grze i oknie informacji oraz grafika pociągu są już ostre i jednolite; pozycje liter stacji nadal są niewłaściwe. Pozostaje też delikatny uskok Y pociągu przy zmianie kierunku.
+
+Znaleziono mocny, konkretny kandydat na uskok: browserowy `drawC64Train()` dotąd odejmował od pozycji `x/y` osobny środek nieprzezroczystego bounding-boxu dla każdej ramki. W źródle ramki `$20` ma środek Y=10.5, a ramka `$21` Y=13, więc przełączenie bitmapy może przesunąć cały raster o 2.5 px. Oryginał trzyma pozycje osobno w `$781D/$781E`; `$71AF` deleguje do `$C875`, które kopiuje bitmapę 24×21, nie zmieniając tych pozycji. Renderer używa teraz wspólnego punktu odniesienia ramki `$20` dla wszystkich masek (zachowując dotychczasową pozycję pionowej ramki), a test grafiki wymaga wspólnego anchoru zamiast centrowania każdego bounding-boxu. `npm run test:c64:graphics` przechodzi dla 36 plansz, 108 poziomów i wszystkich oryginalnych ramek. To źródłowo uzasadnia usunięcie skoku w rendererze, ale efekt w przeglądarce wymaga jeszcze potwierdzenia przez użytkownika.
+
+Położeń liter stacji nie zmieniałem: obecne rozmieszczenie jest nadal hipotezą warstwy webowej, a wymagane współrzędne źródłowe nie zostały odtworzone. Nie zmieniać ich na podstawie samego wyglądu bez prześledzenia oryginalnych zapisów VIC/bitmapy.
 
 ## Nadal nieustalone
 
@@ -24,4 +34,4 @@ Menu-stringi w `$8A94–$8B2E` nadal wyglądają na rekordy tekstowe z separator
 
 ## Następny krok
 
-Potrzebny jest scenariusz uruchomieniowy, który dochodzi do rzeczywistego ekranu tytułowego/menu i podaje wejścia klawiatury/joysticka, połączony ze śledzeniem wykonanych instrukcji oraz zapisów do ekranu/Color RAM i rejestrów VIC. Dopiero z takich śladów porównać ekran menu, edytora, nicku i wejście/wyjście z poziomu. Zachować zatwierdzoną przez użytkownika kolejność plansz; nie zmieniać mapowania ani grafiki bez takiego dowodu.
+Potrzebny jest scenariusz uruchomieniowy, który dochodzi do rzeczywistego ekranu tytułowego/menu i podaje wejścia klawiatury/joysticka, połączony ze śledzeniem wykonanych instrukcji oraz zapisów do ekranu/Color RAM i rejestrów VIC. Dopiero z takich śladów porównać ekran menu, edytora, nicku i wejście/wyjście z poziomu. Osobno odtworzyć oryginalne współrzędne liter stacji i porównać z renderowaniem HD; zachować zatwierdzoną przez użytkownika kolejność plansz.
