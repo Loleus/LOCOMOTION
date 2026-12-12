@@ -275,3 +275,54 @@ html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64IntroRaster img
 .graphicsSettingsGroup .crtRangeSetting b { color: #f0e77a; }
 .graphicsSettingsGroup .crtRangeSetting input { accent-color: #706deb; cursor: pointer; }
 .graphicsSettingsGroup .crtColorModes .wbtn { min-height: 30px; padding-block: 4px; }
+
+/* The complete settings dialog uses Wozzle's dark blue/purple modal treatment. */
+.wcard[data-menu-screen="settings"] {
+  border-color: #706deb;
+  border-radius: 12px;
+  background: #0b1021;
+  color: #e6edf6;
+  box-shadow: 0 18px 48px rgba(0,0,0,.68);
+}
+.wcard[data-menu-screen="settings"] .wtitle { color: #edf171; }
+.wcard[data-menu-screen="settings"] .wsub,
+.wcard[data-menu-screen="settings"] .wnote,
+.wcard[data-menu-screen="settings"] .wgroupHint { color: #a8b5c5; }
+.wcard[data-menu-screen="settings"] .wgroup:not(.graphicsSettingsGroup) {
+  border-color: #273449;
+  border-radius: 9px;
+  background: #060a14;
+}
+.wcard[data-menu-screen="settings"] .wgroupTitle { color: #75cec8; }
+.wcard[data-menu-screen="settings"] .wbtn {
+  border-color: #334155;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #c3ceda;
+  box-shadow: none;
+}
+.wcard[data-menu-screen="settings"] .wbtn:hover:not(:disabled) { background: #172235; }
+.wcard[data-menu-screen="settings"] .wbtn.on-green {
+  border-color: #75cec8;
+  background: #163644;
+  color: #75cec8;
+}
+.wcard[data-menu-screen="settings"] .wbtn.muted {
+  border-color: #334155;
+  background: #0b1021;
+  color: #8997a8;
+}
+.wcard[data-menu-screen="settings"] .wselBtn,
+.wcard[data-menu-screen="settings"] .wlist {
+  border-color: #334155;
+  border-radius: 7px;
+  background: #0b1021;
+  color: #dbe5f1;
+}
+.wcard[data-menu-screen="settings"] .wopt { color: #dbe5f1; }
+.wcard[data-menu-screen="settings"] .wopt:hover,
+.wcard[data-menu-screen="settings"] .wopt.sel { background: #163644; color: #75cec8; }
+.wcard[data-menu-screen="settings"] .wgroup.graphicsSettingsGroup {
+  border-color: #293548;
+  background: #060a14;
+}
