@@ -52,14 +52,14 @@ def png_rgb(width: int, height: int, pixels: bytes) -> bytes:
             + png_chunk(b'IDAT', zlib.compress(raw, 9)) + png_chunk(b'IEND', b''))
 
 
-def run_to_natural_menu() -> tuple[MenuTraceCPU, int, int, int]:
+def run_to_natural_menu(cpu_type: type[MenuTraceCPU] = MenuTraceCPU) -> tuple[MenuTraceCPU, int, int, int]:
     # The original post-depack snapshot is later than the seeded FLT loader
     # state. These two bytes are independently recovered by
     # c64_flt_prestige_source_compare.py and c64_intro_rle_bounds_audit.py.
     loaded_flt = bytearray(MEMORY)
     assert loaded_flt[0xD123:0xD125] == bytes.fromhex('ff ff')
     loaded_flt[0xD123:0xD125] = bytes.fromhex('06 80')
-    cpu = MenuTraceCPU(loaded_flt)
+    cpu = cpu_type(loaded_flt)
     cpu.PC = 0x8000
     cpu.SP = 0xFF
     cpu.mem[1] = 0x37

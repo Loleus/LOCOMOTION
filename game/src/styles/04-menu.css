@@ -178,7 +178,7 @@
   width: 100%;
   max-width: 100%;
   height: auto;
-  aspect-ratio: 244 / 43;
+  aspect-ratio: 244 / 45;
   margin-inline: auto;
   background: #444;
   border: 1px solid #000;
@@ -757,7 +757,7 @@ display: inline-block;
   font-size: 1em;
 }
 .gtLogo.logoChip { padding: 0; line-height: 0; border: 0; background: transparent; box-shadow: none; }
-.brandChipImage { display: block; width: 108px; height: 19px; object-fit: contain; background: transparent; image-rendering: pixelated; }
+.brandChipImage { display: block; width: 108px; height: 20px; object-fit: contain; background: transparent; image-rendering: pixelated; }
 
 .gameSide {
   position: absolute;
@@ -813,7 +813,7 @@ display: inline-block;
     align-self: flex-start;
   }
 
-  .brandChipImage { width: 82px; height: 14px; }
+  .brandChipImage { width: 82px; height: 16px; }
 
   .chip {
     height: 22px;

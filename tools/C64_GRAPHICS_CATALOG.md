@@ -2,15 +2,15 @@
 
 This document indexes **every exported PNG currently present** in the two C64 artwork collections: source/reference exports in `tools/visuals/` and runtime-ready graphics in `game/public/gfx/c64/`. The gallery links each preview to its original file; it does not copy or re-encode assets.
 
-The runtime `game/public/gfx/c64/menu-original-screen.png` is a 320×200 German Fairlight main-menu screen captured from a natural post-depack FLT execution: the source draws the wallpaper, title panel, LOCOMOTION wordmark, green buttons, `SPIEL`, and `EDITOR` through its own bitmap renderer and IRQ path. `tools/export_c64_german_menu_base.py --check` reruns that trace and compares the PNG byte-for-byte. The English `tools/visuals/c64-menu-title-source.png` is not an input to the export. Separate German editor, editor-parameter, and hiscore screens are still pending; their strings are present in the original program data. The separate 244×43 `menu-title-logo.png` is only a wordmark crop. Intro images remain their own assets; the recovered `PRESTIGE` card is never used as the LOCOMOTION menu logo.
+The runtime `game/public/gfx/c64/menu-original-screen.png` is a 320×200 German Fairlight main-menu screen captured from a natural post-depack FLT execution: the source draws the wallpaper, title panel, LOCOMOTION wordmark, green buttons, `SPIEL`, and `EDITOR` through its own bitmap renderer and IRQ path. `tools/export_c64_german_menu_base.py --check` reruns that trace and compares the PNG byte-for-byte. The follow-up source captures [`c64-game-selection-source.png`](../tools/visuals/c64-game-selection-source.png) and [`c64-editor-menu-source.png`](../tools/visuals/c64-editor-menu-source.png) continue from that menu with original active-low joystick input; `tools/export_c64_followup_menu_screens.py --check` reproduces them. These are the game-choice and editor-main-menu screens, not the board editor, parameter screen, or hiscore, which remain pending. The English `tools/visuals/c64-menu-title-source.png` is not an input to any natural FLT export. The 244×45 `menu-title-logo.png` is a separate wordmark crop with two transparent bottom rows to prevent UI clipping; its source artwork is unchanged. Intro images remain their own assets; the recovered `PRESTIGE` card is never used as the LOCOMOTION menu logo.
 
 The two text masks and their transparent ink layers come from the executed source glyph blitter. Bitmap title cards remain clearly identified as candidates where the natural boot path is not established. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md), [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md), and [`C64_INTRO_PLAYBACK_AUDIT.md`](C64_INTRO_PLAYBACK_AUDIT.md) for evidence and limitations.
 
-There are 81 reference PNGs and 96 runtime C64 PNGs in this gallery (177 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
+There are 83 reference PNGs and 96 runtime C64 PNGs in this gallery (179 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
 
 ## Reference / extracted source images
 
-### `tools/visuals/` (81 files)
+### `tools/visuals/` (83 files)
 
 <table><tbody>
 
@@ -131,6 +131,18 @@ There are 81 reference PNGs and 96 runtime C64 PNGs in this gallery (177 total, 
 <td align="center"><a href="../tools/visuals/logo.png"><img src="../tools/visuals/logo.png" alt="logo.png" width="150"></a><br><code>logo.png</code><br><small>80x200</small></td>
 
 <td align="center"><a href="../tools/visuals/switch_A1.png"><img src="../tools/visuals/switch_A1.png" alt="switch_A1.png" width="150"></a><br><code>switch_A1.png</code><br><small>240x192</small></td>
+
+</tr>
+
+<tr>
+
+<td align="center"><a href="../tools/visuals/c64-game-selection-source.png"><img src="../tools/visuals/c64-game-selection-source.png" alt="c64-game-selection-source.png" width="150"></a><br><code>c64-game-selection-source.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-editor-menu-source.png"><img src="../tools/visuals/c64-editor-menu-source.png" alt="c64-editor-menu-source.png" width="150"></a><br><code>c64-editor-menu-source.png</code><br><small>320x200</small></td>
+
+<td></td>
+
+<td></td>
 
 </tr>
 
@@ -282,7 +294,7 @@ There are 81 reference PNGs and 96 runtime C64 PNGs in this gallery (177 total, 
 
 <td align="center"><a href="../game/public/gfx/c64/menu-original-screen.png"><img src="../game/public/gfx/c64/menu-original-screen.png" alt="menu-original-screen.png" width="150"></a><br><code>menu-original-screen.png</code><br><small>320x200</small></td>
 
-<td align="center"><a href="../game/public/gfx/c64/menu-title-logo.png"><img src="../game/public/gfx/c64/menu-title-logo.png" alt="menu-title-logo.png" width="150"></a><br><code>menu-title-logo.png</code><br><small>244x43</small></td>
+<td align="center"><a href="../game/public/gfx/c64/menu-title-logo.png"><img src="../game/public/gfx/c64/menu-title-logo.png" alt="menu-title-logo.png" width="150"></a><br><code>menu-title-logo.png</code><br><small>244x45</small></td>
 
 </tr>
 
