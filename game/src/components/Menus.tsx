@@ -204,7 +204,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
     return card(
-      <img className="c64TitleWordmark" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
+      <img className="menuTitleLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
       <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
         <div className="menuTopRow">
@@ -298,7 +298,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ), true, save.settings.graphicsMode === 'c64')
+    ), true, true)
   }
 
   if (screen === 'settings') {
@@ -452,8 +452,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   if (screen === 'scores') {
     return card('WYNIKI', null, () => setScreen('menu'), (
       <>
-        <div className={`scoreScreen ${save.settings.graphicsMode === 'c64' ? 'scoreScreenC64' : ''}`}>
-          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" aria-hidden="true" />}
+        <div className="scoreScreen scoreScreenWithLogo">
+          <img className="scoreMenuLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" aria-hidden="true" />
           <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
             const e = save.scores[i]

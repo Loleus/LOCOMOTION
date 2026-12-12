@@ -3,9 +3,10 @@
 
 Runs the natural post-depack FLT startup, chooses SPIEL and then START using
 active-low joystick input through the original IRQ hit-test path, and executes
-five million further source instructions from the START selection. The output
-is only the current bitmap/screen/Color-RAM layer; VIC sprites are intentionally
-not composited, so this is not a complete gameplay screenshot or PRG [I] boot.
+five million further source instructions from the START selection. The exporter
+separates the bitmap/screen/Color-RAM from the transparent VIC-sprite layer.
+At this sample the VIC overlay contains only the cursor; board artwork is already
+in the bitmap. This is not a complete gameplay animation or PRG [I] boot.
 """
 from __future__ import annotations
 
