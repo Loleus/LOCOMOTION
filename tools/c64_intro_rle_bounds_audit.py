@@ -120,6 +120,7 @@ last_cpu = make_cpu(last_source)
 last_steps = run_to_return(last_cpu)
 assert getattr(last_cpu, 'extra_write', None) is None, 'final-card RLE crossed the visible endpoint'
 assert (last_cpu.mem[0xDC] | last_cpu.mem[0xDD] << 8) == END
+assert (last_cpu.mem[0xDA] | last_cpu.mem[0xDB] << 8) == last_end, 'final-card source pointer did not advance forward from $D800'
 assert bytes(last_cpu.mem[DEST:END]) == last_expected, 'final-card CPU bitmap differs from exported visible pixels'
 print(f'Final LOCOMOTION card ($D800): clean $9F88 return after {last_steps} instructions;')
 print('  all 8,000 CPU output bytes match the exported source bitmap exactly.')
