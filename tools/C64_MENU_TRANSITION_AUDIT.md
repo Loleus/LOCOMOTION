@@ -1,5 +1,7 @@
 # C64 menu, przejścia i zakres kampanii — audyt źródłowy
 
+> Zakres: ścieżka od `$8000` i sekwencja kart opierają się na `tools/unpacked_game.bin`, post-depack FairLight FLT snapshot. Nie utożsamiać tego z pełnym bootem `[I]`; ten wariant ma osobny ślad SYS w `C64_RASTER_IRQ_ANALYSIS.md`.
+
 Kontynuacja inspekcji oryginalnego obrazu pamięci `tools/unpacked_game.bin`. Bez zmian w mapowaniu plansz.
 
 ## Ustalenia z tej sesji

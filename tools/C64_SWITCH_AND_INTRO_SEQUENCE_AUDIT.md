@@ -1,5 +1,7 @@
 # Audyt zwrotnic i kolejności ekranów intra C64
 
+> Sekwencja intro i bitmapy poniżej jest odtworzona z `tools/unpacked_game.bin` — post-depack snapshotu FairLight FLT (`tools/unpack_space.py`), nie z pełnego startu `[I]`. Nie przenosić jej kolejności ani błędu RLE na `[I]` bez osobnego śladu.
+
 ## Zwrotnice — plansza G1
 
 Ważne doprecyzowanie po zrzutach użytkownika: wyniku G1 nie wolno uogólniać na plansze C. Zrzuty pokazują `C 019/108`, czyli poziom C19 korzystający z planszy C1; przeanalizowałem źródłowo również C1, C2 i C3.

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Execute both original intro bitmap RLE streams at $9F88.
+"""Execute both RLE streams at $9F88 in the FLT-derived memory snapshot.
 
-The visible PNG pixels are decoded from the source streams, but this audit
-runs the actual 6502 routine too. It proves that both visible 8,000-byte
-bitmaps match the exporter, while distinguishing the first stream's overrun
-from the clean return of the final card stream.
+`unpacked_game.bin` comes from `tools/unpack_space.py`, which starts the
+FairLight FLT PRG at $080B and saves post-depack RAM. This is not an execution
+of the `[I]` PRG boot. The audit runs the actual 6502 routine found in that
+snapshot and compares its visible 8,000-byte outputs with the exporter; the
+first stream crosses the screen boundary while the final-card stream returns.
 """
 from pathlib import Path
 import sys
@@ -107,7 +108,7 @@ assert (address, value) == (END, 0xFF)
 assert pc_after == 0x9FBF and y == 0x4B
 assert src_ptr == 0xD7D9 and dst_ptr == 0x3EF5 and run_count == 0xFF
 assert bytes(first_cpu.mem[DEST:END]) == first_expected, 'first source CPU bitmap differs from exported visible pixels'
-print('First bitmap ($D000 / PRESTIGE candidate): visible 8,000 CPU output bytes match source decode;')
+print('FLT snapshot first bitmap ($D000 / PRESTIGE candidate): visible 8,000 CPU output bytes match source decode;')
 print('  final $19/$FF/$FF run crosses $3F40 by 180 bytes; first extra store $3F40=$FF at $9FBD, Y=$4B.')
 
 # The last LOCOMOTION card is a control case: its source runs end exactly on
@@ -174,6 +175,6 @@ boot_address, boot_value, boot_pc, boot_y, boot_src, boot_dst, boot_count, boot_
 assert (boot_address, boot_value, boot_pc, boot_y, boot_src, boot_dst, boot_count) == (
     END, 0xFF, 0x9FBF, 0x4B, 0xD7D9, 0x3EF5, 0xFF,
 )
-print('Natural diagnostic startup from $8000: text masks $88BC then $88CE;')
+print('Snapshot diagnostic continuation ($8000, FLT-derived RAM): text masks $88BC then $88CE;')
 print(f'  first bitmap boundary write reproduced after {boot_steps} instructions / {boot_irqs} IRQs; endpoint bytes were not patched.')
-print('  This confirms the current $8000 diagnostic path, not a complete original-loader boot.')
+print('  This confirms only the FLT-derived snapshot path, not either variant’s complete original boot.')

@@ -1,5 +1,7 @@
 # Oryginalne obrazy C64 z intra — audyt danych binarnych
 
+> **Zakres wariantu:** karty, `$9F88` i `$D000/$D800` opisane niżej pochodzą z `tools/unpacked_game.bin`, czyli post-depack snapshotu FairLight FLT wygenerowanego przez `tools/unpack_space.py`. Nie są jeszcze potwierdzone w pełnym starcie `[I]`; analogiczne adresy z obrazu rozpakowanego nie dowodzą ich wykonania w tym PRG.
+
 ## Potwierdzony łańcuch danych
 
 Program zawiera dwa tekstowe intro-kadry, po których następują **dwa** obrazy bitmapowe, a nie jeden asset wycięty ze zrzutu:
