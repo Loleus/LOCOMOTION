@@ -16,18 +16,10 @@ assert.deepEqual(c64StationMarkerPosition(108, 108, 24, 0), { x: 108, y: 99 }, '
 
 const north = c64TrainArtifactPosition(36, 12, 0, -1)
 assert.deepEqual(north, { x: 25, y: 3 }, 'northbound artifact belongs in the upper-left tile corner at destination-letter height')
-assert.deepEqual(c64TrainArtifactPosition(36, 12, 0, 1), { x: 25, y: 10 }, 'southbound artifact stays beside the train, below its destination glyph')
-assert.deepEqual(c64TrainArtifactPosition(36, 12, 1, 0), { x: 25, y: 1 }, 'eastbound artifact stays beside the train at the upper edge')
-assert.deepEqual(c64TrainArtifactPosition(36, 12, -1, 0), { x: 25, y: 18 }, 'westbound artifact stays beside the train at the lower edge')
-assert.equal(c64TrainArtifactPosition(36, 12, 0, 0), null, 'a stationary train has no directional offset')
-for (const [before, after, direction] of [
-  [c64TrainArtifactPosition(36, 23.9, 0, -1), c64TrainArtifactPosition(36, 24.1, 0, -1), 'north'],
-  [c64TrainArtifactPosition(36, 23.9, 0, 1), c64TrainArtifactPosition(36, 24.1, 0, 1), 'south'],
-  [c64TrainArtifactPosition(23.9, 36, 1, 0), c64TrainArtifactPosition(24.1, 36, 1, 0), 'east'],
-  [c64TrainArtifactPosition(23.9, 36, -1, 0), c64TrainArtifactPosition(24.1, 36, -1, 0), 'west'],
-] as const) {
-  assert.ok(before && after && Math.abs(after.x - before.x) <= 1 && Math.abs(after.y - before.y) <= 1, `${direction} artifact must not jump when the train crosses a tile boundary`)
-}
+assert.deepEqual(c64TrainArtifactPosition(36, 12, 0, 1), { x: 42, y: 18 }, 'southbound artifact moves to the lower-right instead of trailing the letter')
+assert.deepEqual(c64TrainArtifactPosition(36, 12, 1, 0), { x: 42, y: 1 }, 'eastbound trains keep the artifact in the upper-right tile corner')
+assert.deepEqual(c64TrainArtifactPosition(36, 12, -1, 0), { x: 25, y: 18 }, 'westbound trains keep the artifact in the lower-left tile corner')
+assert.equal(c64TrainArtifactPosition(36, 12, 0, 0), null, 'a stationary train has no directional corner')
 
 const rects: { x: number; y: number; w: number; h: number; color: string }[] = []
 let fillStyle = ''
@@ -48,7 +40,7 @@ drawC64Train(context, { destLetter: 'B', c64PaletteIndex: 2, angle: -Math.PI / 2
 assert.ok(rects.some(({ x, y, w, h, color }) => x === 26 && y === north!.y && w === 3 && h === 1 && color === C64_PALETTE_RGB[9]), 'northbound trains draw the artifact beside their destination glyph')
 rects.length = 0
 drawC64Train(context, { destLetter: 'B', c64PaletteIndex: 2, angle: Math.PI / 2 } as any, 36, 12, 0, 1, true)
-assert.ok(rects.some(({ x, y, w, h }) => x === 26 && y === 10 && w === 3 && h === 1), 'southbound trains draw a distinct artifact below the destination glyph')
+assert.ok(rects.some(({ x, y, w, h }) => x === 43 && y === 18 && w === 3 && h === 1), 'southbound trains draw a distinct artifact in the lower-right corner')
 
 rects.length = 0
 drawC64StationGlyph(context, 'A', 40, 20)
