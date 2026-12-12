@@ -167,10 +167,12 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   const frameId = c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
   const frame = layout.frame
-  // Keep the source-authored pixels intact, but center each frame's opaque
-  // body on the route point. Byte three stays reserved for the upright glyph.
-  const left = Math.round(x - layout.centerX)
-  const top = Math.round(y - layout.centerY)
+  // $6AE5's A1 spawn coordinates and the VIC visible-window origin place the
+  // native sprite at route-point (-8,-13). The 24x21 source frames are already
+  // authored around that fixed anchor; re-centering each opaque bbox moves the
+  // reserved glyph byte vertically (notably by 2.5px in frame $20).
+  const left = Math.round(x) - 8
+  const top = Math.round(y) - 13
   for (let row = 0; row < 21; row++) {
     for (let column = 0; column < 3; column++) {
       drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)
