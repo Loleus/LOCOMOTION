@@ -1,6 +1,8 @@
-# Audyt zwrotnic G1 i kolejności ekranów intra C64
+# Audyt zwrotnic i kolejności ekranów intra C64
 
 ## Zwrotnice — plansza G1
+
+Ważne doprecyzowanie po zrzutach użytkownika: wyniku G1 nie wolno uogólniać na plansze C. Zrzuty pokazują `C 019/108`, czyli poziom C19 korzystający z planszy C1; przeanalizowałem źródłowo również C1, C2 i C3.
 
 Sprawdzenie nie opierało się na podglądzie samego overlayu. Dla każdej zwrotnicy odtworzono obie strony z oryginalnego rekordu planszy: bitmap tile z wybranego zestawu `SHAPES` oraz 36 bajtów Color RAM właściwych komórce i stanowi. Porównano wynikowe kolory wszystkich 576 pikseli kafla.
 
@@ -10,6 +12,14 @@ Sprawdzenie nie opierało się na podglądzie samego overlayu. Dla każdej zwrot
 - Wszystkie dziewięć różnych par tile’i występujących w G1 ma od 100 do 128 pikseli finalnego koloru różniących się w kaflu 24×24: `$01→$02` 128, `$03→$04` 108, `$05→$06` 108, `$07→$08` 108, `$09→$0A` 108, `$0B→$0C` 100, `$0D→$0E` 100, `$0F→$10` 106, `$11→$12` 106.
 - Dodatkowo odtworzyłem pojedynczą parę `(8,1)` z bajtów source i palet Color RAM obok siebie, bez skalowania interpolacyjnego. Różnica jest widoczna w całym motywie kafla, nie tylko w 2–3 pikselach. Ścieżka `drawC64SwitchTiles` rysuje partner tile z tą samą paletą source; test parzystości ustawia wszystkie zwrotnice w stan alternatywny i porównuje kompletny wynik z przechwyconym source overlayem.
 - `npm run test:c64:graphics` odtwarza plansze i stany bezpośrednio ze źródłowych bajtów; sprawdza także pełny render przełączników i zgodność assetów. Przechodzi. Nie zmieniano grafiki ani logiki gry.
+
+## Zwrotnice — plansze C1–C3 i zrzuty użytkownika
+
+Na planszach C oryginalne różnice są naprawdę nierówne: w C1 przełączane stany zmieniają od 0 do 68 raster-pikseli w kaflu 24×24; w C2 od 4 do 66; w C3 od 0 do 68. W grafice multicolor sąsiednie pary poziomych raster-pikseli to jeden natywny punkt, więc np. różnica 4 raster-pikseli to tylko **dwa** natywne punkty. C1 ma 19 switchy, C2 15, C3 24; w C1 są dwa stany z zerową różnicą obrazu, a w C3 cztery — kod tile’a mimo to się przełącza. Różnice 0–8 raster-pikseli występują w 6 zwrotnicach C1, 3 w C2 i 8 w C3; inne pary na tych samych planszach zmieniają 33–34 natywne punkty. To odpowiada obserwacji „nie wszystkie, jedne bardziej, inne mniej” i koryguje wcześniejsze uogólnienie z samej planszy G1.
+
+Zrzut pokazuje C19 → C1. Stacja B znajduje się w komórce `(8,4)`; sąsiednia zwrotnica `(7,3)` przełącza tile `$03→$04`. Jej dwa stany różnią się dokładnie w dwóch natywnych punktach multicolor: lokalnie `(16,9)` czarny→szary i `(16,16)` cyjan→czarny; po podwojeniu poziomym to cztery raster-piksele. To tłumaczy, dlaczego na zrzutach zmiana przy B wygląda jak 2–3 piksele.
+
+Dodałem `python3 tools/c64_switch_toggle_audit.py`: dla wszystkich **58** zwrotnic C1–C3 wykonuje oryginalny click handler `$7183`, a następnie porównuje bitmapę, screen RAM i Color RAM z niezależnym source redraw `$6982`. Wszystkie 58 wyników są bajtowo identyczne. Zatem w tym przypadku mała i nierówna zmiana nie wynika z eksportu ani z renderer’a przeglądarki — jest obecna w oryginalnych danych/rysowaniu C64. Nie wzmacniałem graficznie switchy, bo byłoby to odejście od zweryfikowanego oryginału; można to zrobić jako osobny, jawny wariant czytelności, jeśli tego chcesz.
 
 ## Intra — kolejność zapisana w kodzie
 
