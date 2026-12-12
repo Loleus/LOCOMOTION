@@ -291,20 +291,20 @@ const brandLogo = await loadImage(brandLogoPath)
 assert.deepEqual([brandLogo.width, brandLogo.height], [70, 193], 'UI logo crop excludes neighboring screen artifacts')
 assert.deepEqual(readFileSync(brandLogoPath), readFileSync(sourceBrandLogoPath), 'UI logo must use the clean crop of the source side panel')
 const titleLogo = await loadImage(resolve(publicGfx, 'menu-title-logo.png'))
-assert.deepEqual([titleLogo.width, titleLogo.height], [244, 45], 'horizontal C64 title mark keeps native pixels plus transparent bottom padding')
+assert.deepEqual([titleLogo.width, titleLogo.height], [245, 45], 'horizontal C64 title mark crop includes its complete source bounds')
 const titleLogoCanvas = createCanvas(titleLogo.width, titleLogo.height), titleLogoCtx = titleLogoCanvas.getContext('2d')
 titleLogoCtx.drawImage(titleLogo, 0, 0)
 const titleLogoPixels = titleLogoCtx.getImageData(0, 0, titleLogo.width, titleLogo.height).data
 assert.equal(titleLogoPixels[3], 0, 'title mark crop keeps the header panel transparent')
 const menuRaster = await loadImage(resolve(root, 'tools/visuals/c64-menu-title-source.png'))
 assert.deepEqual([menuRaster.width, menuRaster.height], [320, 200], 'title logo source is the native C64 menu raster')
-const sourceCropCanvas = createCanvas(244, 43), sourceCropCtx = sourceCropCanvas.getContext('2d')
-sourceCropCtx.drawImage(menuRaster, 42, 14, 244, 43, 0, 0, 244, 43)
-const sourceCrop = sourceCropCtx.getImageData(0, 0, 244, 43).data
+const sourceCropCanvas = createCanvas(245, 45), sourceCropCtx = sourceCropCanvas.getContext('2d')
+sourceCropCtx.drawImage(menuRaster, 40, 15, 245, 45, 0, 0, 245, 45)
+const sourceCrop = sourceCropCtx.getImageData(0, 0, 245, 45).data
 const expectedTitleLogo = new Uint8ClampedArray(titleLogoPixels.length)
-for (let y = 0; y < 43; y++) {
-  for (let x = 0; x < 244; x++) {
-    const sourceI = (y * 244 + x) * 4
+for (let y = 0; y < 45; y++) {
+  for (let x = 0; x < 245; x++) {
+    const sourceI = (y * 245 + x) * 4
     if (sourceCrop[sourceI] === 68 && sourceCrop[sourceI + 1] === 68 && sourceCrop[sourceI + 2] === 68) continue
     const targetI = (y * titleLogo.width + x) * 4
     expectedTitleLogo[targetI] = sourceCrop[sourceI]
@@ -313,7 +313,7 @@ for (let y = 0; y < 43; y++) {
     expectedTitleLogo[targetI + 3] = 255
   }
 }
-assert.deepEqual(Buffer.from(titleLogoPixels), Buffer.from(expectedTitleLogo), 'title logo must preserve the exact original crop and only add two transparent bottom rows')
+assert.deepEqual(Buffer.from(titleLogoPixels), Buffer.from(expectedTitleLogo), 'title logo must preserve the complete original crop, including its bottom wheel outline, and key only the panel fill')
 const c64Rgb = ['#000000', '#ffffff', '#883932', '#73e4ee', '#bf57bf', '#65cd65', '#5759e4', '#e2e256', '#dd8831', '#8e592e', '#ed7b62', '#5b5b5b', '#aaaaaa', '#adffad', '#75ddff', '#e2e2e2']
 assert.deepEqual(oracle.palette.map((index: number) => c64Rgb[index]), Array.from({length: 13}, (_, i) => c64TrainColor(i)), 'per-spawn train colors must match original $6B93 palette')
 assert.equal(isOriginalBoardName('A1'), true)

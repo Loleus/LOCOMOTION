@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Export the native title wordmark with clear bottom padding for UI scaling.
+"""Crop the complete original C64 title mark, including its lower wheel edges.
 
 Input reference: tools/visuals/c64-menu-title-source.png (320x200).
-Crop: (42,14)-(286,57); #444 header-panel pixels become transparent.
-Two fully transparent rows below the original crop prevent its bottom outline
-from being clipped in menu and corner-logo image boxes. Uses Pillow or a small
-built-in RGB-PNG decoder that preserves source pixel values exactly.
+Crop: (40,15)-(285,60), covering the full source logo bounds through row 58
+and excluding the copyright below it. Only #444 header-panel pixels become
+transparent. Uses Pillow or a small built-in RGB-PNG decoder that preserves
+source pixel values exactly.
 """
 from pathlib import Path
 import struct
@@ -19,7 +19,7 @@ except ModuleNotFoundError:
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'tools/visuals/c64-menu-title-source.png'
 OUTPUT = ROOT / 'game/public/gfx/c64/menu-title-logo.png'
-BOX = (42, 14, 286, 57)
+BOX = (40, 15, 285, 60)
 
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 if Image is not None:
@@ -32,11 +32,9 @@ if Image is not None:
         for x in range(source_crop.width):
             if px[x, y][:3] == (68, 68, 68):
                 px[x, y] = (0, 0, 0, 0)
-    # The source crop is tight to the last painted logo pixels. Keep its
-    # original rows untouched, but add transparent breathing room below it.
-    logo = Image.new('RGBA', (source_crop.width, source_crop.height + 2), (0, 0, 0, 0))
-    logo.alpha_composite(source_crop, (0, 0))
-    logo.save(OUTPUT, optimize=False)
+    # Keep the complete original logo crop. Its final wheel-outline pixels
+    # are at source row 58; do not replace or synthesize any artwork rows.
+    source_crop.save(OUTPUT, optimize=False)
 else:
     signature = b'\x89PNG\r\n\x1a\n'
     data = SOURCE.read_bytes()
@@ -90,6 +88,7 @@ else:
         previous = scan
 
     x0, y0, x1, y1 = BOX
+    crop_width, crop_height = x1 - x0, y1 - y0
     rgba_rows = []
     for y in range(y0, y1):
         row = bytearray()
@@ -99,7 +98,6 @@ else:
             r, g, b = source_row[i:i + 3]
             row.extend((0, 0, 0, 0) if (r, g, b) == (68, 68, 68) else (r, g, b, 255))
         rgba_rows.append(b'\0' + row)
-    rgba_rows.extend((b'\0' + bytes(244 * 4),) * 2)
     raw = b''.join(rgba_rows)
 
     def png_chunk(kind: bytes, payload: bytes) -> bytes:
@@ -107,8 +105,8 @@ else:
         return (struct.pack('>I', len(payload)) + body
                 + struct.pack('>I', zlib.crc32(body) & 0xFFFFFFFF))
 
-    ihdr = struct.pack('>IIBBBBB', 244, 45, 8, 6, 0, 0, 0)
+    ihdr = struct.pack('>IIBBBBB', crop_width, crop_height, 8, 6, 0, 0, 0)
     output = (signature + png_chunk(b'IHDR', ihdr) + png_chunk(b'sRGB', b'\0')
               + png_chunk(b'IDAT', zlib.compress(raw, 9)) + png_chunk(b'IEND', b''))
     OUTPUT.write_bytes(output)
-print(f'exported {OUTPUT.relative_to(ROOT)}: 244x45 including 2 transparent bottom pixels')
+print(f'exported {OUTPUT.relative_to(ROOT)}: full source crop {BOX[0]}..{BOX[2]-1} × {BOX[1]}..{BOX[3]-1} ({BOX[2]-BOX[0]}x{BOX[3]-BOX[1]}); no added logo pixels')
