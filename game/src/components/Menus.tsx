@@ -158,7 +158,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
       {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
-      <div className="wcard" data-menu-screen={screen}>
+      <div className="wcard">
         {titleFullWidth ? (
           <div className="wmainTitle">
             <div className="wtitle">{title}</div>

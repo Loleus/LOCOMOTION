@@ -686,6 +686,13 @@ export default function App() {
     )
   }
 
+  const crtPitch = Math.max(2, save.settings.crtRasterWidth * 3)
+  const crtLit = crtPitch * 0.48
+  const crtStrength = save.settings.crtIntensity
+  const crtScanAlpha = (0.9 * crtStrength).toFixed(3)
+  const crtMaskAlpha = (0.3 * crtStrength).toFixed(3)
+  const crtVignetteAlpha = (0.68 * crtStrength).toFixed(3)
+
   return (
     <div className="app appGame">
       {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
@@ -743,6 +750,13 @@ export default function App() {
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
           />
+          {save.settings.crtEnabled && save.settings.graphicsMode === 'c64' && (
+            <div
+              className="gameCrtOverlay"
+              aria-hidden="true"
+              style={{ backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${crtLit.toFixed(2)}px, rgba(0,0,0,${crtScanAlpha}) ${crtLit.toFixed(2)}px, rgba(0,0,0,${crtScanAlpha}) ${crtPitch.toFixed(2)}px), repeating-linear-gradient(to right, rgba(255,40,40,${crtMaskAlpha}) 0 1px, rgba(30,255,120,${crtMaskAlpha}) 1px 2px, rgba(70,80,255,${crtMaskAlpha}) 2px 3px), radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,${crtVignetteAlpha}) 100%)` }}
+            />
+          )}
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>

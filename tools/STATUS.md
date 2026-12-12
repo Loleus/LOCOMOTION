@@ -4116,4 +4116,7 @@ Walidacja: `python3 tools/run_all_regressions.py` 25/25, w tym loaded-state por�
 
 50i95. Po uwadze, że CRT ustawienia nie działały jak należy, usunięto niepoprawne CSS `calc(number * px)`, które dawało niepoprawne/unobsługiwane wartości: React wystawia teraz gotowe długości rastra i opacities, więc suwaki faktycznie zmieniają liniowanie/intensywność. Wybranie CRT Color/B/W/Mono teraz przywraca dokładne profile wozzle (`AA/raster/intensity`: Color `off/1.4/.70`, B/W `on/1.9/.95`, Mono `off/1.0/.45`). Panel grafiki przeprojektowano jako ciemny, granatowy wozzle-style group/button/slider, zamiast beżowego „badziewia”. Build bump `50i95`; sprawdzić build i test settings przed publikacją.
 
-50i96. Ustawienia już nie są tylko podpanelem w starym jasnym oknie: całe okno `USTAWIENIA` otrzymało granatowo-fioletową kartę, grupy, selektory i stany przycisków w układzie wizualnym wozzle-c64. Budowany jest nowy identyfikator, by odświeżyć cache po zmianie.
+50i96. Przejściowo przestylowano całe okno USTAWIENIA. Zgodnie z późniejszą korektą użytkownika ten szeroki restyle został cofnięty; styl wozzle pozostaje tylko przy kontrolkach grafiki.
+
+
+50i97. Cofnięto restyle całej karty USTAWIENIA; zachowano wyłącznie lokalne formatowanie panelu GRAFIKA i właściwe proporcje guzików do fontu. Suwaki CRT jawnie zajmują pełną szerokość kolumny. CRT overlay gry przeniesiono z kruchego `::after`/CSS variables na widoczny sibling nad canvasem, z intensywnością/rastrami liczonymi bezpośrednio z aktywnych ustawień; overlay działa natychmiast na wyświetlanej grze po włączeniu C64 i CRT, z maską, scanlines i winietą. Presety Color/B/W/Mono przywracają dokładne wartości wozzle. Build ID `50i97`.
