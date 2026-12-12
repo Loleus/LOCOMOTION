@@ -38,6 +38,12 @@ To ustala kolejność w ścieżce kodu, ale nie potwierdza pełnego, poprawnego 
 
 Rozszerzony `python3 tools/c64_intro_rle_bounds_audit.py` wykonuje oba strumienie prawdziwym kodem `$9F88`: widoczne 8 000 bajtów `$D000` są identyczne z bitmapą PRESTIGE-kandydatki, ale wywołanie przekracza granicę; strumień `$D800` dla LOCOMOTION kończy się dokładnie na `$3F40`, wraca normalnie po 99 068 instrukcjach, a wszystkie widoczne bajty też zgadzają się z eksportem. Ten test uruchamia ponadto naturalną ścieżkę diagnostyczną od `$8000`: po tekstach `$88BC` i `$88CE` wchodzi do `$9F88`; po 2 640 657 instrukcjach / 441 IRQ odtwarza nadmiarowy zapis, bez wcześniejszej zmiany bajtów limitu `$9FA4/$9FAA`. To potwierdza kolejność i błąd granicy w tej rekonstrukcji, ale nie dowodzi, że autentyczny pełny start/loader ma identyczny stan przed wywołaniem ani że dochodzi do drugiej bitmapy. Runtime pełnej sekwencji pozostaje otwarty.
 
+### Zewnętrzny cross-check: cztery klatki GIF-u CSDB 169773
+
+Załączony GIF z podglądu [Locomotion +2 [german], CSDb ID 169773](https://csdb.dk/release/viewpic.php?id=169773&zoom=1) został rozłożony do czterech klatek (384×272 px; po 2 s): (1) cracktro, (2) trainer prompt „Unlimited Crashes wanted ?”, (3) końcowa plansza LOCOMOTION z podpisem André Withricha i 1992, (4) gameplay. Klatka 1 pokazuje FAIRLIGHT wordmarki nad i pod trzema wierszami tekstu; to bezpośrednia wizualna weryfikacja wspomnianego layoutu dla tego wydania. Rekord ID 169773 deklaruje Fairlight Intro ID 59015 jako intro użyte w cracku.
+
+Nie utożsamiam czterech klatek GIF-u z czterema kartami w kodzie `$9E0D`: są to różne typy obserwacji, a lokalny `unpacked_game.bin` to post-depack snapshot, nie zweryfikowany pełny boot z dyskietki D64. Klatki GIF-u nie dowodzą też, że badany PRG `[I]` ma tę samą intro/trainer/logo sequence. Szczegóły granic: `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`.
+
 Testy wykonane:
 
 ```sh

@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""The game never depends on the KERNAL beyond loading.
+"""Audit direct KERNAL calls and the reachable game-code assumptions.
 
 Three claims, each checked against the reachable code and the real
 6502 of the campaign:
 
   1. $EA87 is reached with the ROM banked in ($01 = $37) and is
-     UDTIM.  The game never reads the system clock back: every access
-     to $A0-$A2 is indexed ($A0,X), which is its own per-slot table,
-     not TI.
+     SCNKEY. The game has no plain (non-indexed) accesses to the KERNAL
+     clock bytes $A0-$A2; indexed accesses are a per-slot game table.
   2. The game uses no undocumented opcodes; the control flow graph
      decodes every reachable instruction with a documented opcode.
   3. The raster is one interrupt per frame in a constant line.  The
@@ -41,7 +40,7 @@ BRANCH = {0x10, 0x30, 0x50, 0x70, 0x90, 0xB0, 0xD0, 0xF0}
 
 # The KERNAL entries the reachable code calls.
 KERNAL_CALLS = {
-    0x6F1F: (0xEA87, 'UDTIM'),
+    0x6F1F: (0xEA87, 'SCNKEY'),
     0x78A4: (0xFFBD, 'SETNAM'),
     0x78AD: (0xFFBA, 'SETLFS'),
     0xCFB5: (0xFFBA, 'SETLFS'),
@@ -83,7 +82,8 @@ def scan():
 def main():
     reachable, unknown, plain, indexed, kernal, vic = scan()
 
-    # 1. The clock is never read as TI, only as the per-slot table.
+    # 1. No plain accesses read the KERNAL clock as TI; indexed accesses
+    #    at these addresses are the game's per-slot table.
     if plain:
         raise SystemExit(
             'the game touches the KERNAL clock directly at ' +
@@ -100,8 +100,8 @@ def main():
             'the graph left jumps unknown at ' +
             ', '.join(f'${pc:04X}' for pc in sorted(unknown)))
 
-    # 3. The KERNAL is called only from the fixed entries above, and
-    #    only one of them is inside the frame: UDTIM.
+    # 3. Direct KERNAL calls in reachable game code are exactly the
+    #    fixed entries above; $EA87 is the keyboard scanner SCNKEY.
     got = {pc: target for pc, target in kernal}
     missing = {pc: v for pc, v in KERNAL_CALLS.items() if got.get(pc) != v[0]}
     extra = {pc: t for pc, t in got.items() if pc not in KERNAL_CALLS}

@@ -17,6 +17,12 @@ Obie plansze mają 320×200 pikseli. `$D018=$18` wskazuje bitmapę pod `$2000` i
 
 `game/public/gfx/c64/title-card-wordmark-source.png` to dodatkowy crop wordmarka z drugiej planszy. Nie zastępuje `menu-title-logo.png`: tamten plik pozostaje cropem zrzutu menu i może przedstawiać inną kompozycję.
 
+## Zewnętrzny obraz CSDB i zakres dopasowania
+
+Załączony GIF CSDB Locomotion +2 [german] (ID 169773) ma 4 klatki. Klatka 3 przedstawia planszę logo LOCOMOTION, podpis André Withrich, 1992 oraz tło drogi/budynków/aut. W repozytorium istnieje osobna końcowa bitmapowa kandydatka FLT z RLE `$D800` (`game/public/gfx/c64/intro/intro-final-screen-source-candidate.png`) o tej samej ogólnej kompozycji, ale nie jest ona pikselowo identyczna z wyciętym centrum klatki GIF-u; paleta i/lub sposób capture różnią się, więc traktuję ją jako zgodność wizualnego motywu, nie dowód identyczności. Wcześniejsze wyniki image-search pokazywały inne grafiki i nie są referencją do GIF-u.
+
+Nie mapować czterech klatek GIF-u 1:1 na cztery statycznie odtworzone karty `$9E0D`: te są dwoma tekstowymi i dwoma bitmapowymi etapami w post-depack snapshotcie, a GIF to zewnętrzna sekwencja screenshotów całego wydania. Dokładny timing i kompletność runtime pozostają otwarte.
+
 ## Główna plansza gry
 
 Źródłowy obraz planszy A1 już istnieje jako `game/public/gfx/c64/boards/board_A1.png`. Pochodzi z ekstrakcji oryginalnego wykonania 6502, a `npm run test:c64:graphics` sprawdza źródłowe piksele wszystkich 36 plansz. Asset zachowuje pełne 320×200: aktywny obraz 312×192 oraz czarne pasy po prawej i na dole; nie jest to ekran menu ani obraz intra.

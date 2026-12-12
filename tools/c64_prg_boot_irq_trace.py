@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Trace the embedded PRG bootstrap through its first raster-driven path.
+"""Trace the embedded [I] PRG bootstrap through its raster intro path.
 
-This starts at the BASIC SYS target ($0803), not at the unpacked game's
-$8000 entry. It models a zero-filled 64KB RAM image plus the original PRG,
-PAL scanline timing, and a minimal KERNAL IRQ-vector bridge. It stops at the
-first post-IRQ $6885 transition if reached, otherwise at a fixed 5-million-
-instruction budget; absent full BASIC/KERNAL/CIA/disk/loader state means the
-continuation is not an authentic complete boot.
+This starts at the BASIC SYS target ($0803), not at a post-depack snapshot.
+It models a zero-filled 64KB RAM image plus the original PRG, PAL scanline
+timing, the ROM's $FF48 IRQ dispatcher, and the source-verified $FEBC
+PREND/RTI epilogue used by this handler. It is still not a full KERNAL/CIA/
+disk/power-on environment, so it cannot claim a complete authentic boot.
+Pass an optional instruction budget (default: 5,000,000) to extend the trace.
 """
 from __future__ import annotations
 
@@ -37,7 +37,9 @@ class BootTraceCPU(C64RasterCPU):
         self.events: list[tuple[int, int, int, int, int]] = []
         self.checkpoint_counts = collections.Counter()
         self.interrupts: list[tuple[int, int, int, int, int]] = []
+        self.irq_returns: list[tuple[int, int, int, int, int]] = []
         self.irq_flag_edges: list[tuple[int, int, int, int, int]] = []
+        self.vic_writes: list[tuple[int, int, int, int, int]] = []
 
     @staticmethod
     def is_ram_read(port: int, address: int) -> bool:
@@ -71,6 +73,8 @@ class BootTraceCPU(C64RasterCPU):
         if 0xD000 <= address < 0xE000 and io_visible:
             if address in (0xDC00, 0xDC01) and self.current_pc:
                 self.io_write_values[(self.current_pc, address, value & 0xFF)] += 1
+            if address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD020, 0xD021, 0xD022, 0xD023):
+                self.vic_writes.append((self.current_pc, address, value & 0xFF, self.raster, self.frame))
         else:
             self.ram_writes[address] += 1
             if self.current_pc:
@@ -111,11 +115,14 @@ class BootTraceCPU(C64RasterCPU):
             old_opcode = self.mem[pc]
             self.mem[pc] = 0xE9
         i_before = self.I
+        returns_before = len(self.irq_stack_checks)
         try:
             super().step()
         finally:
             if old_opcode is not None:
                 self.mem[pc] = old_opcode
+        if len(self.irq_stack_checks) > returns_before:
+            self.irq_returns.append((self.cycles, self.raster, self.frame, self.PC, self.SP))
         if self.irq_count and self.I != i_before:
             self.irq_flag_edges.append((pc, i_before, self.I, self.SP, self.raster))
 
@@ -133,19 +140,24 @@ def make_machine() -> BootTraceCPU:
     cpu.SP = 0xFF
     cpu.V = 0
 
-    # Minimal KERNAL IRQ bridge: save A/X/Y, dispatch through $0314, then
-    # restore registers and RTI at $EA31. This matches the common IRQ calling
-    # convention but is not the full KERNAL ROM or its BRK/CIA behavior.
+    # Source-verified KERNAL ROM fragments. $FF48 saves A/X/Y, checks the
+    # stacked B flag, then dispatches through $0314 (IRQ) or $0316 (BRK).
+    # The game's no-key IRQ branch jumps to $FEBC, the actual PREND epilogue
+    # (PLA/TAY/PLA/TAX/PLA/RTI); it does not return through $EA31.
     cpu.kernal[0x1FFE:0x2000] = bytes((0x48, 0xFF))  # $FFFE -> $FF48
-    cpu.kernal[0x1F48:0x1F50] = bytes((0x48, 0x8A, 0x48, 0x98, 0x48, 0x6C, 0x14, 0x03))
-    cpu.kernal[0x0A31:0x0A37] = bytes((0x68, 0xA8, 0x68, 0xAA, 0x68, 0x40))
+    cpu.kernal[0x1F48:0x1F5B] = bytes.fromhex(
+        '48 8a 48 98 48 ba bd 04 01 29 10 f0 03 6c 16 03 6c 14 03'
+    )
+    cpu.kernal[0x1EBC:0x1EC2] = bytes.fromhex('68 a8 68 aa 68 40')
     return cpu
 
 
 def main() -> None:
     cpu = make_machine()
     stop_pc = 0x6885
-    limit = 5_000_000
+    limit = int(sys.argv[1], 0) if len(sys.argv) > 1 else 5_000_000
+    if limit <= 0:
+        raise ValueError('instruction budget must be positive')
     stop_reason = 'instruction budget'
     executed = 0
     for step in range(limit):
@@ -165,20 +177,46 @@ def main() -> None:
           f'RAM bytes at PC: {cpu.mem[cpu.PC:cpu.PC + 8].hex(" ")}')
     print('  Reached $0803 -> relocated $0707 -> $0C00 boot code -> $0C60 raster wait -> IRQ $0C63.')
     print(f'  $0314 vector=${cpu.mem[0x0314] | cpu.mem[0x0315] << 8:04X}; '
-          f'IRQ RTI checks={len(cpu.irq_stack_checks)} (no completed RTI before stop).')
+          f'IRQ RTI checks={len(cpu.irq_stack_checks)}, '
+          f'balanced={all(ok for _, _, ok in cpu.irq_stack_checks)}.')
+    for i, (cycles, line, frame, pc, sp) in enumerate(cpu.irq_returns[:5], 1):
+        print(f'  IRQ RTI {i}: cycle={cycles:,}, frame={frame}, line={line}, '
+              f'return PC=${pc:04X}, SP=${sp:02X}.')
+    mode_pcs = {0x0C80, 0x0C85, 0x0C9C, 0x0CA1, 0x0CA6, 0x0CB8, 0x0CBD}
+    mode_writes = [event for event in cpu.vic_writes if event[0] in mode_pcs]
+    if mode_writes:
+        print('  First [I] raster-screen register writes: ' + ', '.join(
+            f'${pc:04X}->${address:04X}=${value:02X}@line{line}'
+            for pc, address, value, line, _frame in mode_writes[:20]))
+    if cpu.irq_count:
+        if not cpu.irq_stack_checks:
+            raise AssertionError('IRQ entered but no source epilogue/RTI completed')
+        if not all(ok for _, _, ok in cpu.irq_stack_checks):
+            raise AssertionError('IRQ RTI did not restore the entry stack pointer')
+        wrong_returns = [pc for _, _, _, pc, _ in cpu.irq_returns if pc != 0x0C60]
+        if wrong_returns:
+            raise AssertionError(f'no-key IRQ returned to unexpected PC ${wrong_returns[0]:04X}, expected $0C60')
     if cpu.interrupts:
         cycles, line, frame, interrupted_pc, port = cpu.interrupts[0]
         print(f'  First raster IRQ: cycle={cycles:,}, frame={frame}, line={line}, '
               f'interrupted PC=${interrupted_pc:04X}, $01=${port:02X}.')
-    print('  I-flag transitions after IRQ: ' + ', '.join(
+    edge_preview = ', '.join(
         f'${pc:04X} {before}->{after} (SP=${sp:02X}, line={line})'
-        for pc, before, after, sp, line in cpu.irq_flag_edges))
+        for pc, before, after, sp, line in cpu.irq_flag_edges[:12])
+    if len(cpu.irq_flag_edges) > 12:
+        edge_preview += f', … ({len(cpu.irq_flag_edges)} total transitions)'
+    print('  I-flag transitions after IRQ: ' + edge_preview)
     print('  VIC registers at endpoint: ' + ', '.join(
         f'${address:04X}=${cpu.vic[address - 0xD000]:02X}'
         for address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A)))
     print('  VIC register write counts: ' + ', '.join(
         f'${address:04X}×{cpu.writes[address]}'
         for address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A)))
+    for address in (0xD011, 0xD016, 0xD018):
+        values = collections.Counter(value for _, target, value, _, _ in cpu.vic_writes
+                                     if target == address)
+        print(f'  ${address:04X} write values: ' + ', '.join(
+            f'${value:02X}×{count}' for value, count in sorted(values.items())))
     print('  RAM-mapped footprint by 4KB region (includes instruction/operand fetches; ROM/I/O reads excluded):')
     for start in range(0, 0x10000, 0x1000):
         end = start + 0x1000
@@ -276,11 +314,23 @@ def main() -> None:
     print('  Screen-RAM text-like rows at endpoint ($0400, 40 columns):')
     for row in range(25):
         cells = cpu.mem[0x0400 + row * 40:0x0400 + (row + 1) * 40]
-        text = ''.join(chr(value + 64) if 1 <= value <= 26 else
-                       chr(value) if 32 <= value <= 63 else
-                       '@' if value == 0 else '?' for value in cells)
+        def decode_screen_code(value: int) -> str:
+            # Runtime intro uses paired codes differing by $40; fold that bit
+            # for a text-oriented diagnostic, not a VIC glyph renderer.
+            if 0x40 <= value < 0x80:
+                value ^= 0x40
+            if 1 <= value <= 26:
+                return chr(value + 64)
+            if 32 <= value <= 63:
+                return chr(value)
+            return '@' if value == 0 else '?'
+        text = ''.join(decode_screen_code(value) for value in cells)
         if sum(character.isalnum() for character in text) >= 4:
             print(f'    row {row:02d}: {text.rstrip()}')
+    print('  Runtime scroll bytes:')
+    for address in (0x0D2F, 0x0D3D, 0x0D4A):
+        print(f'    ${address:04X}: {cpu.mem[address:address + 24].hex(" ")}')
+    print(f'    source pointer operand $0D4B/C=${cpu.mem[0x0D4B] | cpu.mem[0x0D4C] << 8:04X}')
     print('  Scope: simulated SYS/register/ROM environment, not a full BASIC/KERNAL/disk boot.')
 
 

@@ -79,9 +79,9 @@ raster polling loop before acknowledging `$D019` and returning through
 `$86B5`/RTI. With the image's `$9A97=0` and `$92B0=0`, it also reaches
 `$91F7` once. The fixture checks sprite-register writes, four polling clears,
 RTI register/status restoration, SP balance, and VIC acknowledgement. The
-`$91F7` call reaches the diagnostic machine's KERNAL stub at `$EA87`; this
-confirms instruction flow into the polling routine, not actual KERNAL keyboard
-behavior.
+`$91F7` call reaches the diagnostic machine's KERNAL stub at `$EA87`
+(`SCNKEY` in the real ROM); this confirms instruction flow into the polling
+routine, not actual KERNAL keyboard behavior.
 
 A second fixture in the same script seeds `$9A96=1`, `$9A97=$40`,
 `$9A98=0` (values associated with the `$9A5E/$9A92` setup) and runs 24
@@ -205,19 +205,86 @@ unpacked `$8000` image. The harness uses a zero-filled 64KB baseline with the
 PRG loaded at `$0801`, `$01=$37`, `SP=$FF`, and `V=0` at SYS entry. It executes
 the PRG's own `$9D3F-$9E3E` relocation/depacking stage and reaches `$0C00`.
 The program changes `$01` `$37 → $38 → $37 → $D6`, installs `$0314=$0C63`,
-sets the raster/VIC registers, and waits at `$0C60`. The synthetic KERNAL
-bridge supplies `$FFFE→$FF48`, saves A/X/Y, dispatches through `$0314`, and
-restores registers/RTIs through `$EA31`; this is only the common IRQ calling
-convention, not KERNAL/BASIC or disk services.
+sets the raster/VIC registers, and waits at `$0C60`. The synthetic ROM
+fragments provide `$FFFE→$FF48` and the source-confirmed `$FF48` dispatcher;
+the no-key branch returns by the actual `$FEBC` PREND epilogue. This models
+the observed path's relevant instructions, not KERNAL/BASIC or disk services.
 
-The first modeled IRQ interrupts `$0C60` at cycle 11,703,703 (model frame 595,
-line 133) and dispatches to `$0C63`. In a 5,000,000-instruction span (about
-1.9 million after that IRQ), the CPU remains in the startup/IRQ path at `$0C8B`,
-with `$01=$D6`, `SP=$3B`; no completed IRQ `RTI` was observed. `$0C8B` is
-currently polling `$D012` for raster line `$8A` (138) while the model is at line
-116. The processor I flag stayed set after IRQ entry. This is not a verified
-handler completion or evidence of an original-C64 defect: the power-on RAM
-pattern and full BASIC/KERNAL/device state remain absent.
+With only a generic minimal IRQ bridge the earlier trace stopped in the
+`$0C8B` raster poll with an unbalanced stack; that probe is superseded. The
+harness now models the source-confirmed KERNAL `$FF48` IRQ/BRK dispatcher and
+the game's actual no-key return via `$FEBC` (`PLA/TAY/PLA/TAX/PLA/RTI`), not
+`$EA31`. The bridge has not been validated as a full KERNAL; it deliberately
+implements only those ROM fragments needed for this traced path.
+
+In the corrected 5,000,000-instruction run, the first IRQ interrupts `$0C60`
+at cycle 11,703,703 (model frame 595, line 133), and 304 IRQ entries completed
+the source epilogue with entry and return SP both `$FF`. All recorded returns
+landed at `$0C60`; the modeled `$D019` acknowledge clears the pending raster
+flag. At the instruction budget, execution was at `$0D48`, `$01=$D6`, `SP=$F2`,
+with 305 IRQs entered and 304 returns observed (the final IRQ was in flight).
+This establishes a consistent modeled IRQ return path, not authenticity of the
+surrounding boot or proof of a visible picture on real hardware. The zero-filled
+RAM baseline, simplified CIA/KERNAL/loader state, and scanline model remain
+limitations.
+
+### Dynamic `[I]` two-row text-scroll routine
+
+A follow-up continuation of the same `[I]` SYS-entry model resolves the earlier
+endpoint `$0D48`: it is the `BNE $0D3F` tail of a live 79-byte copy loop, not an
+unexplained jump into random bytes. In the depacked runtime memory, `$0D3D`
+initializes `X=0` and repeatedly copies `$06F9,X` to `$06F8,X` until `X=$4F`.
+With a 40-column screen matrix at `$0400`, this shifts the 80-cell span
+`$06F8-$0747` left by one cell, across rows 19 and 20.
+
+The following routine at `$0D4A` is self-modifying: its `LDA $1Bxx` operand is
+held at `$0D4B/$0D4C`. It reads a runtime-depacked screen-code byte, writes it
+to `$071F`, writes the same byte XOR `$40` to `$0747`, and increments that
+source operand. A zero byte resets the pointer to `$1B00`. The timer at `$0D2F`
+decrements `$0DD6`, reloads it with 7 at expiry, and calls `$0D3D`; the IRQ
+path calls this timer twice per handler pass. In the 5.5-million-instruction
+continuation, `$0D3D` ran 96 times across 384 IRQ entries, consistent with the
+observed cadence of one shift per four IRQs in this model.
+
+The runtime bytes at `$1B00` began with padding followed by C64 screen codes
+that decode to the message fragment `..AND AGAIN THE GUYS IN IMAGE BRINGS YOU
+ANOTHER QUALITY-CRACK! "LOCOMOTION" FROM ...`. At the captured point, screen
+RAM contained `IN THE GUYS IN IMAGE BRINGS YOU ANOTHER` in both adjacent rows,
+with the second row's inserted codes XORed by `$40`. In this 5.5-million-
+instruction no-key capture, every recorded `$D011` write was in `$18-$1F`
+(bit 5 clear), and `$D018` writes were `$18` or `$1B`; no bitmap mode was
+observed in this captured interval. These are memory and code observations
+from the simplified `[I]` run only: they do not establish what a VIC renderer
+would display under a complete original boot or on real hardware, nor rule out
+a later bitmap phase outside the trace. The 5-million-instruction harness endpoint `$0D48` was inside the copy loop;
+a 5.5-million-instruction continuation ended at `$0CAB`.
+
+### Controlled SPACE-branch probe and stopping boundary
+
+A separate diagnostic supplied `$DC01=$EF` for one read at the program's
+`$0DE0` key test after the 5.5-million-instruction no-key trace. Four
+instructions later, execution reached `$0B40`. This confirms the branch
+condition and target in the harness; it is not a full keyboard-matrix model.
+
+The runtime bytes at `$0B40` are now captured directly. They set the IRQ
+vector to `$EA31`, call `$FF81` and `$FF84`, clear `$D021/$D020/$0286`, call
+`$E544`, then jump to `$0B00`. The C64 KERNAL jump table identifies `$FF81` as
+`CINT` (`JMP $E518`, initialize screen) and `$FF84` as `IOINIT` (`JMP $FDA3`,
+initialize I/O). IOINIT clears CIA interrupt masks, configures the CIA ports
+and timers, turns off SID, and sets the 6510 port; these effects are absent
+from this harness's RTS-filled KERNAL placeholders. Listing cross-check:
+[Commodore C64 KERNAL ROM](https://github.com/Dotneteer/kliveide/blob/aadb8fa8f769ecd2ae97c17d46a42308d1310041/dev/research/c64-rom.txt).
+
+The dynamic bytes at `$0B00-$0B5E` then copy 80 bytes from `$0B18` to `$0340`
+while silencing `$D400,X`, and execute that copied routine. It banks `$01=$34`
+and copies 210 pages from `$2E00-$FFFF` to `$0801-$DA00`, restores `$01=$37`,
+executes `CLI`, and is about to `JSR $080B`. In the controlled run the nested-
+IRQ guard fired at `$0362`, exactly at that copied `JSR $080B`, with the vector
+`$EA31` and a pending VIC flag. This is a valuable dynamic boundary, but the
+missing CINT/IOINIT and other ROM side effects mean the guard is not evidence of
+an original-C64 IRQ failure and the following depack is not verified in a
+faithful environment. No KERNAL patch or stack bypass was used; do not infer a
+subsequent menu or screen from this run.
 
 RAM-bus coverage for this bounded trace (instruction and operand fetches are
 included; reads mapped to ROM/I/O are excluded; writes under ROM are still
@@ -225,27 +292,26 @@ RAM writes):
 
 | Region | RAM reads | RAM writes |
 | --- | ---: | ---: |
-| `$0000-$0FFF` | 15,820,601 / 2,941 addresses | 1,859,329 / 3,333 addresses |
-| `$1000-$1FFF` | 210,336 / 4,096 | 14,483 / 4,096 |
-| `$2000-$2FFF` | 1,124,549 / 4,096 | 8,496 / 4,096 |
+| `$0000-$0FFF` | 16,106,483 / 2,698 addresses | 1,857,974 / 3,090 addresses |
+| `$1000-$1FFF` | 205,428 / 4,096 | 14,192 / 4,096 |
+| `$2000-$2FFF` | 1,120,212 / 4,096 | 8,496 / 4,096 |
 | `$3000-$3FFF` | 10,760 / 4,096 | 8,192 / 4,096 |
 | `$4000-$4FFF` | 10,960 / 4,096 | 8,192 / 4,096 |
 | `$5000-$5FFF` | 10,450 / 4,096 | 8,192 / 4,096 |
 | `$6000-$6FFF` | 9,700 / 4,096 | 8,192 / 4,096 |
 | `$7000-$7FFF` | 10,109 / 4,096 | 8,192 / 4,096 |
 | `$8000-$8FFF` | 10,372 / 4,096 | 8,192 / 4,096 |
-| `$9000-$9FFF` | 10,394 / 4,096 | 8,193 / 4,096 |
+| `$9000-$9FFF` | 10,393 / 4,096 | 8,192 / 4,096 |
 | `$A000-$AFFF` | 7,110 / 4,096 | 8,192 / 4,096 |
 | `$B000-$BFFF` | 6,862 / 4,096 | 8,192 / 4,096 |
 | `$C000-$CFFF` | 6,568 / 4,096 | 8,192 / 4,096 |
 | `$D000-$DFFF` | 6,816 / 4,096 | 8,192 / 4,096 |
 | `$E000-$EFFF` | 266 / 178 | 4,275 / 4,096 |
-| `$F000-$FFFF` | 0 / 0 | 1,222 / 3 |
+| `$F000-$FFFF` | 0 / 0 | 1,220 / 1 |
 
 The four candidate screen/color pages had **zero reads from underlying RAM**
 in this span. There were also zero writes in `$F000-$F7FF` and `$F800-$FBFF`;
-all 1,222 writes in `$F000-$FFFF` fell in `$FC00-$FFFF`: 1,220 writes
-were to `$FFFF`, plus one each at `$FD24` and `$FF79`. `$FFFF` was under the
+all 1,220 writes in `$F000-$FFFF` fell at `$FFFF`. `$FFFF` was under the
 visible KERNAL ROM at the time, so these writes are not reads or copies of the
 color table.
 RAM writes in `$D000-$DFFF` were attributed to instruction PCs `$000D` (4,096),
@@ -258,12 +324,14 @@ in the bounded startup path: `$D011` 10,035 times, `$D012` 307, `$D016` 915,
 This original-PRG SYS-path probe therefore narrows the next question:
 `$F000-$FFFF` is not read as RAM on the observed path through the first IRQ;
 the isolated `$9EA8/$9EDE` tests establish only what their copy routines do
-when called. Next improve the KERNAL/device environment and continue the
-`$0C63` path only when its stack/RTI behavior can be checked against the source.
-The probe is repeatable:
+when called. The checked IRQ continuation now repeatedly returns to `$0C60` in
+the model and advances into `$0D48`; it still does not reproduce full BASIC,
+KERNAL, CIA, loader, or power-on state and does not establish the actual C64
+picture. The probe is repeatable:
 
 ```sh
-python3 tools/c64_prg_boot_irq_trace.py
+python3 tools/c64_prg_boot_irq_trace.py          # default 5,000,000
+python3 tools/c64_prg_boot_irq_trace.py 5500000  # extended scroll probe
 ```
 
 ## First bitmap RLE overrun in the FLT-derived diagnostic snapshot

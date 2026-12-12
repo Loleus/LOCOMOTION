@@ -37,14 +37,16 @@ Port `$01` jest więc **bankowany wokół wywołania**:
 - `$35` = `%110101`: `$A000` i `$E000` = RAM (pod które gra podstawia własne dane).
 
 Na prawdziwym C64 `JSR $EA87` trafia więc w **KERNAL**, a nie w bajty
-obrazu. `$EA87` w KERNAL-u C64 to `JMP $E4CE` — wejście do
-**`UDTIM`**, rutyny aktualizującej zegar systemowy (`TI`/`TI$`):
-inkrementuje licznik `$A0`-`$A2` i woła `$E4D4` (obsługa `TI$`). Ta sama
-rutyna jest wołana z IRQ KERNAL-a, więc gra korzysta z gotowego zegara
-systemu zamiast liczyć go sama.
+obrazu. Listing KERNAL-a identyfikuje `$EA87` jako `SCNKEY` — skaner
+klawiatury. Odczytuje macierz przez `$DC00/$DC01`, wybiera tablicę klawiszy
+i dopisuje znaleziony znak do bufora wejściowego (`$0277` i licznik `$C6`).
+Nie jest to `UDTIM`: tabela wektorów mapuje `$FF9F→$EA87` jako `SCNKEY`,
+a `$FFEA→$F69B` jako `UDTIM` (inkrementacja zegara). Ciało `UDTIM` w listingu
+zaczyna się pod `$F69B`, nie `$EA87`.
 
 **Wniosek: to nie jest depacker kafli ani trick rastrowy.** To zwykłe
-wywołanie KERNAL-a z poprawnym bankowaniem portu `$01`.
+wywołanie skanera klawiatury KERNAL-a z poprawnym bankowaniem portu `$01`.
+Źródło: [C64 KERNAL ROM listing](https://github.com/Dotneteer/kliveide/blob/aadb8fa8f769ecd2ae97c17d46a42308d1310041/dev/research/c64-rom.txt), wpisy `$EA7B-$EA87`, `$FFEA` i `$F69B`.
 
 ## 2a. Co robi nasz emulator — i dlaczego ślad się zatrzymywał
 
@@ -59,16 +61,19 @@ Czyli 8 KiB bajtów `$60` (`RTS`) pod każdym adresem `$E000`-`$FFFF`.
 Weryfikacja: przy `$01 = $37` odczyt `$EA87` daje `$60` (stub), a przy
 `$01 = $35` daje `$04` (dane gry z obrazu).
 
-Stub jest poprawny semantycznie dla `JSR $EA87` — `RTS` wraca od razu,
-więc gra działa dalej. **Ale stub nie inkrementuje `TI`**, więc zegar
-systemowy w emulatorze stoi. To jest właściwe ograniczenie: nie
-„depacker”, nie „illegal opcode”, tylko **brak modelu `UDTIM`**.
+`RTS` pod `$EA87` jest uproszczeniem, ale **nie jest semantycznie równoważne**
+`SCNKEY`: nie skanuje macierzy ani nie aktualizuje bufora klawiatury. To ma
+znaczenie dla testów wejścia; `tools/c64_level_password_oracle.py` zasila
+bufor syntetycznie przy wejściu do `$EA87`, więc symuluje skutek skanu, a nie
+GETIN ani rzeczywisty odczyt klawiatury.
 
-Wniosek dla wcześniejszej diagnozy: to, że ślad IRQ kończył się na
-`$EA87`, nie było dowodem na nietypowy kod gry — było **skutkiem
-stuba**. Poprawne zachowanie oryginału to `UDTIM`, a nie `RTS`.
+Właściwe rozróżnienie: `$EA87` to `SCNKEY`; `$FFEA` jest wektorem `UDTIM`.
+IRQ KERNAL-a pod `$EA31` woła `$FFEA`, a następnie pod `$EA7B` wywołuje
+`$EA87` do skanowania klawiatury. Uproszczony RTS ROM pomija oba zestawy
+skutków ubocznych. Nie należy utożsamiać braku modelu SCNKEY z brakiem modelu
+zegara.
 
-## 2b. Czy gra naprawdę zależy od `UDTIM`? Nie
+## 2b. Czy gra czyta zegar systemowy? Nie w badanym kodzie
 
 Sprawdziłem wszystkie dostępy do `$A0`, `$A1`, `$A2` w osiągalnym kodzie:
 **21 dostępy, wszystkie w trybie `zp,X`** (`$95`, `$B5`, `$B4`, `$F6`,
@@ -81,9 +86,12 @@ czyta `c.mem[0x6CA6 + c.mem[0xA2 + 4 * slot]]`, czyli krok tablicy to
 Przykłady: `$6B34 STA $A0,X` inicjalizuje rekord, `$75AD DEC $A0,X`
 odlicza go, `$75F0 LDA $A0,X` czyta.
 
-**Skutek: stub `UDTIM` w emulatorze nie wpływa na grę.** Gra nie czyta
-`TI`; `JSR $EA87` jest wołane, ale żaden wynik tego wywołania nie jest
-później odczytywany. Dla zgodności ruchu i gry stub jest wystarczający.
+**Wniosek ograniczony do zegara:** badany kod gry nie odczytuje `TI` jako
+zwykłych adresów `$A0-$A2`, a powyższe indeksowane dostępy należą do tablicy
+per-slot. Nie wynika z tego, że wywołanie `$EA87` jest zbędne: `SCNKEY` ma
+skutek uboczny w buforze klawiatury, a uproszczony stub go pomija. Wierność
+obsługi wejścia wymagałaby modelowania skanera KERNAL/CIA albo jawnej, opisanej
+symulacji tego skutku.
 
 ### Zakres indeksu `X` — sprawdzony
 
@@ -95,18 +103,42 @@ strony stosu. W kampanii **oba źródła są zerowe po inicjalizacji**
 pętle zapisują tylko `$A0`/`$A1`/`$A2`. Wzrost tych bajtów w trakcie gry
 pochodzi z `$759D STA $1B` i ruchu, a nie z tych pętli.
 
-## 2c. Pozostałe 4 wywołania KERNAL-a
+## 2c. Pięć bezpośrednich wywołań KERNAL-a w osiągalnym kodzie gry
 
 | PC | Cel | Funkcja |
 |----|-----|---------|
-| `$6F1F` | `$EA87` | `UDTIM` — zegar systemu (wynik nieużywany przez grę) |
+| `$6F1F` | `$EA87` | `SCNKEY` — skan klawiatury i aktualizacja bufora wejścia |
 | `$78A4` | `$FFBD` | `SETNAM` — nazwa pliku |
 | `$78AD` | `$FFBA` | `SETLFS` — numer urządzenia |
 | `$CFB5` | `$FFBA` | `SETLFS` |
 | `$CFBA` | `$FFD5` | `LOAD` — wczytanie SHAPES/DATA |
 
-Wszystkie mieszczą się w fazie ładowania (`$7890`-`$78B0`, `$CFB5`), a
-nie w pętli gry. To kolejny dowód, że pętla gry nie zależy od KERNAL-a.
+Pozostałe cztery wywołania (`SETNAM`, dwa `SETLFS`, `LOAD`) są w fazach
+ładowania (`$7890-$78B0`, `$CFB5`). Wywołanie `$6F1F→$EA87` jest odrębne i
+sięga do `SCNKEY`; dlatego nie można już twierdzić, że osiągalna ścieżka gry
+w ogóle nie zależy od KERNAL-a. Uproszczony ROM może nadal wystarczyć do
+badania niektórych ścieżek ruchu, ale nie jest wiernym modelem wejścia.
+
+## 2d. `[I]` key-exit bootstrap uses real CINT/IOINIT
+
+W dynamicznej pamięci wariantu `[I]`, po jednorazowym modelowanym odczycie
+`$DC01=$EF` w `$0DE0`, kod pod `$0B40` ustawia `$0314/$0315=$EA31`, woła
+`$FF81` i `$FF84`, zeruje `$D021/$D020/$0286`, wywołuje `$E544`, a potem
+skacze do `$0B00`. Według tabeli KERNAL-a `$FF81` jest `CINT` (`JMP $FF5B`,
+które wchodzi do `$E518` i inicjalizuje ekran), a `$FF84` jest `IOINIT`
+(`JMP $FDA3`, inicjalizacja I/O). Listing opisuje IOINIT jako reset CIA
+interrupt masks, konfigurację portów/timerów/SID i ustawienie portu 6510.
+Źródło adresów/usług: [C64 KERNAL ROM listing](https://github.com/Dotneteer/kliveide/blob/aadb8fa8f769ecd2ae97c17d46a42308d1310041/dev/research/c64-rom.txt).
+
+Runtime bytes `$0B00-$0B5E` kopiują 80-bajtowy stub `$0B18-$0B67` do
+`$0340-$038F`, wyciszają SID i uruchamiają ten kod. Skopiowany loader ustawia
+`$01=$34`, kopiuje 210 stron `$2E00-$FFFF` do `$0801-$DA00`, przywraca
+`$01=$37`, robi `CLI` i ma wykonać `JSR $080B`. Kontrolowany trace doszedł
+do `$0362` (skopiowane `JSR $080B`), po czym harness zgłosił nested IRQ przy
+pending VIC flag. To granica modelu: stuby KERNAL-a omijają CINT/IOINIT i ich
+efekty uboczne; nie jest to dowód o zachowaniu prawdziwego C64 ani potwierdzenie
+następnego etapu. Osobne, statyczne ustalenie o `$6F1F→SCNKEY` opisano w sekcji
+2c; ten probe nie modeluje poprawnie wejścia klawiatury.
 
 ## 3. Illegal opcody — nie występują
 
@@ -160,7 +192,7 @@ stub `$60` zamiast prawdziwego KERNAL-a. Więc:
 - **nie ma** depackera kafli w `$EA87`,
 - **nie ma** illegal opcodów (sekcja 3),
 - **nie ma** tricku rastrowego (sekcja 4),
-- **jest** niepełny KERNAL: `UDTIM` nie inkrementuje `TI`,
+- **jest** niepełny KERNAL: `SCNKEY` nie skanuje klawiatury ani nie aktualizuje bufora wejścia,
 - **prawdziwy depacker kafli** to `$B500`-`$B680`, którego entry
   `$B500`-`$B53F` jest skasowane w dumpach
   (`tools/C64_IMAGE_DIFF.md`, zakresy 10-12).
@@ -174,8 +206,8 @@ błędem przy każdej niezgodności:
    indeksowane to dozwolona tablica per-slot),
 2. dekoder ma 151 udokumentowanych opcodów, a graf dekoduje 1912
    instrukcji w 0 nieznanych skoków — czyli **żadnych illegal opcodów**,
-3. wywołania KERNAL-a to dokładnie `$6F1F→$EA87`, `$78A4→$FFBD`,
-   `$78AD→$FFBA`, `$CFB5→$FFBA`, `$CFBA→$FFD5` i nic więcej,
+3. bezpośrednie wywołania KERNAL-a to dokładnie `$6F1F→$EA87` (`SCNKEY`),
+   `$78A4→$FFBD`, `$78AD→$FFBA`, `$CFB5→$FFBA`, `$CFBA→$FFD5` i nic więcej,
 4. **zero** dostępów do `$D011` i dokładnie 5 dostępów do VIC ogółem
    (`$D018`, `$D016`, `$D019`, `$D012`, `$D01A`).
 

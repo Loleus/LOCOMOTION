@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Probe the password state's character translator with scripted GETIN bytes.
+"""Probe the password state's character translator with scripted key bytes.
 
-This runs the original routines $91C3/$91F7 from the memory image and replaces
-KERNAL GETIN with a one-byte queue. It is a seeded 6502-subset test, not a C64
-boot, keyboard matrix, IRQ-driven session, or proof of what a player sees.
+This runs the original routines $91C3/$91F7 from the memory image and injects
+queued characters as the side effect of KERNAL SCNKEY at $EA87. It does not
+emulate GETIN, a keyboard matrix, or an IRQ-driven session; it is a seeded
+6502-subset test, not a C64 boot or proof of what a player sees.
 """
 from collections import deque
 from pathlib import Path
@@ -18,13 +19,13 @@ COUNT = 12
 RETURN = 0x0D
 
 
-class ScriptedGetinCPU(CPU):
+class ScriptedScnkeyCPU(CPU):
     def __init__(self, memory: bytes, keys: list[int]):
         super().__init__(memory)
         self.keys = deque(keys)
 
     def step(self) -> None:
-        if self.PC == 0xEA87:  # KERNAL GETIN stub: make one queued key available.
+        if self.PC == 0xEA87:  # Simulate SCNKEY's queued-character side effect.
             if self.keys:
                 self.mem[0xC6] = 1
                 self.mem[0x0277] = self.keys.popleft()
@@ -50,7 +51,7 @@ def call(cpu: CPU, address: int, limit: int = 20_000) -> None:
 for index in range(COUNT):
     offset = TABLE + 4 * index
     literal = IMAGE[offset:offset + 4]
-    cpu = ScriptedGetinCPU(IMAGE, list(literal) + [RETURN])
+    cpu = ScriptedScnkeyCPU(IMAGE, list(literal) + [RETURN])
     cpu.mem[0x01] = 0x37  # KERNAL visible; ROM is the emulator's RTS stub.
     cpu.mem[0x879B] = index
 
@@ -68,4 +69,4 @@ for index in range(COUNT):
     )
     print(f'index {index:02}: table={literal!r} parser-buffer={entered.hex(" ")} no-match')
 
-print('password parser probe ok: all 12 table literals differ from the seeded GETIN-translated buffer')
+print('password parser probe ok: all 12 table literals differ from the buffer with synthetic SCNKEY input')

@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 # Scripts that raise SystemExit / assert when the original stops matching.
 REGRESSIONS = [
     'c64_irq_frame.py',             # IRQ vectors, trap, turbo bypass, T key
-    'c64_kernal_audit.py',          # $EA87 = UDTIM, no TI reads, no $D011
+    'c64_kernal_audit.py',          # $EA87 = SCNKEY; no plain TI reads or $D011
     'c64_tile_table.py',            # all 256 tile codes vs TILE_PAIRS
     'c64_route_buffer_audit.py',    # 575 routes, route buffer never read
     'c64_raster_memory_audit.py',   # RNG dump covers the campaign read path

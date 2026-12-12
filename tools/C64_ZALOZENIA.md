@@ -22,7 +22,7 @@ dowodowy — dokument lub regresję, która je rozstrzyga.
 | 9 | Zrzut RNG pokrywa całą ścieżkę odczytu kampanii | `tools/C64_RASTER_MEMORY_AUDIT.md`; wskaźnik nie przekracza `$6943` |
 | 10 | Bufor trasy nie wpływa na trasę i nie jest nigdzie czytany | `npm run test:buffer` — 575 tras, 35 526 zapisów, 0 odczytów |
 | 11 | Znaczenie flagi `$3E` (jedno miejsce odczytu) | `npm run test:buffer`; `$6A6A` zapis, `$753A` odczyt, 98/10 poziomów |
-| 11a | `$6F1F → JSR $EA87` i brak zależności od KERNAL-a | `python3 tools/c64_kernal_audit.py`; `$EA87` = `UDTIM`, 0 odczytów `TI`, 0 illegal opcodów, 0 raster-splitów (`tools/C64_KERNAL_EA87.md`) |
+| 11a | Znaczenie `$6F1F → JSR $EA87` i zakres zależności od KERNAL-a | `python3 tools/c64_kernal_audit.py`; `$EA87` = `SCNKEY`, `$FFEA` = `UDTIM`; brak zwykłych odczytów `TI`, ale uproszczony RTS pomija skutki skanowania klawiatury (`tools/C64_KERNAL_EA87.md`) |
 | 11b | Faza IRQ nie wpływa na wynik gry | `python3 tools/c64_irq_frame.py`; wektor `$FFFE` = `$6DBE`, `$68A4` = `RTI`, `Engine` tnie krok na obu osiach (`tools/C64_IRQ_FRAME.md`) |
 | 11d | **Turbo istnieje**: `$6DF5` omija `DEC $3F`, gdy przycisk `$53`=$FF **i** bramka `$37`=$FF; klawisz `T` to **nie** turbo (efekt + delay 65 tys. iteracji) | `python3 tools/c64_turbo_gate_oracle.py` (24/24 kombinacji); `npm run test:turbo:gate`; `$7183` zamyka bramkę przy zwrotnicy (`tools/C64_IRQ_FRAME.md`) |
 | 11e | Produkt jest samodzielny — emulator nie jest podłączony | `npm run test:product`; 0 trafień w `src/` i `dist/`, `exclude: tools` (`tools/C64_PRODUKT_VS_NARZEDZIA.md`) |
@@ -59,7 +59,7 @@ mają dowód w dokumentach (`C64_IMAGE_DIFF.md`,
 
 | Pozycja | Była | Jest | Jak |
 |---------|------|------|-----|
-| 11a `$EA87` | otwarta | rozstrzygnięta | `$EA87` = `UDTIM`, gra nie czyta zegara; 0 illegal opcodów, 0 raster-splitów |
+| 11a `$EA87` | otwarta | rozstrzygnięta (skorygowana) | `$EA87` = `SCNKEY`; `$FFEA` = `UDTIM`; indeksowane `$A0-$A2` to tabela gry, a oracle jawnie syntetyzuje efekt skanu klawiatury; 0 illegal opcodów, 0 raster-splitów |
 | 11b faza IRQ | otwarta (16) | rozstrzygnięta jako nieistotna | `Engine` tnie krok na obu osiach; faza przesuwa zdarzenia o stałą |
 | 11c `Engine` vs rdzeń | nie istniała | rozstrzygnięta | `test:engine:core`: scheduler zgodny do klatki 1239/913/873 |
 | 15 `$FE` / ruch | częściowa | częściowa (zawężona) | `$FE` jest w pełni zaimplementowane; zostaje niepodłączony `C64Core` |
