@@ -7,7 +7,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
-import { DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
@@ -320,7 +320,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             {t('sfxOn', 'EFEKTY')}
           </div>
         </div>
-        <div className="wgroup">
+        <div className="wgroup graphicsSettingsGroup">
           <div className="wgroupTitle">GRAFIKA</div>
           <div className="wgrid2">
             <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64' })}>
@@ -362,7 +362,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               <input type="range" min="0" max="1" step="0.05" value={save.settings.crtIntensity} onChange={(e) => setSettings({ crtIntensity: Number(e.target.value) })} />
             </label>
             <div className="wgrid3 crtColorModes" role="group" aria-label="CRT display color">
-              {(['color', 'bw', 'mono'] as const).map((mode) => <button key={mode} type="button" aria-pressed={save.settings.crtColorMode === mode} className={`wbtn ${save.settings.crtColorMode === mode ? 'on-green' : 'muted'}`} onClick={() => setSettings({ crtColorMode: mode })}>{mode === 'bw' ? 'B/W' : mode.toUpperCase()}</button>)}
+              {(['color', 'bw', 'mono'] as const).map((mode) => <button key={mode} type="button" aria-pressed={save.settings.crtColorMode === mode} className={`wbtn ${save.settings.crtColorMode === mode ? 'on-green' : 'muted'}`} onClick={() => setSettings({ crtColorMode: mode, ...CRT_MODE_DEFAULTS[mode] })}>{mode === 'bw' ? 'B/W' : mode.toUpperCase()}</button>)}
             </div>
           </div>}
         </div>

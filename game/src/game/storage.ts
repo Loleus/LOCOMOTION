@@ -39,6 +39,12 @@ export interface CustomBoardParams {
   destInfo: boolean
 }
 
+export const CRT_MODE_DEFAULTS = {
+  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.70 },
+  bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
+  mono: { crtAntialiasing: false, crtRasterWidth: 1.0, crtIntensity: 0.45 },
+} as const
+
 export const DEFAULT_CUSTOM_PARAMS: CustomBoardParams = {
   orders: 5,
   timePerOrder: 25,

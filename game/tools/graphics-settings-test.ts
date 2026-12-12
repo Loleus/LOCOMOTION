@@ -1,4 +1,4 @@
-import { loadSave } from '../src/game/storage'
+import { CRT_MODE_DEFAULTS, loadSave } from '../src/game/storage'
 
 const store = new Map<string, string>()
 const local = {
@@ -7,6 +7,15 @@ const local = {
   removeItem: (key: string) => { store.delete(key) },
 }
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: local })
+
+const expectedProfiles = {
+  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
+  bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
+  mono: { crtAntialiasing: false, crtRasterWidth: 1, crtIntensity: 0.45 },
+}
+if (JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify(expectedProfiles)) {
+  throw new Error(`Wozzle CRT profiles changed: ${JSON.stringify(CRT_MODE_DEFAULTS)}`)
+}
 
 const defaults = loadSave()
 if (!defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||

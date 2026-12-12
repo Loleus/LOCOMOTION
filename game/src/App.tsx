@@ -170,8 +170,10 @@ export default function App() {
     root.dataset.crtEnabled = String(save.settings.crtEnabled)
     root.dataset.crtAntialiasing = String(save.settings.crtAntialiasing)
     root.dataset.crtColorMode = save.settings.crtColorMode
-    root.style.setProperty('--crt-raster-width', String(save.settings.crtRasterWidth))
-    root.style.setProperty('--crt-intensity', String(save.settings.crtIntensity))
+    const linePitch = Math.max(2, save.settings.crtRasterWidth * 3)
+    root.style.setProperty('--crt-line-px', `${linePitch.toFixed(2)}px`)
+    root.style.setProperty('--crt-lit-px', `${(linePitch * 0.48).toFixed(2)}px`)
+    root.style.setProperty('--crt-overlay-opacity', (save.settings.crtIntensity * 0.72).toFixed(3))
   }, [save.settings.crtEnabled, save.settings.crtAntialiasing, save.settings.crtColorMode, save.settings.crtRasterWidth, save.settings.crtIntensity])
 
   // Live changes in the pause/settings screen apply to the current run.

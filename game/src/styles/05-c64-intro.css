@@ -169,9 +169,9 @@
 
 /* Wozzle-style CRT controls: scan raster, phosphor mask, vignette, palette and AA. */
 :root {
-  --crt-raster-width: 1.4;
-  --crt-intensity: 0.7;
-  --crt-line-px: calc(var(--crt-raster-width) * 3px);
+  --crt-line-px: 4.2px;
+  --crt-lit-px: 2.02px;
+  --crt-overlay-opacity: 0.504;
 }
 .gameCrtScreen {
   position: relative;
@@ -188,9 +188,9 @@
   z-index: 4;
   border-radius: 1.5%;
   pointer-events: none;
-  opacity: calc(var(--crt-intensity) * 0.72);
+  opacity: var(--crt-overlay-opacity);
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--crt-line-px) * 0.55), rgba(0,0,0,0.55) var(--crt-line-px)),
+    repeating-linear-gradient(to bottom, transparent 0, transparent var(--crt-lit-px), rgba(0,0,0,0.55) var(--crt-lit-px), rgba(0,0,0,0.55) var(--crt-line-px)),
     repeating-linear-gradient(to right, rgba(255,50,50,0.055) 0 1px, rgba(50,255,120,0.035) 1px 2px, rgba(80,100,255,0.055) 2px 3px),
     radial-gradient(ellipse at center, transparent 54%, rgba(0,0,0,0.52) 100%);
   box-shadow: inset 0 0 18px rgba(0,0,0,0.42);
@@ -224,3 +224,54 @@ html[data-crt-enabled="true"][data-crt-antialiasing="false"] .c64IntroRaster img
 .crtRangeSetting input { width: 100%; accent-color: #69ce68; }
 .crtColorModes { gap: 4px; }
 .crtColorModes .wbtn { min-width: 0; padding-inline: 3px; }
+
+/* Match Wozzle's compact dark OPTIONS/GRAPHIC panel instead of the legacy
+   cream menu-card controls. These rules scope only the graphics settings. */
+.graphicsSettingsGroup {
+  gap: 9px;
+  border: 1px solid #293548;
+  border-radius: 10px;
+  padding: 10px;
+  background: #060a14;
+  color: #e7edf4;
+}
+.graphicsSettingsGroup > .wgroupTitle {
+  color: #75cec8;
+  font-size: 13px;
+  letter-spacing: .12em;
+}
+.graphicsSettingsGroup .wbtn {
+  min-height: 32px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #aab7c4;
+  box-shadow: none;
+  font-size: 11px;
+}
+.graphicsSettingsGroup .wbtn:hover { background: #172235; }
+.graphicsSettingsGroup .wbtn.on-green {
+  border-color: #edf171;
+  background: #2e2c9b;
+  color: #edf171;
+}
+.graphicsSettingsGroup .wbtn.muted { color: #9aa8b8; }
+.graphicsSettingsGroup .crtSettingToggle {
+  margin-top: 0;
+  padding-top: 4px;
+  border-top: 1px solid #263244;
+  color: #dbe5f1;
+}
+.graphicsSettingsGroup .crtSettingToggle input { accent-color: #706deb; }
+.graphicsSettingsGroup .crtSettingsPanel {
+  gap: 12px;
+  margin-top: 0;
+  padding: 10px;
+  border: 1px solid #253143;
+  border-radius: 8px;
+  background: #0b1021;
+}
+.graphicsSettingsGroup .crtRangeSetting { color: #dbe5f1; }
+.graphicsSettingsGroup .crtRangeSetting b { color: #f0e77a; }
+.graphicsSettingsGroup .crtRangeSetting input { accent-color: #706deb; cursor: pointer; }
+.graphicsSettingsGroup .crtColorModes .wbtn { min-height: 30px; padding-block: 4px; }
