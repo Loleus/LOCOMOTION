@@ -9,7 +9,7 @@ const local = {
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: local })
 
 const defaults = loadSave()
-if (!defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
+if (defaults.settings.graphicsPalette !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.7) {
   throw new Error(`Unexpected Wozzle CRT defaults: ${JSON.stringify(defaults.settings)}`)
 }
@@ -24,7 +24,7 @@ store.set('locobots-save-v2', JSON.stringify({
 const saved = loadSave().settings
 if (saved.graphicsMode !== 'hd' || saved.crtEnabled ||
     !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35 ||
-    'graphicsPalette' in saved || 'crtColorMode' in saved) {
+    saved.graphicsPalette !== 'green' || 'crtColorMode' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
 

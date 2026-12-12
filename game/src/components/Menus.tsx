@@ -157,7 +157,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // draft canvas and needs no campaign preview behind it
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
-      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }} />}
+      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} graphicsPalette={save.settings.graphicsPalette} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }} />}
       <div className="wcard">
         {titleFullWidth ? (
           <div className="wmainTitle">
@@ -183,7 +183,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }} />
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} palette={save.settings.graphicsPalette} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }} />
   }
 
   if (screen === 'c64-menu') {
@@ -191,6 +191,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
       <C64OriginalMenu
         onExit={() => setScreen('menu')}
         onGame={onContinue}
+        palette={save.settings.graphicsPalette}
         crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity }}
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'
@@ -328,6 +329,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd' })}>
               HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
             </button>
+          </div>
+          <div className="wgroupTitle c64PaletteTitle">C64 PALETTE</div>
+          <div className="wgrid3 c64PalettePresets" role="group" aria-label="C64 display palette">
+            {(['color', 'bw', 'green'] as const).map((palette) => (
+              <button
+                key={palette}
+                type="button"
+                aria-pressed={save.settings.graphicsPalette === palette}
+                className={`wbtn ${save.settings.graphicsPalette === palette && save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`}
+                onClick={() => setSettings({ graphicsMode: 'c64', graphicsPalette: palette })}
+              >
+                {palette === 'bw' ? 'B/W' : palette.toUpperCase()}
+              </button>
+            ))}
           </div>
           <label className="crtSettingToggle">
             <span>CRT RASTER SHADER</span>

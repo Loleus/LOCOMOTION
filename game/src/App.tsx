@@ -721,7 +721,7 @@ export default function App() {
         )}
       </div>
       <div className="stage" ref={stageRef}>
-          <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
+          <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode} data-graphics-palette={save.settings.graphicsPalette}>
           <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}

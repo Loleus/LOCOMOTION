@@ -2,7 +2,7 @@
 
 ## Aktualny stan aplikacji
 
-W `USTAWIENIA → GRAFIKA` nie ma wyboru palet ani kolorów. Zostały zwykłe kolory C64 oraz ustawienia CRT. Dla gameplayu, planszy pod menu, menu C64 i kart intra jest podłączony adapter WebGL CRT; bazowy shader zawiera krzywiznę ekranu. Fallback bez WebGL nie ma pełnej krzywizny, więc wynik należy jeszcze potwierdzić w przeglądarce.
+W `USTAWIENIA → GRAFIKA` są trzy presety obrazu C64: `COLOR`, `B/W` i `GREEN`, z tymi samymi ciepłymi kolorami menu ustawień. Wybrany preset stosuje się do gameplayu C64, planszy pod menu, menu C64 i kart intra; wybór ustawia tryb C64. Ustawienia CRT są osobne. Adapter WebGL z krzywizną jest podłączony do tych ekranów; fallback bez WebGL nie ma pełnej krzywizny, więc wynik należy jeszcze potwierdzić wizualnie.
 
 Intro jest pełnoekranowe, bez obcych przycisków i napisów. Odtwarza źródłowe etapy, a menu C64 ma tylko niewidzialne obszary interakcji dla gry i edytora; Escape wraca. Nie ma już etykiet/referencji angielskiego menu ani dodatkowych kontrolek.
 
