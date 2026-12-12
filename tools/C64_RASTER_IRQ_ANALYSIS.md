@@ -82,3 +82,63 @@ with loader-state recovery and compare the third-party reference only after it
 can be opened; the AmigaFrance image URLs currently return HTTP 500. Switch
 artwork/color verification also remains open; station digits and train labels
 are outside this pass.
+
+## Original PRG bootstrap and reconstruction boundary
+
+The available `prg/LOCOMOTION   [I].PRG` is a 38,464-byte PRG loading at
+`$0801` (payload `$0801–$9E3E`) with a BASIC `SYS 2051` line. The SYS trampoline
+enters at `$0803`; its `BVC` lands at `$080B`. That bootstrap copies setup bytes
+from `$9D1D/$9D23`, relocates the full 256-byte block `$9D3F–$9E3E` to
+`$06E8–$07E7`, then jumps to `$0707`. The relocated block does contain the
+helpers at `$07BB/$07CD` (their source bytes are at `$9E12/$9E24`), so they are
+not missing external code. The original PRG has a self-contained low-memory
+bootstrap/loader stage.
+
+This corrects the earlier inference that `$0707` and its helpers must have
+been preloaded by a disk loader. What remains unmodeled is the authentic
+execution context and behavior of this bootstrap, not its relocated code: the
+existing `$8000` diagnostic starts inside the reconstructed image and skips
+this initialization, while the attempted PRG run used simplified ROM/device
+stubs and wandered to `$003A`. That endpoint is not evidence about the real
+program and its cause has not yet been isolated.
+
+The earlier `$9EA7 RTS` returning to `$3E9F` now has a candidate explanation
+within the `$8000` diagnostic (the RLE overrun below corrupts live code and the
+IRQ handler); whether that matches authentic PRG runtime is still unverified.
+Do not patch or seed a guessed return address. Next, resolve the RLE
+end-boundary mismatch, then repeat the embedded PRG/bootstrap run with
+sufficiently faithful BASIC/KERNAL and memory setup. Record the actual
+SP/stack and zero-page state at game entry. No menu dispatch, screen, or
+transition has yet been observed, and no graphics or game behavior has been
+changed.
+
+## First bitmap RLE overrun in the diagnostic path
+
+The two observed `$9E88` intro-text calls are the only static `JSR $9E88`
+references (`$9E1C` and `$9E2E`). After the second wait, execution proceeds at
+`$9E3C` into the first bitmap routine `$9F88`; the later `$9EA7 RTS` seen in the
+long trace is **not** a third verified call to `$9E88`.
+
+A bounded source-level audit (`python3 tools/c64_intro_rle_bounds_audit.py`)
+found a concrete mismatch in the first bitmap stream. `$9F88` starts output at
+`$2000` and tests for the exact endpoint `$3F40`. The `$D000` stream's final
+run starts at output offset 7,925 and is `$19 $FF $FF`: 255 bytes. The visible
+8,000-byte bitmap ends after 75 bytes of that run, but the 6502 run loop writes
+the whole run before it tests the endpoint. An instruction-by-instruction CPU
+probe reproduces the first padding write `$3F40=$FF` at `$9FBD` (Y=`$4B`).
+Completing that final run produces 8,180 output bytes before the source
+cursor reaches `$D7DC`—180 past the visible bitmap. The existing PNG decoder
+deliberately truncates to the first 8,000 visible bytes; that is valid for
+extracting visible pixels but does not prove
+the original routine returns normally.
+
+In the longer diagnostic execution, the routine continues beyond the expected
+bitmap boundary, eventually writes through live RAM including the IRQ code at
+`$8628`, and the later IRQ/stack trace becomes invalid; `$9EA7` then pops
+`$3E9F` and reaches `$3EA0`. This explains the *diagnostic* bad continuation
+without attributing it to a missing external loader or a genuine third text
+call. It is not yet proof that the original C64 run does the same: the next
+step is to reconcile the source bytes, runtime bank/state, and exact intended
+RLE boundary before drawing conclusions about a game bug or trying to bound the
+run artificially. The regression checks the first boundary crossing and keeps
+the 8,000-visible-byte extraction distinct from full routine behavior.
