@@ -295,7 +295,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
             </button>
           </div>
-          <div className="wgroupHint">Kampania: plansze, przełączane kafle i litery pociągów z oryginalnych danych C64. Edytor pozostaje HD.</div>
         </div>
         <div className="wgrid3 trainerRow">
           {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}

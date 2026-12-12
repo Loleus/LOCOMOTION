@@ -20,13 +20,6 @@ export const C64_PALETTE_RGB = trainGlyphData.paletteRgb.map(rgb =>
 const SOURCE_SHARED_1 = C64_PALETTE_RGB[0]
 const SOURCE_SHARED_2 = C64_PALETTE_RGB[1]
 
-/** Stable drawing reference for the source-authored sprite frames. Frame $20's
- * visible-body center is the existing world-point convention. The original
- * VIC keeps each sprite's X/Y registers in `$781D/$781E` while `$71AF` swaps
- * only the 63-byte frame bitmap, so orientation changes must not recenter the
- * sprite independently from frame to frame. */
-export const C64_TRAIN_REFERENCE_CENTER = { x: 8, y: 10.5 } as const
-
 export function c64TrainColor(spawnOrder: number): string {
   const index = C64_TRAIN_PALETTE[((spawnOrder % C64_TRAIN_PALETTE.length) + C64_TRAIN_PALETTE.length) % C64_TRAIN_PALETTE.length]
   return C64_PALETTE_RGB[index]
@@ -153,13 +146,10 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   const frameId = c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
   const frame = layout.frame
-  // Keep the source-authored pixels and a fixed sprite origin. The original
-  // writes frame bytes via $71AF/$C875 without changing the position arrays
-  // ($781D/$781E); recentering each frame's changing opaque bounds causes a
-  // visible hop when the bitmap turns. Frame $20 defines the world-point
-  // reference, preserving its prior placement while all other frames share it.
-  const left = Math.round(x - C64_TRAIN_REFERENCE_CENTER.x)
-  const top = Math.round(y - C64_TRAIN_REFERENCE_CENTER.y)
+  // Keep the source-authored pixels intact, but center each frame's opaque
+  // body on the route point. Byte three stays reserved for the upright glyph.
+  const left = Math.round(x - layout.centerX)
+  const top = Math.round(y - layout.centerY)
   for (let row = 0; row < 21; row++) {
     for (let column = 0; column < 3; column++) {
       drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)

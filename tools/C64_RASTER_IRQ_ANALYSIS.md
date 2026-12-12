@@ -52,6 +52,12 @@ of the handler's alternate gameplay branches remains open. The longer run's
 later low-memory continuation is still a diagnostic limitation and is not
 evidence of an IRQ or game defect.
 
+## Natural wait cadence through both intro text cards
+
+Dalszy przebieg `C64RasterCPU` od `$8000` bez ręcznej zmiany `$9F58` wykonał 4 mln instrukcji: **493 IRQ w 624 modelowanych PAL ramkach**. Do drugiej karty wraca po naturalnym odliczeniu z `$9F56/$9F57`; `$9F58` jest bramką zwalnianą przez IRQ, a main pozostaje przy `$9E9D/$9EA0`. W śladzie wystąpiły dwa wejścia do `$8867` i 26 do `$9699`, odpowiadające oryginalnemu blitterowi dwóch kart tekstowych.
+
+Po zakończeniu drugiego oczekiwania dalszy PC znalazł się w niskiej pamięci (`$3FBF` przy końcu przebiegu). Ta 64KB rekonstrukcja nie zawiera powrotnego stanu loadera, a subset CPU/VIC nie jest pełnym bootem KERNAL/dysk; nie dotarł do `$8047`/dispatchu stanów, więc to nadal **nie** jest ślad menu ani przejścia. Nie wymuszać wejścia do menu przez ręczne ustawienie flagi/indeksu stanu: taka ścieżka nie ma jeszcze źródłowo poprawnego kontekstu.
+
 ## Model limits and scope
 
 This is a diagnostic CPU/VIC subset, not a complete C64 emulator. It does not

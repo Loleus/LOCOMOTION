@@ -4,7 +4,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, boardNameOf, buildGraph} from '../src/game/level'
-import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_REFERENCE_CENTER, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {blitC64Raster, c64RasterBackingSize} from '../src/game/render/c64Raster'
 import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
@@ -145,8 +145,9 @@ const assertNativeTrainMask = (headingX: number, headingY: number, frameId: numb
     const packed = sourceFrame[y * 3 + Math.floor(x / 8)]
     return ((packed >> (6 - (Math.floor(x % 8 / 2) * 2))) & 3) !== 0
   }
-  const left = Math.round(24 - C64_TRAIN_REFERENCE_CENTER.x)
-  const top = Math.round(24 - C64_TRAIN_REFERENCE_CENTER.y)
+  const points = Array.from({length: 21 * 24}, (_, index) => ({x: index % 24, y: Math.floor(index / 24)})).filter(({x, y}) => opaque(x, y))
+  const left = Math.round(24 - (Math.min(...points.map(point => point.x)) + Math.max(...points.map(point => point.x)) + 1) / 2)
+  const top = Math.round(24 - (Math.min(...points.map(point => point.y)) + Math.max(...points.map(point => point.y)) + 1) / 2)
   for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
     const localX = x - left, localY = y - top
     let expectedOpaque = false
@@ -204,8 +205,8 @@ const axisBounds = (horizontal: boolean) => {
 const verticalBody = axisBounds(false), horizontalBody = axisBounds(true)
 assert.ok(verticalBody.height > verticalBody.width, 'native C64 train body is vertical on north/south rails')
 assert.ok(horizontalBody.width > horizontalBody.height, 'C64 train body rotates lengthwise to match east/west rails')
-assert.ok(Math.abs((verticalBody.minX + verticalBody.maxX + 1) / 2 - 24) < 1, 'frame $20 keeps the existing vertical body placement on the rail path')
-assert.deepEqual([horizontalBody.minY, horizontalBody.maxY], [22, 31], 'horizontal frame $2A retains the same sprite origin instead of being re-centered by its opaque bounds')
+assert.ok(Math.abs((verticalBody.minX + verticalBody.maxX + 1) / 2 - 24) < 1, 'vertical train body is centered on the rail path, not shifted to one side')
+assert.ok(Math.abs((horizontalBody.minY + horizontalBody.maxY + 1) / 2 - 24) < 1, 'horizontal train body is centered on the rail path, not shifted to one side')
 const renderHeading = (degrees: number) => {
   const canvas = createCanvas(64, 64), ctx = canvas.getContext('2d')
   const angle = degrees * Math.PI / 180
