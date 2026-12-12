@@ -21,6 +21,43 @@ export function C64OriginalMenu({ onExit, onGame, onEditor, revealFrame = null, 
   const gameRef = useRef<HTMLButtonElement | null>(null)
   const editorRef = useRef<HTMLButtonElement | null>(null)
   const [image, setImage] = useState<HTMLImageElement | null>(null)
+  // The original 23-frame sprite wipe reveals the menu on entry and runs in
+  // reverse after FIRE/ESC before handing control to the selected screen.
+  const [openingFrame, setOpeningFrame] = useState<number | null>(() => revealFrame == null ? 0 : null)
+  const [closingFrame, setClosingFrame] = useState<number | null>(null)
+  const transitionAction = useRef<(() => void) | null>(null)
+  const transitioning = useRef(false)
+
+  const closeThroughWipe = (action: () => void) => {
+    if (transitioning.current) return
+    transitioning.current = true
+    transitionAction.current = action
+    setClosingFrame(wipe.frames.length - 1)
+  }
+
+  useEffect(() => {
+    if (openingFrame === null || !image) return
+    const timer = window.setTimeout(() => {
+      setOpeningFrame(openingFrame >= wipe.frames.length - 1 ? null : openingFrame + 1)
+    }, 20)
+    return () => window.clearTimeout(timer)
+  }, [openingFrame, image])
+
+  useEffect(() => {
+    if (closingFrame === null) return
+    const timer = window.setTimeout(() => {
+      if (closingFrame > 0) {
+        setClosingFrame(closingFrame - 1)
+        return
+      }
+      setClosingFrame(null)
+      transitionAction.current?.()
+      transitionAction.current = null
+    }, 20)
+    return () => window.clearTimeout(timer)
+  }, [closingFrame])
+
+  const frameToRender = closingFrame ?? openingFrame ?? revealFrame
 
   useEffect(() => {
     const next = new Image()
@@ -30,7 +67,10 @@ export function C64OriginalMenu({ onExit, onGame, onEditor, revealFrame = null, 
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onExit()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closeThroughWipe(onExit)
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
@@ -45,8 +85,8 @@ export function C64OriginalMenu({ onExit, onGame, onEditor, revealFrame = null, 
     ctx.drawImage(image, 0, 0, 320, 200)
     renderC64Crt(canvas, crt)
 
-    if (revealFrame === null || revealFrame === undefined) return
-    const frame = wipe.frames[Math.max(0, Math.min(wipe.frames.length - 1, revealFrame))]
+    if (frameToRender === null || frameToRender === undefined) return
+    const frame = wipe.frames[Math.max(0, Math.min(wipe.frames.length - 1, frameToRender))]
     if (!frame) return
     const overlay = ctx.createImageData(320, 200)
     for (let band = 0; band < wipe.rasterBands.length; band++) {
@@ -78,7 +118,7 @@ export function C64OriginalMenu({ onExit, onGame, onEditor, revealFrame = null, 
       }
     }
     ctx.putImageData(overlay, 0, 0)
-  }, [image, revealFrame, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [image, frameToRender, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
 
   const onKeys = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
@@ -93,10 +133,10 @@ export function C64OriginalMenu({ onExit, onGame, onEditor, revealFrame = null, 
     <div className="c64OriginalShell" onKeyDown={onKeys}>
       <div className="c64OriginalScreen" aria-label="Original C64 menu">
         <canvas ref={canvasRef} width={320} height={200} aria-label="320 by 200 C64 menu raster" role="img" />
-        {!transitionOnly && revealFrame == null && (
+        {!transitionOnly && frameToRender == null && !transitioning.current && (
           <div className="c64OriginalHotspots" role="group" aria-label="Menu actions">
-            <button ref={gameRef} className="c64OriginalHotspot c64OriginalGame" onClick={onGame} aria-label="GAME — start or continue the game" />
-            <button ref={editorRef} className="c64OriginalHotspot c64OriginalEditor" onClick={onEditor} aria-label="EDITOR — open the level editor" />
+            <button ref={gameRef} className="c64OriginalHotspot c64OriginalGame" onClick={() => closeThroughWipe(onGame)} aria-label="GAME — start or continue the game" />
+            <button ref={editorRef} className="c64OriginalHotspot c64OriginalEditor" onClick={() => closeThroughWipe(onEditor)} aria-label="EDITOR — open the level editor" />
           </div>
         )}
       </div>

@@ -43,6 +43,9 @@ REGRESSIONS = [
     ('export_c64_title_card_wordmark.py', '--check'), # recovered PRESTIGE/final-card PNGs and metadata
     ('export_c64_german_menu_base.py', '--check'), # German FLT source wallpaper/title base; no English raster input
     ('export_c64_followup_menu_screens.py', '--check'), # natural joystick paths to game/editor choice screens
+    ('export_c64_game_start_bitmap.py', '--check'), # natural START path and source VIC layers
+    ('export_c64_game_start_bitmap.py', '--cell', '1,0', '--check'), # source cursor movement + FIRE on grid cell
+    ('export_c64_game_start_bitmap.py', '--cell', '3,5', '--check'), # second independently sourced track-cell action
     'export_c64_menu_wipe.py',         # exported 23-frame source sprite masks
 ]
 

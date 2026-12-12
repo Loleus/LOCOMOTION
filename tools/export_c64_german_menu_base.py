@@ -109,7 +109,8 @@ def run_to_natural_menu(cpu_type: type[MenuTraceCPU] = MenuTraceCPU) -> tuple[Me
     return cpu, boot_steps, wipe_steps, cpu.irq_count
 
 
-def render_source_bitmap(cpu: MenuTraceCPU) -> bytes:
+def render_source_bitmap_pixels(cpu: MenuTraceCPU) -> bytes:
+    """Return the current source bitmap as packed RGB pixels, 320×200."""
     vic_bank_port = cpu.rd(0xDD00)
     bank = ((~vic_bank_port) & 0x03) * 0x4000
     screen_base = bank + ((cpu.vic[0x18] >> 4) & 0x0F) * 0x400
@@ -118,6 +119,10 @@ def render_source_bitmap(cpu: MenuTraceCPU) -> bytes:
         f'unexpected VIC bases ${screen_base:04X}/${bitmap_base:04X}')
 
     pixels = bytearray(320 * 200 * 3)
+    bitmap_mode = bool(cpu.vic[0x11] & 0x20)
+    multicolor = bool(cpu.vic[0x16] & 0x10)
+    assert bitmap_mode, 'source renderer requires VIC bitmap mode'
+    background = cpu.vic[0x21] & 0x0F
     for y in range(200):
         cell_y, row_y = divmod(y, 8)
         for x in range(320):
@@ -125,11 +130,27 @@ def render_source_bitmap(cpu: MenuTraceCPU) -> bytes:
             cell = cell_y * 40 + cell_x
             bits = cpu.mem[bitmap_base + cell * 8 + row_y]
             screen = cpu.mem[screen_base + cell]
-            color_index = (screen >> 4) & 0x0F if bits & (0x80 >> pixel_x) else screen & 0x0F
+            if multicolor:
+                pair = pixel_x >> 1
+                code = (bits >> (6 - pair * 2)) & 0x03
+                if code == 0:
+                    color_index = background
+                elif code == 1:
+                    color_index = screen >> 4
+                elif code == 2:
+                    color_index = screen & 0x0F
+                else:
+                    color_index = cpu.color_ram[cell] & 0x0F
+            else:
+                color_index = (screen >> 4) & 0x0F if bits & (0x80 >> pixel_x) else screen & 0x0F
             rgb = PAL[color_index]
             offset = (y * 320 + x) * 3
             pixels[offset:offset + 3] = bytes(rgb)
-    return png_rgb(320, 200, bytes(pixels))
+    return bytes(pixels)
+
+
+def render_source_bitmap(cpu: MenuTraceCPU) -> bytes:
+    return png_rgb(320, 200, render_source_bitmap_pixels(cpu))
 
 
 def main() -> int:

@@ -204,9 +204,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
     return card(
-      save.settings.graphicsMode === 'c64'
-        ? <img className="c64TitleWordmark" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />
-        : 'LOCOMOTION',
+      <img className="c64TitleWordmark" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
       <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
         <div className="menuTopRow">
