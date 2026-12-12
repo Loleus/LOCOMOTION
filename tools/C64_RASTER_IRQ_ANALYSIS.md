@@ -282,3 +282,24 @@ step is to reconcile the source bytes, runtime bank/state, and exact intended
 RLE boundary before drawing conclusions about a game bug or trying to bound the
 run artificially. The regression checks the first boundary crossing and keeps
 the 8,000-visible-byte extraction distinct from full routine behavior.
+
+## KERNAL IRQ dispatch: potwierdzenie źródła pętli, nie dowód bootu
+
+Dodatkowe porównanie z listingiem KERNAL-u C64 potwierdza dokładny
+kontrakt dispatchu: `$FF48` sprawdza B i dispatchuje przez `$0314` (BRK
+przez `$0316`); domyślna ścieżka `$EA31` kończy skan CIA1 przez `$DC0D`,
+a następnie `$EA81-$EA86` przywraca A/X/Y i wykonuje `RTI`. Nie czyści
+ona VIC `$D019`. Pozostawiony aktywny raster IRQ może więc po `RTI`
+wracać natychmiast przez `$FF48`; wcześniejsza pętla `$FF48/$EA31` po
+usunięciu strażnika jest zgodna z brakiem potwierdzenia źródła, nie dowodzi
+zagnieżdżonego IRQ w prawidłowym handlerze. Ścieżka IRQ bootstrapu ma
+`INC $D019` pod `$0C97`; późniejszy handler gry ma analogiczny ack pod
+`$6E23`.
+
+To koryguje tylko interpretację eksperymentu, nie kończy rekonstrukcji.
+Uproszczony mostek w `c64_prg_boot_irq_trace.py` nadal pomija BRK i pełne
+usługi KERNAL/CIA; następne wiarygodne podejście ma sprawdzić tę samą ścieżkę
+z zachowaniem oryginalnego dispatchu i potwierdzenia VIC, kontrolując SP,
+ramkę IRQ oraz rzeczywisty `RTI`. RLE nadal wymaga osobnego wyjaśnienia:
+strumień `$D000` przekracza dokładny cel `$3F40`, a adresu powrotu nie wolno
+zgadywać ani wstawiać.

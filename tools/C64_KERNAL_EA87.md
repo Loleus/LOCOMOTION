@@ -182,3 +182,35 @@ błędem przy każdej niezgodności:
 Sprawdzone negatywnie: dopisanie `$B4` do listy trybów zwykłych wykrywa
 `$755B`/`$75CA` jako rzekomy odczyt zegara; dopisanie zapisu `$D011`
 wykrywa rzekomy raster-split. Oba błędy są zgłaszane i zatrzymują test.
+
+## 7. IRQ dispatch w KERNAL-u: wyjaśnienie pętli `$FF48` / `$EA31`
+
+Porównanie śladu z disassembly KERNAL-u C64 (`Dotneteer/kliveide`,
+`dev/research/c64-rom.txt`, adresy ROM `$FF48` i `$EA31-$EA86`)
+rozstrzyga ważne ograniczenie eksperymentalnego mostka z
+`c64_prg_boot_irq_trace.py`:
+
+- sprzętowy wektor `$FFFE` wchodzi do `$FF48`; KERNAL odkłada A/X/Y,
+  sprawdza bit B ze sprzętowej ramki i wykonuje `JMP ($0314)` (albo
+  `JMP ($0316)` dla BRK),
+- domyślny wektor `$0314` wskazuje obsługę KERNAL-a od `$EA31`; ta woła
+  `$FFEA`/`UDTIM`, aktualizuje kursor i skanuje klawiaturę,
+- `$EA7E` odczytuje `$DC0D` (potwierdza źródła CIA1), po czym `$EA81-$EA86`
+  odtwarza rejestry i wykonuje `RTI`.
+
+Ten domyślny epilog **nie kasuje flagi rasterowej VIC w `$D019`**.
+Jeżeli `$D019` nadal zgłasza włączone IRQ rastrowe, `RTI` pozwala CPU
+natychmiast wejść ponownie przez `$FFFE->$FF48`; powtarzające się
+`$FF48/$EA31` jest więc zgodne z niepotwierdzonym IRQ VIC, a nie samo w
+sobie dowodem wadliwego stosu lub błędu gry. Obsługa własna musi potwierdzić
+źródło VIC przed powrotem do KERNAL-a / `RTI`: bootstrap IRQ ma `INC
+$D019` pod `$0C97`, a późniejszy handler gry wykonuje `INC $D019` pod
+`$6E23`.
+
+Dotychczasowy mostek w `c64_prg_boot_irq_trace.py` jest tylko uproszczonym
+A/X/Y + `$0314` dispatch + restore/RTI. Nie emuluje testu BRK ani KERNAL-owej
+obsługi UDTIM/kursora/klawiatury/CIA1. Zatem eksperymenty, które usunęły
+strażnik IRQ albo zastąpiły bajty mostka, **nie** stanowią wiarygodnego
+odtworzenia oryginalnego IRQ. To ustala przyczynę pętli przy niepotwierdzonym
+VIC, ale nie rozstrzyga jeszcze pełnego przebiegu bootu ani ekranu widzianego
+na C64. Referencyjne listingi: <https://github.com/Dotneteer/kliveide/blob/aadb8fa8f769ecd2ae97c17d46a42308d1310041/dev/research/c64-rom.txt>.
