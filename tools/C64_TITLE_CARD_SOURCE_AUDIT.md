@@ -19,6 +19,12 @@ Obie plansze mają 320×200 pikseli. `$D018=$18` wskazuje bitmapę pod `$2000` i
 
 Źródłowy obraz planszy A1 już istnieje jako `game/public/gfx/c64/boards/board_A1.png`. Pochodzi z ekstrakcji oryginalnego wykonania 6502, a `npm run test:c64:graphics` sprawdza źródłowe piksele wszystkich 36 plansz. Asset zachowuje pełne 320×200: aktywny obraz 312×192 oraz czarne pasy po prawej i na dole; nie jest to ekran menu ani obraz intra.
 
+## Dynamiczna weryfikacja stron ekranu i Color RAM
+
+`python3 tools/c64_intro_frame_page_audit.py` wykonuje oryginalne helpery `$9EA8` i `$9EDE` na diagnostycznym CPU, mierząc rzeczywiste odczyty i zapisy. Pierwszy czyta dokładnie 1 024 bajty z `$F000-$F3FF` i 1 024 z `$F400-$F7FF`; drugi analogicznie z `$F800-$FBFF` i `$FC00-$FFFF`. Każdy helper zapisuje 1 024 bajty do `$0400-$07FF` oraz 1 024 do modelowanego Color RAM `$D800-$DBFF`. Wynik screen RAM jest bajtowo równy źródłu, a Color RAM odpowiada dolnym 4 bitom bajtów źródłowych (zgodnie z 4-bitowym VIC Color RAM). To dowodzi, że te strony są aktywnymi wejściami helperów kopiujących, a nie tylko nieużywanymi podobnymi buforami.
+
+To są izolowane wywołania procedur z kontrolowanym powrotem RTS — **nie** dowód osiągnięcia ich w autentycznym intra. Diagnostyczny przebieg od `$8000` nie dochodzi do `$9EA8/$9EDE`: wpada wcześniej w rozbieżność RLE `$D000`. Nowszy trace oryginalnego PRG od SYS (`tools/c64_prg_boot_irq_trace.py`) dochodzi do pierwszej ścieżki IRQ `$0C63`, ale w 4 mln instrukcji nie czyta tych stron jako RAM i nie dociera do helperów kopiowania; pełny KERNAL/loader nadal nie jest odtworzony. Nie wykazano, by `$F000-$FFFF` było konsumowane przez IRQ. Nie wyciągać wniosku o pełnym boot/renderze z tych probe'ów.
+
 ## Odtwarzanie i weryfikacja
 
 ```sh

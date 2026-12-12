@@ -72,7 +72,14 @@ logo.
 
 The RLE and text paths are now traced far enough to export the two `$D000`/
 `$D800` bitmap cards and the original `KINGSOFT PRESENTS` / `A GAME BY` text
-masks directly from source RAM and the active `$8867/$9699` blitter. See
+masks directly from source RAM and the active `$8867/$9699` blitter. Isolated
+execution of `$9EA8/$9EDE` also confirms that their corresponding `$F000-$FFFF`
+screen/color pages are actually read and copied to screen/Color RAM; see
+`c64_intro_frame_page_audit.py`. The diagnostic natural path has not reached
+those helpers, and the source pages have not been shown to be IRQ inputs.
+Continue instrumenting the original bootstrap/IRQ and main path to establish
+which code reads/writes the unclassified RAM, and whether the screen/color
+pages are reached after authentic initialization. See
 `C64_TITLE_CARD_SOURCE_AUDIT.md` and the deterministic exporters in `tools/`.
 The bitmap cards use their original screen/color tables; exact first-frame
 `$D016` state still depends on the missing loader zero-page state, so the
@@ -95,12 +102,12 @@ not missing external code. The original PRG has a self-contained low-memory
 bootstrap/loader stage.
 
 This corrects the earlier inference that `$0707` and its helpers must have
-been preloaded by a disk loader. What remains unmodeled is the authentic
-execution context and behavior of this bootstrap, not its relocated code: the
-existing `$8000` diagnostic starts inside the reconstructed image and skips
-this initialization, while the attempted PRG run used simplified ROM/device
-stubs and wandered to `$003A`. That endpoint is not evidence about the real
-program and its cause has not yet been isolated.
+been preloaded by a disk loader. A newer instrumented SYS-entry probe now runs
+the original PRG through `$0803`, relocation, `$0C00` initialization and the
+first raster IRQ; its explicit limits and RAM trace are recorded below. It
+still does not supply authentic BASIC/KERNAL/disk state, so it is not yet a
+complete original boot. The earlier CPU-only probe that wandered to `$003A`
+remains a failed/underspecified run, not evidence about original behavior.
 
 The earlier `$9EA7 RTS` returning to `$3E9F` now has a candidate explanation
 within the `$8000` diagnostic (the RLE overrun below corrupts live code and the
@@ -111,6 +118,75 @@ sufficiently faithful BASIC/KERNAL and memory setup. Record the actual
 SP/stack and zero-page state at game entry. No menu dispatch, screen, or
 transition has yet been observed, and no graphics or game behavior has been
 changed.
+
+## Embedded PRG SYS-entry and first-IRQ memory trace
+
+`python3 tools/c64_prg_boot_irq_trace.py` starts the actual
+`prg/LOCOMOTION   [I].PRG` at its BASIC SYS target `$0803`, rather than at the
+unpacked `$8000` image. The harness uses a zero-filled 64KB baseline with the
+PRG loaded at `$0801`, `$01=$37`, `SP=$FF`, and `V=0` at SYS entry. It executes
+the PRG's own `$9D3F-$9E3E` relocation/depacking stage and reaches `$0C00`.
+The program changes `$01` `$37 → $38 → $37 → $D6`, installs `$0314=$0C63`,
+sets the raster/VIC registers, and waits at `$0C60`. The synthetic KERNAL
+bridge supplies `$FFFE→$FF48`, saves A/X/Y, dispatches through `$0314`, and
+restores registers/RTIs through `$EA31`; this is only the common IRQ calling
+convention, not KERNAL/BASIC or disk services.
+
+The first modeled IRQ interrupts `$0C60` at cycle 11,703,703 (model frame 595,
+line 133) and dispatches to `$0C63`. In a 5,000,000-instruction span (about
+1.9 million after that IRQ), the CPU remains in the startup/IRQ path at `$0C8B`,
+with `$01=$D6`, `SP=$3B`; no completed IRQ `RTI` was observed. `$0C8B` is
+currently polling `$D012` for raster line `$8A` (138) while the model is at line
+116. The processor I flag stayed set after IRQ entry. This is not a verified
+handler completion or evidence of an original-C64 defect: the power-on RAM
+pattern and full BASIC/KERNAL/device state remain absent.
+
+RAM-bus coverage for this bounded trace (instruction and operand fetches are
+included; reads mapped to ROM/I/O are excluded; writes under ROM are still
+RAM writes):
+
+| Region | RAM reads | RAM writes |
+| --- | ---: | ---: |
+| `$0000-$0FFF` | 15,820,601 / 2,941 addresses | 1,859,329 / 3,333 addresses |
+| `$1000-$1FFF` | 210,336 / 4,096 | 14,483 / 4,096 |
+| `$2000-$2FFF` | 1,124,549 / 4,096 | 8,496 / 4,096 |
+| `$3000-$3FFF` | 10,760 / 4,096 | 8,192 / 4,096 |
+| `$4000-$4FFF` | 10,960 / 4,096 | 8,192 / 4,096 |
+| `$5000-$5FFF` | 10,450 / 4,096 | 8,192 / 4,096 |
+| `$6000-$6FFF` | 9,700 / 4,096 | 8,192 / 4,096 |
+| `$7000-$7FFF` | 10,109 / 4,096 | 8,192 / 4,096 |
+| `$8000-$8FFF` | 10,372 / 4,096 | 8,192 / 4,096 |
+| `$9000-$9FFF` | 10,394 / 4,096 | 8,193 / 4,096 |
+| `$A000-$AFFF` | 7,110 / 4,096 | 8,192 / 4,096 |
+| `$B000-$BFFF` | 6,862 / 4,096 | 8,192 / 4,096 |
+| `$C000-$CFFF` | 6,568 / 4,096 | 8,192 / 4,096 |
+| `$D000-$DFFF` | 6,816 / 4,096 | 8,192 / 4,096 |
+| `$E000-$EFFF` | 266 / 178 | 4,275 / 4,096 |
+| `$F000-$FFFF` | 0 / 0 | 1,222 / 3 |
+
+The four candidate screen/color pages had **zero reads from underlying RAM**
+in this span. There were also zero writes in `$F000-$F7FF` and `$F800-$FBFF`;
+all 1,222 writes in `$F000-$FFFF` fell in `$FC00-$FFFF`: 1,220 writes
+were to `$FFFF`, plus one each at `$FD24` and `$FF79`. `$FFFF` was under the
+visible KERNAL ROM at the time, so these writes are not reads or copies of the
+color table.
+RAM writes in `$D000-$DFFF` were attributed to instruction PCs `$000D` (4,096),
+`$07A4` (2,704), and `$06EB` (1,392); writes in `$E000-$EFFF` were dominated
+by `$000D` (4,096). These are address/access facts only; the trace does not
+assign a purpose to those writes. The VIC registers were written repeatedly
+in the bounded startup path: `$D011` 10,035 times, `$D012` 307, `$D016` 915,
+`$D018` 1,523, `$D019` 1,828, and `$D01A` 3 times.
+
+This original-PRG SYS-path probe therefore narrows the next question:
+`$F000-$FFFF` is not read as RAM on the observed path through the first IRQ;
+the isolated `$9EA8/$9EDE` tests establish only what their copy routines do
+when called. Next improve the KERNAL/device environment and continue the
+`$0C63` path only when its stack/RTI behavior can be checked against the source.
+The probe is repeatable:
+
+```sh
+python3 tools/c64_prg_boot_irq_trace.py
+```
 
 ## First bitmap RLE overrun in the diagnostic path
 
