@@ -10,6 +10,12 @@ import { roundRect } from './util'
 // — a robot frame is then ONE drawImage + the 12 live tread marks, instead
 // of ~45 vector ops per robot per frame (~16k raster ops/s on 6 robots).
 // The letter/dome colours are part of the key, so nothing changes visually.
+// The solid backing is 22 px long before scaling. On a normal 24 px edge,
+// same-edge collisions trigger at 12 px between centres. 0.55 makes the
+// visible body about 12.1 px long, so contact occurs at a slight overlap.
+export const ROBOT_DRAW_SCALE = 0.55
+export const ROBOT_BODY_LENGTH = 22
+export const ROBOT_BODY_WIDTH = 19
 const ROBOT_SS = 4 // supersample: baked crisp, drawn scaled down
 const ROBOT_BX = -13.5 // local-space sprite box (shadow included)
 const ROBOT_BY = -10
@@ -119,15 +125,16 @@ export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destL
 }
 
 /** Draw one derelict robot — sprite blit + the live rolling tread marks. */
-export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number) {
-  const ang = r.angle ?? Math.atan2(uy, ux)
-  // NO rocking tilt: the robot drives steady (the old sinusoid tilt made
-  // the whole game feel like it ran on an oscillator). r.wobble survives
-  // only as the rolling tread-marks phase.
+export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number, showDestination = true) {
+  // Tangent comes from the visible rail curve; subtle oscillation never
+  // changes which way the front faces. Keep the stored heading while parked.
+  const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
+  const ang = (moving && Math.hypot(ux, uy) > 0.5 ? Math.atan2(uy, ux) : (r.angle ?? Math.atan2(uy, ux)))
+    + (moving ? Math.sin(r.wobble) * 0.025 : 0)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
-  ctx.scale(0.75, 0.75) // compact rover: no longer fills the tile like a fat donut
+  ctx.scale(ROBOT_DRAW_SCALE, ROBOT_DRAW_SCALE)
 
   const bodyHue = 210
 
@@ -173,17 +180,19 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   // before): drawn live on top of the sprite, un-rotated; robots are NOT
   // the signalling layer — the STATION carries the state
   ctx.rotate(-ang)
-  ctx.fillStyle = 'rgba(10,6,3,0.94)'
-  roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
-  ctx.fill()
-  ctx.strokeStyle = r.paintBorder
-  ctx.lineWidth = 1
-  ctx.stroke()
-  ctx.fillStyle = r.paintLetter
-  ctx.font = 'bold 9px monospace'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
+  if (showDestination) {
+    ctx.fillStyle = 'rgba(10,6,3,0.94)'
+    roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
+    ctx.fill()
+    ctx.strokeStyle = r.paintBorder
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.fillStyle = r.paintLetter
+    ctx.font = 'bold 9px monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
+  }
   ctx.rotate(ang)
 
   // exhaust smoke puffs

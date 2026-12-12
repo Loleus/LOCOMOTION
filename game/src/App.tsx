@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
+import { c64TurboMultiplier } from './game/engine/Engine'
+import { junctionAtTile } from './game/engine/routing'
+import {
+  resolvePointerAction,
+  resolveMouseAction,
+  isTouchGeneratedMouse,
+  boardPointerEffects,
+  applyPointerEffects,
+  TurboGate,
+} from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { invalidateStatic, preloadTileFiles } from './game/render'
+import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
+import { isCampaignLevel, advanceCampaign } from './game/campaign'
+import { effectiveTrainers } from './game/trainers'
 import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
+import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
@@ -18,54 +31,42 @@ interface RunState {
   score: number
   /** score at level start (retry resets the board to this) */
   startScore: number
-  /** false = replay of a cleared level: no campaign scoring, level-best only */
+  /** false = practice outside the campaign frontier; no campaign scoring */
   scoring: boolean
 }
 
-// physical tile/robot FILES start loading immediately — the progress drives
-// the REVOLVE-style loading bar; when done the WHOLE loading screen hides
-// (spinner + bar + the LUKAMI credit — the credit lives ONLY on the loading
-// screen, never over the menu/board where its link would eat taps)
+// Keep the boot cover until the loader credit and all game assets have shown
+// for one complete paint; reveal the application as a single frame.
 function hideLoadingScreen() {
-  // the WHOLE boot layer (backdrop + spinner + bar + credit) disappears in
-  // one paint — the spinner can never linger over rendered content
   const b = document.getElementById('boot')
   if (b) b.style.display = 'none'
-  // a cached index.html without the #boot wrapper still carries the loose
-  // chrome — hide it too
   const sp = document.getElementById('loading-spinner')
   if (sp) sp.style.display = 'none'
   const lb = document.getElementById('loadbar')
   if (lb) lb.style.display = 'none'
-  const c = document.getElementById('credits')
-  if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
 }
-// BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
-// has loaded (the lukami-shown event from main.tsx) — and only THEN do the
-// asset preloads start: the tile/robot files and all 12 generated ground tiles
-// under the ONE loading bar (15 files total). The boot screen hides only
-// after the assets are complete AND the credit has held its minimum time.
 let tilePct = 0
 let groundPct = 0
+let c64Pct = 0
 let fontPct = 0
 let revealed = false
-let logoShownAt = 0
 let preloadsStarted = false
+let creditShown = false
+let creditShownAt = 0
+let revealTimer = 0
 const applyBootPct = () => {
-  const pct = (tilePct + groundPct + fontPct) / 3
+  const pct = (tilePct + groundPct + c64Pct + fontPct) / 4
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1 && logoShownAt > 0 && !revealed) {
+  if (pct >= 1 && creditShown && !revealed) {
+    const hold = Math.max(0, 400 - (performance.now() - creditShownAt))
+    if (hold > 0) {
+      if (!revealTimer) revealTimer = window.setTimeout(() => { revealTimer = 0; applyBootPct() }, hold)
+      return
+    }
     revealed = true
-    platform.loadingFinished() // portal builds: the loading screen is done
-    // reveal one frame later: the last asset's arrival dispatched resize, so
-    // the atomic preview redraw has painted before the chrome hides
-    requestAnimationFrame(() => {
-      // the credit HOLDS: at least 400 ms visible, measured from its own
-      // appearance — never a one-frame flash
-      const wait = Math.max(0, 400 - (performance.now() - logoShownAt))
-      window.setTimeout(hideLoadingScreen, wait)
-    })
+    platform.loadingFinished()
+    requestAnimationFrame(hideLoadingScreen)
   }
 }
 const startPreloads = () => {
@@ -75,6 +76,10 @@ const startPreloads = () => {
   })
   void preloadGrounds((pct) => {
     groundPct = pct
+    applyBootPct()
+  })
+  void preloadC64Art((pct) => {
+    c64Pct = pct
     applyBootPct()
   })
   // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
@@ -97,17 +102,18 @@ const startPreloads = () => {
     })
   }
 }
-const onLogoShown = () => {
-  if (!logoShownAt) logoShownAt = performance.now()
+const onLoaderCreditShown = () => {
+  if (creditShown) return
+  creditShown = true
+  creditShownAt = performance.now()
   if (!preloadsStarted) {
     preloadsStarted = true
     startPreloads()
   }
   applyBootPct()
 }
-window.addEventListener('lukami-shown', onLogoShown)
-// insurance if the flag was set before this listener attached
-if ((window as unknown as { __lukamiShown?: boolean }).__lukamiShown) onLogoShown()
+window.addEventListener('lukami-shown', onLoaderCreditShown, { once: true })
+if (document.documentElement.dataset.lukamiShown === '1') onLoaderCreditShown()
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
 setTimeout(hideLoadingScreen, 6000)
 
@@ -123,6 +129,7 @@ export default function App() {
   // robot spawns.
   const [hudPhase, setHudPhase] = useState<Phase>('ready')
   const scoreRef = useRef<HTMLSpanElement | null>(null)
+  const turboRef = useRef<HTMLSpanElement | null>(null)
   const timeRef = useRef<HTMLSpanElement | null>(null)
   const delRef = useRef<HTMLSpanElement | null>(null)
   const botsRef = useRef<HTMLSpanElement | null>(null)
@@ -131,8 +138,13 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
-  const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64' })
+  const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
+  const turboPointerRef = useRef<number | null>(null)
+  const turboMouseRef = useRef(false)
+  // The original turbo gate ($37): a switch change closes it.
+  const turboGateRef = useRef(new TurboGate())
+  const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
@@ -141,6 +153,9 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
+  // $6C0F/$6C10 are not cleared by C64 level initialization. Keep this
+  // small gameplay state across retries, next levels and returning to menu.
+  const trafficWarningMemory = useRef({ phase: 2, lastStation: 0 })
   const rafRef = useRef(0)
   const lastFrameRef = useRef(0)
   const fpsRef = useRef({ frames: 0, last: 0, value: 0 })
@@ -149,6 +164,13 @@ export default function App() {
   const hoverRef = useRef(-1)
   const saveRef = useRef(save)
   saveRef.current = save
+
+  // Live changes in the pause/settings screen apply to the current run.
+  useEffect(() => {
+    if (!engineRef.current || !run) return
+    const t = effectiveTrainers(save.settings, run.scoring)
+    engineRef.current.setTrainers(t.infiniteTime, t.collisionsEnabled)
+  }, [save.settings, run])
 
   // the engine owns game sfx: mirror the EFEKTY setting into the active engine
   useEffect(() => {
@@ -184,7 +206,10 @@ export default function App() {
       // the board must span the full available height (no top/bottom bars):
       // scale from height, clamped only by width; NO artificial margins - they
       // used to leave 3-4px background strips ("black frame") around the board
-      const s = Math.max(0.35, Math.min(availH / engine.level.heightPx, availW / engine.level.widthPx))
+      const c64Screen = saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+      const fitWidth = c64Screen ? C64_SCREEN_WIDTH : engine.level.widthPx
+      const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
+      const s = Math.max(0.35, Math.min(availH / fitHeight, availW / fitWidth))
       if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
     // ResizeObserver = exactly ONE settled fit (no 60ms second pass -> no
@@ -199,29 +224,27 @@ export default function App() {
       ro.disconnect()
       window.removeEventListener('resize', fit)
     }
-  }, [screen, run?.levelIdx1])
+  }, [screen, run?.levelIdx1, save.settings.graphicsMode])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
+    onResultPending: () => setSummary(null), // keep the finishing animation unobscured
     onDeliver: () => {}, // sfx live in the engine (single source, sfxEnabled)
     onCrash: () => {},
     onLevelClear: (s) => {
-      setSummary(s)
-      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, engineRef.current?.score ?? 0)
-      if (runState.scoring) {
-        // campaign frontier advances: remember progress (level + carried score)
-        const nextLevel = runState.levelIdx1 + 1
-        if (nextLevel > newSave.maxLevel && nextLevel <= LEVEL_COUNT) newSave.maxLevel = nextLevel
-        newSave.progress = {
-          level: Math.min(nextLevel, LEVEL_COUNT),
-          score: engineRef.current?.score ?? 0,
-        }
+      const finished = engineRef.current!
+      setSummary({ ...s, remainingTime: Math.floor(finished.timeLeft), remainingCrashes: finished.crashesLeft })
+      let newSave = { ...saveRef.current }
+      if (runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
+        newSave = recordLevelBest(newSave, runState.levelIdx1, engineRef.current?.score ?? 0)
+        newSave = advanceCampaign(newSave, runState.levelIdx1, engineRef.current?.score ?? 0, LEVEL_COUNT)
       }
       setSave(newSave)
       persist(newSave)
       engineRef.current!.setPhase('levelclear')
     },
     onGameOver: (score) => {
-      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, score)
+      let newSave = { ...saveRef.current }
+      if (runState.scoring) newSave = recordLevelBest(newSave, runState.levelIdx1, score)
       let scoredRun = false
       let savedNick = ''
       if (runState.scoring) {
@@ -244,15 +267,19 @@ export default function App() {
   }), [])
 
   const startLevel = useCallback((levelIdx1: number, score: number) => {
-    // campaign scoring only on the frontier level (progress.level); replays of
-    // cleared levels are training runs — per-level best ranking only
-    const scoring = levelIdx1 <= LEVEL_COUNT && levelIdx1 >= saveRef.current.progress.level // custom (U:) boards never touch campaign scoring
+    // Only the frontier earns campaign points; all other levels are practice,
+    // including levels opened by a code or unlock-all.
+    const scoring = isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
     const runState: RunState = { levelIdx1, score, startScore: score, scoring }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
-      infiniteTime: saveRef.current.settings.trainerTime,
+      ...effectiveTrainers(saveRef.current.settings, scoring),
+      trafficWarningMemory: trafficWarningMemory.current,
+      c64CollisionGeometry: true,
       scoring,
     })
     engineRef.current = engine
+    turboPointerRef.current = null
+    setSpeedMultiplier(1)
     engine.sfxEnabled = saveRef.current.settings.sfxOn
     engine.setPhase('running')
     setSummary(null)
@@ -265,7 +292,7 @@ export default function App() {
 
   const nextLevel = useCallback(() => {
     if (!run) return
-    // replay of a cleared level: DALEJ resumes the campaign at the frontier
+    // Any practice level: DALEJ resumes the campaign at the frontier
     if (!run.scoring) {
       const p = saveRef.current.progress
       startLevel(p.level, p.score)
@@ -311,8 +338,10 @@ export default function App() {
   const settingsFromGame = useRef(false)
   const openSettings = () => {
     const en = engineRef.current
-    settingsFromGame.current = !!en && en.phase === 'running'
-    if (en && en.phase === 'running') en.setPhase('paused')
+    // Settings and an unfinished result are both free: no half-finished board
+    // is left burning its countdown behind the card.
+    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'resolving')
+    if (en && (en.phase === 'running' || en.phase === 'resolving')) en.setPhase('paused')
     setScreen('settings')
   }
   const closeSettings = () => {
@@ -328,7 +357,7 @@ export default function App() {
   // ===== main loop: fixed 60Hz logic + interpolated render (in
   // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
   // keeps zero state dependencies =====
-  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
+  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
   // seen; Chrome suspends rAF in occluded/hidden pages — without this the
@@ -340,7 +369,7 @@ export default function App() {
       const en = engineRef.current
       if (!en) return
       if (document.hidden) {
-        if (en.phase === 'running') {
+        if (en.phase === 'running' || en.phase === 'resolving') {
           en.setPhase('paused')
           visPausedRef.current = true
         }
@@ -367,7 +396,7 @@ export default function App() {
         return
       }
       if (e.key === 'p' || e.key === 'P') {
-        if (engine.phase === 'running') engine.setPhase('paused')
+        if (engine.phase === 'running' || engine.phase === 'resolving') engine.setPhase('paused')
         else if (engine.phase === 'paused') engine.setPhase('running')
         return
       }
@@ -380,7 +409,7 @@ export default function App() {
           y: Math.max(0, Math.min(engine.level.heightPx, c.y + move[1])),
         }
         // snap to nearest junction for hover
-        hoverRef.current = nearestJunction(engine, cursorRef.current.x, cursorRef.current.y)
+        hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -392,28 +421,156 @@ export default function App() {
     if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
     const scale = scaleRef.current
-    return {
-      x: (clientX - rect.left) / scale,
-      y: (clientY - rect.top) / scale,
-    }
+    const x = (clientX - rect.left) / scale
+    const y = (clientY - rect.top) / scale
+    const level = engineRef.current?.level
+    // The added C64 side strip is display-only, not clickable track space.
+    if (level && saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name) &&
+      (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
+    return { x, y }
   }, [])
 
+  const stopTurbo = useCallback(() => {
+    turboPointerRef.current = null
+    turboMouseRef.current = false
+    if (engineRef.current) engineRef.current.speedMultiplier = 1
+    setSpeedMultiplier(1)
+  }, [])
+
+  useEffect(() => {
+    if (hudPhase !== 'running') stopTurbo()
+  }, [hudPhase, stopTurbo])
+
+  useEffect(() => {
+    const cancel = () => stopTurbo()
+    const onVisibility = () => { if (document.hidden) cancel() }
+    window.addEventListener('blur', cancel)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { window.removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', onVisibility) }
+  }, [stopTurbo])
+
+  const applyTurbo = useCallback((active: boolean) => {
+    const engine = engineRef.current
+    if (!engine) return
+    engine.speedMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
+    setSpeedMultiplier(engine.speedMultiplier)
+  }, [])
+
+  // Original $717E: with the cursor over a switch tile the press toggles the
+  // switch and clears the turbo gate ($37 = 0). The turbo decision at $6DF5
+  // needs the held fire AND $37 = $FF, so changing a switch releases the
+  // turbo and the turbo needs a fresh press afterwards.
+  const toggleSwitchAt = useCallback((x: number, y: number) => {
+    const engine = engineRef.current
+    if (!engine) return
+    if (!engine.toggleAt(x, y)) return
+    hoverRef.current = junctionAtTile(engine.level, x, y)
+    turboGateRef.current.switchChanged()
+    stopTurbo()
+  }, [stopTurbo])
+
+  const beginTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
+    // A fresh press opens the original turbo gate ($37 = $FF).
+    turboGateRef.current.turboPressed()
+    turboPointerRef.current = e.pointerId
+    e.currentTarget.setPointerCapture(e.pointerId)
+    applyTurbo(true)
+  }, [applyTurbo])
+
+  const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (turboPointerRef.current !== e.pointerId) return
+    turboPointerRef.current = null
+    applyTurbo(turboMouseRef.current)
+  }, [applyTurbo])
+
+  // The right mouse button is turbo and nothing else. It is held down, so
+  // the release is watched on the window: the pointer may be released
+  // outside the board.
+  const beginMouseTurbo = useCallback(() => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running' || turboMouseRef.current) return
+    // A fresh press opens the original turbo gate ($37 = $FF).
+    turboGateRef.current.turboPressed()
+    turboMouseRef.current = true
+    applyTurbo(true)
+  }, [applyTurbo])
+
+  const endMouseTurbo = useCallback(() => {
+    if (!turboMouseRef.current) return
+    turboMouseRef.current = false
+    applyTurbo(turboPointerRef.current !== null)
+  }, [applyTurbo])
+
+  useEffect(() => {
+    // The right button is held down, so the release may happen outside the
+    // board. The button mask of any mouse event tells whether it is still
+    // pressed, which also repairs the state after a release outside the
+    // window (the browser delivers no mouseup in that case).
+    const stillHeld = (e: MouseEvent) => (e.buttons & 2) !== 0
+    const onUp = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
+    const onMove = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
+    window.addEventListener('mouseup', onUp)
+    window.addEventListener('mousemove', onMove)
+    return () => {
+      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('mousemove', onMove)
+    }
+  }, [endMouseTurbo])
+
+  // Touch and pen: a switch toggles on tap, holding anywhere else is turbo.
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
+    // The mouse is handled by the mouse events: a mouse reports pointerdown
+    // only for the FIRST button that goes down, so the second button would
+    // never be seen here.
+    if (e.pointerType === 'mouse') return
+    const action = resolvePointerAction(e.pointerType, e.button)
+    if (action === 'none') return
+    e.preventDefault()
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
-    const toggled = engine.toggleAt(p.x, p.y)
-    if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
-  }, [pointerToBoard])
+    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    applyPointerEffects(boardPointerEffects(action, onSwitch), {
+      toggleSwitch: () => toggleSwitchAt(p.x, p.y),
+      // touch: holding away from a switch is turbo
+      startTurbo: () => beginTurbo(e),
+    })
+  }, [pointerToBoard, beginTurbo, toggleSwitchAt])
+
+  // The mouse: the left button changes the switches, the right button is
+  // the held turbo. One event per button, so both work at the same time.
+  const onMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running') return
+    // Touch produces compatibility mouse events; those are already handled.
+    if (isTouchGeneratedMouse(e.nativeEvent)) return
+    const action = resolveMouseAction(e.button)
+    if (action === 'none') return
+    const p = pointerToBoard(e.clientX, e.clientY)
+    if (!p) return
+    e.preventDefault()
+    if (action === 'turbo') {
+      beginMouseTurbo()
+      return
+    }
+    cursorRef.current = p
+    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    applyPointerEffects(boardPointerEffects(action, onSwitch), {
+      toggleSwitch: () => toggleSwitchAt(p.x, p.y),
+      startTurbo: () => beginMouseTurbo(),
+    })
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
-    hoverRef.current = nearestJunction(engine, p.x, p.y)
+    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
     if (e.pointerType === 'mouse') cursorRef.current = p
   }, [pointerToBoard])
 
@@ -425,7 +582,7 @@ export default function App() {
       x: Math.max(0, Math.min(engine.level.widthPx, c.x + dx * 24)),
       y: Math.max(0, Math.min(engine.level.heightPx, c.y + dy * 24)),
     }
-    hoverRef.current = nearestJunction(engine, cursorRef.current.x, cursorRef.current.y)
+    hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
   }, [])
 
   const dpadToggle = useCallback(() => {
@@ -462,6 +619,7 @@ export default function App() {
         screen={screen}
         setScreen={setScreen}
         save={save}
+        settingsScoredRun={settingsFromGame.current && !!run?.scoring}
         setSettings={setSettings}
         onPlayerName={(n) => {
           setSave((prev) => {
@@ -473,10 +631,8 @@ export default function App() {
         onStart={(lvl) => startLevel(lvl, 0)}
         onContinue={() => startLevel(save.progress.level, save.progress.score)}
         onResetProgress={() => {
-          if (window.confirm('Wyzerować punkty i pozycję kampanii? Odblokowane levele i wyniki zostają.')) {
-            setSave(resetProgress())
-            showToast('Progres wyzerowany — odblokowane levele zostają.')
-          }
+          setSave(resetProgress())
+          showToast('Progres wyzerowany — odblokowane levele zostają.')
         }}
         onResetLevels={() => {
           setSave(resetLevels())
@@ -528,12 +684,17 @@ export default function App() {
           USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo.png')} alt="LOCOMOTION" /></button>
         </div>
         <div className="gtRight">
           <button
             className="chip"
-            onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
+            onClick={() => {
+              const en = engineRef.current
+              if (!en) return
+              if (en.phase === 'paused') en.setPhase('running')
+              else if (en.phase === 'running' || en.phase === 'resolving') en.setPhase('paused')
+            }}
             title={hudPhase === 'paused' ? 'START' : 'PAUZA'}
             aria-label={hudPhase === 'paused' ? 'Start' : 'Pauza'}
           >
@@ -547,10 +708,12 @@ export default function App() {
       <div className="gameSide">
         {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
         <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
-        <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
-        <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
+        <span className="stat">CZAS <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engineRef.current?.timeLeft ?? 0)))}</b></span>
+        <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
         <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
         <span className="stat">BOTY <b ref={botsRef}>0</b></span>
+        <span className="stat" title="Punkty naliczane za turbo">BONUS TURBO <b ref={turboRef}>0</b></span>
+        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title="Przytrzymaj, aby przyspieszyć">{speedMultiplier === 1 ? 'TURBO · TRZYMAJ' : `TURBO ${speedMultiplier}×`}</button>
         {save.settings.showFps && (
           <span className="stat" title="najgorsza klatka w ostatnich 60 s">
             <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms
@@ -561,7 +724,12 @@ export default function App() {
           <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
             onPointerMove={onPointerMove}
+            onPointerUp={endTurbo}
+            onPointerCancel={endTurbo}
+            onLostPointerCapture={endTurbo}
+            onContextMenu={(e) => e.preventDefault()}
 
           />
           {save.settings.showDpad && hudPhase === 'running' && (
@@ -574,22 +742,18 @@ export default function App() {
             <div className="overlay">
               <div className="panelbox bigmsg">
                 <h1>POZIOM ZALICZONY!</h1>
-                <div className="score">{summary.total}</div>
+                {run?.scoring ? <>
+                  <div className="score">{summary.level}</div>
+                  <LevelScoreBreakdown summary={summary} />
+                </> : <p>Trening — bez punktów i zmiany postępu kampanii.</p>}
                 <p>
-                  Punkty za dostawy: {summary.orderPoints}<br />
-                  Punkty EXTRA: {summary.extraPoints}<br />
-                  Bonus czasowy: {summary.timeBonus}<br />
-                  Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}<br />
-                  {run?.scoring ? 'Bonus za poziom: +500' : 'NO SCORING'}
-                </p>
-                <p>
-                {run && run.levelIdx1 < LEVEL_COUNT
+                {run && !run.scoring ? `Powrót do kampanii: ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
                   ? run.levelIdx1 % 9 === 0
                     ? `Hasło do gry ${gameLetterOf(run.levelIdx1 + 1)}: ${PASSWORDS[run.levelIdx1 / 9 - 1]}`
                     : `Następny poziom: ${levelName(run.levelIdx1 + 1)}`
                   : 'KAMPANIA UKOŃCZONA!'}
               </p>
-                {run && run.levelIdx1 < LEVEL_COUNT
+                {run && (!run.scoring || run.levelIdx1 < LEVEL_COUNT)
                   ? <button className="primary" onClick={nextLevel}>DALEJ →</button>
                   : <button className="primary" onClick={backToMenu}>DO MENU</button>}
                 {' '}<button onClick={retryLevel}>POWTÓRZ</button>
@@ -625,19 +789,4 @@ export default function App() {
         </div>
     </div>
   )
-}
-
-function nearestJunction(engine: Engine, x: number, y: number): number {
-  let best = -1
-  let bestD = 40 * 40
-  for (const j of engine.level.junctions) {
-    const dx = j.vertex.px - x
-    const dy = j.vertex.py - y
-    const d = dx * dx + dy * dy
-    if (d < bestD) {
-      bestD = d
-      best = j.idx
-    }
-  }
-  return best
 }

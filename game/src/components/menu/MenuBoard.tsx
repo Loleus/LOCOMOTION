@@ -3,9 +3,9 @@
  *  started until START. Follows the level SELECT dropdown. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Engine, type EngineEvents } from '../../game/engine'
-import { renderFrame } from '../../game/render'
+import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, renderFrame, waitForC64Board } from '../../game/render'
 
-export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
+export function MenuBoard({ levelIdx1, graphicsMode }: { levelIdx1: number; graphicsMode: 'hd' | 'c64' }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   const engineRef = useRef<Engine | null>(null)
   const [fitTick, setFitTick] = useState(0)
@@ -19,6 +19,20 @@ export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     engineRef.current = new Engine(levelIdx1, 0, events, Math.random, { infiniteTime: true, scoring: false })
     return () => { engineRef.current = null }
   }, [levelIdx1])
+  // The menu board is painted once, not every animation frame. If its native
+  // C64 capture is still loading on the first paint, request one clean redraw
+  // once that exact board is ready; otherwise the preview could stay on the
+  // generic HD tile layer and look like an offset overlay for the whole visit.
+  useEffect(() => {
+    if (graphicsMode !== 'c64') return
+    let active = true
+    const boardName = engineRef.current?.level.name
+    if (!boardName) return
+    void waitForC64Board(boardName).then(() => {
+      if (active) setFitTick((tick) => tick + 1)
+    })
+    return () => { active = false }
+  }, [levelIdx1, graphicsMode])
   // the fullscreenchange event fires BEFORE the UA applies the fullscreen
   // viewport dims — the refit is deferred two frames so the measurement
   // below reads the settled viewport; this handler does the only state bump
@@ -40,16 +54,19 @@ export function MenuBoard({ levelIdx1 }: { levelIdx1: number }) {
     if (!canvas || !engine) return
     const availW = Math.max(200, window.innerWidth)
     const availH = Math.max(200, window.innerHeight)
-    const scale = Math.min(availW / engine.level.widthPx, availH / engine.level.heightPx, 6)
+    const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+    const fitWidth = c64Screen ? C64_SCREEN_WIDTH : engine.level.widthPx
+    const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
+    const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
     try {
-      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false, graphicsMode })
     } catch (err) {
       console.error('MenuBoard render failed for level', levelIdx1, err)
     }
     const onResize = () => setFitTick((t) => t + 1)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [levelIdx1, fitTick])
+  }, [levelIdx1, fitTick, graphicsMode])
   return (
     <>
       <canvas ref={ref} className="menuBoard" />

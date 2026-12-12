@@ -4,7 +4,9 @@ export interface Settings {
   showFps: boolean
   showDpad: boolean
   trainerTime: boolean // TRAINER: timer frozen
+  trainerNoCollisions: boolean // TRAINER: trains cannot crash
   trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
+  graphicsMode: 'hd' | 'c64'
 }
 
 export interface ScoreEntry {
@@ -20,11 +22,33 @@ export interface Progress {
   score: number
 }
 
-/** a user-made board from the plan editor (minimal editor state) */
+/** Parameters exposed by the original board editor, adapted to the browser engine. */
+export interface CustomBoardParams {
+  orders: number
+  timePerOrder: number
+  crashes: number
+  maxRobots: number
+  density: 'low' | 'medium' | 'high'
+  speed: 'slow' | 'normal' | 'fast'
+  destInfo: boolean
+}
+
+export const DEFAULT_CUSTOM_PARAMS: CustomBoardParams = {
+  orders: 5,
+  timePerOrder: 25,
+  crashes: 10,
+  maxRobots: 3,
+  density: 'high',
+  speed: 'fast',
+  destInfo: true,
+}
+
+/** a user-made board from the plan editor */
 export interface CustomBoard {
   name: string
   edges: number[][] // polylines in tile-center coords, same units as RawLevel.edges
   stations: [number, number][]
+  params?: CustomBoardParams // absent on older saved/imported boards
 }
 
 export interface SaveData {
@@ -42,7 +66,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerShowTargets: false },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -60,6 +84,7 @@ export function loadSave(): SaveData {
     if (!raw) {
       const fresh = structuredClone(DEFAULTS)
       wipeJunkScoresOnce(fresh)
+      wipeHighScores50h84(fresh)
       return fresh
     }
     const parsed = JSON.parse(raw) as Partial<SaveData>
@@ -77,7 +102,7 @@ export function loadSave(): SaveData {
       // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
       // only the press itself opens the audio context (iOS keeps it closed
       // until a gesture), so saved ON values are never restored on page open
-      settings: { ...DEFAULTS.settings, ...(src.settings ?? {}), musicOn: false, sfxOn: false },
+      settings: { ...DEFAULTS.settings, ...(src.settings ?? {}), graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64', musicOn: false, sfxOn: false },
       maxLevel: Math.max(1, Math.min(MAX_LEVELS, (src as { maxLevel?: number }).maxLevel ?? 1)),
       progress: {
         level: Math.max(1, Math.min(MAX_LEVELS, src.progress?.level ?? 1)),
@@ -97,6 +122,7 @@ export function loadSave(): SaveData {
 export function loadSaveChecked(): SaveData {
   const data = loadSave()
   wipeJunkScoresOnce(data)
+  wipeHighScores50h84(data)
   return data
 }
 
@@ -130,6 +156,19 @@ function wipeJunkScoresOnce(data: SaveData): void {
   }
 }
 
+/** One-time requested leaderboard reset; campaign and other saves remain intact. */
+const HIGHSCORE_WIPE_KEY = 'locobots-highscore-wipe-50h84'
+function wipeHighScores50h84(data: SaveData): void {
+  try {
+    if (localStorage.getItem(HIGHSCORE_WIPE_KEY)) return
+    data.scores = []
+    persist(data)
+    localStorage.setItem(HIGHSCORE_WIPE_KEY, '1')
+  } catch {
+    /* storage unavailable */
+  }
+}
+
 /** EDITOR DRAFT: the editor board lives in ITS OWN storage key and is
  *  rewritten on every change — the editor ALWAYS restores its last state
  *  (even unsaved work) after playing, navigating or a full page reload. */
@@ -138,6 +177,7 @@ export interface EditorDraft {
   name: string
   edges: number[][]
   stations: [number, number][]
+  params?: CustomBoardParams
 }
 export function saveEditorDraft(d: EditorDraft) {
   try {

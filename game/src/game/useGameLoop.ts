@@ -22,6 +22,7 @@ export interface GameLoopDeps {
   phaseRef: { current: Phase }
   setHudPhase: (p: Phase) => void
   scoreRef: { current: HTMLElement | null }
+  turboRef: { current: HTMLElement | null }
   timeRef: { current: HTMLElement | null }
   delRef: { current: HTMLElement | null }
   botsRef: { current: HTMLElement | null }
@@ -31,8 +32,9 @@ export interface GameLoopDeps {
   hudOrders: { current: number }
 }
 
+
 export function useGameLoop(d: GameLoopDeps) {
-  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
+  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
   useEffect(() => {
     if (screen !== 'game' || !run) return
     let last = performance.now()
@@ -65,14 +67,16 @@ export function useGameLoop(d: GameLoopDeps) {
       // per frame (clamp 0.25s = 15 ticks = ~216px of robot travel in ONE
       // rendered frame) — every GC pause / battery-throttle hiccup made ALL
       // robots visibly jump across the board after a few minutes of play.
-      // Now: at most 4 logic ticks (~66ms of sim) per rendered frame, the
+      // Now: at most 8 logic ticks per rendered frame, the
       // excess backlog is DROPPED — on a slow/throttled machine the game
       // degrades into smooth slow-motion (exactly how the C64 behaves when
       // it misses its 50 Hz frame), never a teleport.
-      acc += dt
+      // Keep the short end-of-level presentation in real time, not turbo time.
+      const pace = engine.phase === 'running' ? engine.speedMultiplier : 1
+      acc += dt * pace
       let tickN = 0
       let tStep = 0
-      while (acc >= TICK_MS / 1000 && tickN < 4) {
+      while (acc >= TICK_MS / 1000 && tickN < 8) {
         acc -= TICK_MS / 1000
         const s0 = performance.now()
         engine.step(TICK_MS / 1000)
@@ -97,6 +101,9 @@ export function useGameLoop(d: GameLoopDeps) {
       o.cursor = cursorRef.current
       o.hoverJunction = hoverRef.current
       o.showTargets = saveRef.current.settings.trainerShowTargets
+      o.graphicsMode = saveRef.current.settings.graphicsMode
+      o.showBoardCounter = true
+      o.infiniteTime = engine.infiniteTime
       const d0 = performance.now()
       renderFrame(canvas, engine, alpha, o)
       const tDraw = performance.now() - d0
@@ -122,9 +129,10 @@ export function useGameLoop(d: GameLoopDeps) {
       if (now - lastHudPush > 250) {
         lastHudPush = now
         if (scoreRef.current) scoreRef.current.textContent = String(engine.score)
+        if (turboRef.current) turboRef.current.textContent = String(engine.turboCount)
         if (timeRef.current) {
           const tt = Math.ceil(engine.timeLeft)
-          timeRef.current.textContent = `${Math.floor(tt / 60)}:${String(tt % 60).padStart(2, '0')}`
+          timeRef.current.textContent = engine.infiniteTime ? '∞' : String(tt)
         }
         if (delRef.current) delRef.current.textContent = `${engine.delivered}/${hudOrders.current}`
         if (botsRef.current) botsRef.current.textContent = String(engine.liveCount())

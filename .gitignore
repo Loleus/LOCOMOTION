@@ -9,6 +9,7 @@ render_*.png
 crop_*.png
 # local playable build (regenerate: bash tools/sync_root_build.sh)
 /index.html
+/build.json
 /assets/
 /icons/
 /sw.js
@@ -26,6 +27,7 @@ tools/*.png
 # perf/verification probes (local only, never tracked)
 game/tools/prof_*
 game/tools/export_assets.tmp.cjs
+game/tools/tmp/
 
 # platform build artifacts (scripts/build.mjs)
 game/builds/

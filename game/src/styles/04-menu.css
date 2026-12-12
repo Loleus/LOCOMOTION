@@ -58,10 +58,6 @@
     --logoSize: clamp(30px, 8.5vw, 46px);
   }
 
-  .whead.wheadCenter {
-    margin-bottom: 14px;
-  }
-
   .logoGap {
     margin-top: 24px;
   }
@@ -122,10 +118,6 @@
     --logoSize: clamp(24px, 6.5vw, 34px);
   }
 
-  .whead.wheadCenter {
-    margin-bottom: 10px;
-  }
-
   .logoGap {
     margin-top: 16px;
   }
@@ -170,6 +162,16 @@
   line-height: 1.1;
 }
 
+.c64TitleWordmark {
+  display: block;
+  width: min(244px, 62vw);
+  height: auto;
+  aspect-ratio: 244 / 43;
+  background: #444;
+  border: 1px solid #000;
+  image-rendering: pixelated;
+  object-fit: contain;
+}
 
 
 
@@ -188,8 +190,8 @@
 
 
 
-/* the LOCOBOTS LOGO: Palette Mosaic, centered, full modal width, metal-RED
- * chrome text (the revolve START gradient rotated to red shades) */
+
+/* Legacy wordmark styling retained for older saved screenshots. */
 .wlogo {
   font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
   font-weight: 400;
@@ -229,6 +231,7 @@
   margin-top: 16px;
 }
 
+
 /* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
  * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
  * card-cream fill + hard black drop-shadow rims AROUND THE FRAME.
@@ -265,22 +268,6 @@ display: inline-block;
 .logoChip .wlogo {
   width: auto;
   font-size: 1em;
-}
-
-/* the menu head is CENTERED: logo + the LUKAMI credit under it */
-.whead.wheadCenter {
-  justify-content: center;
-  text-align: center;
-}
-
-/* wozzle spacing: the logo block is pulled AWAY from the menu items by
- * EMPTY VERTICAL SPACE (margin, not a line, not a separate panel) */
-.whead.wheadCenter {
-  margin-bottom: 26px;
-}
-
-.whead.wheadCenter>div {
-  width: 100%;
 }
 
 .wheadBtns {
@@ -389,6 +376,13 @@ display: inline-block;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: #63405c;
+}
+
+.wgroupHint {
+  color: #63405c;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
 }
 
 /* the audio row: the LEAST important controls — small text, tight box */
@@ -746,6 +740,8 @@ display: inline-block;
   width: auto;
   font-size: 1em;
 }
+.gtLogo.logoChip { padding: 2px; line-height: 0; }
+.brandChipImage { display: block; width: 24px; height: 60px; object-fit: fill; image-rendering: pixelated; }
 
 .gameSide {
   position: absolute;
@@ -836,7 +832,7 @@ display: inline-block;
 }
 
 
-/* credit link under the logo (©2026 LUKAMI) */
+/* Original C64 logo artwork used in the menu header. */
 .wsubLink {
   color: #c65a11;
   text-decoration: none;

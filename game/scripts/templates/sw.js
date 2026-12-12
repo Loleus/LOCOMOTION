@@ -33,7 +33,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (!/^https?:$/.test(url.protocol) || url.origin !== self.location.origin) return;
-  event.respondWith(request.mode === 'navigate' ? networkFirst(request) : cacheFirst(request));
+  const buildIdentity = new URL('./build.json', self.registration.scope);
+  event.respondWith(request.mode === 'navigate' ? networkFirst(request)
+    : url.pathname === buildIdentity.pathname ? networkFirstBuild(request) : cacheFirst(request));
 });
 
 async function precache() {
@@ -72,6 +74,21 @@ async function networkFirst(request) {
     return response;
   } catch (error) {
     const cached = await cache.match(SHELL);
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+// The build stamp must bypass the old worker's precache to detect a newer
+// deployment. Keep a single canonical cached copy for offline starts.
+async function networkFirstBuild(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await withTimeout(fetch(request, { cache: 'no-store' }), NAVIGATION_TIMEOUT_MS);
+    if (response.ok && response.type === 'basic') await cache.put('./build.json', response.clone());
+    return response;
+  } catch (error) {
+    const cached = await cache.match('./build.json');
     if (cached) return cached;
     throw error;
   }

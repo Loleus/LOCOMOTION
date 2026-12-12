@@ -9,26 +9,23 @@ import './styles/04-menu.css'
 import './pwa/register'
 import { platform } from './platform'
 
+// Reveal the loader credit only after its local face is ready, before asset
+// preloads begin; the boot cover stays up until the app completes preloading.
+let creditRevealed = false
+const revealLoaderCredit = () => {
+  if (creditRevealed) return
+  creditRevealed = true
+  document.documentElement.dataset.lukamiShown = '1'
+  const credits = document.getElementById('credits')
+  if (credits) credits.style.visibility = 'visible'
+  window.dispatchEvent(new Event('lukami-shown'))
+}
+void document.fonts.load('1em Yarin', '©2026 LUKAMI').then(revealLoaderCredit, revealLoaderCredit)
+window.setTimeout(revealLoaderCredit, 1200)
+
 // portal SDKs (Poki/CrazyGames/Yandex) init here; on PWA/dev builds the
 // adapter is `none` and this resolves immediately with no network
 platform.init().catch(() => {})
-
-// the boot sequence starts with the LOGO'S FONT: kick the Yarin load before
-// anything else (the credit shows the moment it is ready; the asset
-// preloads wait for its lukami-shown event — see App.tsx)
-const creditsEl = document.getElementById('credits')
-if (creditsEl) {
-  let shown = false
-  const showCredits = () => {
-    if (shown) return
-    shown = true
-    creditsEl.style.visibility = 'visible'
-    ;(window as unknown as { __lukamiShown?: boolean }).__lukamiShown = true
-    window.dispatchEvent(new Event('lukami-shown'))
-  }
-  document.fonts.load('1em Yarin').then(showCredits).catch(showCredits)
-  setTimeout(showCredits, 1200)
-}
 
 // BOOT SELF-HEAL: fetch the server's build identity (no-store = always
 // fresh). A mismatch means THIS TAB runs a stale bundle (an old tab keeps

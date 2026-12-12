@@ -2,11 +2,13 @@
  *  simulation class stays under the 500-code-line listing limit (pure moves:
  *  every interface and function here is copied verbatim from the original). */
 import { levelMeta, type Edge, type Vertex } from '../level'
+import type { C64ScoreResult } from './c64Score'
+import type { C64WarningMemory } from './c64Warnings'
 
 export const TICK_RATE = 60 // fixed logic step (Hz) — matches original C64 frame cadence
 export const TICK_MS = 1000 / TICK_RATE
 
-export type Phase = 'ready' | 'running' | 'paused' | 'levelclear' | 'gameover'
+export type Phase = 'ready' | 'running' | 'paused' | 'resolving' | 'levelclear' | 'gameover'
 
 export interface Robot {
   id: number
@@ -17,23 +19,25 @@ export interface Robot {
   speed: number // cells (vertex-to-vertex units) per second
   dest: number // station idx destination
   destLetter: string
+  c64PaletteIndex?: number // $6B93 spawn-color sequence for authentic C64 sprites
   home: number // station idx where spawned
   state: 'run' | 'blocked' | 'reversing'
   waitT: number
-  spawnGrace: number // ticks of spawn protection
-  bonus: boolean // EXTRA package
+  hasDeparted?: boolean // has actually moved since appearing at the station
+  bonus: boolean // decorative parcel; no scoring effect
   dead: boolean
   wobble: number // animation phase
   angle?: number // displayed heading (radians) — lerped for smooth turns
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
+  previousVertex?: Vertex // previous edge, for the outgoing half of a curved tile
   // baked paint strings (the identity hue never changes per robot): the
   // renderer must not build hsl() strings every frame
   paintDome: string
   paintBorder: string
   paintLetter: string
   routeMap?: Map<Vertex, number> // BFS distances from this robot's destination station (cached)
-  holdT?: number // standing at the station before departing (C64: ~1 s)
+  holdT?: number // simulated seconds standing at the station before departing
   justSpawned: boolean
   // render state, ALL SCALARS (the old per-tick objects/arrays fed the GC
   // and hitched the frame rate): previous tick position + up to 2 crossed
@@ -48,6 +52,17 @@ export interface Robot {
   b2y: number
 }
 
+
+export interface C64CrashSprite {
+  x: number
+  y: number
+  previousX: number
+  previousY: number
+  frame: number
+  direction: number
+  ticksRemaining: number
+  paletteIndex: number
+}
 
 export interface Spark {
   x: number
@@ -72,24 +87,25 @@ export interface FloatText {
 
 export interface LevelParams {
   orders: number // deliveries required
-  time: number // seconds
+  time: number // countdown cycles
   traffic: number // spawn interval base (seconds)
   maxRobots: number
   speed: number // robot speed cells/s
   /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
   crashes: number
-  tick: number // C64 game-tick seconds ($6C11[w6]/100) — paces station announcements
+  tick: number // C64 divider / 100; original PAL logic tick is divider / 50 seconds
+  destInfo: boolean // show the destination marker on custom-board trains
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {
   // per-level parameters from the level data (12 games x 9 levels)
   const meta = levelMeta(levelIdx1)
-  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0 }
+  return { orders: meta.orders, time: meta.time, traffic: meta.traffic, maxRobots: meta.maxRobots, speed: meta.speed, crashes: (meta as { crashes?: number }).crashes ?? 6, tick: (meta as { tick?: number }).tick ?? 0, destInfo: meta.destInfo ?? true }
 }
 
 
-/** A station blink: the C64 announces an incoming train (~3 s) before it
- *  materialises ON the station, stands a beat, then departs. */
+/** A station blink announces an incoming train before it materialises,
+ *  waits on the station, then departs. Durations use simulation seconds. */
 export interface PendingEntry {
   station: number
   remaining: number
@@ -97,9 +113,23 @@ export interface PendingEntry {
 }
 
 export interface EngineOptions {
+  /** Warning phase/last station persist between in-session source levels. */
+  trafficWarningMemory?: C64WarningMemory
+  /** Independent entropy for the source-derived station scheduler. */
+  trafficRandom?: () => number
+  /** Test/oracle only: explicit values from the two original VIC reads. */
+  trafficRaster?: { low: number; control: number }
+  /** Test/oracle control: true preserves raw source opening counters; default caps idle startup delay. */
+  trafficBootstrapRaw?: boolean
+  /** Original byte-coordinate collision window for C64 campaign boards. */
+  c64CollisionGeometry?: boolean
+  /** Test/oracle only: supply subsequent original $71F1 outputs. */
+  trafficRandomByte?: () => number
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
-  /** replay of a cleared level: no campaign scoring (per-level best only) */
+  /** Whether robot collisions cause crashes (defaults to true). */
+  collisionsEnabled?: boolean
+  /** Practice outside the campaign frontier: no campaign scoring. */
   scoring?: boolean
   /** PROF ONLY: no queueing, no junction blocking, no crashes — the
     * pure-timing ceiling used by the campaign feasibility sweep. */
@@ -107,9 +137,10 @@ export interface EngineOptions {
 }
 
 export interface EngineEvents {
+  onResultPending?(result: 'levelclear' | 'gameover'): void
   onDeliver(points: number, extra: boolean): void
   onCrash(penalty: number): void
-  onLevelClear(summary: { timeBonus: number; orderPoints: number; crashPenalty: number; total: number; extraPoints: number }): void
+  onLevelClear(summary: C64ScoreResult): void
   onGameOver(score: number): void
   onTick(): void
 }

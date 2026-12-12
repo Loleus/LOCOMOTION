@@ -7,15 +7,46 @@ import { groundSheet, scaledGround } from './ground'
 import { fileReady, ASSETS } from './assets'
 import { ensureTileset, TILE_K } from './tiles'
 import { robotSprite } from './robot'
+import { drawFeatheredTrackBed, trackBedTexture } from './trackBed'
+import { drawStationDepots } from './depot'
+import { drawStationPlatforms } from './platform'
+import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
+import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH } from './c64Art'
+import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 
 
-export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement {
+export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
   const cv = document.createElement('canvas')
-  cv.width = Math.ceil(level.widthPx * scale)
-  cv.height = Math.ceil(level.heightPx * scale)
+  const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
+  const renderWidth = c64Screen ? C64_SCREEN_WIDTH : level.widthPx
+  const renderHeight = c64Screen ? C64_SCREEN_HEIGHT : level.heightPx
+  const backingSize = c64Screen
+    ? c64RasterBackingSize(renderWidth, renderHeight, scale)
+    : { width: Math.ceil(renderWidth * scale), height: Math.ceil(renderHeight * scale) }
+  cv.width = backingSize.width
+  cv.height = backingSize.height
   const ctx = cv.getContext('2d')!
   ctx.scale(scale, scale)
+
+  // Authentic campaign boards are exact captures reconstructed from the C64
+  // bitmap and colour RAM. Keep them at native pixel geometry; dynamic switch
+  // states and train sprites are painted by the frame pass.
+  if (graphicsMode === 'c64') {
+    const original = c64BoardImage(level.name)
+    if (original) {
+      ctx.imageSmoothingEnabled = false
+      // The exported asset is the complete 320x200 C64 raster: the 312x192
+      // active picture plus the original black bands on the right and bottom.
+      // Scale the immutable base raster to the exact backing dimensions using
+      // the same nearest-neighbor mapping as the dynamic switch/HUD layer.
+      // A fractional ctx.scale() here, followed by a ceil-sized dynamic blit,
+      // uses slightly different pixel boundaries and visibly shifts toggled
+      // tile edges against the captured board.
+      blitC64Raster(ctx, original, cv.width, cv.height)
+      return cv
+    }
+  }
 
   // Ground texture for this game set. The 12 source tiles in kafle/ are
   // already seamless, so every cell is drawn in the SAME orientation — no
@@ -35,18 +66,12 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     }
   }
 
-  // rails: generated track tiles — speckled basalt bed + sleepers + rails — dark ballast bed, sleepers, two crisp rails
-  for (const e of level.edges) {
-    const x1 = e.a.px
-    const y1 = e.a.py
-    const x2 = e.b.px
-    const y2 = e.b.py
-    const dx = x2 - x1
-    const dy = y2 - y1
-    const len = Math.hypot(dx, dy)
-    const ux = dx / len
-    const uy = dy / len
-  }
+  // All boards use the same track-bed colour and grain as game E. The
+  // board background above remains specific to its own game. The E image
+  // has the same async load/invalidation path as all other ground tiles.
+  const referenceGround = groundSheet(level, 'E')
+  drawFeatheredTrackBed(ctx, level, trackBedTexture(ctx, referenceGround, 'rgb(152,137,135)'), scale)
+  drawSwitchMarkers(ctx, level)
 
   // ---- KAFLE: one canonical tile per object, vertex-centred ----
   // Every tile is SELF-CONTAINED: its rails always meet the tile edges at
@@ -83,6 +108,7 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     if (v.kx % 2 === 0 || v.ky % 2 === 0) continue
     const arms = v.edges.map((e) => nrmKey((e.a === v ? e.b : e.a).px - v.px, (e.a === v ? e.b : e.a).py - v.py))
     let id = -1
+    if (v.junctionIdx >= 0) continue // dynamic switch owns its entire tile
     if (v.deg >= 4) id = 6
     else if (v.deg === 2) {
       id = ({ EW: 0, NS: 1, EN: 2, ES: 3, SW: 4, NW: 5 } as Record<string, number>)[[...arms].sort().join('')] ?? -1
@@ -104,9 +130,8 @@ export function buildStatic(level: LevelGraph, scale: number): HTMLCanvasElement
     ctx.drawImage(TILESET, id * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, x0, y0, x1 - x0, y1 - y0)
   }
 
-    // NO DEPOT BLOCK: the brown 16x16 building was the "brown blocks" the
-    // user ordered removed from stations — the station is the rails + ties
-    // + the NAMEPLATE CHIP only (the chip carries the letter and state)
+  drawStationDepots(ctx, level)
+  drawStationPlatforms(ctx, level)
 
   return cv
 }

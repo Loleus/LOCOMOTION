@@ -4,6 +4,8 @@ export { invalidateStatic, staticLayerStale, commitStaticLayer, getStaticLayer }
 export { buildStatic } from './staticLayer'
 export { robotSprite, drawRobot } from './robot'
 export { GFXV, gfxUrl, stripMatchesCode, yatlasMatchesCode, preloadTileFiles, assetsDone, fileReady, ASSETS } from './assets'
+export { c64BoardImage, c64TileSheet, c64PartnerTile, drawC64SwitchTiles, isOriginalBoardName, preloadC64Art, waitForC64Board, C64_SCREEN_WIDTH, C64_SCREEN_HEIGHT } from './c64Art'
+export { C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, drawC64StationGlyph, drawC64Train } from './c64Train'
 export type { AssetImages } from './assets'
 export { TILE_K, bakeStationIcon, bakeTileset, ensureTileset } from './tiles'
 export { Y_CLASSES, Y_CLASS, Y_INDEX, JGEO, drawYMerged, pushFallback, resetFallbacks, fallbackCount, fallbackAt, ensureYAtlas, buildYAtlas } from './yatlas'

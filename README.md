@@ -1,8 +1,7 @@
-# LOCOMOTION → LOCO BOTS
+# LOCOMOTION — fanowski port z C64
 
-Remake gry **Locomotion** (C64, Kingsoft 1992) jako gra przeglądarkowa.
-Zamiast pociągów — **szalone, zdezelowane roboty**. Plansze, zasady i timing
-odwzorowane z oryginalnego kodu C64 (dumpy + emulator w `tools/`).
+Przeglądarkowy port gry **Locomotion** (Kingsoft, 1992), odtwarzający oryginalne
+plansze, zasady i timing na podstawie kodu C64 (dumpy + emulator w `tools/`).
 
 ## ▶️ Jak uruchomić (wersja developerska = `game/`)
 
@@ -18,6 +17,15 @@ bash tools/sync_root_build.sh && python3 -m http.server 8000
 ```
 
 Build NIE jest commitowany do repo (gitignore) — repo trzyma tylko źródła.
+Uruchomienie `game/` przez Vite korzysta ze źródeł **aktualnie pobranej
+gałęzi**. Lokalny build w `dist/` lub w rootcie trzeba przebudować po zmianach;
+nie aktualizuje się automatycznie po samym pobraniu commitów. Sprawdź gałąź i
+commit przez `git status -sb` oraz `git log -1 --oneline`. Wypchnięcie zmian na
+osobną gałąź nie aktualizuje `develop` ani osobno hostowanej strony. Jeżeli
+korzystasz z zainstalowanej aplikacji PWA, może być potrzebne połączenie z siecią
+oraz powrót do menu/odświeżenie, aby pobrała nowy build. Numer działającej
+wersji widoczny jest w menu na dole jako `BUILD 50i69`; jeżeli widzisz inny,
+to może być starszy albo nowszy build z innego wdrożenia.
 
 ## 🎨 Kafle tła — źródło prawdy
 
@@ -81,6 +89,12 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 | `index.html`, `assets/`, `icons/`, `sw.js`, `manifest.webmanifest` | **zbudowana gra (root = playable build)** |
 | `game/` | źródła: Vite + React + TS, silnik `src/game/`, UI `src/components/`, dane `src/data/levels.json` |
 | `game/tools/smoke.ts` | testy dymne silnika (wszystkie 108 poziomów): `npx esbuild tools/smoke.ts --bundle --platform=node --outfile=/tmp/s.mjs && node /tmp/s.mjs` |
+| `game/tools/c64-route-parity-test.ts` | regresja tras oryginał↔HD (575 stacji kampanii × 2313 konfiguracji zwrotnic = 13 050 tras): `cd game && npm run test:routes` — opis w `tools/C64_ROUTE_PARITY.md` |
+| `game/tools/c64-route-execution-test.ts` | regresja interpretera tras na **prawdziwym kodzie 6502** (575 tras): `cd game && npm run test:routes:execution` |
+| `game/tools/c64-engine-route-test.ts` | regresja **silnika HD** wobec kodu 6502 (575 tras, 4060 komórek): `cd game && npm run test:routes:engine` |
+| `game/tools/c64-engine-flip-test.ts` | regresja **przełączania zwrotnicy w locie** (575 tras, 9063 komórek, 407 przełączeń): `cd game && npm run test:routes:flip` |
+| `game/tools/c64-tile-table-test.ts` | regresja **pełnej tabeli kafli**: produkcyjne `TILE_PAIRS` wobec dekodowanego ROM-u (256 kodów): `cd game && npm run test:tiles` |
+| `game/tools/c64-campaign-startup-test.ts` | regresja **startu poziomu w całej kampanii**: 108 poziomów × 256 bajtów rastra wobec oryginalnego `$6802`/`$6A76`/`$6AB3` (liczniki, stan RNG, bajty programu, pierwsze losowanie) + przejścia między poziomami: `cd game && npm run test:startup` |
 | `asm/`, `prg/` | oryginalne PRG C64 (DE/EN): main, 12× DATA (plansze), HIGH-SCORE, SHAPES |
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |
@@ -98,4 +112,29 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 - [x] 64-taktowa pętla country (Web Audio), domyślnie WYŁ.
 - [x] Zapis wyników/postępu/ustawień (localStorage), PWA offline
 - [x] Testy dymne: `SMOKE OK` (dostawy + punktacja zweryfikowane)
-- [ ] Timing zwrotnic/spawnu 1:1 z asm (tabele parametrów w analizie)
+- [x] Zgodność tras z oryginałem: 575 tras stacji kampanii odtwarzanych przez
+      HD co do komórki, ramienia, stanu zwrotnicy i terminala — w tym 13 050
+      tras w 2313 konfiguracjach zwrotnic — `cd game && npm run test:routes`
+- [x] Interpreter tras sprawdzony na **prawdziwym kodzie 6502** oryginału
+      (575 tras, 0 niezgodności) — `cd game && npm run test:routes:execution`
+- [x] **Silnik HD** prowadzi robota przez te same komórki co oryginał
+      (575 tras, 4060 komórek) — `cd game && npm run test:routes:engine`
+- [x] **Przełączenie zwrotnicy w locie** działa tak samo w HD i w oryginale
+      (575 tras, 9063 komórek, 407 przełączeń) — `cd game && npm run test:routes:flip`
+- [x] **Pełna tabela kafli** oryginału (256 kodów) odtworzona z ROM-u;
+      produkcyjne `TILE_PAIRS` zgadza się z nią dla każdego kodu —
+      `cd game && npm run test:tiles`
+- [x] **Start poziomu w całej kampanii** zgodny z oryginałem: 108 poziomów ×
+      256 bajtów rastra → liczniki stacji, wskaźnik/$5A/$5B generatora, bajty
+      programu i pierwsze losowanie; produkcyjny `Engine` też —
+      `cd game && npm run test:startup`
+- [x] **Timing ruchu i zwrotnic** z oryginału: kafel prosty **24 ticki =
+      24 px** (1 px/tick), łuk **15 ticki** przez 9 kroków ukośnych (ta sama
+      odległość 24 px Manhattan) — pełny ślad pozycji per tick dla 48 wejść
+      kafli; `hold 80`, `$6BA0`, `$6CA6` i fazy zegara na 108 poziomach —
+      `cd game && npm run test:c64:tile-trace`
+- [x] **Turbo** z oryginału: `$6DF5` omija `DEC $3F`, gdy przycisk `$53`=$FF
+      i bramka `$37`=$FF; zmiana zwrotnicy zamyka turbo do następnego
+      naciśnięcia — `npm run test:turbo:gate` (24/24 kombinacje 6502)
+- [x] **Wszystkie 92 regresje** wierności uruchamiane jednym poleceniem —
+      `cd game && npm run test:all`; orakle 6502 — `python3 tools/run_all_regressions.py`

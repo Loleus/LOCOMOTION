@@ -38,7 +38,7 @@ export const EDITOR_PIECES: EditorPiece[] = [
   { id: 't-new', label: 'ZWROTNICA N-E-W', mask: 1 | 2 | 8, station: false },
   { id: 't-nsw', label: 'ZWROTNICA N-S-W', mask: 1 | 4 | 8, station: false },
   { id: 't-esw', label: 'ZWROTNICA E-S-W', mask: 2 | 4 | 8, station: false },
-  { id: 'cross', label: 'SKRZYŻOWANIE', mask: 1 | 2 | 4 | 8, station: false },
+  { id: 'cross', label: 'ZWROTNICA N-E-S-W', mask: 1 | 2 | 4 | 8, station: false },
   { id: 'st-n', label: 'STACJA wjazd z N', mask: 1, station: true },
   { id: 'st-e', label: 'STACJA wjazd z E', mask: 2, station: true },
   { id: 'st-s', label: 'STACJA wjazd z S', mask: 4, station: true },

@@ -2,39 +2,14 @@ import { useEffect, useRef, useState, type ReactNode, type PointerEvent as React
 import { MenuBoard } from './menu/MenuBoard'
 import { BoardEditor } from './menu/BoardEditor'
 import { Engine, type EngineEvents } from '../game/engine'
+import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
-import type { SaveData, Settings, CustomBoard } from '../game/storage'
+import { DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
-/** The menu logo frame's TOP cream gap must equal its SIDE cream gap
- *  (three-side equality). CSS alone cannot know the RENDERED chip width —
- *  font metrics differ per engine and offline measures lied twice — so
- *  measure it in the browser: margin-top = (content width - chip width) / 2,
- *  which is by definition the exact distance the sides get. The 22px in
- *  .logoGap is only the no-JS first-paint value; ResizeObserver re-fits on
- *  resize/zoom AND when the logo font finishes loading (the chip widens).
- *  A dynamic measured value — same category as the editor's drag palette. */
-function EqualTopGap({ children }: { children: ReactNode }) {
-  const gap = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    const el = gap.current
-    const parent = el?.parentElement as HTMLElement | null
-    const chip = el?.firstElementChild as HTMLElement | null
-    if (!el || !parent || !chip) return
-    const fit = () => {
-      const side = Math.max(0, (parent.clientWidth - chip.offsetWidth) / 2)
-      el.style.marginTop = `${side}px`
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(parent)
-    ro.observe(chip)
-    return () => ro.disconnect()
-  }, [])
-  return <div ref={gap} className="logoGap">{children}</div>
-}
 import { BUILD_ID } from '../game/build'
+import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
 type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
 
@@ -42,6 +17,7 @@ interface Props {
   screen: Screen
   setScreen: (s: Screen) => void
   save: SaveData
+  settingsScoredRun: boolean
   setSettings: (s: Partial<Settings>) => void
   onPlayerName: (n: string) => void
   onStart: (level: number) => void
@@ -56,17 +32,26 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
+  const [confirmProgress, setConfirmProgress] = useState(false)
   const codeRef = useRef<HTMLDivElement | null>(null)
   const [dropOpen, setDropOpen] = useState(false)
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
-  const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b)))
+  const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
+
+  // Confirmations expire and cannot survive leaving/reopening settings.
+  useEffect(() => {
+    if (screen !== 'settings') { setConfirmLevels(false); setConfirmProgress(false); return }
+    if (!confirmLevels && !confirmProgress) return
+    const timer = window.setTimeout(() => { setConfirmLevels(false); setConfirmProgress(false) }, 3500)
+    return () => window.clearTimeout(timer)
+  }, [screen, confirmLevels, confirmProgress])
 
   // the selection follows the campaign FRONTIER whenever it moves: a reset
   // (progress/levels) visibly returns the select, the highlight and the
@@ -127,7 +112,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   // available time (mm:ss) and how many deliveries it takes
   const fmt = (idx: number) => {
     const m = levelMeta(idx)
-    const t = `${String(Math.floor(m.time / 60)).padStart(2, '0')}:${String(m.time % 60).padStart(2, '0')}`
+    const t = String(m.time)
     return `${gameLetterOf(idx)} ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${t} · ${m.orders} dostaw`
   }
 
@@ -167,20 +152,13 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   // positioned inset:0 with NO max-width — spilled past the narrow editor
   // card as full-width dirt strips ("the tape"); the editor has its own
   // draft canvas and needs no campaign preview behind it
-  const card = (title: string, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, centerHead = false) => (
+  const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
     <div className="wwrap" ref={wrapRef}>
-      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} />}
+      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
       <div className="wcard">
-        <div className={`whead ${centerHead ? 'wheadCenter' : ''}`}>
+        <div className="whead">
           <div>
-            {centerHead ? (
-              // the menu logo wears THE SAME frame as the in-game/editor
-              // LOCOBOTS chip; EqualTopGap sets the TOP cream gap to exactly
-              // the side one (measured in the browser, see the component)
-              <EqualTopGap><div className="logoChip"><div className="wtitle wlogo">{title}</div></div></EqualTopGap>
-            ) : (
-              <div className="wtitle">{title}</div>
-            )}
+            <div className="wtitle">{title}</div>
             {sub ? <div className="wsub">{sub}</div> : null}
           </div>
           {close && (
@@ -196,7 +174,11 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
 
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
-    return card('LOCOBOTS', <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">(c)2026 LUKAMI</a>, null, (
+    return card(
+      save.settings.graphicsMode === 'c64'
+        ? <img className="c64TitleWordmark" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />
+        : 'LOCOMOTION',
+      <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
         <div className="menuTopRow">
           <input
@@ -284,13 +266,13 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ), true, true)
+    ), true)
   }
 
   if (screen === 'settings') {
-    const t = (key: keyof Settings, label: string) => (
-      <button className={`wbtn ${save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
-        {label} {save.settings[key] ? 'ON' : 'OFF'}
+    const t = (key: keyof Settings, label: string, disabled = false) => (
+      <button disabled={disabled} className={`wbtn ${!disabled && save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
+        {label} {!disabled && save.settings[key] ? 'ON' : 'OFF'}
       </button>
     )
     return card('USTAWIENIA', null, onCloseSettings, (
@@ -303,47 +285,71 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
             {t('sfxOn', 'EFEKTY')}
           </div>
         </div>
-        <div className="wgrid2">
-          {t('trainerTime', 'INF CZAS')}
+        <div className="wgroup">
+          <div className="wgroupTitle">GRAFIKA</div>
+          <div className="wgrid2">
+            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64' })}>
+              C64 AUTHENTIC {save.settings.graphicsMode === 'c64' ? 'ON' : ''}
+            </button>
+            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd' })}>
+              HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
+            </button>
+          </div>
+        </div>
+        <div className="wgrid3 trainerRow">
+          {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}
+          <button disabled={settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME}
+            className={`wbtn ${save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'muted' : 'on-green'}`}
+            onClick={() => setSettings({ trainerNoCollisions: !save.settings.trainerNoCollisions })}>
+            KOLIZJE {save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'OFF' : 'ON'}
+          </button>
           {t('trainerShowTargets', 'CEL ROBOTA')}
         </div>
         <div className="wgrid2">
           {t('showFps', 'FPS')}
           {t('showDpad', 'DPAD')}
         </div>
-        <div className="wsel menuSel codeSel" ref={codeRef}>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={codeOpen}
-            className={`wselBtn ${codeOpen ? 'open' : ''}`}
-            onClick={() => setCodeOpen((v) => !v)}
-          >
-            <span>KOD — WYBIERZ GRĘ</span>
-            <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
-          </button>
-          {codeOpen && (
-            <div className="wlist" role="listbox" aria-label="Kody">
-              {PASSWORDS.map((pw, i) => (
-                <button
-                  key={pw}
-                  type="button"
-                  role="option"
-                  aria-selected={false}
-                  className="wopt"
-                  onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
-                >
-                  <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="settingsEditorRow">
+          <div className="wsel menuSel codeSel" ref={codeRef}>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={codeOpen}
+              className={`wselBtn ${codeOpen ? 'open' : ''}`}
+              onClick={() => setCodeOpen((v) => !v)}
+            >
+              <span>KOD — WYBIERZ GRĘ</span>
+              <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
+            </button>
+            {codeOpen && (
+              <div className="wlist" role="listbox" aria-label="Kody">
+                {PASSWORDS.map((pw, i) => (
+                  <button
+                    key={pw}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    className="wopt"
+                    onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
+                  >
+                    <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
         </div>
-        <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
           <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
-          <button className="wbtn" onClick={onResetProgress}>RESET PROGRESU</button>
+          <button className={`wbtn ${confirmProgress ? 'on-cyan' : ''}`}
+            onClick={() => {
+              if (confirmProgress) { setConfirmProgress(false); onResetProgress() }
+              else { setConfirmLevels(false); setConfirmProgress(true) }
+            }}
+            aria-label={confirmProgress ? 'Potwierdź reset progresu' : 'Reset progresu'}
+          >{confirmProgress ? 'POTWIERDŹ RESET' : 'RESET PROGRESU'}</button>
         </div>
         <button
           className={`wbtn ${confirmLevels ? 'on-cyan' : 'muted'}`}
@@ -352,8 +358,8 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
               setConfirmLevels(false)
               resetLevels()
             } else {
+              setConfirmProgress(false)
               setConfirmLevels(true)
-              window.setTimeout(() => setConfirmLevels(false), 3500)
             }
           }}
         >
@@ -370,8 +376,10 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
         <ul className="whelp">
           <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
           <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
-          <li>Skrzyżowanie (4 odnogi): robot sam jedzie w stronę swojego celu.</li>
-          <li>Zderzenie czołowe lub konflikt na zwrotnicy: −50 i odpadają oba roboty.</li>
+          <li>Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.</li>
+          <li>Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.</li>
+          <li>Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.</li>
+          <li>Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.</li>
           <li>Dostarcz wymagane roboty, zanim CZAS się skończy.</li>
         </ul>
       </>
@@ -381,7 +389,9 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
   if (screen === 'scores') {
     return card('WYNIKI', null, () => setScreen('menu'), (
       <>
-        <div className="scoreboard">
+        <div className={`scoreScreen ${save.settings.graphicsMode === 'c64' ? 'scoreScreenC64' : ''}`}>
+          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/logo.png')} alt="" aria-hidden="true" />}
+          <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
             const e = save.scores[i]
             return (
@@ -393,6 +403,7 @@ export function Menus({ screen, setScreen, save, setSettings, onPlayerName, onSt
               </div>
             )
           })}
+          </div>
         </div>
       </>
     ))

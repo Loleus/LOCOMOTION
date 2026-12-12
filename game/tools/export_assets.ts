@@ -40,6 +40,7 @@ async function main() {
   const R = (await import('../src/game/render')) as unknown as {
     bakeTileset: () => AnyCanvas
     buildYAtlas: () => AnyCanvas
+    drawYMerged: (ctx: unknown, x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }, c?: { x: number; y: number }, d?: { x: number; y: number }) => void
     robotSprite: (hue: number, blocked: boolean, bonus: boolean, letter: string) => AnyCanvas
     preloadTileFiles?: () => void
   }
@@ -73,12 +74,17 @@ async function main() {
   // palette ICONS (switches) in their initial state (real Y tiles)
   const iconFiles: [string, AnyCanvas, number][] = [
     ['i-ew', strip, 0], ['i-ns', strip, 1], ['i-ne', strip, 2], ['i-es', strip, 3], ['i-sw', strip, 4], ['i-wn', strip, 5],
-    ['i-cross', strip, 6],
     ['i-t-new', ystrip, 0], ['i-t-nes', ystrip, 3], ['i-t-nsw', ystrip, 6], ['i-t-esw', ystrip, 9],
   ]
   for (const [name, src, i] of iconFiles) {
     fs.writeFileSync(path.join(tilesDir, `tile-${name}.png`), iconOf(src, i))
   }
+  // The editor's four-arm piece is a switch, not the old crossing icon.
+  const crossIcon = createCanvas(T, T) as AnyCanvas
+  const crossCtx = crossIcon.getContext('2d') as AnyCtx
+  crossCtx.scale(TILE_K, TILE_K)
+  R.drawYMerged(crossCtx, 12, 12, {x: 1, y: 0}, {x: -1, y: 0}, {x: 0, y: -1}, {x: 0, y: 1})
+  fs.writeFileSync(path.join(tilesDir, 'tile-i-cross.png'), iconOf(crossIcon, 0))
   // STATION icons: a dead-end arm + the chip plate, one per ENTRY direction —
   // the old full-straight icons were indistinguishable from plain track
   for (const dir of ['N', 'E', 'S', 'W'] as const) {

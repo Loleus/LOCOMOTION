@@ -1,5 +1,5 @@
 /**
- * LOCOBOTS audio facade — jelly_lifting soundEngine behind the `music` API.
+ * Locomotion audio facade — jelly_lifting soundEngine behind the `music` API.
  * NOTHING plays on its own: the audio context opens only when an audio
  * toggle is PRESSED (setSettings in App, inside the click call stack) —
  * iOS keeps the context closed until a real gesture, so the press IS the
@@ -35,12 +35,26 @@ class MusicEngine {
     soundEngine.playBonk()
   }
 
-  deliver() {
-    soundEngine.playCoin()
+  deliver(extra = false) {
+    if (extra) soundEngine.playCheckpoint()
+    else soundEngine.playCoin()
+  }
+
+  spawn() {
+    soundEngine.playBallBounce()
   }
 
   toggleJunction() {
-    soundEngine.playLever()
+    soundEngine.playLand(0.7)
+    soundEngine.playLever(0.35)
+  }
+
+  win() {
+    soundEngine.playWin()
+  }
+
+  gameOver() {
+    soundEngine.playGameOver()
   }
 }
 
