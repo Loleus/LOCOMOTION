@@ -4,11 +4,11 @@
 
 W `USTAWIENIA → GRAFIKA` przełączenie na `C64 AUTHENTIC` domyślnie włącza CRT, a `HD` domyślnie go wyłącza. CRT można też ręcznie włączyć w HD; shader działa w obu trybach. Po włączeniu CRT pokazują się ustawienia antyaliasingu, szerokości rastra, intensywności i trybu wyświetlania `COLOR` / `B/W` / `GREEN` — nie są one paletą C64. Presety ustawiają tryb CRT oraz odpowiadające mu parametry zgodnie z Wozzle. Adapter WebGL z krzywizną jest podłączony do gry, planszy pod menu, menu C64 i kart intra; fallback bez WebGL nie ma pełnej krzywizny, więc wynik należy jeszcze potwierdzić wizualnie.
 
-Intro jest pełnoekranowe, bez obcych przycisków i napisów. Odtwarza źródłowe etapy, a menu C64 ma tylko niewidzialne obszary interakcji dla gry i edytora; Escape wraca. Nie ma już etykiet/referencji angielskiego menu ani dodatkowych kontrolek.
+Intro i menu zachowują natywną proporcję źródłowego rastra 320×200 (1.6:1); canvas jest wyśrodkowany i nie rozciąga ani nie przycina obrazu. Viewport może mieć czarne pasy. Nie dodaję widocznych przycisków/napisów HTML do planszy; działające obszary interakcji gry i edytora pozostają niewidzialne nad ich oryginalnymi odpowiednikami w rastrze. Escape wraca.
 
-`game/public/gfx/c64/menu-original-screen.png` to wyeksportowana baza 320×200: oryginalny inicjalizator wzoru `$9573` oraz przeniesiony z kodu bitmapowy wordmark. **To nie jest kompletna niemiecka plansza menu.** Teksty `SPIEL`, `EDITOR`, `SPIEL-AUSWAHL`, `START`, `HISCORES` i plansze edytora/parametrów/hiscore nadal wymagają odtworzenia jako widoczne oryginalne ekrany z ich procedur rysowania, a nie z angielskiego screenshotu. Szczegóły i ograniczenia: `C64_GERMAN_MENU_SOURCE_AUDIT.md`.
+`game/public/gfx/c64/menu-original-screen.png` jest teraz pełną bitmapą niemieckiego menu głównego Fairlight: naturalna ścieżka FLT od `$8000` przez `$80E2/$8565/$95F2` rysuje tło, panel z logo, zielone przyciski oraz `SPIEL` i `EDITOR`; eksport przechodzi też źródłowe IRQ odsłaniania. Nie używa angielskiego screenshotu. Odtworzenie dotyczy post-depack FLT i nie jest dowodem dla PRG `[I]`. Osobne ekrany edytora, jego parametrów i hiscore pozostają do odtworzenia. Szczegóły śladu i ograniczenia: `C64_GERMAN_MENU_SOURCE_AUDIT.md`.
 
-Wipem intro→menu pozostaje 23-klatkowa maska sprite’ów wyeksportowana ze źródłowych bajtów `$C000`.
+Menu zostaje na końcowej bitmapie po 23-klatkowej masce sprite’ów `$C000`; pośrednie klatki wipe nie są spłaszczane do statycznego obrazu.
 
 ## Pomiar oryginalnych odstępów
 
