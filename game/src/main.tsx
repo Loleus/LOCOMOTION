@@ -6,6 +6,7 @@ import './styles/01-base.css'
 import './styles/02-loading.css'
 import './styles/03-components.css'
 import './styles/04-menu.css'
+import './styles/05-c64-intro.css'
 import './pwa/register'
 import { platform } from './platform'
 

@@ -52,6 +52,11 @@ const BOARD_NAMES = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 
   .flatMap(letter => [1, 2, 3].map(n => `${letter}${n}`))
 const FILES = [
   'gfx/c64/logo.png',
+  'gfx/c64/menu-original-screen.png',
+  'gfx/c64/intro/intro-text-01-ink.png',
+  'gfx/c64/intro/intro-text-02-ink.png',
+  'gfx/c64/intro/intro-logo-source-candidate.png',
+  'gfx/c64/intro/intro-final-screen-source-candidate.png',
   ...BOARD_NAMES.map(name => `gfx/c64/boards/board_${name}.png`),
   ...[1, 2, 3, 4, 5, 6].map(n => `gfx/c64/tiles/tiles_${n}.png`),
 ]

@@ -2,11 +2,11 @@
 
 This document indexes **every exported PNG currently present** in the two C64 artwork collections: source/reference exports in `tools/visuals/` and runtime-ready graphics in `game/public/gfx/c64/`. The gallery links each preview to its original file; it does not copy or re-encode assets.
 
-The full 320×200 menu reference is `tools/visuals/c64-menu-title-source.png`. `game/public/gfx/c64/menu-title-logo.png` is only its 244×43 wordmark crop and must not be mistaken for the complete menu composition. Intro candidates are separate assets; in particular, the shifted `PRESTIGE` candidate is not the LOCOMOTION menu logo.
+The complete 320×200 menu reference is `tools/visuals/c64-menu-title-source.png`; its runtime copy, `game/public/gfx/c64/menu-original-screen.png`, is the live background for the playable C64 menu. The separate 244×43 `menu-title-logo.png` is only a wordmark crop. The English raster says **GAME**; the German Fairlight version says **SPIEL**, then **EDITOR**. Intro images remain their own assets; the shifted `PRESTIGE` candidate is never used as the LOCOMOTION menu logo.
 
-For Fairlight references, keep localization and evidence boundaries intact: the German menu says **SPIEL** then **EDITOR**; **GAME** belongs to the English reference. Source traces in the FLT audit do not establish the appearance or behavior of PRG `[I]`. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md) and [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md) for source evidence and limitations.
+The two text masks and their transparent ink layers come from the executed source glyph blitter. Bitmap title cards remain clearly identified as candidates where the natural boot path is not established. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md), [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md), and [`C64_INTRO_PLAYBACK_AUDIT.md`](C64_INTRO_PLAYBACK_AUDIT.md) for evidence and limitations.
 
-There are 81 reference PNGs and 93 runtime C64 PNGs in this gallery (including intentionally retained candidates and partial masks). Dimensions are shown under each thumbnail.
+There are 81 reference PNGs and 96 runtime C64 PNGs in this gallery (177 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
 
 ## Reference / extracted source images
 
@@ -270,7 +270,7 @@ There are 81 reference PNGs and 93 runtime C64 PNGs in this gallery (including i
 
 ## Runtime C64 graphics
 
-### `game/public/gfx/c64/` (4 files)
+### `game/public/gfx/c64/` (5 files)
 
 <table><tbody>
 
@@ -280,9 +280,21 @@ There are 81 reference PNGs and 93 runtime C64 PNGs in this gallery (including i
 
 <td align="center"><a href="../game/public/gfx/c64/logo.png"><img src="../game/public/gfx/c64/logo.png" alt="logo.png" width="150"></a><br><code>logo.png</code><br><small>80x200</small></td>
 
+<td align="center"><a href="../game/public/gfx/c64/menu-original-screen.png"><img src="../game/public/gfx/c64/menu-original-screen.png" alt="menu-original-screen.png" width="150"></a><br><code>menu-original-screen.png</code><br><small>320x200</small></td>
+
 <td align="center"><a href="../game/public/gfx/c64/menu-title-logo.png"><img src="../game/public/gfx/c64/menu-title-logo.png" alt="menu-title-logo.png" width="150"></a><br><code>menu-title-logo.png</code><br><small>244x43</small></td>
 
+</tr>
+
+<tr>
+
 <td align="center"><a href="../game/public/gfx/c64/title-card-wordmark-source.png"><img src="../game/public/gfx/c64/title-card-wordmark-source.png" alt="title-card-wordmark-source.png" width="150"></a><br><code>title-card-wordmark-source.png</code><br><small>282x41</small></td>
+
+<td></td>
+
+<td></td>
+
+<td></td>
 
 </tr>
 
@@ -432,7 +444,7 @@ There are 81 reference PNGs and 93 runtime C64 PNGs in this gallery (including i
 
 </tbody></table>
 
-### `game/public/gfx/c64/intro/` (4 files)
+### `game/public/gfx/c64/intro/` (6 files)
 
 <table><tbody>
 
@@ -442,9 +454,21 @@ There are 81 reference PNGs and 93 runtime C64 PNGs in this gallery (including i
 
 <td align="center"><a href="../game/public/gfx/c64/intro/intro-logo-source-candidate.png"><img src="../game/public/gfx/c64/intro/intro-logo-source-candidate.png" alt="intro-logo-source-candidate.png" width="150"></a><br><code>intro-logo-source-candidate.png</code><br><small>320x200</small></td>
 
+<td align="center"><a href="../game/public/gfx/c64/intro/intro-text-01-ink.png"><img src="../game/public/gfx/c64/intro/intro-text-01-ink.png" alt="intro-text-01-ink.png" width="150"></a><br><code>intro-text-01-ink.png</code><br><small>320x200</small></td>
+
 <td align="center"><a href="../game/public/gfx/c64/intro/intro-text-01-mask.png"><img src="../game/public/gfx/c64/intro/intro-text-01-mask.png" alt="intro-text-01-mask.png" width="150"></a><br><code>intro-text-01-mask.png</code><br><small>320x200</small></td>
 
+</tr>
+
+<tr>
+
+<td align="center"><a href="../game/public/gfx/c64/intro/intro-text-02-ink.png"><img src="../game/public/gfx/c64/intro/intro-text-02-ink.png" alt="intro-text-02-ink.png" width="150"></a><br><code>intro-text-02-ink.png</code><br><small>320x200</small></td>
+
 <td align="center"><a href="../game/public/gfx/c64/intro/intro-text-02-mask.png"><img src="../game/public/gfx/c64/intro/intro-text-02-mask.png" alt="intro-text-02-mask.png" width="150"></a><br><code>intro-text-02-mask.png</code><br><small>320x200</small></td>
+
+<td></td>
+
+<td></td>
 
 </tr>
 

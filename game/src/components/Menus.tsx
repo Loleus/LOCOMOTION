@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
 import { BoardEditor } from './menu/BoardEditor'
+import { C64IntroPlayer } from './menu/C64IntroPlayer'
+import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
@@ -11,7 +13,7 @@ import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDI
 import { BUILD_ID } from '../game/build'
 import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'intro' | 'c64-menu'
 
 interface Props {
   screen: Screen
@@ -43,6 +45,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
+  const editorReturnScreen = useRef<Screen>('menu')
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
 
   // Confirmations expire and cannot survive leaving/reopening settings.
@@ -179,6 +182,25 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     </div>
   )
 
+  if (screen === 'intro') {
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} />
+  }
+
+  if (screen === 'c64-menu') {
+    return (
+      <C64OriginalMenu
+        onExit={() => setScreen('menu')}
+        onIntro={() => setScreen('intro')}
+        onGame={onContinue}
+        onEditor={() => {
+          editorReturnScreen.current = 'c64-menu'
+          setEditBoard(null)
+          setScreen('editor')
+        }}
+      />
+    )
+  }
+
   if (screen === 'menu') {
     const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
     return card(
@@ -257,6 +279,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           <button className="wbtn" onClick={() => setScreen('settings')}>USTAWIENIA</button>
           <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
           <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
+        </div>
+
+        <div className="wgrid2 c64ClassicEntryRow">
+          <button className="wbtn" onClick={() => setScreen('intro')}>INTRO C64</button>
+          <button className="wbtn" onClick={() => setScreen('c64-menu')}>ORIGINAL MENU C64</button>
         </div>
 
         {trainer && (
@@ -345,7 +372,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               </div>
             )}
           </div>
-          <button className="wbtn" onClick={() => { setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
+          <button className="wbtn" onClick={() => { editorReturnScreen.current = 'menu'; setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
         </div>
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
@@ -426,7 +453,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           onSaveBoard(b)
           showToast('Plan zapisany.')
         }}
-        onExit={() => setScreen('menu')}
+        onExit={() => setScreen(editorReturnScreen.current)}
         showToast={showToast}
         boards={save.customBoards}
         onPlayCustom={(b) => {

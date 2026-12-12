@@ -1,0 +1,160 @@
+/* Source-raster intro and the fully wired 320x200 C64 menu. */
+.c64OriginalShell,
+.c64IntroShell {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+
+.c64OriginalScreen,
+.c64IntroRaster {
+  position: relative;
+  flex: none;
+  width: min(100vw, calc((100vh - 90px) * 1.6));
+  aspect-ratio: 320 / 200;
+  overflow: hidden;
+  background: #000;
+  image-rendering: pixelated;
+}
+
+.c64OriginalScreen canvas,
+.c64IntroRaster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  object-fit: fill;
+}
+
+.c64OriginalHotspots {
+  position: absolute;
+  inset: 0;
+}
+
+.c64OriginalHotspot {
+  position: absolute;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  text-align: center;
+}
+
+.c64OriginalGame {
+  left: 27.5%;
+  top: 56.25%;
+  width: 47.5%;
+  height: 12%;
+}
+
+.c64OriginalEditor {
+  left: 27.5%;
+  top: 76.25%;
+  width: 47.5%;
+  height: 12%;
+}
+
+.c64OriginalHotspot:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.c64OriginalHotspot:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+
+.c64OriginalControls,
+.c64IntroTopControls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.c64OriginalControls button,
+.c64IntroTopControls button {
+  border: 1px solid #aaa;
+  border-radius: 2px;
+  padding: 6px 10px;
+  color: #fff;
+  background: #111;
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.c64OriginalControls button:hover,
+.c64IntroTopControls button:hover {
+  background: #303030;
+}
+
+.c64OriginalProvenance,
+.c64IntroEvidenceNote {
+  width: min(92vw, 760px);
+  margin: 0;
+  color: #aaa;
+  font: 11px/1.35 monospace;
+  text-align: center;
+}
+
+.c64IntroTopControls {
+  position: fixed;
+  z-index: 2;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+}
+
+.c64IntroRaster {
+  overflow: hidden;
+}
+
+.c64IntroTextBand {
+  position: absolute;
+  left: 2.5%;
+  top: 40%;
+  width: 97.5%;
+  height: 12%;
+}
+
+.c64IntroText img {
+  position: absolute;
+  inset: 0;
+}
+
+.c64IntroBlank {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+.c64IntroEvidenceNote {
+  position: fixed;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  max-width: min(92vw, 900px);
+}
+
+@media (max-height: 440px) {
+  .c64OriginalShell { gap: 4px; }
+  .c64OriginalProvenance { display: none; }
+  .c64OriginalControls button { padding: 3px 7px; }
+}
+
+@media (max-width: 430px) {
+  .c64IntroTopControls button { padding: 4px 7px; font-size: 10px; }
+  .c64IntroEvidenceNote { font-size: 9px; }
+}
