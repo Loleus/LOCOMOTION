@@ -24,8 +24,9 @@ commit przez `git status -sb` oraz `git log -1 --oneline`. Wypchnięcie zmian na
 osobną gałąź nie aktualizuje `develop` ani osobno hostowanej strony. Jeżeli
 korzystasz z zainstalowanej aplikacji PWA, może być potrzebne połączenie z siecią
 oraz powrót do menu/odświeżenie, aby pobrała nowy build. Numer działającej
-wersji widoczny jest w menu na dole jako `BUILD 50i69`; jeżeli widzisz inny,
-to może być starszy albo nowszy build z innego wdrożenia.
+wersji widoczny jest w menu na dole; bieżący kod źródłowy ma build `50i91`.
+Jeżeli widzisz inny identyfikator, to może być starszy albo nowszy build z
+innego wdrożenia.
 
 ## 🎨 Kafle tła — źródło prawdy
 
@@ -97,6 +98,9 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 | `game/tools/c64-campaign-startup-test.ts` | regresja **startu poziomu w całej kampanii**: 108 poziomów × 256 bajtów rastra wobec oryginalnego `$6802`/`$6A76`/`$6AB3` (liczniki, stan RNG, bajty programu, pierwsze losowanie) + przejścia między poziomami: `cd game && npm run test:startup` |
 | `asm/`, `prg/` | oryginalne PRG C64 (DE/EN): main, 12× DATA (plansze), HIGH-SCORE, SHAPES |
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
+| `tools/C64_GRAPHICS_CATALOG.md` | galeria wszystkich 174 wyeksportowanych PNG C64: referencje, plansze, kafle, zwrotnice, fonty i kandydatki intro |
+| `tools/visuals/` | rastry źródłowe i ekstrakty referencyjne (w tym pełna kompozycja menu 320×200) |
+| `game/public/gfx/c64/` | grafiki runtime C64: 36 plansz, 36 atlasów zwrotnic, kafle, fonty, logo i intro |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |
 | `tools/make_levels9.py` | ekstrakcja geometrii torów → `game/src/data/levels.json` (runy pikselowe → linie środkowe) |
 | `tools/validate9_*.png` | walidacja wizualna: graf nałożony na bitmapę planszy |

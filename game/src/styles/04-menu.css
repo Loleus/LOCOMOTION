@@ -154,6 +154,17 @@
   gap: 10px;
 }
 
+/* The C64 wordmark is part of the menu body, not the compact header row. */
+.wmainTitle {
+  width: 100%;
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+.wmainTitle .wsub {
+  text-align: center;
+}
+
 .wtitle {
   font-size: 26px;
   font-weight: 900;
@@ -164,9 +175,11 @@
 
 .c64TitleWordmark {
   display: block;
-  width: min(244px, 62vw);
+  width: 100%;
+  max-width: 100%;
   height: auto;
   aspect-ratio: 244 / 43;
+  margin-inline: auto;
   background: #444;
   border: 1px solid #000;
   image-rendering: pixelated;

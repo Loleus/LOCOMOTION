@@ -152,21 +152,28 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // positioned inset:0 with NO max-width — spilled past the narrow editor
   // card as full-width dirt strips ("the tape"); the editor has its own
   // draft canvas and needs no campaign preview behind it
-  const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true) => (
+  const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
       {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} />}
       <div className="wcard">
-        <div className="whead">
-          <div>
+        {titleFullWidth ? (
+          <div className="wmainTitle">
             <div className="wtitle">{title}</div>
             {sub ? <div className="wsub">{sub}</div> : null}
           </div>
-          {close && (
-            <div className="wheadBtns">
-              <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
+        ) : (
+          <div className="whead">
+            <div>
+              <div className="wtitle">{title}</div>
+              {sub ? <div className="wsub">{sub}</div> : null}
             </div>
-          )}
-        </div>
+            {close && (
+              <div className="wheadBtns">
+                <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
+              </div>
+            )}
+          </div>
+        )}
         {inner}
       </div>
     </div>
@@ -266,7 +273,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           Postęp: poziom {save.progress.level}, wynik {save.progress.score}
         </div>
       </>
-    ), true)
+    ), true, save.settings.graphicsMode === 'c64')
   }
 
   if (screen === 'settings') {
