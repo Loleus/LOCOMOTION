@@ -51,7 +51,7 @@ export function ensureC64TileSource(): Promise<void> {
 const BOARD_NAMES = Array.from({ length: 12 }, (_, i) => String.fromCharCode(65 + i))
   .flatMap(letter => [1, 2, 3].map(n => `${letter}${n}`))
 const FILES = [
-  'gfx/c64/logo.png',
+  'gfx/c64/menu-title-logo.png',
   'gfx/c64/menu-original-screen.png',
   'gfx/c64/intro/intro-text-01-ink.png',
   'gfx/c64/intro/intro-text-02-ink.png',

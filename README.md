@@ -100,6 +100,8 @@ gry B–L (oryginalne kody z kodu C64: AYTB–AYTL).
 | `tools/emu6502.py` | emulator 6510 z bankowaniem $01 — uruchamia oryginalny kod |
 | `tools/C64_GRAPHICS_CATALOG.md` | galeria wszystkich 177 wyeksportowanych PNG C64: referencje, plansze, kafle, zwrotnice, fonty i intro |
 | `tools/C64_INTRO_PLAYBACK_AUDIT.md` | odtwarzanie kart intra, zmierzone odstępy PAL, działające menu i granice dowodów FLT kontra `[I]` |
+| `tools/C64_TITLE_CARD_SOURCE_AUDIT.md` | źródła bitmap LOCOMOTION/PRESTIGE; poprawka dwóch skażonych bajtów `$D123/$D124` w późnym snapshotcie |
+| `tools/c64_flt_prestige_source_compare.py` | odtwarza loaded-state FLT i potwierdza właściwy run PRESTIGE wobec snapshotu po grze |
 | `tools/visuals/` | rastry źródłowe i ekstrakty referencyjne (w tym pełna kompozycja menu 320×200) |
 | `game/public/gfx/c64/` | grafiki runtime C64: 36 plansz, 36 atlasów zwrotnic, kafle, fonty, kandydatki intro i pełny raster menu |
 | `tools/boards.json` | wyrenderowane plansze wszystkich 12 poziomów (ekran $0400, nagłówki, mapa) |

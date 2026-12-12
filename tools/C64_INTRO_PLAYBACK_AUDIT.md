@@ -2,7 +2,9 @@
 
 ## Co jest dostępne w aplikacji
 
-Z głównego menu można teraz otworzyć `INTRO C64` albo bezpośrednio `ORIGINAL MENU C64`. Odtwarzanie intra prowadzi przez cztery źródłowe etapy i kończy się menu 320×200; `SKIP TO C64 MENU` skraca przejście. Na odtworzonym menu:
+W `USTAWIENIA → GRAFIKA` trzy presety `COLOR`, `B/W` i `GREEN` zapisują się w profilu i stosują do gameplayu, rastra oryginalnego menu oraz kart intra w trybie C64; wybór presetu włącza C64. `GREEN` to monochromatyczny zielony phosphor-look, nie kolejny zestaw dowolnych barw. Przełącznik HD pozostaje bez zmian.
+
+Z głównego menu można teraz otworzyć `INTRO C64` albo bezpośrednio `ORIGINAL MENU C64`. W intro tekst ma jasny, przezroczysty ink na czarnym rastrze, bez białej podkładki/ramki; źródłowe kroki jasności dotyczą liter. Odtwarzanie intra prowadzi przez cztery źródłowe etapy i kończy się menu 320×200; `SKIP TO C64 MENU` skraca przejście. Na odtworzonym menu:
 
 - `GAME` uruchamia bieżący poziom kampanii (kontynuację zapisanego postępu),
 - `EDITOR` otwiera produkcyjny edytor plansz; wyjście wraca do oryginalnego menu,
@@ -20,8 +22,9 @@ Tło menu to pełny raster referencyjny 320×200 `game/public/gfx/c64/menu-origi
 | `KINGSOFT PRESENTS` | 208 raster IRQ | 208 PAL frame ticks |
 | przerwa pomiędzy dwoma kartami tekstowymi | 6 IRQ | 6 PAL frame ticks |
 | `A GAME BY` | 208 raster IRQ | 208 PAL frame ticks |
-| tekst: zmiany Screen RAM | offsety 1, 52, 55, 58, 61, 148, 151, 154, 157 IRQ | źródłowa sekwencja `$00,$B0,$C0,$F0,$10,$F0,$C0,$B0,$00` odtworzona jako zmiana koloru pasa pod tekstem |
-| karta `$D000` / PRESTIGE | `$857F`, `X=$0A`: 2 882 313 cykli ≈ 2,925 s | czas oczekiwany po pokazaniu karty |
+| tekst: zmiany Screen RAM | offsety 1, 52, 55, 58, 61, 148, 151, 154, 157 IRQ | źródłowa sekwencja `$00,$B0,$C0,$F0,$10,$F0,$C0,$B0,$00` steruje jasnością białych liter; tło pozostaje czarne |
+| bitmapa PRESTIGE `$D000` | `$9F88`: 204 694 cykle; `$9EA8`: 19 719 cykli | dekoder wraca z poprawionym runem, raster 320×200 |
+| hold PRESTIGE | `$857F`, `X=$0A`: 2 882 313 cykli ≈ 2,925 s | widoczna karta przez źródłowy wait |
 | karta `$D800` / LOCOMOTION, przed włączeniem obrazu | `$857F`, `X=$02`: 786 089 cykli ≈ 0,798 s | czarny interwał przygotowania |
 | karta LOCOMOTION widoczna | `$857F`, `X=$0E`: 3 930 425 cykli ≈ 3,990 s | widoczny hold |
 | wygaszenie po karcie | `$857F`, `X=$03`: 1 048 117 cykli ≈ 1,064 s | czarny interwał przed menu |
@@ -32,9 +35,9 @@ Cykle zostały przeliczone z PAL 985 248 Hz; IRQ/frame jest osobnym zegarem i za
 
 ## Granice rekonstrukcji
 
-Kolejność z bloku `$9E0D` w snapshotcie FLT to `KINGSOFT PRESENTS` → `A GAME BY` → bitmapa `$D000` (PRESTIGE) → bitmapa `$D800` (LOCOMOTION). Dwa pierwsze teksty są maskami pobranymi z wykonania `$8867/$9699`; player odtwarza również źródłowe zmiany kolorów ich pasa. Bitmapa końcowa `$D800` przechodzi oryginalny `$9F88` i kopię `$9EDE` bez przekroczenia 8000 bajtów.
+Kolejność z bloku `$9E0D` w snapshotcie FLT to `KINGSOFT PRESENTS` → `A GAME BY` → bitmapa `$D000` (PRESTIGE) → bitmapa `$D800` (LOCOMOTION). Dwa pierwsze teksty są maskami pobranymi z wykonania `$8867/$9699`; player pokazuje jasny tekst na czarnym tle i odwzorowuje zmiany źródłowej jasności samych liter — bez białych ramek/pasa. Bitmapa końcowa `$D800` przechodzi oryginalny `$9F88` i kopię `$9EDE` bez przekroczenia 8000 bajtów.
 
-**Nie należy traktować odtwarzacza jako dowodu na pełny naturalny boot.** `$D000` kończy się nadmiarowym runem `$19 $FF $FF`: widoczny fragment 8000 bajtów pasuje do eksportowanej, przesuniętej kandydatki PRESTIGE, ale źródłowy dekoder zapisuje jeszcze 180 bajtów poza bitmapą, zanim sprawdzi granicę. W diagnostycznym przebiegu nie dochodzi do helpera kopiującego strony ani do następnego etapu. UI zachowuje osobną kandydatkę PRESTIGE i używa zmierzonego po nim waitu jako zamierzonego czasu karty; ten element jest jawnie **rekonstrukcją intencji**, a nie potwierdzoną prezentacją pełnego oryginalnego bootu. Nie używa jej jako logo menu.
+**Nie należy traktować odtwarzacza jako dowodu na pełny naturalny boot ani przenosić ustaleń na `[I]`.** Zlokalizowano dwubajtowe skażenie późniejszego snapshotu: w `unpacked_game.bin` `$D123/$D124=$FF/$FF`, ale seeded loader FLT po SPACE ma tam `$06/$80`. Różnica zamienia 6 bajtów `$80` w 255 bajtów `$FF`, co powodowało wcześniejsze przesunięcie/artefakty i przekroczenie granicy o 180 bajtów. Eksporter koryguje tylko te dwa bajty na kopii wejścia; potwierdzony `$9F88` wraca przy `$D7DF` po dokładnie 8000 bajtach, a naturalny ślad z poprawionym buforem osiąga `$9EA8` i `$D016=$D8`. W UI jest teraz odzyskana bitmapa PRESTIGE, nie uszkodzony prefix. Potwierdzono ten loaded-state wariantu FLT, lecz nie pełny boot na rzeczywistym VIC ani PRG `[I]`.
 
 Menu jest oparte na potwierdzonym rastrze użytkownika, a jego funkcje są podłączone do aktualnych callbacków gry i edytora. Sam raster referencyjny i audyt sprite-wipe pochodzą z materiału FLT. Nie przenosić tych ustaleń na PRG `[I]` bez oddzielnego śladu. Nadal otwarte: wiarygodny pełny boot/runtime VIC, poprawny powrót z `$D000` oraz osobna rekonstrukcja menu i intro wariantu `[I]`.
 

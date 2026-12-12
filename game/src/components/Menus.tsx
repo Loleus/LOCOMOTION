@@ -183,7 +183,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} />
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} palette={save.settings.graphicsPalette} />
   }
 
   if (screen === 'c64-menu') {
@@ -197,6 +197,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           setEditBoard(null)
           setScreen('editor')
         }}
+        palette={save.settings.graphicsPalette}
       />
     )
   }
@@ -329,6 +330,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
             </button>
           </div>
+          <div className="wgroupTitle c64PaletteTitle">C64 PALETTE</div>
+          <div className="wgrid3 c64PalettePresets" role="group" aria-label="C64 display palette">
+            {(['color', 'bw', 'green'] as const).map((palette) => (
+              <button
+                key={palette}
+                type="button"
+                aria-pressed={save.settings.graphicsPalette === palette}
+                className={`wbtn ${save.settings.graphicsPalette === palette && save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`}
+                onClick={() => setSettings({ graphicsMode: 'c64', graphicsPalette: palette })}
+              >
+                {palette === 'bw' ? 'B/W' : palette.toUpperCase()}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="wgrid3 trainerRow">
           {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}
@@ -424,7 +439,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     return card('WYNIKI', null, () => setScreen('menu'), (
       <>
         <div className={`scoreScreen ${save.settings.graphicsMode === 'c64' ? 'scoreScreenC64' : ''}`}>
-          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/logo.png')} alt="" aria-hidden="true" />}
+          {save.settings.graphicsMode === 'c64' && <img className="scoreC64Logo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" aria-hidden="true" />}
           <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
             const e = save.scores[i]

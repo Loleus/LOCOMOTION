@@ -117,6 +117,20 @@ def call(cpu: C64RasterCPU, address: int, limit: int) -> int:
     raise AssertionError(f'${address:04X} did not return; PC=${cpu.PC:04X}')
 
 
+prestige_memory = bytearray(MEMORY)
+assert prestige_memory[0xD123:0xD125] == bytes.fromhex('ff ff')
+prestige_memory[0xD123:0xD125] = bytes.fromhex('06 80')
+prestige_cpu = C64RasterCPU(prestige_memory)
+prestige_cpu.mem[1] = 0x37
+prestige_cpu.mem[0xDA] = 0x00
+prestige_cpu.mem[0xDB] = 0xD0
+prestige_rle_cycles = call(prestige_cpu, 0x9F88, 200_000)
+assert prestige_rle_cycles == 204_694, prestige_rle_cycles
+assert (prestige_cpu.mem[0xDA] | prestige_cpu.mem[0xDB] << 8) == 0xD7DF
+assert (prestige_cpu.mem[0xDC] | prestige_cpu.mem[0xDD] << 8) == 0x3F40
+prestige_copy_cycles = call(prestige_cpu, 0x9EA8, 10_000)
+assert prestige_copy_cycles == 19_719, prestige_copy_cycles
+
 final_cpu = C64RasterCPU(MEMORY)
 final_cpu.mem[1] = 0x37
 final_cpu.mem[0xDA] = 0x00
@@ -132,5 +146,6 @@ print('FLT intro timing trace ok:')
 print('  text cards: 208 IRQs each; source screen-color events at ticks '
       + ', '.join(map(str, EXPECTED_EVENT_TICKS)) + '; 6 IRQs between the two cards')
 print('  source $857F busy waits: ' + ', '.join(f'X={x:02X}: {cycles:,} cycles' for x, cycles in DELAY_CYCLES.items()))
+print(f'  recovered PRESTIGE: $9F88 = {prestige_rle_cycles:,} cycles (D123/D124 = 06/80); $9EA8 = {prestige_copy_cycles:,} cycles;')
 print(f'  final LOCOMOTION bitmap: $9F88 = {final_rle_cycles:,} cycles; $9EDE = {final_copy_cycles:,} cycles')
 print('  boundary: this verifies the FLT-derived snapshot path only; it does not prove a full boot or PRG [I].')

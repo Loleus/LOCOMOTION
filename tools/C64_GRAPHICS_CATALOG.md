@@ -2,7 +2,7 @@
 
 This document indexes **every exported PNG currently present** in the two C64 artwork collections: source/reference exports in `tools/visuals/` and runtime-ready graphics in `game/public/gfx/c64/`. The gallery links each preview to its original file; it does not copy or re-encode assets.
 
-The complete 320×200 menu reference is `tools/visuals/c64-menu-title-source.png`; its runtime copy, `game/public/gfx/c64/menu-original-screen.png`, is the live background for the playable C64 menu. The separate 244×43 `menu-title-logo.png` is only a wordmark crop. The English raster says **GAME**; the German Fairlight version says **SPIEL**, then **EDITOR**. Intro images remain their own assets; the shifted `PRESTIGE` candidate is never used as the LOCOMOTION menu logo.
+The complete 320×200 menu reference is `tools/visuals/c64-menu-title-source.png`; its runtime copy, `game/public/gfx/c64/menu-original-screen.png`, is the live background for the playable C64 menu. The separate 244×43 `menu-title-logo.png` is only a wordmark crop. The English raster says **GAME**; the German Fairlight version says **SPIEL**, then **EDITOR**. Intro images remain their own assets; the recovered `PRESTIGE` card is never used as the LOCOMOTION menu logo.
 
 The two text masks and their transparent ink layers come from the executed source glyph blitter. Bitmap title cards remain clearly identified as candidates where the natural boot path is not established. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md), [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md), and [`C64_INTRO_PLAYBACK_AUDIT.md`](C64_INTRO_PLAYBACK_AUDIT.md) for evidence and limitations.
 

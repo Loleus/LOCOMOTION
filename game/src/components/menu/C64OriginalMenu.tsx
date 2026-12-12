@@ -10,12 +10,13 @@ type Props = {
   /** 0–22 shows the source reveal wipe; null/undefined shows the finished menu. */
   revealFrame?: number | null
   transitionOnly?: boolean
+  palette?: 'color' | 'bw' | 'green'
 }
 
 type WipeSource = { frames: number[][]; rasterBands: number[] }
 const wipe = wipeSource as WipeSource
 
-export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame = null, transitionOnly = false }: Props) {
+export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame = null, transitionOnly = false, palette = 'color' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<HTMLButtonElement | null>(null)
   const editorRef = useRef<HTMLButtonElement | null>(null)
@@ -81,7 +82,7 @@ export function C64OriginalMenu({ onExit, onIntro, onGame, onEditor, revealFrame
 
   return (
     <div className="c64OriginalShell" onKeyDown={onKeys}>
-      <div className="c64OriginalScreen" aria-label="Original C64 menu reference, English version">
+      <div className="c64OriginalScreen" data-c64-palette={palette} aria-label="Original C64 menu reference, English version">
         <canvas ref={canvasRef} width={320} height={200} aria-label="320 by 200 C64 menu raster" role="img" />
         {!transitionOnly && revealFrame == null && (
           <div className="c64OriginalHotspots" role="group" aria-label="Menu actions">

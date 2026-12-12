@@ -25,6 +25,11 @@ METADATA = ROOT / 'game' / 'src' / 'data' / 'c64TitleCardSource.json'
 
 RLE_MARKER = 0x19
 BITMAP_SIZE = 8000
+# The checked-in post-input snapshot was captured after the game had touched
+# this title stream: it changed the final run at $D123/$D124 from 06 80 to FF FF.
+# tools/c64_flt_prestige_source_compare.py reproduces the loader and verifies
+# the original pair directly from the FLT PRG before the later snapshot drift.
+PRESTIGE_SOURCE_REPAIRS = {0xD123: 0x06, 0xD124: 0x80}
 BITMAP_BASE = 0x2000
 SCREEN_BASE = 0x0400
 COLOR_RAM_BASE = 0xD800
@@ -134,21 +139,32 @@ def render_rgb(indices: list[int], crop: tuple[int, int, int, int] | None = None
 
 
 def outputs() -> dict[Path, bytes]:
-    memory = MEMORY.read_bytes()
-    if len(memory) != 0x10000:
+    raw_memory = MEMORY.read_bytes()
+    if len(raw_memory) != 0x10000:
         raise ValueError('expected original 64KB unpacked memory')
-    verify_source(memory)
+    verify_source(raw_memory)
+    if raw_memory[0xD123:0xD125] != bytes.fromhex('ff ff'):
+        raise ValueError('unexpected later-snapshot PRESTIGE bytes at $D123/$D124')
+    memory = bytearray(raw_memory)
+    for address, value in PRESTIGE_SOURCE_REPAIRS.items():
+        memory[address] = value
     first_bitmap, first_end = decode_rle(memory, 0xD000)
     last_bitmap, last_end = decode_rle(memory, 0xD800)
-    if (first_end, last_end) != (0xD7DC, 0xEBAF):
+    if (first_end, last_end) != (0xD7DF, 0xEBAF):
         raise ValueError(f'unexpected RLE ends: ${first_end:04X}, ${last_end:04X}')
 
     first_pixels = multicolor_indices(memory, first_bitmap, 0xF000, 0xF400)
     last_pixels = multicolor_indices(memory, last_bitmap, 0xF800, 0xFC00)
     crop = CROP
     metadata: dict[str, object] = {
-        'source': 'tools/unpacked_game.bin; original RLE bitmap and copied VIC planes; no screenshot input',
-        'renderInterpretation': 'multicolor bitmap candidate; source Color RAM planes are present, loader D016 state still under audit',
+        'source': 'tools/unpacked_game.bin plus $D123/$D124 recovered from seeded FLT PRG load trace; no screenshot input',
+        'renderInterpretation': 'multicolor bitmap candidate; the loaded-state RLE run at $D123/$D124 is verified separately from the later snapshot',
+        'prestigeRleRepair': {
+            'snapshotBytes': {'$D123': '$FF', '$D124': '$FF'},
+            'loadedStateBytes': {'$D123': '$06', '$D124': '$80'},
+            'trace': 'tools/c64_flt_prestige_source_compare.py; seeded SPACE at first $0FE0 wait, 8,000,000 instruction continuation',
+            'effect': 'changes a 255-byte $FF run into a 6-byte $80 run; stream ends exactly at $D7DF after 8000 output bytes',
+        },
         'bitmapLayout': '320x200 C64 bitmap; byte offset = cellRow*320 + cellColumn*8 + rowInCell',
         'paletteRgb': [list(color) for color in PALETTE],
         'frames': [

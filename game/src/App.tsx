@@ -138,7 +138,7 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64' })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64', graphicsPalette: 'color' as Settings['graphicsPalette'] })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
@@ -684,7 +684,7 @@ export default function App() {
           USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/logo.png')} alt="LOCOMOTION" /></button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>
         </div>
         <div className="gtRight">
           <button

@@ -85,7 +85,7 @@ def bitmap_mask_png(bitmap: bytes) -> bytes:
 
 
 def bitmap_ink_png(bitmap: bytes) -> bytes:
-    """Black opaque source-foreground pixels; transparent elsewhere."""
+    """Bright white source-foreground pixels; transparent elsewhere."""
     raw = bytearray()
     for y in range(SCREEN_HEIGHT):
         raw.append(0)
@@ -94,7 +94,7 @@ def bitmap_ink_png(bitmap: bytes) -> bytes:
             cell_col, col_in_cell = divmod(x, 8)
             byte = bitmap[cell_row * 320 + cell_col * 8 + row_in_cell]
             on = bool(byte & (0x80 >> col_in_cell))
-            raw.extend((0, 0, 0, 255 if on else 0))
+            raw.extend((255, 255, 255, 255 if on else 0))
     header = struct.pack('>IIBBBBB', SCREEN_WIDTH, SCREEN_HEIGHT, 8, 6, 0, 0, 0)
     return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header)
             + chunk(b'IDAT', zlib.compress(bytes(raw), 9))

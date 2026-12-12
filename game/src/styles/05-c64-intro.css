@@ -1,4 +1,20 @@
 /* Source-raster intro and the fully wired 320x200 C64 menu. */
+.c64PaletteTitle { margin-top: 4px; }
+.c64PalettePresets { gap: 4px; }
+.c64PalettePresets .wbtn { min-width: 0; text-align: center; letter-spacing: 0.06em; }
+
+/* Emulator-style output palettes are applied only to native C64 game rasters. */
+.gameCanvas[data-graphics-mode="c64"][data-graphics-palette="bw"],
+.c64OriginalScreen[data-c64-palette="bw"] canvas,
+.c64IntroRaster[data-c64-palette="bw"] {
+  filter: grayscale(1);
+}
+.gameCanvas[data-graphics-mode="c64"][data-graphics-palette="green"],
+.c64OriginalScreen[data-c64-palette="green"] canvas,
+.c64IntroRaster[data-c64-palette="green"] {
+  filter: grayscale(1) sepia(1) saturate(5) hue-rotate(65deg);
+}
+
 .c64OriginalShell,
 .c64IntroShell {
   position: fixed;
@@ -121,14 +137,6 @@
 
 .c64IntroRaster {
   overflow: hidden;
-}
-
-.c64IntroTextBand {
-  position: absolute;
-  left: 2.5%;
-  top: 40%;
-  width: 97.5%;
-  height: 12%;
 }
 
 .c64IntroText img {

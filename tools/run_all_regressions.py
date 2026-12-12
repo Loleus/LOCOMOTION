@@ -38,19 +38,23 @@ REGRESSIONS = [
     'c64_menu_transition_sprite_audit.py', # source-driven 23-frame menu screen wipe
     'c64_menu_circle_background_audit.py', # exact $9573 wallpaper vs menu reference
     'c64_intro_timing_audit.py',       # source PAL waits and text-card timing table
+    'c64_intro_rle_bounds_audit.py',   # execute $9F88; pin PRESTIGE overrun vs clean final-card return
+    'c64_flt_prestige_source_compare.py', # distinguish pre-input PRG memory from later snapshot
+    ('export_c64_title_card_wordmark.py', '--check'), # recovered PRESTIGE/final-card PNGs and metadata
     'export_c64_menu_wipe.py',         # exported 23-frame source sprite masks
 ]
 
 
 def main():
     failures = []
-    for name in REGRESSIONS:
+    for regression in REGRESSIONS:
+        name, *args = regression if isinstance(regression, tuple) else (regression,)
         path = HERE / name
         if not path.exists():
             failures.append((name, 'missing'))
             print(f'{name:36s} MISSING')
             continue
-        proc = subprocess.run([sys.executable, str(path)], cwd=HERE,
+        proc = subprocess.run([sys.executable, str(path), *args], cwd=HERE,
                               capture_output=True, text=True, timeout=1800)
         if proc.returncode == 0:
             print(f'{name:36s} ok')

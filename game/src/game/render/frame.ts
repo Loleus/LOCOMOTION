@@ -92,6 +92,7 @@ export interface RenderOpts {
   showBoardCounter?: boolean
   infiniteTime?: boolean
   graphicsMode?: 'hd' | 'c64'
+  graphicsPalette?: 'color' | 'bw' | 'green'
 }
 
 // ---- CANONICAL TILESET (C64 charset model) ----
@@ -108,6 +109,7 @@ export function renderFrame(
   const scale = opts.scale
   const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
   canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
+  canvas.dataset.graphicsPalette = c64Mode ? (opts.graphicsPalette ?? 'color') : 'color'
   canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
   const outputCtx = canvas.getContext('2d')!
   let ctx = outputCtx

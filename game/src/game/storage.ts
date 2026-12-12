@@ -7,6 +7,7 @@ export interface Settings {
   trainerNoCollisions: boolean // TRAINER: trains cannot crash
   trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
   graphicsMode: 'hd' | 'c64'
+  graphicsPalette: 'color' | 'bw' | 'green'
 }
 
 export interface ScoreEntry {
@@ -66,7 +67,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64' },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64', graphicsPalette: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -102,7 +103,14 @@ export function loadSave(): SaveData {
       // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
       // only the press itself opens the audio context (iOS keeps it closed
       // until a gesture), so saved ON values are never restored on page open
-      settings: { ...DEFAULTS.settings, ...(src.settings ?? {}), graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64', musicOn: false, sfxOn: false },
+      settings: {
+        ...DEFAULTS.settings,
+        ...(src.settings ?? {}),
+        graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
+        graphicsPalette: src.settings?.graphicsPalette === 'bw' || src.settings?.graphicsPalette === 'green' ? src.settings.graphicsPalette : 'color',
+        musicOn: false,
+        sfxOn: false,
+      },
       maxLevel: Math.max(1, Math.min(MAX_LEVELS, (src as { maxLevel?: number }).maxLevel ?? 1)),
       progress: {
         level: Math.max(1, Math.min(MAX_LEVELS, src.progress?.level ?? 1)),
