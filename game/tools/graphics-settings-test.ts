@@ -18,11 +18,13 @@ store.set('locobots-save-v2', JSON.stringify({
   settings: {
     graphicsMode: 'hd', crtEnabled: false,
     crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35,
+    graphicsPalette: 'green', crtColorMode: 'mono',
   },
 }))
 const saved = loadSave().settings
 if (saved.graphicsMode !== 'hd' || saved.crtEnabled ||
-    !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35) {
+    !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35 ||
+    'graphicsPalette' in saved || 'crtColorMode' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
 

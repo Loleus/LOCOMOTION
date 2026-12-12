@@ -108,13 +108,20 @@ export function loadSave(): SaveData {
       /* ignore */
     }
     const src = { ...legacy, ...parsed }
+    const storedSettings = { ...(src.settings ?? {}) } as Partial<Settings> & {
+      graphicsPalette?: unknown
+      crtColorMode?: unknown
+    }
+    // Drop obsolete palette selectors from saves created by earlier builds.
+    delete storedSettings.graphicsPalette
+    delete storedSettings.crtColorMode
     return {
       // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
       // only the press itself opens the audio context (iOS keeps it closed
       // until a gesture), so saved ON values are never restored on page open
       settings: {
         ...DEFAULTS.settings,
-        ...(src.settings ?? {}),
+        ...storedSettings,
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
         crtEnabled: src.settings?.crtEnabled !== false,
         crtAntialiasing: src.settings?.crtAntialiasing === true,
