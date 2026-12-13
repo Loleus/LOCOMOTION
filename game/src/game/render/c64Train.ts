@@ -126,20 +126,32 @@ const C64_TURN_FRAME_SEQUENCES: Record<string, readonly number[]> = {
   'E>N': [0x2a,0x29,0x29,0x28,0x27,0x26,0x25,0x25,0x24,0x24,0x23,0x22,0x21,0x21,0x20],
 }
 
+// The source curve routine does not advance the visual turn parameter in 1/15
+// increments. Its 15 movement calls follow a fixed cardinal/diagonal pixel path;
+// converting each cumulative position to the quarter-circle parameter yields
+// these nonuniform update points. Extracted from all 24 $750E tile traces.
+const C64_TURN_PROGRESS_BY_SOURCE_TICK = [
+  0.052929352119179755, 0.11449829409740037, 0.16950131892286419, 0.24223788318168682,
+  0.32282893443419053, 0.3743340836219976, 0.45762139073010721, 0.5423786092698929,
+  0.6256659163780024, 0.67717106556580953, 0.75776211681831318, 0.83049868107713587,
+  0.88550170590259969, 0.94707064788082018, 1,
+] as const
+
 function cardinalDirection(x: number, y: number): string {
   if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'W' : 'E'
   return y < 0 ? 'N' : 'S'
 }
 
-/** Source sprite frame at normalized quarter-turn progress. A C64 curve
- * lasts 15 movement ticks. `$70` changes only on a discrete source movement
- * tick, while the port interpolates positions between ticks, so hold the last
- * completed source frame throughout each in-between interval. */
+/** Source sprite frame at normalized quarter-turn progress. Source `$70`
+ * updates at the actual 15 movement-path positions, not evenly spaced in the
+ * projected quarter-circle parameter. Keep each committed frame until the
+ * next source position threshold. */
 export function c64TrainFrameForCurve(incomingX: number, incomingY: number, outgoingX: number, outgoingY: number, progress: number): number | undefined {
   const sequence = C64_TURN_FRAME_SEQUENCES[`${cardinalDirection(incomingX, incomingY)}>${cardinalDirection(outgoingX, outgoingY)}`]
   if (!sequence) return undefined
   const p = Math.max(0, Math.min(1, progress))
-  const tick = Math.max(0, Math.min(sequence.length - 1, Math.floor(p * sequence.length) - 1))
+  let tick = 0
+  while (tick + 1 < sequence.length && p >= C64_TURN_PROGRESS_BY_SOURCE_TICK[tick + 1]) tick++
   return sequence[tick]
 }
 

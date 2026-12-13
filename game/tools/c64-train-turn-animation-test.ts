@@ -18,41 +18,68 @@ const traces = JSON.parse(execFileSync('python3', ['../tools/c64_tile_trace_orac
 const curveTraces = traces.filter(trace => trace.diagonalTicks > 0)
 assert.equal(curveTraces.length, 24, 'all 24 source curve entries must be covered')
 const direction = ([x,y]: [number,number]) => Math.abs(x) > Math.abs(y) ? (x < 0 ? 'W' : 'E') : (y < 0 ? 'N' : 'S')
+const directionVector: Record<string, [number, number]> = {E:[1,0],W:[-1,0],N:[0,-1],S:[0,1]}
 const coveredTurns = new Set<string>()
 let comparedFrames = 0
+let canonicalNaturalProgress: number[] | undefined
 for (const trace of curveTraces) {
   const {tile, entry} = trace
   const firstStep = trace.steps.find(([dx, dy]) => dx !== 0 || dy !== 0)
   const lastStep = [...trace.steps].reverse().find(([dx, dy]) => dx !== 0 || dy !== 0)
   assert.ok(firstStep && lastStep, `source tile ${tile}, entry ${entry} must move`)
-  coveredTurns.add(`${direction(firstStep)}>${direction(lastStep)}`)
+  const incoming = direction(firstStep), outgoing = direction(lastStep)
+  coveredTurns.add(`${incoming}>${outgoing}`)
   assert.equal(trace.frameSequence.length, 15, `source tile ${tile}, entry ${entry} is a 15-tick turn script`)
+  const incomingVector = directionVector[incoming], outgoingVector = directionVector[outgoing]
+  let alongIncoming = 0, alongOutgoing = 0
+  const sourcePositionProgress = trace.steps.map(([dx, dy]) => {
+    alongIncoming += dx * incomingVector[0] + dy * incomingVector[1]
+    alongOutgoing += dx * outgoingVector[0] + dy * outgoingVector[1]
+    // The source's cardinal/diagonal steps lie on the same quarter-circle;
+    // invert its local position into the port's `curvePoint` parameter.
+    return 2 * Math.atan2(alongIncoming, 12 - alongOutgoing) / Math.PI
+  })
+  if (!canonicalNaturalProgress) canonicalNaturalProgress = sourcePositionProgress
+  else sourcePositionProgress.forEach((progress, tick) => assert.ok(
+    Math.abs(progress - canonicalNaturalProgress![tick]) < 1e-12,
+    `normalized C64 path progress differs at tick ${tick + 1} for tile ${tile}, entry ${entry}`,
+  ))
   for (let tick = 0; tick < trace.frameSequence.length; tick++) {
-    // c64CurvePace gives every quarter-turn exactly 15 source ticks, so test
-    // the frame after each source tick, not a guessed heading at each pixel.
-    const progressAtTickEnd = (tick + 1) / trace.frameSequence.length
+    const progressAtTickEnd = sourcePositionProgress[tick]
     assert.equal(
       c64TrainFrameForCurve(firstStep[0], firstStep[1], lastStep[0], lastStep[1], progressAtTickEnd),
       trace.frameSequence[tick],
-      `port frame must match original $70 write at tick ${tick + 1} for tile ${tile}, entry ${entry}`,
+      `port frame must match original $70 write at natural path point ${tick + 1} for tile ${tile}, entry ${entry}`,
     )
-    if (tick < trace.frameSequence.length - 1) {
-      const halfwayToNextSourceTick = (tick + 1.5) / trace.frameSequence.length
-      assert.equal(
-        c64TrainFrameForCurve(firstStep[0], firstStep[1], lastStep[0], lastStep[1], halfwayToNextSourceTick),
-        trace.frameSequence[tick],
-        `renderer must hold the last source $70 frame between ticks for tile ${tile}, entry ${entry}, tick ${tick + 1}`,
-      )
-    }
+    const previousProgress = tick === 0 ? 0 : sourcePositionProgress[tick - 1]
+    assert.equal(
+      c64TrainFrameForCurve(firstStep[0], firstStep[1], lastStep[0], lastStep[1], (previousProgress + progressAtTickEnd) / 2),
+      tick === 0 ? trace.frameSequence[0] : trace.frameSequence[tick - 1],
+      `renderer must hold the previous source frame before the next $70 write for tile ${tile}, entry ${entry}, tick ${tick + 1}`,
+    )
     comparedFrames++
   }
 }
 assert.equal(coveredTurns.size, 8, 'the source traces cover all eight cardinal quarter-turn orientations')
-assert.equal(comparedFrames, 360, 'all 24 original curve scripts match frame-by-frame')
-// East-to-north entry: hold the initial $2A frame between the first and second
-// source tick, then switch exactly at the second tick's $70 write ($29).
-assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, 0.1), 0x2a)
-assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, 2 / 15), 0x29)
+assert.equal(comparedFrames, 360, 'all 24 original curve scripts match at source positions and in between')
+
+// The natural SPIEL→START E>N source trace independently records VIC sprite
+// coordinates and actual frame RAM. Its screen-to-route transform is x-16/y-37;
+// the resulting natural curve parameters must select the live source frames.
+const naturalTurnSamples: [number, number, number][] = [
+  [185,145,0x2a], [186,144,0x29], [187,144,0x29], [188,143,0x28],
+  [189,142,0x27], [190,142,0x26], [191,141,0x25], [192,140,0x25],
+  [193,139,0x24], [193,138,0x24], [194,137,0x23], [195,136,0x22],
+  [195,135,0x21], [196,134,0x21],
+]
+for (const [vicX, vicY, sourceFrame] of naturalTurnSamples) {
+  const routeX = vicX - 16, routeY = vicY - 37
+  const naturalProgress = 2 * Math.atan2(routeX - 168, routeY - 96) / Math.PI
+  assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, naturalProgress), sourceFrame,
+    `natural E>N VIC pose [${vicX},${vicY}] must select source frame $${sourceFrame.toString(16)}`)
+}
+assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, 0), 0x2a)
+assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, 1), 0x20)
 const straightTraces = traces.filter(trace => trace.diagonalTicks === 0)
 assert.equal(straightTraces.length, 24, 'all 24 straight source entries must be covered')
 let comparedStraightFrames = 0
@@ -112,10 +139,10 @@ const incomingTrain = {edge:ab,from:a,to:b,previousVertex:undefined,state:'movin
 const beforeBend = projectRobotOnCurve(level,incomingTrain,18,0,1,0)
 assert.ok(beforeBend.curved)
 assert.equal(beforeBend.progress,0.25)
-assert.equal(c64TrainFrameForCurve(beforeBend.incomingX,beforeBend.incomingY,beforeBend.outgoingX,beforeBend.outgoingY,beforeBend.progress),0x2b)
+assert.equal(c64TrainFrameForCurve(beforeBend.incomingX,beforeBend.incomingY,beforeBend.outgoingX,beforeBend.outgoingY,beforeBend.progress),0x2c)
 const outgoingTrain = {edge:bc,from:b,to:c,previousVertex:a,state:'moving',forcedExit:undefined} as never
 const afterBend = projectRobotOnCurve(level,outgoingTrain,24,6,0,1)
 assert.ok(afterBend.curved)
 assert.equal(afterBend.progress,0.75)
-assert.equal(c64TrainFrameForCurve(afterBend.incomingX,afterBend.incomingY,afterBend.outgoingX,afterBend.outgoingY,afterBend.progress),0x31)
+assert.equal(c64TrainFrameForCurve(afterBend.incomingX,afterBend.incomingY,afterBend.outgoingX,afterBend.outgoingY,afterBend.progress),0x30)
 console.log('C64 train matches all 936 source frame writes, holds turn frames between source ticks, and renders all 20 source frames/glyphs')
