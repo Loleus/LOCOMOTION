@@ -34,9 +34,9 @@ export function c64StationWarningColor(count: number, phase: number): string | n
   return (phase & 255) < 15 ? C64_PALETTE_RGB[7] : C64_PALETTE_RGB[10]
 }
 
-/** A1's recovered bitmap fixes the source glyph anchor relative to its
- * terminal rail. The original board raster owns the glyph's background; the
- * dynamic pass only changes its source-local color during `$6BAF` warnings. */
+/** A1's recovered source fixes the 8x8 station-cell anchor relative to its
+ * terminal rail. The original `$7321` scan stamps this cell through `$7465`; its
+ * dynamic equivalent must restore the full opaque cell before drawing warnings. */
 export function c64StationMarkerPosition(stationX: number, stationY: number, trackX: number, trackY: number): { x: number; y: number } {
   return Math.abs(trackX) >= Math.abs(trackY)
     ? { x: Math.round(stationX), y: Math.round(stationY) - 9 }
@@ -173,10 +173,15 @@ export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: strin
   }
 }
 
-/** Recolor only the source station glyph during `$6BAF` warnings. The
- * original board bitmap (built from source tile/bitmap data) already contains
- * the station label and its exact background; never synthesize a backing box. */
+/** Reproduce the station-cell part of original `$7321` → `$7465`: the
+ * source redraws one opaque 8x8 bitmap character at each station, then `$6BAF`
+ * changes the glyph color. The exported static board capture stops before
+ * `$7321`, so this exact source cell must be drawn over it. */
 export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, color = C64_PALETTE_RGB[7]) {
+  const left = Math.round(centerX) - 4
+  const top = Math.round(centerY) - 3
+  ctx.fillStyle = C64_PALETTE_RGB[0]
+  ctx.fillRect(left, top, 8, 8)
   drawC64StationGlyph(ctx, letter, centerX, centerY, color)
 }
 

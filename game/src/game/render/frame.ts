@@ -351,8 +351,8 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    // The immutable source board raster already contains each station label
-    // and backing; this pass only redraws the source glyph in its `$6BAF` color.
+    // The static board capture stops before the source `$7321` station scan.
+    // Reproduce its `$7465` 8x8 station-cell redraw and `$6BAF` glyph color.
     for (const st of level.stations) {
       const edge = st.vertex.edges[0]
       if (!edge) continue
