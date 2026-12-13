@@ -35,6 +35,9 @@ from export_c64_game_start_bitmap import (  # noqa: E402
 BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-bitmap.png'
 SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-sprites.png'
 COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train.png'
+FIRST_MOVE_BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move-bitmap.png'
+FIRST_MOVE_SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move-sprites.png'
+FIRST_MOVE_COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move.png'
 GAME_CHOOSER_WAIT = 0x8164
 START_HITBOX = 0x18
 GAME_STATE = 6
@@ -58,6 +61,21 @@ class BirthTraceCPU(JoystickTraceCPU):
                 'slotStatesBeforeBirth': bytes(self.mem[0x6C26:0x6C2D]),
             })
         super().step()
+
+
+def summarize_sprite_slots(cpu) -> dict[str, dict[str, object]]:
+    report: dict[str, dict[str, object]] = {}
+    for slot in range(8):
+        layer = render_source_sprite_pixels(cpu, {slot})
+        points = [(offset // 4 % 320, offset // 4 // 320)
+                  for offset in range(0, len(layer), 4) if layer[offset + 3]]
+        report[str(slot)] = {
+            'opaquePixels': len(points),
+            'bbox': ([min(x for x, _ in points), min(y for _, y in points),
+                     max(x for x, _ in points), max(y for _, y in points)]
+                     if points else None),
+        }
+    return report
 
 
 def run_capture(check: bool = False) -> dict[str, object]:
@@ -110,14 +128,50 @@ def run_capture(check: bool = False) -> dict[str, object]:
         cpu.step()
     active_slots = [i for i, state in enumerate(cpu.mem[0x6C26:0x6C2D]) if state == 2]
     assert active_slots, 'source $6AE5 did not leave a materialized train slot'
+    birth_capture_irq = cpu.irq_count
+    slots_at_birth_capture = bytes(cpu.mem[0x6C26:0x6C2D])
+    sprite_slots_at_birth = summarize_sprite_slots(cpu)
 
     bitmap = render_source_bitmap_pixels(cpu)
     sprites = render_source_sprite_pixels(cpu)
     composite = composite_bitmap_and_sprites(bitmap, sprites)
+    first_train_position = bytes(cpu.mem[0x781D:0x781F])
+    first_train_frame = cpu.mem[0x70]
+    move_trace_start = cpu.pc_hits.get(0x750E, 0)
+
+    # Keep following the natural game IRQ until the source train's coordinate
+    # bytes move. This is the first live $750E movement, not a direct call.
+    for instructions_to_move in range(4_000_000):
+        if bytes(cpu.mem[0x781D:0x781F]) != first_train_position:
+            break
+        cpu.step()
+    else:
+        raise RuntimeError('natural train did not move within four million further instructions')
+    first_moved_position = bytes(cpu.mem[0x781D:0x781F])
+    first_moved_frame = cpu.mem[0x70]
+    movement_calls_to_first_move = cpu.pc_hits.get(0x750E, 0) - move_trace_start
+    if movement_calls_to_first_move <= 0:
+        raise AssertionError('train coordinates changed without a natural $750E movement call')
+    first_move_irq = cpu.irq_count
+    target_irq = first_move_irq + IRQS_AFTER_BIRTH
+    while cpu.irq_count < target_irq:
+        cpu.step()
+    slots_at_first_move = bytes(cpu.mem[0x6C26:0x6C2D])
+    active_slots_at_first_move = [
+        i for i, state in enumerate(slots_at_first_move) if state == 2
+    ]
+    sprite_slots_at_first_move = summarize_sprite_slots(cpu)
+    moved_bitmap = render_source_bitmap_pixels(cpu)
+    moved_sprites = render_source_sprite_pixels(cpu)
+    moved_composite = composite_bitmap_and_sprites(moved_bitmap, moved_sprites)
+
     outputs = (
         (BITMAP_OUTPUT, png_rgb(320, 200, bitmap)),
         (SPRITE_OUTPUT, rgba_png(320, 200, sprites)),
         (COMPOSITE_OUTPUT, png_rgb(320, 200, composite)),
+        (FIRST_MOVE_BITMAP_OUTPUT, png_rgb(320, 200, moved_bitmap)),
+        (FIRST_MOVE_SPRITE_OUTPUT, rgba_png(320, 200, moved_sprites)),
+        (FIRST_MOVE_COMPOSITE_OUTPUT, png_rgb(320, 200, moved_composite)),
     )
     if check:
         for path, data in outputs:
@@ -130,17 +184,8 @@ def run_capture(check: bool = False) -> dict[str, object]:
 
     active_sprite_pixels = sum(sprites[offset + 3] != 0
                                for offset in range(0, len(sprites), 4))
-    sprite_slot_rasters = {}
-    for slot in range(8):
-        layer = render_source_sprite_pixels(cpu, {slot})
-        points = [(offset // 4 % 320, offset // 4 // 320)
-                  for offset in range(0, len(layer), 4) if layer[offset + 3]]
-        sprite_slot_rasters[str(slot)] = {
-            'opaquePixels': len(points),
-            'bbox': ([min(x for x, _ in points), min(y for _, y in points),
-                     max(x for x, _ in points), max(y for _, y in points)]
-                     if points else None),
-        }
+    moved_active_sprite_pixels = sum(moved_sprites[offset + 3] != 0
+                                     for offset in range(0, len(moved_sprites), 4))
     return {
         'sourcePath': 'natural post-depack FLT menu -> SPIEL -> START -> game IRQ',
         'startHitbox': f'${START_HITBOX:02X}',
@@ -151,20 +196,44 @@ def run_capture(check: bool = False) -> dict[str, object]:
         'instructionsUntilFirstSourceBirth': instructions + 1,
         'irqsFromStartSelectionToBirth': birth['irq'] - start_irq,
         'firstBirthPC': f'${FIRST_BIRTH_PC:04X}',
+        'sourceBirthEventsThroughFirstMove': [
+            {
+                'irq': event['irq'],
+                'destinationIndex': event['destination'],
+                'sourceSlotStatesBeforeBirth': event['slotStatesBeforeBirth'].hex(' '),
+            }
+            for event in cpu.birth_events
+        ],
         'destinationIndexAtBirth': birth['destination'],
         'sourceSlotStatesAtGameEntry': startup_slots.hex(' '),
         'sourceSlotStatesBeforeBirth': birth['slotStatesBeforeBirth'].hex(' '),
-        'sourceSlotStatesAtCapture': bytes(cpu.mem[0x6C26:0x6C2D]).hex(' '),
-        'activeTrainSlotsAtCapture': active_slots,
-        'irqsAfterBirthAtCapture': cpu.irq_count - birth['irq'],
+        'sourceSlotStatesAtBirthCapture': slots_at_birth_capture.hex(' '),
+        'activeTrainSlotsAtBirthCapture': active_slots,
+        'irqsAfterBirthAtCapture': birth_capture_irq - birth['irq'],
+        'sourceSlotStatesAtFirstMoveCapture': slots_at_first_move.hex(' '),
+        'activeTrainSlotsAtFirstMoveCapture': active_slots_at_first_move,
+        'firstLiveMovement': {
+            'instructionOffsetAfterBirthCapture': instructions_to_move + 1,
+            'sourceMovementCalls': movement_calls_to_first_move,
+            'sourcePositionBefore': list(first_train_position),
+            'sourcePositionAfter': list(first_moved_position),
+            'frameBefore': f'${first_train_frame:02X}',
+            'frameAfter': f'${first_moved_frame:02X}',
+            'irqsAfterCoordinateChangeAtCapture': cpu.irq_count - first_move_irq,
+        },
         'liveSpriteEnabled': f'${cpu.vic[0x15]:02X}',
         'liveSpriteX': cpu.vic[0],
         'liveSpriteY': cpu.vic[1],
-        'opaqueSpritePixels': active_sprite_pixels,
-        'spriteSlotRasters': sprite_slot_rasters,
+        'opaqueSpritePixelsAtBirthCapture': active_sprite_pixels,
+        'opaqueSpritePixelsAtFirstMoveCapture': moved_active_sprite_pixels,
+        'spriteSlotsAtBirthCapture': sprite_slots_at_birth,
+        'spriteSlotsAtFirstMoveCapture': sprite_slots_at_first_move,
         'bitmapLayer': str(BITMAP_OUTPUT.relative_to(ROOT)),
         'spriteLayer': str(SPRITE_OUTPUT.relative_to(ROOT)),
         'composite': str(COMPOSITE_OUTPUT.relative_to(ROOT)),
+        'firstMoveBitmapLayer': str(FIRST_MOVE_BITMAP_OUTPUT.relative_to(ROOT)),
+        'firstMoveSpriteLayer': str(FIRST_MOVE_SPRITE_OUTPUT.relative_to(ROOT)),
+        'firstMoveComposite': str(FIRST_MOVE_COMPOSITE_OUTPUT.relative_to(ROOT)),
         'note': 'The original source $6AE5 birth path ran naturally; renderer samples the current VIC bitmap and sprite RAM. No train, slot, destination, or sprite data were seeded by this probe.',
     }
 
