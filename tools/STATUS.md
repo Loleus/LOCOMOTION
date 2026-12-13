@@ -4269,3 +4269,19 @@ projection at IRQ 2254. The sprite glyph stores are original writes to byte 3,
 rows 1–6; IRQ stack checks are balanced. No `$EXTRA`/cargo routine ran. This
 connects startup to a natural first birth but does not reproduce the later
 `$20`/A crop pose or full VIC output; no production changes.
+
+50i113 (2026-12-08), full-frame crop comparison. Added
+`game/tools/c64-train-crop-fullframe-audit.ts`, which renders the A1 board and
+train through production `renderFrame()` (not a standalone sprite), then
+compares the 5× nearest-neighbor crop at the sprite-derived origin to the
+provided image. At the explicitly selected B→A pose `(60,108)` with current
+route t one pixel north and alpha 0 holding the prior projection, the
+109×102 comparison matches 10,156/11,118 RGB pixels exactly within Manhattan
+error 3 (91.35%); left/right crop regions match 91.15%/91.76%. The extracted
+crop origin is `(266,473)` in the 1600×1000 enlarged frame, calculated from
+sprite origin `(-6,+2)` rather than searched over the board. This is the first
+full static-board + production-render composition match to the supplied crop,
+not just a transparent sprite-mask match. It is strong evidence that the crop
+shows an A1 B→A `$20` pose at 5×, but the robot state is manually selected and
+not a natural scheduler/browser replay; 8.65% pixel differences remain. No
+production rendering changes; exact reported runtime cause remains open.
