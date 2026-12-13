@@ -295,6 +295,7 @@ def run_audit() -> list[dict[str, object]]:
             "sourceY": cpu.mem[0x781E],
             "vicX": cpu.vic[0],
             "vicY": cpu.vic[1],
+            "spriteEnabled": bool(cpu.vic[0x15] & 1),
             "shared1": cpu.vic[0x25] & 15,
             "shared2": cpu.vic[0x26] & 15,
             "trainColor": cpu.vic[0x27] & 15,
@@ -364,6 +365,23 @@ def run_audit() -> list[dict[str, object]]:
         raise AssertionError("expected source bitmap layout D018=$18 and multicolor sprite 0")
     if cpu.vic[0x17] & 1 or cpu.vic[0x1D] & 1:
         raise AssertionError("unexpected sprite-0 expansion in the source VIC state")
+
+    # The materialized slot starts at frame $34, whose source bitmap is blank;
+    # only the destination glyph is visible until the first $750E path step
+    # writes the directional body frame. Pin that visible birth transition.
+    birth = samples[0]
+    birth_body = mask_reserved_glyph_column(
+        birth["raster"], birth["vicX"] - 24, birth["vicY"] - 50)
+    if birth["frame"] != 0x34 or not birth["spriteEnabled"] or any(pixel != 255 for pixel in birth_body):
+        raise AssertionError("new source train should enable its sprite with blank $34 body at birth")
+    birth_glyph_count = sum(pixel != 255 for pixel in birth["raster"])
+    if birth_glyph_count != 24:
+        raise AssertionError(f"destination-A glyph should be visible alone at birth, got {birth_glyph_count} pixels")
+    first_path_step = samples[1]
+    first_body = mask_reserved_glyph_column(
+        first_path_step["raster"], first_path_step["vicX"] - 24, first_path_step["vicY"] - 50)
+    if first_path_step["frame"] != 0x20 or not any(pixel != 255 for pixel in first_body):
+        raise AssertionError("first $750E path step should make the source train body visible")
 
     # The glyph's real source footprint is an eight-byte-spaced source glyph
     # written into column 2 at rows 1..6. Verify its source bytes before the
@@ -446,7 +464,7 @@ def run_audit() -> list[dict[str, object]]:
 
 def main() -> None:
     samples = run_audit()
-    for index in (0, 80, 81, 82):
+    for index in (0, 1, 80, 81, 82):
         sample = samples[index]
         body_raster = mask_reserved_glyph_column(
             sample["raster"], sample["vicX"] - 24, sample["vicY"] - 50)
@@ -454,7 +472,7 @@ def main() -> None:
         print(
             f"step={index:02d} frame=${sample['frame']:02X} "
             f"source=(${sample['sourceAddress']:04X}; {sample['sourceX']},{sample['sourceY']}) "
-            f"VIC=({sample['vicX']},{sample['vicY']}) "
+            f"VIC=({sample['vicX']},{sample['vicY']}) enabled={int(sample['spriteEnabled'])} "
             f"ptr=${sample['pointer']:02X}->${sample['spriteAddress']:04X} "
             f"body-bbox=({x0},{y0})-({x1},{y1})"
         )
@@ -469,6 +487,7 @@ def main() -> None:
     )
     body_diffs = ", ".join(f"{i}:{samples[i]['tsVICBodyPixelMismatches']}" for i in (80, 81, 82))
     print(f"TS-equivalent body vs live VIC outside reserved column, step:differences = {body_diffs}.")
+    print(f"birth frame ${samples[0]['frame']:02X}: source sprite is enabled with {sum(value != 255 for value in samples[0]['raster'])} destination-glyph pixels and no body; first $750E step shows frame ${samples[1]['frame']:02X} body.")
     print(f"clean A1 bitmap/screen/color-RAM raster vs board asset: {a['sourceBitmapAssetPixelMismatches']} RGB pixel mismatches.")
     print(f"source bitmap + body vs TS-equivalent composite (reserved column excluded): {a['tsBodyCompositePixelMismatches']} palette-pixel mismatches.")
     print(f"source A glyph first-row pixels at movement steps 80/81/82: {[samples[i]['glyphFirstRowPixels'] for i in (80, 81, 82)]}; board bitmap/screen/color RAM remain unchanged while they move.")

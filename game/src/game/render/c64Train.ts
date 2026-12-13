@@ -159,8 +159,10 @@ export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64Cras
 }
 
 /** Draw the nearest source-authored train frame for the travel tangent. The
- * `$6AE5` goal glyph remains upright in its source-declared sprite byte. */
-export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true) {
+ * `$6AE5` goal glyph remains upright in its source-declared sprite byte. At
+ * birth the source uses blank body frame `$34`, so `showBody` may be false
+ * while the destination glyph remains visible. */
+export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true, showBody = true) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
   if (Math.abs(headingX) + Math.abs(headingY) < 1e-8) {
@@ -176,9 +178,11 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   // reserved glyph byte vertically (notably by 2.5px in frame $20).
   const left = Math.round(x) - 8
   const top = Math.round(y) - 13
-  for (let row = 0; row < 21; row++) {
-    for (let column = 0; column < 3; column++) {
-      drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)
+  if (showBody) {
+    for (let row = 0; row < 21; row++) {
+      for (let column = 0; column < 3; column++) {
+        drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)
+      }
     }
   }
   if (showDestination) {

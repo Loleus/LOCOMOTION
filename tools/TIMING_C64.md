@@ -697,3 +697,23 @@ the materialization count across Engine instances/levels. This is source-derived
 color order; exact frame timing or VIC palette hardware is not claimed.
 `npm run test:c64:palette-ring` checks the source level transitions, active
 engine materialization, renderer color, and all 13 ring positions.
+
+### Blank sprite frame at materialization (50i26)
+
+`$6AE5` initially selects animation `$34` (frame data at `$0D00`) for a new
+train. The VIC sprite is enabled, but that frame's body is blank; the separate
+destination glyph written into byte 3 is visible by itself. On the first
+`$750E` path step the script writes its directional body frame (A1's B→A uses
+`$20`), even though the train then remains stationary for the rest of its
+80-logic-tick hold. A natural-IRQ trace with controlled seed 1 finds this
+transition 1 PAL frame after birth at dividers 2 (A1/A2), and 2 frames after
+birth at divider 3 (A3). These are controlled examples, not a claim about
+hardware raster phase for every session.
+
+The Authentic C64 renderer previously drew body and destination glyph on the
+materialization frame. It now renders the source glyph alone until the first
+future logic/movement boundary, then enables the source-authored body while
+the hold continues. HD rendering and collision/active-slot timing are
+unchanged. `npm run test:c64:spawn-visibility` compares actual IRQ cases,
+checks glyph-only birth pixels and the Engine's divider-gated transition,
+and runs the source VIC raster audit; A1 body-vs-VIC parity remains 0 pixels.

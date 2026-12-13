@@ -134,6 +134,9 @@ export class Engine {
   /** $6AE5 materializations in this C64 session; $6B93-$6B9F do not reset per level. */
   private sourceSpawnCount: number
   private readonly onSourceSpawn?: (count: number) => void
+  private sourceLogicTickCount = 0
+  /** Source births occur after the movement path on their PAL frame. */
+  private sourceBodyVisibleAtTick = 1
   /** Shorten empty scheduler-only startup waits; source-oracle runs opt out. */
   private readonly trafficCompressIdle: boolean
   /** Use the original byte-coordinate collision window on campaign boards. */
@@ -349,6 +352,9 @@ export class Engine {
       dest,
       destLetter: this.level.stations[dest].letter,
       c64PaletteIndex: this.sourceSpawnCount,
+      ...(c64Destination !== undefined
+        ? { c64BodyVisible: false, c64BodyVisibleAtTick: this.sourceBodyVisibleAtTick }
+        : {}),
       home: homeIdx,
       state: 'run',
       waitT: 0,
@@ -486,6 +492,10 @@ export class Engine {
     this.clockTickElapsed += dt * ticksPerSecond
     const clockTicks = Math.floor(this.clockTickElapsed + 1e-9)
     this.clockTickElapsed -= clockTicks
+    // In the original IRQ, $6BAF materializes after $750E has already run.
+    // Even if this web slice also crosses a logic boundary, the newborn's
+    // blank $34 frame lasts until the following source movement tick.
+    this.sourceBodyVisibleAtTick = this.sourceLogicTickCount + clockTicks + 1
     let videoFrames = 0
     if (this.traffic && this.sourceTrafficEnabled) {
       this.videoFrameElapsed += dt * 50
@@ -751,7 +761,16 @@ export class Engine {
       if (this.phase === 'running') this.beginResult('levelclear')
     }
     if (this.traffic && this.sourceTrafficEnabled) {
-      for (let i = 0; i < clockTicks; i++) this.traffic.endLogic()
+      for (let i = 0; i < clockTicks; i++) {
+        this.traffic.endLogic()
+        this.sourceLogicTickCount++
+        for (const robot of this.robots) {
+          if (robot.c64BodyVisible === false &&
+              (robot.c64BodyVisibleAtTick ?? Infinity) <= this.sourceLogicTickCount) {
+            robot.c64BodyVisible = true
+          }
+        }
+      }
       // Rendering view only: scheduling lives in the traffic model, and
       // several stations may warn concurrently.
       if (videoFrames || clockTicks) {

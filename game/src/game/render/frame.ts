@@ -458,7 +458,7 @@ export function renderFrame(
         break
       }
     }
-    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo)
+    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo, r.c64BodyVisible !== false)
     else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
   }
 
