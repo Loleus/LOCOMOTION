@@ -351,15 +351,15 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    // A1's captured bitmap pins the station-cell anchor, black backing size,
-    // and source-derived yellow glyph relative to each terminal rail.
+    // The immutable source board raster already contains each station label
+    // and backing; this pass only redraws the source glyph in its `$6BAF` color.
     for (const st of level.stations) {
       const edge = st.vertex.edges[0]
       if (!edge) continue
       const other = edge.a === st.vertex ? edge.b : edge.a
       const dx = other.px - st.px
       const dy = other.py - st.py
-      const { x: labelX, y: labelY, plateWidth } = c64StationMarkerPosition(st.px, st.py, dx, dy)
+      const { x: labelX, y: labelY } = c64StationMarkerPosition(st.px, st.py, dx, dy)
       let warning = engine.traffic?.spawner.warnings[st.idx] ?? 0
       if (warning <= 0) {
         for (let i = 0; i < engine.pendingEntries.length; i++) {
@@ -379,7 +379,7 @@ export function renderFrame(
           ? C64_PALETTE_RGB[7]
           : c64StationWarningColor(warning, phase) ?? C64_PALETTE_RGB[7])
         : C64_PALETTE_RGB[sourceColor]
-      drawC64StationMarker(ctx, st.letter, labelX, labelY, plateWidth, color)
+      drawC64StationMarker(ctx, st.letter, labelX, labelY, color)
     }
     drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }
