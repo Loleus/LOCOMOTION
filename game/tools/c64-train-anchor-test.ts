@@ -154,7 +154,17 @@ for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
   }
 }
 if (firstMoveTrainPixels !== 348) throw new Error(`expected 348 first-move train pixels, got ${firstMoveTrainPixels}`)
-console.log('First natural body-visible $2A/$20 pose matches the source sprite mask and RGB exactly (348 train pixels; cursor excluded)')
+// The C glyph top-row pair is multicolor code 11, so VIC shared color $D026
+// makes it white even though this second train's local sprite color is not.
+const glyphWhitePixel = (96 * 320 + 72) * 4
+if (c64TrainColor(1) === C64_PALETTE_RGB[1]) throw new Error('second train local color should differ from the white destination glyph')
+if (![...firstMoveExpected.slice(glyphWhitePixel, glyphWhitePixel + 3)].every((value, i) => value === [255,255,255][i])) {
+  throw new Error('natural C64 destination-glyph top row is not shared-color white')
+}
+if (![...firstMoveActual.slice(glyphWhitePixel, glyphWhitePixel + 3)].every((value, i) => value === [255,255,255][i])) {
+  throw new Error('renderer must keep the destination glyph white rather than applying the train local color')
+}
+console.log('First natural body-visible $2A/$20 pose matches the source exactly; C glyph stays shared-color white while train 2 has a different local color')
 
 // A second natural curve returns the same train from vertical to horizontal.
 // Its settled source frame is $2B at VIC [211,74]; train 1 is $20 at [52,61].
