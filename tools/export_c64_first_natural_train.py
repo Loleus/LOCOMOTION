@@ -90,6 +90,7 @@ def summarize_sprite_slots(cpu) -> dict[str, dict[str, object]]:
             'frame': f'${cpu.mem[0x70 + slot]:02X}',
             'sourcePositionBytes': list(cpu.mem[0x781D + 2 * slot:0x781F + 2 * slot]),
             'vicPointer': f'${pointer:02X}',
+            'spriteDataAddress': f'${sprite_data:04X}',
             'thirdSpriteByteRows1to6': bytes(
                 cpu.mem[sprite_data + row * 3 + 2] for row in range(1, 7)
             ).hex(' '),
