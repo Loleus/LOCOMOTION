@@ -49,6 +49,12 @@ class SIDTraceCPU(startup.TracedCPU):
         self.sid_writes: list[tuple[int, int, int]] = []
         self.driver_writes: list[tuple[int, int, int, int]] = []
         self.trace_frame = 0
+        self.joystick = 0xFF
+
+    def rd(self, address: int) -> int:
+        if address == 0xDC00 and (self.mem[1] & 4) and (self.mem[1] & 3):
+            return self.joystick
+        return super().rd(address)
 
     def wr(self, address: int, value: int) -> None:
         address &= 0xFFFF
@@ -60,6 +66,13 @@ class SIDTraceCPU(startup.TracedCPU):
         if 0x7D06 <= address <= 0x7D13:
             self.driver_writes.append((self.trace_frame, pc, address, value))
         super().wr(address, value)
+
+
+def call_controlled_irqs(cpu: SIDTraceCPU, value: int, count: int) -> None:
+    cpu.joystick = value
+    for _ in range(count):
+        cpu.trace_frame += 1
+        startup.call_irq(cpu)
 
 
 def check_source() -> None:
@@ -78,8 +91,20 @@ def main() -> None:
     parser.add_argument("--level", type=int, default=1, choices=range(1, 109))
     parser.add_argument("--seed", type=int, default=1, choices=range(256))
     parser.add_argument("--control", type=lambda value: int(value, 0), default=0x1B)
-    parser.add_argument("--frames", type=int, default=600, choices=range(1, 10001))
+    parser.add_argument("--frames", type=int, default=600, choices=range(1, 10001),
+                        help="neutral source IRQs after any controlled input")
+    parser.add_argument("--switch-cell", metavar="X,Y",
+                        help="move the original cursor and FIRE on this 10x8 cell before tracing neutral IRQs")
     args = parser.parse_args()
+    switch_cell = None
+    if args.switch_cell is not None:
+        try:
+            parts = [int(part) for part in args.switch_cell.split(",")]
+            if len(parts) != 2 or not (0 <= parts[0] < 10 and 0 <= parts[1] < 8):
+                raise ValueError
+            switch_cell = (parts[0], parts[1])
+        except ValueError:
+            parser.error("--switch-cell must be X,Y within the 10x8 source board, e.g. 1,0")
     check_source()
 
     original_cpu = startup.TracedCPU
@@ -93,8 +118,26 @@ def main() -> None:
     cpu.sid_writes.clear()
     cpu.driver_writes.clear()
     count_states: collections.Counter[int] = collections.Counter()
-    for frame in range(1, args.frames + 1):
-        cpu.trace_frame = frame
+    prelude_frames = 0
+    switch_result = None
+    if switch_cell is not None:
+        x, y = switch_cell
+        tile_address = 0x78E5 + 13 * y + x
+        tile_before = cpu.mem[tile_address]
+        call_controlled_irqs(cpu, 0xF7, 5 * x)  # source joystick RIGHT
+        call_controlled_irqs(cpu, 0xFD, 5 * y)  # source joystick DOWN
+        assert (cpu.mem[0x50], cpu.mem[0x51]) == (x, y), "source joystick missed requested cell"
+        call_controlled_irqs(cpu, 0xEF, 1)      # source joystick FIRE press
+        call_controlled_irqs(cpu, 0xFF, 2)      # source joystick FIRE release
+        prelude_frames = cpu.trace_frame
+        switch_result = {
+            "cell": [x, y],
+            "mapAddress": f"${tile_address:04X}",
+            "tileBefore": tile_before,
+            "tileAfter": cpu.mem[tile_address],
+        }
+    for _ in range(args.frames):
+        cpu.trace_frame += 1
         startup.call_irq(cpu)
         count_states[cpu.mem[0x6C24]] += 1
 
@@ -112,7 +155,11 @@ def main() -> None:
         "source": "tools/unpacked_game.bin",
         "level": args.level,
         "seed": args.seed,
-        "irqFrames": args.frames,
+        "irqFrames": prelude_frames + args.frames,
+        "controlledInputPreludeFrames": prelude_frames,
+        "inputScenario": ("fire source switch cell %d,%d" % switch_cell
+                          if switch_cell is not None else "neutral"),
+        "switchAction": switch_result,
         "sidInitWrites": len(init_sid),
         "sidInitRegisters": by_register(init_sid),
         "sidGameplayWrites": len(cpu.sid_writes),

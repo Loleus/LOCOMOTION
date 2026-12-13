@@ -26,6 +26,8 @@ On the next `$7D03` service, `$7DE1` maps these IDs through `$7EAA/$7EAF` to ins
 
 A longer natural source run (`--level 2 --seed 1 --frames 5000`) observed five train-materialization requests and **two actual collision requests** from `$7168`, ID 1. Across those frames the reserved-train count ranged from 0 to 4; no input or memory patch was used to synthesize collisions. This moves collision SFX from static call-site identification to a dynamically observed source event. The run records request frames, but the collision sound itself still has not been synthesized or perceptually compared.
 
+The trace can also use the original active-low CIA joystick path to move and fire on one board cell, without directly changing game RAM: `python3 tools/c64_sid_audio_trace.py --switch-cell 1,0 --frames 20`. It starts from source A1 setup, moves the cursor to `(1,0)`, and fires through the original IRQ/input routines. The source rotates the map tile at `$78E6` from `$0F` to `$10` and writes SFX index 3 from `$719A` in trace frame 6. This confirms the switch-change sound request on a controlled source-input path. The chosen cell is a trace fixture, not a claim that this is the only switch-capable cell or a full route solution.
+
 ## Separate Fairlight FLT intro/menu player
 
 The natural post-depack FLT path is a **different** audio implementation. In the raster IRQ, `$8628` calls `$A4CE` at `$8640` when its `$8627` service divider expires. The player updates SID voices and volume/filter registers from its own `$A0xx` state/data; it is not the gameplay `$7Dxx` driver. The menu exporter runs this real IRQ path from `$8000` through the intro cards, bitmap cards, menu draw, and 23-frame wipe.
