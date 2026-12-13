@@ -22,7 +22,9 @@ The game also writes event IDs to the driver's single pending byte `$7D07`:
 
 On the next `$7D03` service, `$7DE1` maps these IDs through `$7EAA/$7EAF` to instrument pairs: 1→(1,2), 2→(3,4), 3→(5,0), 4→(6,7). `$7DFF/$7E2F` load the corresponding envelopes/pulse parameters from the pointer table at `$7EB4` and the instrument data, and the `$7E5F` player writes the voice-2/voice-3 SID registers. `$7DFB` clears the pending byte after dispatch. Since the queue is one byte, multiple unserviced requests would overwrite rather than accumulate; the frequency/priority of that case has not been measured.
 
-`python3 tools/c64_sid_audio_trace.py --frames 600` runs the original A1 setup and 600 IRQs, recording SID writes and driver-mailbox writes. For seed 1 the trace observed 30 SID initialization writes, 1,629 gameplay SID writes, and the materialization request at `$6B6D` with ID 4. This is a machine trace, not a SID emulator or an assertion about what the sound should sound like.
+`python3 tools/c64_sid_audio_trace.py --frames 600` runs the original A1 setup and 600 IRQs, recording SID writes and driver-mailbox writes. For seed 1 the trace observed 30 SID initialization writes, 1,629 gameplay SID writes, and the materialization request at `$6B6D` with ID 4. The event trace now records the source IRQ frame for each mailbox write.
+
+A longer natural source run (`--level 2 --seed 1 --frames 5000`) observed five train-materialization requests and **two actual collision requests** from `$7168`, ID 1. Across those frames the reserved-train count ranged from 0 to 4; no input or memory patch was used to synthesize collisions. This moves collision SFX from static call-site identification to a dynamically observed source event. The run records request frames, but the collision sound itself still has not been synthesized or perceptually compared.
 
 ## Separate Fairlight FLT intro/menu player
 

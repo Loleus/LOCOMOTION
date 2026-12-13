@@ -47,7 +47,8 @@ class SIDTraceCPU(startup.TracedCPU):
     def __init__(self, mem):
         super().__init__(mem)
         self.sid_writes: list[tuple[int, int, int]] = []
-        self.driver_writes: list[tuple[int, int, int]] = []
+        self.driver_writes: list[tuple[int, int, int, int]] = []
+        self.trace_frame = 0
 
     def wr(self, address: int, value: int) -> None:
         address &= 0xFFFF
@@ -57,7 +58,7 @@ class SIDTraceCPU(startup.TracedCPU):
         if io_visible and 0xD400 <= address <= 0xD418:
             self.sid_writes.append((pc, address, value))
         if 0x7D06 <= address <= 0x7D13:
-            self.driver_writes.append((pc, address, value))
+            self.driver_writes.append((self.trace_frame, pc, address, value))
         super().wr(address, value)
 
 
@@ -92,19 +93,20 @@ def main() -> None:
     cpu.sid_writes.clear()
     cpu.driver_writes.clear()
     count_states: collections.Counter[int] = collections.Counter()
-    for _ in range(args.frames):
+    for frame in range(1, args.frames + 1):
+        cpu.trace_frame = frame
         startup.call_irq(cpu)
         count_states[cpu.mem[0x6C24]] += 1
 
     event_counts: collections.Counter[str] = collections.Counter()
     event_writes = []
-    for pc, address, value in cpu.driver_writes:
+    for frame, pc, address, value in cpu.driver_writes:
         if address != 0x7D07 or value == 0:
             continue
         source = SFX_SOURCES.get(pc)
         label = source[1] if source and source[0] == value else f"unclassified source ${pc:04X}, index {value}"
         event_counts[label] += 1
-        event_writes.append({"pc": f"${pc:04X}", "index": value, "label": label})
+        event_writes.append({"frame": frame, "pc": f"${pc:04X}", "index": value, "label": label})
 
     output = {
         "source": "tools/unpacked_game.bin",
