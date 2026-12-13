@@ -53,3 +53,30 @@ for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
 }
 if (trainPixels !== 368) throw new Error(`expected 368 naturally visible train pixels, got ${trainPixels}`)
 console.log('Natural C64 turn sprite render matches source mask and RGB exactly (368 opaque train pixels; cursor excluded)')
+
+// A second natural curve returns the same train from vertical to horizontal.
+// Its settled source frame is $2B at VIC [211,74]; train 1 is $20 at [52,61].
+const secondSourceLayer = await loadImage(resolve(process.cwd(), '../tools/visuals/c64-game-first-train-second-turn-sprites.png'))
+const secondSourceCanvas = createCanvas(320, 200)
+const secondSourceCtx = secondSourceCanvas.getContext('2d')
+secondSourceCtx.drawImage(secondSourceLayer, 0, 0)
+const secondExpected = secondSourceCtx.getImageData(0, 0, 320, 200).data
+const secondPortCanvas = createCanvas(320, 200)
+const secondPortCtx = secondPortCanvas.getContext('2d')
+drawC64Train(secondPortCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, 195, 37, 1, 0, true, true, 0x2B)
+drawC64Train(secondPortCtx as unknown as CanvasRenderingContext2D, { id: 2, destLetter: 'C', c64PaletteIndex: 1 } as never, 36, 24, 0, 1, true, true, 0x20)
+const secondActual = secondPortCtx.getImageData(0, 0, 320, 200).data
+let secondTrainPixels = 0
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
+  const offset = (y * 320 + x) * 4
+  const expectedOpaque = secondExpected[offset + 3] !== 0
+  const actualOpaque = secondActual[offset + 3] !== 0
+  if (expectedOpaque || actualOpaque) secondTrainPixels++
+  if (expectedOpaque !== actualOpaque) throw new Error(`second natural turn sprite mask mismatch at (${x},${y})`)
+  if (expectedOpaque && (secondExpected[offset] !== secondActual[offset] || secondExpected[offset + 1] !== secondActual[offset + 1] || secondExpected[offset + 2] !== secondActual[offset + 2])) {
+    throw new Error(`second natural turn sprite color mismatch at (${x},${y})`)
+  }
+}
+if (secondTrainPixels !== 348) throw new Error(`expected 348 second-turn train pixels, got ${secondTrainPixels}`)
+console.log('Second natural C64 turn sprite render also matches source mask and RGB exactly (348 opaque train pixels; cursor excluded)')
