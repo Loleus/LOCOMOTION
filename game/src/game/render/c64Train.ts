@@ -131,26 +131,15 @@ function cardinalDirection(x: number, y: number): string {
   return y < 0 ? 'N' : 'S'
 }
 
-// The original scripts' per-tick sprite positions projected onto the same
-// 12px quarter-circle used by the renderer. Boundaries sit halfway between
-// consecutive source poses; linear tick fractions are not evenly spaced in
-// the circle's angular parameter because the 6502 path is pixel-quantized.
-const C64_TURN_FRAME_BOUNDARIES = [
-  0.083713823108, 0.141999806510, 0.205869601052, 0.282533408808,
-  0.348581509028, 0.415977737176, 0.5, 0.584022262824,
-  0.651418490972, 0.717466591192, 0.794130398948, 0.858000193490,
-  0.916286176892, 0.973535323940,
-] as const
-
-/** Source sprite frame at normalized quarter-turn progress. The frame
- * boundaries are derived from the original per-tick positions rather than
- * assuming that each angular fraction equals one logic tick. */
+/** Source sprite frame at normalized quarter-turn progress. A C64 curve
+ * lasts 15 movement ticks, and the projected quarter-circle parameter tracks
+ * that arc duration linearly. `ceil - 1` keeps the just-completed source frame
+ * through its tick boundary (the ROM writes $70 after moving the sprite). */
 export function c64TrainFrameForCurve(incomingX: number, incomingY: number, outgoingX: number, outgoingY: number, progress: number): number | undefined {
   const sequence = C64_TURN_FRAME_SEQUENCES[`${cardinalDirection(incomingX, incomingY)}>${cardinalDirection(outgoingX, outgoingY)}`]
   if (!sequence) return undefined
   const p = Math.max(0, Math.min(1, progress))
-  let tick = 0
-  while (tick < C64_TURN_FRAME_BOUNDARIES.length && p >= C64_TURN_FRAME_BOUNDARIES[tick]) tick++
+  const tick = Math.max(0, Math.min(sequence.length - 1, Math.ceil(p * sequence.length) - 1))
   return sequence[tick]
 }
 
