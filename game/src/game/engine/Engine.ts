@@ -131,8 +131,9 @@ export class Engine {
   private stationCooldown: number[] = []
   private trafficNextRandom: (() => number) | null = null
   private pendingCollisionRandomDraws = 0
-  /** $6AE5 materializations since the level started; $6B93-$6B9F rotate. */
-  private sourceSpawnCount = 0
+  /** $6AE5 materializations in this C64 session; $6B93-$6B9F do not reset per level. */
+  private sourceSpawnCount: number
+  private readonly onSourceSpawn?: (count: number) => void
   /** Shorten empty scheduler-only startup waits; source-oracle runs opt out. */
   private readonly trafficCompressIdle: boolean
   /** Use the original byte-coordinate collision window on campaign boards. */
@@ -152,6 +153,8 @@ export class Engine {
 
   constructor(levelIdx1: number, startScore: number, events: EngineEvents, rnd: () => number = Math.random, opts: EngineOptions = {}) {
     this.levelIdx1 = levelIdx1
+    this.sourceSpawnCount = Math.max(0, Math.floor(opts.sourceSpawnCount ?? 0))
+    this.onSourceSpawn = opts.onSourceSpawn
     this.level = buildLevel(levelIdx1 - 1)
     // C64 DATA is mapped into an 8×13 grid; HD station coordinates are in
     // board-cell units. This preserves the original station lookup tables.
@@ -228,6 +231,11 @@ export class Engine {
       stationTiles: this.sourceStationTiles,
       spawnCount: this.sourceSpawnCount,
     })
+  }
+
+  /** Session-wide source materialization count, used to continue the original color ring. */
+  get sourceMaterializationCount(): number {
+    return this.sourceSpawnCount
   }
 
   setTrainers(infiniteTime: boolean, collisionsEnabled: boolean) {
@@ -367,6 +375,12 @@ export class Engine {
       paintBorder: `hsl(${stationHue(dest)},85%,62%)`,
       paintLetter: `hsl(${stationHue(dest)},95%,80%)`,
     })
+    if (c64Destination !== undefined) {
+      // $6AE5 rotates $6B93-$6B9F at every source materialization; that ring
+      // is not reset when the next campaign level is initialized.
+      this.sourceSpawnCount++
+      this.onSourceSpawn?.(this.sourceSpawnCount)
+    }
     this.sfx(() => music.spawn())
     return true
   }
@@ -630,9 +644,6 @@ export class Engine {
         this.trafficDisplayedCrashes = this.crashesLeft
         this.traffic.frame((station, destination) => {
           if (this.liveCount() + this.crashingSlots.length < this.params.maxRobots && this.spawnRobotAt(station, destination)) {
-            // $6AE5 rotates the robot-value ring at $6B93-$6B9F on every
-            // materialization; the $71F1 pointer walks over those bytes.
-            this.sourceSpawnCount++
             live.push(this.robots[this.robots.length - 1])
           }
         })

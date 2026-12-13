@@ -156,6 +156,8 @@ export default function App() {
   // $6C0F/$6C10 are not cleared by C64 level initialization. Keep this
   // small gameplay state across retries, next levels and returning to menu.
   const trafficWarningMemory = useRef({ phase: 2, lastStation: 0 })
+  // The C64 $6B93-$6B9F robot-value/color ring survives level transitions.
+  const sourceSpawnCount = useRef(0)
   const rafRef = useRef(0)
   const lastFrameRef = useRef(0)
   const fpsRef = useRef({ frames: 0, last: 0, value: 0 })
@@ -275,6 +277,8 @@ export default function App() {
       ...effectiveTrainers(saveRef.current.settings, scoring),
       trafficWarningMemory: trafficWarningMemory.current,
       c64CollisionGeometry: true,
+      sourceSpawnCount: sourceSpawnCount.current,
+      onSourceSpawn: (count) => { sourceSpawnCount.current = count },
       scoring,
     })
     engineRef.current = engine

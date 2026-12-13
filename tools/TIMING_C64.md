@@ -680,3 +680,20 @@ the distance and the absence of jumps now match — checked by
 
 Remaining difference in assumption 12 is only the rendering shape (smooth
 arc versus C64 staircase), not the timing.
+
+### Robot color ring across spawns and campaign levels (50i25)
+
+`$6AE5` reads the current head of `$6B93-$6B9F` as the train's local VIC
+color, then rotates the 13-byte ring. Its initial data is
+`01 02 03 04 05 06 07 08 09 0A 0D 0E 0F`, but subsequent spawn colors follow
+the **rotated head**: `01, 0F, 0E, 0D, 0A, 09, ...`, not the static table
+order. Level initialization (`$69D8/$6A29/$7856/$7321`) does not restore the
+ring. `tools/c64_palette_ring_transition_oracle.py` verifies preservation
+on the same CPU for every one of 107 campaign transitions and every valid ring
+offset. The playable renderer previously used the static table order, so
+train colors after the first birth could disagree with the C64 even within a
+level. `c64TrainColor()` now resolves the live ring head, and the App carries
+the materialization count across Engine instances/levels. This is source-derived
+color order; exact frame timing or VIC palette hardware is not claimed.
+`npm run test:c64:palette-ring` checks the source level transitions, active
+engine materialization, renderer color, and all 13 ring positions.

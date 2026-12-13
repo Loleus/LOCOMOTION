@@ -11,7 +11,7 @@ export interface C64RandomGameState {
   displayedOrders: number
   displayedCrashes: number
   stationTiles: readonly number[]
-  /** Number of source materializations ($6AE5) since the level started. */
+  /** Number of source materializations ($6AE5) in the current C64 session. */
   spawnCount: number
 }
 

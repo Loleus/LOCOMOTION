@@ -6,6 +6,7 @@ import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, boardNameOf, buildGraph} from '../src/game/level'
 import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
+import {sourceRobotRingByte} from '../src/game/engine/c64RandomMemory'
 import {blitC64Raster, c64RasterBackingSize} from '../src/game/render/c64Raster'
 import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
 import c64TileSource from '../src/data/c64TileSource.json'
@@ -315,7 +316,7 @@ for (let y = 0; y < 45; y++) {
 }
 assert.deepEqual(Buffer.from(titleLogoPixels), Buffer.from(expectedTitleLogo), 'title logo must preserve the complete original crop, including its bottom wheel outline, and key only the panel fill')
 const c64Rgb = ['#000000', '#ffffff', '#883932', '#73e4ee', '#bf57bf', '#65cd65', '#5759e4', '#e2e256', '#dd8831', '#8e592e', '#ed7b62', '#5b5b5b', '#aaaaaa', '#adffad', '#75ddff', '#e2e2e2']
-assert.deepEqual(oracle.palette.map((index: number) => c64Rgb[index]), Array.from({length: 13}, (_, i) => c64TrainColor(i)), 'per-spawn train colors must match original $6B93 palette')
+assert.deepEqual(Array.from({length: 13}, (_, i) => c64Rgb[sourceRobotRingByte(0, i)]), Array.from({length: 13}, (_, i) => c64TrainColor(i)), 'per-spawn train colors must follow the original rotating $6B93 ring')
 assert.equal(isOriginalBoardName('A1'), true)
 assert.equal(isOriginalBoardName('L3'), true)
 assert.equal(isOriginalBoardName('U:TEST'), false)

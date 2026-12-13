@@ -125,6 +125,10 @@ export interface EngineOptions {
   c64CollisionGeometry?: boolean
   /** Test/oracle only: supply subsequent original $71F1 outputs. */
   trafficRandomByte?: () => number
+  /** Number of original $6AE5 materializations already made in this C64 session. */
+  sourceSpawnCount?: number
+  /** Called after each source materialization, to carry the $6B93 ring across levels. */
+  onSourceSpawn?: (count: number) => void
   /** TRAINER: freeze the countdown timer */
   infiniteTime?: boolean
   /** Whether robot collisions cause crashes (defaults to true). */

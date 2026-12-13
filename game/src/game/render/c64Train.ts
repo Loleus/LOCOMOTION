@@ -5,6 +5,7 @@
  * $C678/$6AE5/$6B93 and the original palette. Keep the browser layer limited
  * to mapping those bytes onto canvas pixels and world coordinates. */
 import type { C64CrashSprite, Robot } from '../engine/types'
+import { sourceRobotRingByte } from '../engine/c64RandomMemory'
 import trainFrames from '../../data/c64TrainFrames.json'
 import trainGlyphData from '../../data/c64TrainGlyphs.json'
 
@@ -21,7 +22,9 @@ const SOURCE_SHARED_1 = C64_PALETTE_RGB[0]
 const SOURCE_SHARED_2 = C64_PALETTE_RGB[1]
 
 export function c64TrainColor(spawnOrder: number): string {
-  const index = C64_TRAIN_PALETTE[((spawnOrder % C64_TRAIN_PALETTE.length) + C64_TRAIN_PALETTE.length) % C64_TRAIN_PALETTE.length]
+  // $6AE5 uses the current ring head, then rotates $6B93-$6B9F so the next
+  // spawn takes the old tail (15, then 14, ...), not the table's static order.
+  const index = sourceRobotRingByte(0, spawnOrder)
   return C64_PALETTE_RGB[index]
 }
 
