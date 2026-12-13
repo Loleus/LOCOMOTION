@@ -132,14 +132,14 @@ function cardinalDirection(x: number, y: number): string {
 }
 
 /** Source sprite frame at normalized quarter-turn progress. A C64 curve
- * lasts 15 movement ticks, and the projected quarter-circle parameter tracks
- * that arc duration linearly. `ceil - 1` keeps the just-completed source frame
- * through its tick boundary (the ROM writes $70 after moving the sprite). */
+ * lasts 15 movement ticks. `$70` changes only on a discrete source movement
+ * tick, while the port interpolates positions between ticks, so hold the last
+ * completed source frame throughout each in-between interval. */
 export function c64TrainFrameForCurve(incomingX: number, incomingY: number, outgoingX: number, outgoingY: number, progress: number): number | undefined {
   const sequence = C64_TURN_FRAME_SEQUENCES[`${cardinalDirection(incomingX, incomingY)}>${cardinalDirection(outgoingX, outgoingY)}`]
   if (!sequence) return undefined
   const p = Math.max(0, Math.min(1, progress))
-  const tick = Math.max(0, Math.min(sequence.length - 1, Math.ceil(p * sequence.length) - 1))
+  const tick = Math.max(0, Math.min(sequence.length - 1, Math.floor(p * sequence.length) - 1))
   return sequence[tick]
 }
 

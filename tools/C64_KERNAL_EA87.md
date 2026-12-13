@@ -140,16 +140,29 @@ efekty uboczne; nie jest to dowód o zachowaniu prawdziwego C64 ani potwierdzeni
 następnego etapu. Osobne, statyczne ustalenie o `$6F1F→SCNKEY` opisano w sekcji
 2c; ten probe nie modeluje poprawnie wejścia klawiatury.
 
-## 3. Illegal opcody — nie występują
+## 3. Opcode'y nieoficjalne — zakres statycznego CFG i rzeczywistego menu
 
-Dekoder `tools/dis6502.py` ma **151 opcodów, wyłącznie udokumentowane**;
-żadna z nazw nieudokumentowanych (`SLO`, `RLA`, `LAX`, `SAX`, `DCP`,
-`ISC`, …) nie jest w tabeli. Graf sterowania `tools/c64_cfg.py` dekoduje
-**1912 instrukcji w 0 nieznanych skoków** — każda osiągalna instrukcja
-ma udokumentowany opcode. Gdyby gra używała illegal opcodów, CFG
-zgłosiłaby je jako `???` albo nieznany skok.
+Dekoder `tools/dis6502.py` ma **151 opcodów udokumentowanych**; żadna z nazw
+złożonych nieoficjalnych operacji (`SLO`, `RLA`, `LAX`, `SAX`, `DCP`, `ISC`, …)
+nie jest w tabeli. Graf sterowania `tools/c64_cfg.py` dekoduje **1912
+instrukcji w 0 nieznanych skoków** — w zakresie tego gameplay CFG każda
+osiągalna instrukcja jest udokumentowana. Ten wniosek nie obejmował całej
+naturalnej ścieżki menu.
 
-**Odpowiedź: nie, gra nie używa illegal opcodów.**
+Nowy ślad `SPIEL → START` dochodzący do pierwszych narodzin `$6AE5` wykrył
+jeden używany opcode nieoficjalny: `$0C` w `$970F`, wykonywany **134 razy przed
+pierwszym pociągiem**. Bajty to `0C A0 00`, czyli trzybajtowy `NOP abs` z celem
+`$00A0`. Rdzeń go obsługuje: `emu6502.py` pomija operand absolutny, a
+`c64_raster_machine.py` nalicza 4 cykle; w tym miejscu cel jest zwykłą RAM i
+odczyt nie ma efektu ubocznego. Nie ma więc nieobsłużonej instrukcji na tej
+naturalnej ścieżce. To nie jest sprawca inicjalizacji glyphu: pierwszy zapis
+znaku następuje później, w `$6B63`, do `$0E45,+3*n`, przy ramce ciała `$34`.
+`tools/c64_raster_irq_oracle.py` osobno spotyka ten sam `NOP abs` 17 razy i
+przechodzi test ścieżki IRQ.
+
+**Skorygowany wniosek:** gameplay CFG nie ma złożonych illegal opcodów, ale
+naturalna ścieżka startup/menu używa nieoficjalnego `NOP abs $0C`; emulator
+obsługuje jego zachowanie potrzebne dla tego operandu.
 
 ## 4. Raster — rekordowo prosty, jeden przeskok
 

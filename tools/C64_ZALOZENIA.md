@@ -59,7 +59,7 @@ mają dowód w dokumentach (`C64_IMAGE_DIFF.md`,
 
 | Pozycja | Była | Jest | Jak |
 |---------|------|------|-----|
-| 11a `$EA87` | otwarta | rozstrzygnięta (skorygowana) | `$EA87` = `SCNKEY`; `$FFEA` = `UDTIM`; indeksowane `$A0-$A2` to tabela gry, a oracle jawnie syntetyzuje efekt skanu klawiatury; 0 illegal opcodów, 0 raster-splitów |
+| 11a `$EA87` | otwarta | rozstrzygnięta (skorygowana) | `$EA87` = `SCNKEY`; `$FFEA` = `UDTIM`; indeksowane `$A0-$A2` to tabela gry, a oracle jawnie syntetyzuje efekt skanu klawiatury; gameplay CFG nie ma złożonych illegal opcodów, naturalne menu używa obsłużonego `$0C` NOP abs; 0 raster-splitów |
 | 11b faza IRQ | otwarta (16) | rozstrzygnięta jako nieistotna | `Engine` tnie krok na obu osiach; faza przesuwa zdarzenia o stałą |
 | 11c `Engine` vs rdzeń | nie istniała | rozstrzygnięta | `test:engine:core`: scheduler zgodny do klatki 1239/913/873 |
 | 15 `$FE` / ruch | częściowa | częściowa (zawężona) | `$FE` jest w pełni zaimplementowane; zostaje niepodłączony `C64Core` |

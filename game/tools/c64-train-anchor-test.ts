@@ -1,6 +1,6 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { resolve } from 'node:path'
-import { C64_PALETTE_RGB, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
+import { C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
 
 const frame = c64TrainFrameForHeading(0, -1)
 if (frame !== 0x20) throw new Error(`source northbound frame should be $20, got $${frame.toString(16)}`)
@@ -42,6 +42,48 @@ const southboundRaster = reverseHeadingRaster(0, 1)
 if (!eastboundRaster.every((pixel, index) => pixel === westboundRaster[index])) throw new Error('180-degree horizontal reversal flips or shifts the C64 train glyph/body')
 if (!northboundRaster.every((pixel, index) => pixel === southboundRaster[index])) throw new Error('180-degree vertical reversal flips or shifts the C64 train glyph/body')
 console.log('C64 180-degree heading reversal keeps native frame and glyph pixels fixed')
+
+// Source trace at the first east-to-north turn records a software $70 change
+// before VIC's live sprite RAM/registers catch up. Compare the renderer at the
+// two *displayed* poses, not just at the software frame-table transition.
+function assertNaturalTurnEntryPose(frameId: number, vicX: number, vicY: number) {
+  const expectedCanvas = createCanvas(320, 200)
+  const expectedCtx = expectedCanvas.getContext('2d')
+  const frame = C64_TRAIN_FRAMES[frameId.toString(16)]
+  const glyph = C64_TRAIN_GLYPHS.B
+  const trainColor = c64TrainColor(0)
+  const left = vicX - 24, top = vicY - 50
+  for (let row = 0; row < 21; row++) for (let x = 0; x < 24; x++) {
+    const packed = frame[row * 3 + Math.floor(x / 8)]
+    let code = (packed >> (6 - 2 * Math.floor((x % 8) / 2))) & 3
+    const glyphRow = row - 1, glyphColumn = x - 16
+    if (glyphRow >= 0 && glyphRow < glyph.length && glyphColumn >= 0 && glyphColumn < 8) {
+      const glyphCode = (glyph[glyphRow] >> (6 - 2 * Math.floor(glyphColumn / 2))) & 3
+      if (glyphCode !== 0) code = glyphCode
+    }
+    if (code === 0) continue
+    expectedCtx.fillStyle = code === 1 ? C64_PALETTE_RGB[0] : code === 2 ? trainColor : C64_PALETTE_RGB[1]
+    expectedCtx.fillRect(left + x, top + row, 1, 1)
+  }
+  const actualCanvas = createCanvas(320, 200)
+  const actualCtx = actualCanvas.getContext('2d')
+  drawC64Train(actualCtx as unknown as CanvasRenderingContext2D,
+    { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never,
+    vicX - 16, vicY - 37, 0, 1, true, true, frameId)
+  const expected = expectedCtx.getImageData(0, 0, 320, 200).data
+  const actual = actualCtx.getImageData(0, 0, 320, 200).data
+  if (!expected.every((value, index) => value === actual[index])) {
+    const mismatch = Array.from({ length: 320 * 200 }, (_, pixel) => pixel)
+      .find(pixel => expected[pixel * 4 + 3] !== actual[pixel * 4 + 3]
+        || expected[pixel * 4] !== actual[pixel * 4]
+        || expected[pixel * 4 + 1] !== actual[pixel * 4 + 1]
+        || expected[pixel * 4 + 2] !== actual[pixel * 4 + 2])
+    throw new Error(`natural turn-entry phase $${frameId.toString(16)} mismatch at pixel ${mismatch}`)
+  }
+}
+assertNaturalTurnEntryPose(0x2A, 185, 145) // IRQs 2536–2537: VIC still displays the old pose
+assertNaturalTurnEntryPose(0x29, 186, 144) // IRQ 2538: VIC position and body update together
+console.log('Natural turn-entry VIC poses $2A@[185,145] and $29@[186,144] match exact source frame/glyph pixels')
 
 // Compare the renderer against a naturally captured source turn. VIC coordinates
 // [196,130] and [52,78] map back to route anchors [180,93] and [36,41]. The

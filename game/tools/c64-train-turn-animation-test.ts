@@ -36,11 +36,23 @@ for (const trace of curveTraces) {
       trace.frameSequence[tick],
       `port frame must match original $70 write at tick ${tick + 1} for tile ${tile}, entry ${entry}`,
     )
+    if (tick < trace.frameSequence.length - 1) {
+      const halfwayToNextSourceTick = (tick + 1.5) / trace.frameSequence.length
+      assert.equal(
+        c64TrainFrameForCurve(firstStep[0], firstStep[1], lastStep[0], lastStep[1], halfwayToNextSourceTick),
+        trace.frameSequence[tick],
+        `renderer must hold the last source $70 frame between ticks for tile ${tile}, entry ${entry}, tick ${tick + 1}`,
+      )
+    }
     comparedFrames++
   }
 }
 assert.equal(coveredTurns.size, 8, 'the source traces cover all eight cardinal quarter-turn orientations')
 assert.equal(comparedFrames, 360, 'all 24 original curve scripts match frame-by-frame')
+// East-to-north entry: hold the initial $2A frame between the first and second
+// source tick, then switch exactly at the second tick's $70 write ($29).
+assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, 0.1), 0x2a)
+assert.equal(c64TrainFrameForCurve(1, 0, 0, -1, 2 / 15), 0x29)
 const straightTraces = traces.filter(trace => trace.diagonalTicks === 0)
 assert.equal(straightTraces.length, 24, 'all 24 straight source entries must be covered')
 let comparedStraightFrames = 0
@@ -100,10 +112,10 @@ const incomingTrain = {edge:ab,from:a,to:b,previousVertex:undefined,state:'movin
 const beforeBend = projectRobotOnCurve(level,incomingTrain,18,0,1,0)
 assert.ok(beforeBend.curved)
 assert.equal(beforeBend.progress,0.25)
-assert.equal(c64TrainFrameForCurve(beforeBend.incomingX,beforeBend.incomingY,beforeBend.outgoingX,beforeBend.outgoingY,beforeBend.progress),0x2c)
+assert.equal(c64TrainFrameForCurve(beforeBend.incomingX,beforeBend.incomingY,beforeBend.outgoingX,beforeBend.outgoingY,beforeBend.progress),0x2b)
 const outgoingTrain = {edge:bc,from:b,to:c,previousVertex:a,state:'moving',forcedExit:undefined} as never
 const afterBend = projectRobotOnCurve(level,outgoingTrain,24,6,0,1)
 assert.ok(afterBend.curved)
 assert.equal(afterBend.progress,0.75)
-assert.equal(c64TrainFrameForCurve(afterBend.incomingX,afterBend.incomingY,afterBend.outgoingX,afterBend.outgoingY,afterBend.progress),0x32)
-console.log('C64 train matches 936 source writes, live $C875 frames, 20 rendered RGBA frames/glyphs, and renderer progress')
+assert.equal(c64TrainFrameForCurve(afterBend.incomingX,afterBend.incomingY,afterBend.outgoingX,afterBend.outgoingY,afterBend.progress),0x31)
+console.log('C64 train matches all 936 source frame writes, holds turn frames between source ticks, and renders all 20 source frames/glyphs')

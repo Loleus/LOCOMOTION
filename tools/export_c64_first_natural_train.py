@@ -56,6 +56,7 @@ GAME_STATE = 6
 FIRST_BIRTH_PC = 0x6AE5
 MAX_INSTRUCTIONS_TO_BIRTH = 14_000_000
 IRQS_AFTER_BIRTH = 8
+SOURCE_TRAIN_FRAMES = json.loads((ROOT / 'game/src/data/c64TrainFrames.json').read_text())
 
 
 def snapshot_sprite_window(cpu) -> dict[str, object]:
@@ -74,9 +75,15 @@ class BirthTraceCPU(JoystickTraceCPU):
         super().__init__(memory)
         self.birth_events: list[dict[str, object]] = []
         self.sprite_glyph_writes: list[dict[str, object]] = []
+        self.unofficial_trace: list[dict[str, object]] = []
+        self.trace_turn_positions = False
+        self._turn_position_write_pending = False
+        self.turn_position_trace: list[dict[str, object]] = []
 
     def wr(self, address: int, value: int) -> None:
         address &= 0xFFFF
+        if self.trace_turn_positions and address in (0x781D, 0x781E):
+            self._turn_position_write_pending = True
         if (self.birth_events and len(self.sprite_glyph_writes) < 64
                 and 0x0E45 <= address <= 0x0E5F and (address - 0x0E40) % 3 == 2):
             self.sprite_glyph_writes.append({
@@ -93,7 +100,9 @@ class BirthTraceCPU(JoystickTraceCPU):
         super().wr(address, value)
 
     def step(self) -> None:
-        if self.PC == FIRST_BIRTH_PC:
+        pc = self.PC
+        opcode = self.rd(pc)
+        if pc == FIRST_BIRTH_PC:
             self.birth_events.append({
                 'irq': self.irq_count,
                 'cycles': self.cycles,
@@ -102,8 +111,23 @@ class BirthTraceCPU(JoystickTraceCPU):
                 'slotStatesBeforeBirth': bytes(self.mem[0x6C26:0x6C2D]),
                 'frameBytesBeforeBirth': bytes(self.mem[0x70:0x77]),
                 'spriteWindowBeforeBirth': snapshot_sprite_window(self),
+                'unofficialOpcodeCountsBeforeBirth': {
+                    f'${code:02X}': count for code, count in sorted(self.unofficial_opcodes.items())
+                },
+                'lastUnofficialOpcodesBeforeBirth': self.unofficial_trace[-32:],
             })
+        prior_unofficial_total = sum(self.unofficial_opcodes.values())
+        self._turn_position_write_pending = False
         super().step()
+        if self.trace_turn_positions and self._turn_position_write_pending:
+            self.turn_position_trace.append(snapshot_turn_position(self, pc))
+        current_unofficial_total = sum(self.unofficial_opcodes.values())
+        if current_unofficial_total > prior_unofficial_total:
+            self.unofficial_trace.append({
+                'pc': f'${pc:04X}',
+                'opcode': f'${opcode:02X}',
+                'irq': self.irq_count,
+            })
 
 
 def source_sprite_third_column(cpu, slot: int) -> tuple[int, bytes]:
@@ -113,6 +137,60 @@ def source_sprite_third_column(cpu, slot: int) -> tuple[int, bytes]:
     sprite_data = vic_bank + pointer * 64
     rows = bytes(cpu.mem[sprite_data + row * 3 + 2] for row in range(1, 7))
     return pointer, rows
+
+
+def snapshot_slot0_phase(cpu) -> dict[str, object]:
+    pointer, third_column = source_sprite_third_column(cpu, 0)
+    vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
+    sprite_address = vic_bank + pointer * 64
+    sprite = bytes(cpu.mem[sprite_address:sprite_address + 63])
+    body = bytes(sprite[row * 3 + column] for row in range(21) for column in (0, 1))
+    body_matches = []
+    for frame_id, frame in SOURCE_TRAIN_FRAMES.items():
+        expected = bytes(frame[row * 3 + column] for row in range(21) for column in (0, 1))
+        if body == expected:
+            body_matches.append(f'${int(frame_id, 16):02X}')
+    source_layer = render_source_sprite_pixels(cpu, {0})
+    points = [(offset // 4 % 320, offset // 4 // 320)
+              for offset in range(0, len(source_layer), 4) if source_layer[offset + 3]]
+    return {
+        'irq': cpu.irq_count,
+        'pc': f'${cpu.PC:04X}',
+        'cycles': cpu.cycles,
+        'frameTable': f'${cpu.mem[0x70]:02X}',
+        'sourcePosition': list(cpu.mem[0x781D:0x781F]),
+        'vicPosition': [cpu.vic[0], cpu.vic[1]],
+        'spritePointer': f'${pointer:02X}',
+        'spriteDataAddress': f'${sprite_address:04X}',
+        'bodyFrameMatches': body_matches,
+        'thirdSpriteByteRows1to6': third_column.hex(' '),
+        'opaquePixels': len(points),
+        'bbox': ([min(x for x, _ in points), min(y for _, y in points),
+                  max(x for x, _ in points), max(y for _, y in points)]
+                 if points else None),
+    }
+
+
+def snapshot_turn_position(cpu, pc: int) -> dict[str, object]:
+    pointer, third_column = source_sprite_third_column(cpu, 0)
+    vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
+    sprite_address = vic_bank + pointer * 64
+    sprite = bytes(cpu.mem[sprite_address:sprite_address + 63])
+    body = bytes(sprite[row * 3 + column] for row in range(21) for column in (0, 1))
+    matches = []
+    for frame_id, frame in SOURCE_TRAIN_FRAMES.items():
+        expected = bytes(frame[row * 3 + column] for row in range(21) for column in (0, 1))
+        if body == expected:
+            matches.append(f'${int(frame_id, 16):02X}')
+    return {
+        'pc': f'${pc:04X}',
+        'irq': cpu.irq_count,
+        'sourcePosition': list(cpu.mem[0x781D:0x781F]),
+        'frameTable': f'${cpu.mem[0x70]:02X}',
+        'vicPosition': [cpu.vic[0], cpu.vic[1]],
+        'bodyFrameMatches': matches,
+        'thirdSpriteByteRows1to6': third_column.hex(' '),
+    }
 
 
 def summarize_sprite_slots(cpu) -> dict[str, dict[str, object]]:
@@ -258,6 +336,9 @@ def run_capture(check: bool = False) -> dict[str, object]:
             'spriteDataBytes': sprite_bytes.hex(' '),
             'thirdSpriteByteRows1to6': third_column.hex(' '),
             'vicSpriteEnableMask': f'${cpu.vic[0x15]:02X}',
+            'unofficialOpcodeCounts': {
+                f'${code:02X}': count for code, count in sorted(cpu.unofficial_opcodes.items())
+            },
             'opaquePixels': len(points),
             'bbox': ([min(x for x, _ in points), min(y for _, y in points),
                       max(x for x, _ in points), max(y for _, y in points)]
@@ -353,6 +434,24 @@ def run_capture(check: bool = False) -> dict[str, object]:
     first_turn_frame = cpu.mem[0x70]
     first_turn_position = bytes(cpu.mem[0x781D:0x781F])
     first_turn_irq = cpu.irq_count
+    # Pin the frame-table transition against the actual live sprite RAM and VIC
+    # registers. The source may update these on different IRQs, so don't infer
+    # rendered pixels from $70 alone. This is the first east-to-north turn tick.
+    cpu.trace_turn_positions = True
+    cpu.turn_position_trace.append(snapshot_turn_position(cpu, cpu.PC))
+    first_turn_entry_phases = [snapshot_slot0_phase(cpu)]
+    for irq_delta in range(1, 5):
+        target_irq = first_turn_irq + irq_delta
+        while cpu.irq_count < target_irq:
+            cpu.step()
+        first_turn_entry_phases.append(snapshot_slot0_phase(cpu))
+    assert first_turn_entry_phases[0]['frameTable'] == '$29'
+    assert first_turn_entry_phases[0]['bodyFrameMatches'] == ['$2A']
+    assert first_turn_entry_phases[0]['vicPosition'] == [185, 145]
+    assert first_turn_entry_phases[2]['bodyFrameMatches'] == ['$29']
+    assert first_turn_entry_phases[2]['vicPosition'] == [186, 144]
+    assert all(phase['thirdSpriteByteRows1to6'] == '3c 33 3c 33 33 3c'
+               for phase in first_turn_entry_phases), 'destination glyph bytes changed during turn entry'
     turn_frame_sequence = [first_moved_frame, first_turn_frame]
     record_slot0_turn_pose(first_turn_frame, first_turn_position)
     last_observed_frame = first_turn_frame
@@ -370,6 +469,7 @@ def run_capture(check: bool = False) -> dict[str, object]:
     turn_completion_frame = cpu.mem[0x70]
     turn_completion_position = bytes(cpu.mem[0x781D:0x781F])
     turn_completion_irq = cpu.irq_count
+    cpu.trace_turn_positions = False
     target_irq = turn_completion_irq + IRQS_AFTER_BIRTH
     while cpu.irq_count < target_irq:
         cpu.step()
@@ -481,6 +581,8 @@ def run_capture(check: bool = False) -> dict[str, object]:
                 'destinationIndex': event['destination'],
                 'sourceSlotStatesBeforeBirth': event['slotStatesBeforeBirth'].hex(' '),
                 'frameBytesBeforeBirth': event['frameBytesBeforeBirth'].hex(' '),
+                'unofficialOpcodeCountsBeforeBirth': event['unofficialOpcodeCountsBeforeBirth'],
+                'lastUnofficialOpcodesBeforeBirth': event['lastUnofficialOpcodesBeforeBirth'],
                 'spriteWindowBeforeBirth': event['spriteWindowBeforeBirth'],
                 'materializedSlot': event.get('materializedSlot'),
                 'slotStatesAfterMaterialization': event.get('slotStatesAfterMaterialization', b'').hex(' '),
@@ -530,6 +632,8 @@ def run_capture(check: bool = False) -> dict[str, object]:
             'irqsFromFirstFrameChangeToCompletion': turn_completion_irq - first_turn_irq,
             'turnFrameSequence': [f'${frame:02X}' for frame in turn_frame_sequence],
             'slot0ThirdByteTrace': turn_sprite_frame_trace,
+            'entryPhases': first_turn_entry_phases,
+            'positionTrace': cpu.turn_position_trace,
             'completionPosition': list(turn_completion_position),
             'completionFrame': f'${turn_completion_frame:02X}',
             'instructionsUntilCompletion': instructions_to_turn_end + 1,
