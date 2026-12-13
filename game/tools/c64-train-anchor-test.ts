@@ -80,3 +80,29 @@ for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
 }
 if (secondTrainPixels !== 348) throw new Error(`expected 348 second-turn train pixels, got ${secondTrainPixels}`)
 console.log('Second natural C64 turn sprite render also matches source mask and RGB exactly (348 opaque train pixels; cursor excluded)')
+
+// In the natural birth, the glyph is visible for one IRQ before the body bytes
+// are copied: frame data is still $34, and only the B destination glyph exists.
+const firstVisibleLayer = await loadImage(resolve(process.cwd(), '../tools/visuals/c64-game-first-natural-train-first-visible-sprites.png'))
+const firstVisibleSourceCanvas = createCanvas(320, 200)
+const firstVisibleSourceCtx = firstVisibleSourceCanvas.getContext('2d')
+firstVisibleSourceCtx.drawImage(firstVisibleLayer, 0, 0)
+const firstVisibleExpected = firstVisibleSourceCtx.getImageData(0, 0, 320, 200).data
+const firstVisiblePortCanvas = createCanvas(320, 200)
+const firstVisiblePortCtx = firstVisiblePortCanvas.getContext('2d')
+drawC64Train(firstVisiblePortCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, 108, 108, 1, 0, true, false, 0x34)
+const firstVisibleActual = firstVisiblePortCtx.getImageData(0, 0, 320, 200).data
+let firstVisiblePixels = 0
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
+  const offset = (y * 320 + x) * 4
+  const expectedOpaque = firstVisibleExpected[offset + 3] !== 0
+  const actualOpaque = firstVisibleActual[offset + 3] !== 0
+  if (expectedOpaque || actualOpaque) firstVisiblePixels++
+  if (expectedOpaque !== actualOpaque) throw new Error(`birth glyph-only mask mismatch at (${x},${y})`)
+  if (expectedOpaque && (firstVisibleExpected[offset] !== firstVisibleActual[offset] || firstVisibleExpected[offset + 1] !== firstVisibleActual[offset + 1] || firstVisibleExpected[offset + 2] !== firstVisibleActual[offset + 2])) {
+    throw new Error(`birth glyph-only color mismatch at (${x},${y})`)
+  }
+}
+if (firstVisiblePixels !== 24) throw new Error(`expected 24 glyph-only birth pixels, got ${firstVisiblePixels}`)
+console.log('Natural birth glyph-only sprite also matches the port exactly (24 pixels before body appears)')

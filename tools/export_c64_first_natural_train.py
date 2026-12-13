@@ -35,6 +35,12 @@ from export_c64_game_start_bitmap import (  # noqa: E402
 BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-bitmap.png'
 SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-sprites.png'
 COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train.png'
+FIRST_IRQ_BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-first-irq-bitmap.png'
+FIRST_IRQ_SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-first-irq-sprites.png'
+FIRST_IRQ_COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-first-irq.png'
+FIRST_VISIBLE_BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-first-visible-bitmap.png'
+FIRST_VISIBLE_SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-first-visible-sprites.png'
+FIRST_VISIBLE_COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train-first-visible.png'
 FIRST_MOVE_BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move-bitmap.png'
 FIRST_MOVE_SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move-sprites.png'
 FIRST_MOVE_COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move.png'
@@ -52,10 +58,39 @@ MAX_INSTRUCTIONS_TO_BIRTH = 14_000_000
 IRQS_AFTER_BIRTH = 8
 
 
+def snapshot_sprite_window(cpu) -> dict[str, object]:
+    vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
+    screen_base = vic_bank + ((cpu.vic[0x18] >> 4) & 0x0F) * 0x400
+    pointer_base = screen_base + 0x3F8
+    return {
+        'vicBank': f'${vic_bank:04X}',
+        'spritePointers': [f'${cpu.mem[(pointer_base + slot) & 0xFFFF]:02X}' for slot in range(8)],
+        'memoryE00toE7F': bytes(cpu.mem[0x0E00:0x0E80]).hex(' '),
+    }
+
+
 class BirthTraceCPU(JoystickTraceCPU):
     def __init__(self, memory: bytes | bytearray):
         super().__init__(memory)
-        self.birth_events: list[dict[str, int]] = []
+        self.birth_events: list[dict[str, object]] = []
+        self.sprite_glyph_writes: list[dict[str, object]] = []
+
+    def wr(self, address: int, value: int) -> None:
+        address &= 0xFFFF
+        if (self.birth_events and len(self.sprite_glyph_writes) < 64
+                and 0x0E45 <= address <= 0x0E5F and (address - 0x0E40) % 3 == 2):
+            self.sprite_glyph_writes.append({
+                'pc': f'${self.PC:04X}',
+                'irq': self.irq_count,
+                'frame': f'${self.mem[0x70]:02X}',
+                'address': f'${address:04X}',
+                'value': f'${value & 255:02X}',
+                'slotStates': bytes(self.mem[0x6C26:0x6C2D]).hex(' '),
+                'vicSpriteEnableMask': f'${self.vic[0x15]:02X}',
+                'vicX': self.vic[0],
+                'vicY': self.vic[1],
+            })
+        super().wr(address, value)
 
     def step(self) -> None:
         if self.PC == FIRST_BIRTH_PC:
@@ -65,6 +100,8 @@ class BirthTraceCPU(JoystickTraceCPU):
                 'x': self.X,
                 'destination': self.mem[0x6C22],
                 'slotStatesBeforeBirth': bytes(self.mem[0x6C26:0x6C2D]),
+                'frameBytesBeforeBirth': bytes(self.mem[0x70:0x77]),
+                'spriteWindowBeforeBirth': snapshot_sprite_window(self),
             })
         super().step()
 
@@ -135,24 +172,104 @@ def run_capture(check: bool = False) -> dict[str, object]:
 
     start_irq = cpu.irq_count
     startup_slots = bytes(cpu.mem[0x6C26:0x6C2D])
+    materialized_slot = None
+    sprite_window_at_materialization = None
+    first_birth_instruction_offset = None
     for instructions in range(MAX_INSTRUCTIONS_TO_BIRTH):
-        if cpu.birth_events:
-            break
         cpu.step()
+        if cpu.birth_events and first_birth_instruction_offset is None:
+            first_birth_instruction_offset = instructions + 1
+        if not cpu.birth_events:
+            continue
+        before_states = cpu.birth_events[0]['slotStatesBeforeBirth']
+        transitions = [slot for slot, before in enumerate(before_states)
+                       if before != 2 and cpu.mem[0x6C26 + slot] == 2]
+        if transitions:
+            materialized_slot = transitions[0]
+            sprite_window_at_materialization = snapshot_sprite_window(cpu)
+            break
     else:
         raise RuntimeError(
-            f'no natural $6AE5 train birth within {MAX_INSTRUCTIONS_TO_BIRTH:,} instructions; '
+            f'no natural $6AE5 train birth/materialized slot within {MAX_INSTRUCTIONS_TO_BIRTH:,} instructions; '
             f'PC=${cpu.PC:04X}, state=${cpu.mem[0x9E0C]:02X}, '
             f'slots={bytes(cpu.mem[0x6C26:0x6C2D]).hex(" ")}')
 
     birth = cpu.birth_events[0]
+    assert materialized_slot is not None and sprite_window_at_materialization is not None
+    assert first_birth_instruction_offset is not None
+    birth['materializedSlot'] = materialized_slot
+    birth['slotStatesAfterMaterialization'] = bytes(cpu.mem[0x6C26:0x6C2D])
+    birth['frameBytesAtMaterialization'] = bytes(cpu.mem[0x70:0x77])
+    birth['spriteWindowAtMaterialization'] = sprite_window_at_materialization
     assert cpu.mem[0x9E0C] == GAME_STATE
-    # The original materializer claims a real slot, then the source IRQ copies
-    # the original frame bytes to VIC RAM and updates live sprite registers.
-    post_birth_irq = cpu.irq_count
-    target_irq = post_birth_irq + IRQS_AFTER_BIRTH
-    while cpu.irq_count < target_irq:
+    # The slot claim precedes the source's six destination-glyph stores; compare
+    # the pre-birth and immediate post-claim RAM after the first IRQ runs them.
+    first_train_base = int(birth['spriteWindowBeforeBirth']['spritePointers'][materialized_slot][1:], 16) * 64
+    before_ram = bytes.fromhex(birth['spriteWindowBeforeBirth']['memoryE00toE7F'])
+    at_claim_ram = bytes.fromhex(birth['spriteWindowAtMaterialization']['memoryE00toE7F'])
+    assert before_ram[first_train_base - 0x0E00 + 5] == 0
+    assert at_claim_ram[first_train_base - 0x0E00 + 5] == 0
+    # Finish the natural $6AE5 glyph stores, then capture one IRQ later while
+    # the source frame is still the blank-body birth frame where possible.
+    for _ in range(20_000):
+        if len(cpu.sprite_glyph_writes) >= 6:
+            break
         cpu.step()
+    else:
+        raise AssertionError('natural $6AE5 did not write all six destination glyph bytes')
+    first_irq_target = birth['irq'] + 1
+    while cpu.irq_count < first_irq_target:
+        cpu.step()
+    first_irq_elapsed = cpu.irq_count - birth['irq']
+    first_irq_slots = summarize_sprite_slots(cpu)
+    first_irq_bitmap = render_source_bitmap_pixels(cpu)
+    first_irq_sprites = render_source_sprite_pixels(cpu)
+    first_irq_composite = composite_bitmap_and_sprites(first_irq_bitmap, first_irq_sprites)
+
+    birth_frame_trace: list[dict[str, object]] = []
+    first_visible_capture: dict[str, object] | None = None
+    first_visible_bitmap = first_visible_sprites = first_visible_composite = b''
+    for elapsed in range(1, IRQS_AFTER_BIRTH + 1):
+        target_irq = birth['irq'] + elapsed
+        while cpu.irq_count < target_irq:
+            cpu.step()
+        frame = cpu.mem[0x70 + materialized_slot]
+        position = bytes(cpu.mem[0x781D + 2 * materialized_slot:0x781F + 2 * materialized_slot])
+        pointer, third_column = source_sprite_third_column(cpu, materialized_slot)
+        slot_layer = render_source_sprite_pixels(cpu, {materialized_slot})
+        points = [(offset // 4 % 320, offset // 4 // 320)
+                  for offset in range(0, len(slot_layer), 4) if slot_layer[offset + 3]]
+        pose = {
+            'irqsAfterBirth': elapsed,
+            'frame': f'${frame:02X}',
+            'sourcePositionBytes': list(position),
+            'vicPointer': f'${pointer:02X}',
+            'thirdSpriteByteRows1to6': third_column.hex(' '),
+            'vicSpriteEnableMask': f'${cpu.vic[0x15]:02X}',
+            'opaquePixels': len(points),
+            'bbox': ([min(x for x, _ in points), min(y for _, y in points),
+                      max(x for x, _ in points), max(y for _, y in points)]
+                     if points else None),
+        }
+        birth_frame_trace.append(pose)
+        if points and first_visible_capture is None:
+            first_visible_capture = pose
+            first_visible_bitmap = render_source_bitmap_pixels(cpu)
+            first_visible_sprites = render_source_sprite_pixels(cpu)
+            first_visible_composite = composite_bitmap_and_sprites(first_visible_bitmap, first_visible_sprites)
+    if first_visible_capture is None:
+        raise AssertionError('natural train sprite stayed invisible for all eight IRQs after birth')
+
+    expected_glyph = bytes.fromhex('3c 33 3c 33 33 3c')
+    expected_glyph_addresses = [first_train_base + 5 + 3 * row for row in range(6)]
+    first_birth_glyph_writes = cpu.sprite_glyph_writes[:6]
+    actual_glyph_addresses = [int(write['address'][1:], 16) for write in first_birth_glyph_writes]
+    assert actual_glyph_addresses == expected_glyph_addresses, (
+        f'first $6AE5 glyph writes {actual_glyph_addresses!r} do not match '
+        f'train sprite addresses {expected_glyph_addresses!r}')
+    assert bytes(int(write['value'][1:], 16) for write in first_birth_glyph_writes) == expected_glyph
+    assert all(write['pc'] == '$6B63' and write['frame'] == '$34' for write in first_birth_glyph_writes)
+    birth['firstGlyphWrites'] = first_birth_glyph_writes
     active_slots = [i for i, state in enumerate(cpu.mem[0x6C26:0x6C2D]) if state == 2]
     assert active_slots, 'source $6AE5 did not leave a materialized train slot'
     birth_capture_irq = cpu.irq_count
@@ -300,6 +417,12 @@ def run_capture(check: bool = False) -> dict[str, object]:
         (BITMAP_OUTPUT, png_rgb(320, 200, bitmap)),
         (SPRITE_OUTPUT, rgba_png(320, 200, sprites)),
         (COMPOSITE_OUTPUT, png_rgb(320, 200, composite)),
+        (FIRST_IRQ_BITMAP_OUTPUT, png_rgb(320, 200, first_irq_bitmap)),
+        (FIRST_IRQ_SPRITE_OUTPUT, rgba_png(320, 200, first_irq_sprites)),
+        (FIRST_IRQ_COMPOSITE_OUTPUT, png_rgb(320, 200, first_irq_composite)),
+        (FIRST_VISIBLE_BITMAP_OUTPUT, png_rgb(320, 200, first_visible_bitmap)),
+        (FIRST_VISIBLE_SPRITE_OUTPUT, rgba_png(320, 200, first_visible_sprites)),
+        (FIRST_VISIBLE_COMPOSITE_OUTPUT, png_rgb(320, 200, first_visible_composite)),
         (FIRST_MOVE_BITMAP_OUTPUT, png_rgb(320, 200, moved_bitmap)),
         (FIRST_MOVE_SPRITE_OUTPUT, rgba_png(320, 200, moved_sprites)),
         (FIRST_MOVE_COMPOSITE_OUTPUT, png_rgb(320, 200, moved_composite)),
@@ -330,7 +453,8 @@ def run_capture(check: bool = False) -> dict[str, object]:
         'startupInstructions': startup_steps,
         'mainMenuWipeInstructions': main_wipe_steps,
         'gameChooserWipeInstructions': chooser_wipe_steps,
-        'instructionsUntilFirstSourceBirth': instructions + 1,
+        'instructionsUntilFirstSourceBirth': first_birth_instruction_offset,
+        'instructionsFromFirstBirthToSlotMaterialization': instructions + 1 - first_birth_instruction_offset,
         'irqsFromStartSelectionToBirth': birth['irq'] - start_irq,
         'firstBirthPC': f'${FIRST_BIRTH_PC:04X}',
         'sourceBirthEventsObservedThroughSecondTurn': [
@@ -338,15 +462,31 @@ def run_capture(check: bool = False) -> dict[str, object]:
                 'irq': event['irq'],
                 'destinationIndex': event['destination'],
                 'sourceSlotStatesBeforeBirth': event['slotStatesBeforeBirth'].hex(' '),
+                'frameBytesBeforeBirth': event['frameBytesBeforeBirth'].hex(' '),
+                'spriteWindowBeforeBirth': event['spriteWindowBeforeBirth'],
+                'materializedSlot': event.get('materializedSlot'),
+                'slotStatesAfterMaterialization': event.get('slotStatesAfterMaterialization', b'').hex(' '),
+                'frameBytesAtMaterialization': event.get('frameBytesAtMaterialization', b'').hex(' '),
+                'spriteWindowAtMaterialization': event.get('spriteWindowAtMaterialization'),
+                'firstGlyphWrites': event.get('firstGlyphWrites', []),
             }
             for event in cpu.birth_events
         ],
+        'spriteGlyphWriteTrace': cpu.sprite_glyph_writes,
         'destinationIndexAtBirth': birth['destination'],
         'sourceSlotStatesAtGameEntry': startup_slots.hex(' '),
         'sourceSlotStatesBeforeBirth': birth['slotStatesBeforeBirth'].hex(' '),
         'sourceSlotStatesAtBirthCapture': slots_at_birth_capture.hex(' '),
         'activeTrainSlotsAtBirthCapture': active_slots,
         'irqsAfterBirthAtCapture': birth_capture_irq - birth['irq'],
+        'firstIrqAfterBirth': {
+            'irqsAfterBirth': first_irq_elapsed,
+            'spriteSlots': first_irq_slots,
+            'opaqueSpritePixels': sum(first_irq_sprites[offset + 3] != 0
+                                      for offset in range(0, len(first_irq_sprites), 4)),
+        },
+        'birthFrameTrace': birth_frame_trace,
+        'firstVisibleTrainSprite': first_visible_capture,
         'sourceSlotStatesAtFirstMoveCapture': slots_at_first_move.hex(' '),
         'activeTrainSlotsAtFirstMoveCapture': active_slots_at_first_move,
         'firstLiveMovement': {
@@ -398,6 +538,12 @@ def run_capture(check: bool = False) -> dict[str, object]:
         'bitmapLayer': str(BITMAP_OUTPUT.relative_to(ROOT)),
         'spriteLayer': str(SPRITE_OUTPUT.relative_to(ROOT)),
         'composite': str(COMPOSITE_OUTPUT.relative_to(ROOT)),
+        'firstIrqBitmapLayer': str(FIRST_IRQ_BITMAP_OUTPUT.relative_to(ROOT)),
+        'firstIrqSpriteLayer': str(FIRST_IRQ_SPRITE_OUTPUT.relative_to(ROOT)),
+        'firstIrqComposite': str(FIRST_IRQ_COMPOSITE_OUTPUT.relative_to(ROOT)),
+        'firstVisibleBitmapLayer': str(FIRST_VISIBLE_BITMAP_OUTPUT.relative_to(ROOT)),
+        'firstVisibleSpriteLayer': str(FIRST_VISIBLE_SPRITE_OUTPUT.relative_to(ROOT)),
+        'firstVisibleComposite': str(FIRST_VISIBLE_COMPOSITE_OUTPUT.relative_to(ROOT)),
         'firstMoveBitmapLayer': str(FIRST_MOVE_BITMAP_OUTPUT.relative_to(ROOT)),
         'firstMoveSpriteLayer': str(FIRST_MOVE_SPRITE_OUTPUT.relative_to(ROOT)),
         'firstMoveComposite': str(FIRST_MOVE_COMPOSITE_OUTPUT.relative_to(ROOT)),

@@ -6,7 +6,7 @@ The runtime `game/public/gfx/c64/menu-original-screen.png` is a 320×200 German 
 
 The two text masks and their transparent ink layers come from the executed source glyph blitter. Bitmap title cards remain clearly identified as candidates where the natural boot path is not established. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md), [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md), and [`C64_INTRO_PLAYBACK_AUDIT.md`](C64_INTRO_PLAYBACK_AUDIT.md) for evidence and limitations.
 
-There are 109 reference PNGs and 97 runtime C64 PNGs in this gallery (206 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
+There are 115 reference PNGs and 97 runtime C64 PNGs in this gallery (212 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
 
 ## Reference / extracted source images
 
@@ -309,6 +309,30 @@ There are 109 reference PNGs and 97 runtime C64 PNGs in this gallery (206 total,
 <td align="center"><a href="../tools/visuals/c64-game-first-natural-train-sprites.png"><img src="../tools/visuals/c64-game-first-natural-train-sprites.png" alt="c64-game-first-natural-train-sprites.png" width="150"></a><br><code>c64-game-first-natural-train-sprites.png</code><br><small>320x200</small></td>
 
 <td align="center"><a href="../tools/visuals/c64-game-first-natural-train.png"><img src="../tools/visuals/c64-game-first-natural-train.png" alt="c64-game-first-natural-train.png" width="150"></a><br><code>c64-game-first-natural-train.png</code><br><small>320x200</small></td>
+
+<td></td>
+
+</tr>
+
+<tr>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-natural-train-first-irq-bitmap.png"><img src="../tools/visuals/c64-game-first-natural-train-first-irq-bitmap.png" alt="c64-game-first-natural-train-first-irq-bitmap.png" width="150"></a><br><code>c64-game-first-natural-train-first-irq-bitmap.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-natural-train-first-irq-sprites.png"><img src="../tools/visuals/c64-game-first-natural-train-first-irq-sprites.png" alt="c64-game-first-natural-train-first-irq-sprites.png" width="150"></a><br><code>c64-game-first-natural-train-first-irq-sprites.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-natural-train-first-irq.png"><img src="../tools/visuals/c64-game-first-natural-train-first-irq.png" alt="c64-game-first-natural-train-first-irq.png" width="150"></a><br><code>c64-game-first-natural-train-first-irq.png</code><br><small>320x200</small></td>
+
+<td></td>
+
+</tr>
+
+<tr>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-natural-train-first-visible-bitmap.png"><img src="../tools/visuals/c64-game-first-natural-train-first-visible-bitmap.png" alt="c64-game-first-natural-train-first-visible-bitmap.png" width="150"></a><br><code>c64-game-first-natural-train-first-visible-bitmap.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-natural-train-first-visible-sprites.png"><img src="../tools/visuals/c64-game-first-natural-train-first-visible-sprites.png" alt="c64-game-first-natural-train-first-visible-sprites.png" width="150"></a><br><code>c64-game-first-natural-train-first-visible-sprites.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-natural-train-first-visible.png"><img src="../tools/visuals/c64-game-first-natural-train-first-visible.png" alt="c64-game-first-natural-train-first-visible.png" width="150"></a><br><code>c64-game-first-natural-train-first-visible.png</code><br><small>320x200</small></td>
 
 <td></td>
 
