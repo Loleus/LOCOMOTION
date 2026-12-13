@@ -1,0 +1,45 @@
+# SID-audio source audit — gameplay driver vs Fairlight intro/menu
+
+This is an **inspection only**. No SID sound has been added to the port. The trace confirms that the sound code and data are intentional, and that some gameplay state explicitly drives the audio. It does not yet identify the separate inter-board track or synthesize the SID waveform.
+
+## Gameplay `$7D00` driver
+
+The original gameplay image has a compact driver and data block at `$7D00–$7F7B`:
+
+- `$6912` calls `$7D00` during game setup. `$7D15` initializes its state bytes and `$7D30–$7D57` initializes all 25 SID registers `$D400–$D418` (30 writes, including the repeated gate/filter writes).
+- Every active game IRQ calls `$7D03` at `$6DCB`, before the normal scheduler/movement chain. `$7D03` jumps to `$7D5B`; this services the one-byte SFX request, updates its two sound lanes, advances its fractional clock, and services a separate continuous train loop. A nonzero IRQ guard at `$6DC7` branches around the normal audio tick.
+- `$6DCE–$6DD1` copies `$6C24` to `$7D06` after that frame's audio service. `$6C24` is the reserved in-flight train-slot count, including slots retained during crash cleanup. `$7D80` uses this as the train-loop level: when nonzero it gates voice 1 and walks the pattern at `$7F59`, writing `$D401` (frequency high), `$D416` (filter cutoff), and, when the count changes, `$D406` (envelope). Thus train reservations directly affect the loop; this is not an unrelated leftover routine.
+- `$7D08` is the audio clock increment. Level setup derives it from the level speed at `$6A63`; the active IRQ refreshes it from `$36` at `$6DF2`, or writes `$50` at `$6DFF` when both the turbo request `$53` and its gate `$37` are set. `$7D5B` accumulates `$7D08` into `$7D09/$7D0D`. So level speed and turbo affect the audio sequencer's pacing. This is a clear game → audio dependency.
+
+The game also writes event IDs to the driver's single pending byte `$7D07`:
+
+| `$7D07` | Source write | Source context |
+|---:|---:|---|
+| 1 | `$7168` | collision path in `$70CF` |
+| 2 | `$7578` | correct-station delivery path in `$7559` |
+| 3 | `$719A` | successful track/switch change |
+| 4 | `$6B6D` | train materialization |
+
+On the next `$7D03` service, `$7DE1` maps these IDs through `$7EAA/$7EAF` to instrument pairs: 1→(1,2), 2→(3,4), 3→(5,0), 4→(6,7). `$7DFF/$7E2F` load the corresponding envelopes/pulse parameters from the pointer table at `$7EB4` and the instrument data, and the `$7E5F` player writes the voice-2/voice-3 SID registers. `$7DFB` clears the pending byte after dispatch. Since the queue is one byte, multiple unserviced requests would overwrite rather than accumulate; the frequency/priority of that case has not been measured.
+
+`python3 tools/c64_sid_audio_trace.py --frames 600` runs the original A1 setup and 600 IRQs, recording SID writes and driver-mailbox writes. For seed 1 the trace observed 30 SID initialization writes, 1,629 gameplay SID writes, and the materialization request at `$6B6D` with ID 4. This is a machine trace, not a SID emulator or an assertion about what the sound should sound like.
+
+## Separate Fairlight FLT intro/menu player
+
+The natural post-depack FLT path is a **different** audio implementation. In the raster IRQ, `$8628` calls `$A4CE` at `$8640` when its `$8627` service divider expires. The player updates SID voices and volume/filter registers from its own `$A0xx` state/data; it is not the gameplay `$7Dxx` driver. The menu exporter runs this real IRQ path from `$8000` through the intro cards, bitmap cards, menu draw, and 23-frame wipe.
+
+`python3 tools/c64_flt_sid_audio_trace.py` repeats that natural source path and records writes. For the checked FLT route it reaches the menu after **5,173,736 instructions**, runs **969 raster IRQs**, calls `$A4CE` **894** times, and records **16,782 writes** to SID registers. This confirms active SID playback across the audited FLT intro/menu route. It does not decode audio samples or prove that the same track continues during a level transition.
+
+The FLT player is called from the raster IRQ, so its instruction time is part of the original IRQ's CPU/raster timing. Our existing raster model accounts for instruction cycles but does not emulate SID output, sprite DMA steals, or cycle-exact VIC pixels. Removing or replacing the player can therefore change timing even if the visible game state is otherwise the same.
+
+## Does audio drive game rules, or vice versa?
+
+Confirmed direction: game events, the reserved train count, the level speed, and turbo write inputs that the gameplay audio driver consumes. In the inspected gameplay path, SID writes are outputs; no readback path from SID registers into score, routing, collisions, or RNG has been found. The driver's RAM variables are otherwise local to the sound code except for the explicit inputs listed above. That supports “gameplay drives the sound,” not “sound controls train rules,” while remaining short of a whole-program proof for other loaded screens.
+
+The FLT music player runs before screen/menu work inside the raster IRQ; its cycle cost can affect raster phase. The gameplay player also runs before the scheduler and movement code. Neither trace is cycle-exact hardware output, so the sound routine's exact effect on raster-visible timing is not fully quantified. No sound code should be labelled garbage: both paths have active register-write routines, structured state/data, and deliberate call sites.
+
+## Scope still open
+
+- No browser SID emulator, WebAudio port, or sound assets have been added, per current scope.
+- The separate music path specifically used between game boards has not yet been traced end-to-end; do not infer it from the FLT menu player or the `$7Dxx` gameplay driver.
+- Full boot variants beyond the audited post-depack FLT path, plus cycle-exact SID/VIC output, remain outside this pass.
