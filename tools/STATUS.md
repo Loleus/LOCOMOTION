@@ -4150,3 +4150,26 @@ Miganie glifu stacji przed pociągiem potwierdzono jako źródłowy stan ostrze�
 50i106 (2026-12-08). Użytkownik potwierdził, że artefakt pozostaje w buildzie 50i105. Dalsze porównanie naturalnych narodzin z kodem `frame.ts` wykazało nieuwzględnioną rozbieżność: 4px station-approach pull, używany dla HD, był stosowany także do pociągów C64. Źródłowe `$6AE5` ustawia sprite dokładnie na punkcie stacji; w A1 B→N port przesuwał zaparkowany sprite z `y≈108` na `y≈104`, podczas gdy C→E analogicznie przesuwał X. W C64 wyłączono ten renderer-only pull, nie zmieniając go dla HD. `test:c64:train-anchor` rozszerzono o rzeczywisty A1 spawn fraction i porównanie naturalnych źródłowych warstw glyph-only oraz pierwszej widocznej pozy `$2A/$20`. Przechodzą też `test:c64:train-turn`, `test:c64:spawn-visibility`, `test:c64:palette-ring`, `npx tsc --noEmit`, `py_compile` oraz `git diff --check`. To pierwszy wykryty mismatch w bieżącej pozycji sprite’a, mocny kandydat na artefakt nad pociągiem jadącym w osi Y; nie deklarować zamknięcia bez potwierdzenia po buildzie 50i106.
 
 50i106 follow-up: the user's color clue was traced to sprite multicolor codes. Destination glyph bytes use code `11` and VIC shared sprite color `$D026` (white), while locomotive local code `10` uses the rotating spawn palette. Extended `test:c64:train-anchor` to pin the natural northbound C glyph pixel `(72,96)` as white while the second train's local color differs; test passes. This supports glyph-lane identification but does not alone prove the exact user-reported pixel.
+
+
+50i107 (2026-12-08), train-spawn timing investigation. Traced the suspected
+held-turbo backlog: at 60 FPS the maximum campaign turbo (5×) asks for five
+fixed updates per render, below the loop's eight-update cap; excess time is
+dropped rather than retained, so releasing turbo cannot trigger a catch-up
+burst. The cap can under-run only on slow rendered frames (below 37.5 FPS at
+5×). Original scheduler tests also have overlapping warnings by design, so
+near-simultaneous arrivals may be source-like rather than release-triggered.
+Found and corrected a separate, concrete long-wait cause: playable idle
+compression was gated to `sourceSpawnCount === 0`, leaving later empty-board
+gaps to wait on `$80`–`$FF` source counter refills. It now safely skips only
+RNG-free scheduler attempts while there are no trains, warnings, crashes, or
+reservations, bounding later empty-board warning starts like the opening. Raw
+oracle mode remains unchanged. Expanded `test:c64:idle-traffic` across all 108
+levels for opening/post-spawn idle and normal/infinite trainers, plus sustained
+2×–5× fixed-step turbo on empty/active boards and a saturated 20 FPS/5× cap
+with release/backlog checks. Passing: idle/turbo test,
+original 108-level campaign spawner oracle, turbo-rate test, `git diff --check`.
+No real-browser playtest yet; user confirmation of build 50i106 station-anchor
+artifact also remains pending. This is a usability adaptation, not C64 source
+behavior; warning duration, source counters while trains are active, and
+legitimate overlapping warnings are unchanged.

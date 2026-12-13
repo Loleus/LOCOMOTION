@@ -729,3 +729,38 @@ warning starts, then B at birth; `$6AE5` stores B and draws its glyph before
 the body frame. This demonstrates the possible source ordering, not its
 real-play frequency or hardware seed likelihood. `test:c64:spawn-visibility`
 pins this controlled case.
+
+### Empty-board spawn wait and held turbo follow-up (50i107 investigation)
+
+The 8-step cap in `useGameLoop.ts` is not a release-triggered backlog mechanism:
+excess accumulator is explicitly discarded, leaving less than one 60 Hz step.
+At 60 rendered FPS the campaign's 2×–5× turbo needs at most five fixed steps
+per frame, below the cap of eight. Below 37.5 rendered FPS at 5×, the cap can
+slow simulation relative to the requested turbo rate; it still drops, rather
+than banks, the excess. The 6502 campaign oracle also confirms that station
+warnings overlap naturally (5,495 overlapping-warning frames in its controlled
+108-level run), so nearby or simultaneous train materializations are not by
+themselves evidence of a release event.
+
+A distinct usability issue is the generator's random station-counter refill:
+after a birth, counters are reset to `$80`–`$FF`. With no active trains, the
+source can therefore spend a long time making scheduler-only attempts before
+another warning starts. The existing playable adaptation bounded this only
+before the first train; later empty-board intervals retained that source delay.
+The playable engine now applies the same safe idle compression whenever the
+board has no active/crashing trains, pending warning, or delivery reservation.
+It skips only empty scheduler attempts that cannot warn, allocate a train, or
+consume RNG, preserving active-traffic and warning behavior. The raw source
+oracle remains opt-out (`trafficBootstrapRaw: true`). This is explicitly a
+usability adaptation, not a source behavior claim.
+
+`npm run test:c64:idle-traffic` now covers all 108 levels in both initial and
+post-materialization empty states (normal and infinite-time modes), plus fixed
+60 FPS paced runs at each turbo divider and a saturated 20 FPS/5× case. It
+confirms traffic materializes while turbo is still held on both empty and
+active boards, and that a release frame has no dropped-backlog catch-up (it
+resumes at the current render pace).
+`npm run test:c64:campaign-spawner` still matches the controlled original
+scheduler/RNG traces. These tests establish the code-path behavior; real-browser
+performance below the cap-saturation threshold and the user's exact observed
+sequence still need playtest confirmation.

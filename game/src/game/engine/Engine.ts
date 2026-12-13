@@ -467,14 +467,15 @@ export class Engine {
       return
     }
 
-    // The original startup counters can leave the board empty for many seconds.
-    // Shorten only this pre-first-train idle window; later gaps retain source
-    // timing. Skip only scheduler attempts that cannot warn, spawn or draw RNG,
-    // keeping counters, destination and timer phase consistent.
-    if (this.trafficCompressIdle && this.sourceSpawnCount === 0 && this.traffic && this.sourceTrafficEnabled &&
+    // Original station counters can leave an empty board waiting for many
+    // seconds, both at startup and between trains. In the playable port, skip
+    // only scheduler attempts that cannot warn, spawn or draw RNG while there
+    // are no trains/reservations/warnings. This bounds empty-board waits without
+    // changing active traffic or warning cadence. Raw oracle runs opt out.
+    if (this.trafficCompressIdle && this.traffic && this.sourceTrafficEnabled &&
         this.liveCount() === 0 && this.crashingSlots.length === 0 &&
         this.trafficDeferredDeliveries === 0 && this.pendingCollisionRandomDraws === 0 &&
-        this.traffic.spawner.warnings.every(w => w === 0)) {
+        this.traffic.spawner.reserved === 0 && this.traffic.spawner.warnings.every(w => w === 0)) {
       const p = this.traffic.spawner
       const divider = this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2
       const idle = accelerateOpening(p.counters, p.interval, divider)
