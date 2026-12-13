@@ -21,6 +21,7 @@ REGRESSIONS = [
     'c64_tile_table.py',            # all 256 tile codes vs TILE_PAIRS
     'c64_route_buffer_audit.py',    # 575 routes, route buffer never read
     'c64_raster_memory_audit.py',   # RNG dump covers the campaign read path
+    'c64_vic_train_raster_audit.py', # A1 northbound sprite RAM/VIC/body raster + bitmap parity
     'c64_turbo_gate_oracle.py',     # $6DF5 gate: 24 (divider, button, gate)
     'c64_tile_duration_oracle.py',  # 24 straight / 15 curve ticks, 48 entries
     'c64_clock_rate_oracle.py',     # logic clock vs the divider
