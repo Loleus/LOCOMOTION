@@ -38,6 +38,9 @@ COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-natural-train.png'
 FIRST_MOVE_BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move-bitmap.png'
 FIRST_MOVE_SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move-sprites.png'
 FIRST_MOVE_COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-move.png'
+FIRST_TURN_BITMAP_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-turn-bitmap.png'
+FIRST_TURN_SPRITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-turn-sprites.png'
+FIRST_TURN_COMPOSITE_OUTPUT = ROOT / 'tools/visuals/c64-game-first-train-first-turn.png'
 GAME_CHOOSER_WAIT = 0x8164
 START_HITBOX = 0x18
 GAME_STATE = 6
@@ -65,11 +68,22 @@ class BirthTraceCPU(JoystickTraceCPU):
 
 def summarize_sprite_slots(cpu) -> dict[str, dict[str, object]]:
     report: dict[str, dict[str, object]] = {}
+    vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
+    screen_base = vic_bank + ((cpu.vic[0x18] >> 4) & 0x0F) * 0x400
+    sprite_pointer_base = screen_base + 0x3F8
     for slot in range(8):
         layer = render_source_sprite_pixels(cpu, {slot})
         points = [(offset // 4 % 320, offset // 4 // 320)
                   for offset in range(0, len(layer), 4) if layer[offset + 3]]
+        pointer = cpu.mem[(sprite_pointer_base + slot) & 0xFFFF]
+        sprite_data = vic_bank + pointer * 64
         report[str(slot)] = {
+            'frame': f'${cpu.mem[0x70 + slot]:02X}',
+            'sourcePositionBytes': list(cpu.mem[0x781D + 2 * slot:0x781F + 2 * slot]),
+            'vicPointer': f'${pointer:02X}',
+            'thirdSpriteByteRows1to6': bytes(
+                cpu.mem[sprite_data + row * 3 + 2] for row in range(1, 7)
+            ).hex(' '),
             'opaquePixels': len(points),
             'bbox': ([min(x for x, _ in points), min(y for _, y in points),
                      max(x for x, _ in points), max(y for _, y in points)]
@@ -165,6 +179,43 @@ def run_capture(check: bool = False) -> dict[str, object]:
     moved_sprites = render_source_sprite_pixels(cpu)
     moved_composite = composite_bitmap_and_sprites(moved_bitmap, moved_sprites)
 
+    # Continue the untouched source IRQ stream until the first authored frame
+    # transition away from the initial eastbound $2A pose. This is a natural
+    # route/turn observation, not a forced movement or selected destination.
+    turn_search_start = cpu.pc_hits.get(0x750E, 0)
+    for instructions_to_turn in range(20_000_000):
+        if cpu.mem[0x70] != first_moved_frame:
+            break
+        cpu.step()
+    else:
+        raise RuntimeError('natural train did not change source frame within twenty million further instructions')
+    first_turn_frame = cpu.mem[0x70]
+    first_turn_position = bytes(cpu.mem[0x781D:0x781F])
+    first_turn_irq = cpu.irq_count
+    turn_frame_sequence = [first_moved_frame, first_turn_frame]
+    last_observed_frame = first_turn_frame
+    for instructions_to_turn_end in range(20_000_000):
+        current_frame = cpu.mem[0x70]
+        if current_frame != last_observed_frame:
+            turn_frame_sequence.append(current_frame)
+            last_observed_frame = current_frame
+        if current_frame == 0x20:
+            break
+        cpu.step()
+    else:
+        raise RuntimeError('natural train did not complete its first source turn within twenty million instructions')
+    turn_completion_frame = cpu.mem[0x70]
+    turn_completion_position = bytes(cpu.mem[0x781D:0x781F])
+    turn_completion_irq = cpu.irq_count
+    target_irq = turn_completion_irq + IRQS_AFTER_BIRTH
+    while cpu.irq_count < target_irq:
+        cpu.step()
+    turn_bitmap = render_source_bitmap_pixels(cpu)
+    turn_sprites = render_source_sprite_pixels(cpu)
+    turn_composite = composite_bitmap_and_sprites(turn_bitmap, turn_sprites)
+    first_turn_movement_calls = cpu.pc_hits.get(0x750E, 0) - turn_search_start
+    turn_sprite_slots = summarize_sprite_slots(cpu)
+
     outputs = (
         (BITMAP_OUTPUT, png_rgb(320, 200, bitmap)),
         (SPRITE_OUTPUT, rgba_png(320, 200, sprites)),
@@ -172,6 +223,9 @@ def run_capture(check: bool = False) -> dict[str, object]:
         (FIRST_MOVE_BITMAP_OUTPUT, png_rgb(320, 200, moved_bitmap)),
         (FIRST_MOVE_SPRITE_OUTPUT, rgba_png(320, 200, moved_sprites)),
         (FIRST_MOVE_COMPOSITE_OUTPUT, png_rgb(320, 200, moved_composite)),
+        (FIRST_TURN_BITMAP_OUTPUT, png_rgb(320, 200, turn_bitmap)),
+        (FIRST_TURN_SPRITE_OUTPUT, rgba_png(320, 200, turn_sprites)),
+        (FIRST_TURN_COMPOSITE_OUTPUT, png_rgb(320, 200, turn_composite)),
     )
     if check:
         for path, data in outputs:
@@ -226,6 +280,20 @@ def run_capture(check: bool = False) -> dict[str, object]:
         'liveSpriteY': cpu.vic[1],
         'opaqueSpritePixelsAtBirthCapture': active_sprite_pixels,
         'opaqueSpritePixelsAtFirstMoveCapture': moved_active_sprite_pixels,
+        'firstSourceFrameChange': {
+            'instructionOffsetAfterFirstMoveCapture': instructions_to_turn + 1,
+            'movementCallsSinceFirstMoveCapture': first_turn_movement_calls,
+            'position': list(first_turn_position),
+            'frameBefore': f'${first_moved_frame:02X}',
+            'frameAfter': f'${first_turn_frame:02X}',
+            'irqsFromFirstFrameChangeToCompletion': turn_completion_irq - first_turn_irq,
+            'turnFrameSequence': [f'${frame:02X}' for frame in turn_frame_sequence],
+            'completionPosition': list(turn_completion_position),
+            'completionFrame': f'${turn_completion_frame:02X}',
+            'instructionsUntilCompletion': instructions_to_turn_end + 1,
+            'irqsAfterCompletionAtCapture': cpu.irq_count - turn_completion_irq,
+            'spriteSlots': turn_sprite_slots,
+        },
         'spriteSlotsAtBirthCapture': sprite_slots_at_birth,
         'spriteSlotsAtFirstMoveCapture': sprite_slots_at_first_move,
         'bitmapLayer': str(BITMAP_OUTPUT.relative_to(ROOT)),
@@ -234,6 +302,9 @@ def run_capture(check: bool = False) -> dict[str, object]:
         'firstMoveBitmapLayer': str(FIRST_MOVE_BITMAP_OUTPUT.relative_to(ROOT)),
         'firstMoveSpriteLayer': str(FIRST_MOVE_SPRITE_OUTPUT.relative_to(ROOT)),
         'firstMoveComposite': str(FIRST_MOVE_COMPOSITE_OUTPUT.relative_to(ROOT)),
+        'firstTurnBitmapLayer': str(FIRST_TURN_BITMAP_OUTPUT.relative_to(ROOT)),
+        'firstTurnSpriteLayer': str(FIRST_TURN_SPRITE_OUTPUT.relative_to(ROOT)),
+        'firstTurnComposite': str(FIRST_TURN_COMPOSITE_OUTPUT.relative_to(ROOT)),
         'note': 'The original source $6AE5 birth path ran naturally; renderer samples the current VIC bitmap and sprite RAM. No train, slot, destination, or sprite data were seeded by this probe.',
     }
 

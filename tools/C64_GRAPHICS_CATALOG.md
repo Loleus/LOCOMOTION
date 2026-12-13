@@ -6,7 +6,7 @@ The runtime `game/public/gfx/c64/menu-original-screen.png` is a 320×200 German 
 
 The two text masks and their transparent ink layers come from the executed source glyph blitter. Bitmap title cards remain clearly identified as candidates where the natural boot path is not established. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md), [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md), and [`C64_INTRO_PLAYBACK_AUDIT.md`](C64_INTRO_PLAYBACK_AUDIT.md) for evidence and limitations.
 
-There are 103 reference PNGs and 97 runtime C64 PNGs in this gallery (200 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
+There are 106 reference PNGs and 97 runtime C64 PNGs in this gallery (203 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
 
 ## Reference / extracted source images
 
@@ -321,6 +321,18 @@ There are 103 reference PNGs and 97 runtime C64 PNGs in this gallery (200 total,
 <td align="center"><a href="../tools/visuals/c64-game-first-train-first-move-sprites.png"><img src="../tools/visuals/c64-game-first-train-first-move-sprites.png" alt="c64-game-first-train-first-move-sprites.png" width="150"></a><br><code>c64-game-first-train-first-move-sprites.png</code><br><small>320x200</small></td>
 
 <td align="center"><a href="../tools/visuals/c64-game-first-train-first-move.png"><img src="../tools/visuals/c64-game-first-train-first-move.png" alt="c64-game-first-train-first-move.png" width="150"></a><br><code>c64-game-first-train-first-move.png</code><br><small>320x200</small></td>
+
+<td></td>
+
+</tr>
+
+<tr>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-train-first-turn-bitmap.png"><img src="../tools/visuals/c64-game-first-train-first-turn-bitmap.png" alt="c64-game-first-train-first-turn-bitmap.png" width="150"></a><br><code>c64-game-first-train-first-turn-bitmap.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-train-first-turn-sprites.png"><img src="../tools/visuals/c64-game-first-train-first-turn-sprites.png" alt="c64-game-first-train-first-turn-sprites.png" width="150"></a><br><code>c64-game-first-train-first-turn-sprites.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-game-first-train-first-turn.png"><img src="../tools/visuals/c64-game-first-train-first-turn.png" alt="c64-game-first-train-first-turn.png" width="150"></a><br><code>c64-game-first-train-first-turn.png</code><br><small>320x200</small></td>
 
 <td></td>
 
