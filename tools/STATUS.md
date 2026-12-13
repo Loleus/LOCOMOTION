@@ -4195,3 +4195,77 @@ pixels were changed or suppressed: the reported issue
 remains open, as this classifies only the supplied stripe and checks one
 upper-edge birth pose, not later browser/runtime composition or the exact
 reported video frame.
+
+50i109 (2026-12-08), controlled top-edge IRQ phase audit. Ran
+`python3 tools/c64_top_edge_irq_phase_audit.py` successfully against original
+A1 `$6AE5` birth at station A and normal `$6DC0` IRQs (EXTRA/cargo not used).
+The newborn at source/VIC `(244,49)` enters frame `$20`; when source RAM later
+advances Y to 50, VIC remains at 49 for one IRQ, clipping frame `$20`'s four
+white row-zero pixels. The following IRQ projects VIC Y=50 and exposes
+x=222–225 at screen y=0 (184→188 visible sprite pixels). This is a real,
+visible one-IRQ projection phase in that controlled source trajectory, not a
+match to the supplied crop or proof that it causes the reported moving
+artifact. A standalone C64 sprite-render probe reproduces clipping at origin
+y=-1 and the four pixels at y=0. The first `renderFrame()` trial used the
+wrong interpolation/heading setup and was reverted. A corrected source-phase
+regression in `game/tools/c64-train-anchor-test.ts` now drives production
+`renderFrame()` at alpha 0 with route t already southbound: stale `rpY=12`
+clips the stripe, then `rpY=13` (with southbound heading retained) reveals
+exactly x=222–225 at y=0. `npm run test:c64:train-anchor` passes with this
+full-frame phase check. This validates that the port can render the same
+one-projection edge phase, not that it happened in a natural browser/campaign
+replay. No production pixels/code were altered; keep the issue open pending
+comparison against the naturally reproduced user pose/frame.
+
+50i110 (2026-12-08), crop composition match. A new full-sprite comparison
+uses the user crop `tools/visuals/user-train-crop-review.png`, not just the
+body-mask samples: `game/tools/c64-train-crop-composition-audit.ts` upscales
+source frame `$20` by 5×, includes destination glyph A and ring color resolving
+to palette index 2 (`#883932`), then places sprite origin at crop-local
+`(-6,+2)`. Run from `game/`:
+
+```sh
+npx esbuild tools/c64-train-crop-composition-audit.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/train-crop-audit.mjs && node node_modules/.tmp/train-crop-audit.mjs
+```
+
+Source row-zero body stripe lands exactly at crop `(4..23,2..6)`; the glyph
+lane lands at the right-hand white shape. Across the 4,475 visible
+source-opaque output pixels, 4,325 match crop RGB within Manhattan error 3
+(96.65%). The audit checks every available source frame and all 12 letters;
+`$20` + A ranks first at 96.65%, with `$20` + G runner-up at 95.89%. On the
+glyph lane alone, A scores 425/475 (89.47%) versus G at 295/375 (78.67%) at
+the same threshold, so the destination-letter inference is supportive rather
+than absolute. This is a much closer composition-level explanation than treating the stripe and right
+glyph as unrelated marks: the crop is strongly consistent with one
+native `$20` sprite carrying destination A, with the top body stripe one
+source row above A's first glyph pixels. The source bytes independently agree:
+`$20` row 0 begins `$3C 00 00` (four shared-white pixels), and glyph A is written
+in byte 3 beginning at row 1. The corrected full-frame phase test also passes:
+the same stripe is clipped at stale top-edge VIC Y=49 and appears at y=0 after
+VIC Y=50. This is visible evidence tying the crop's shape and relative spacing
+to source-authored sprite data and the port renderer, not a production fix or
+proof that the reported natural/campaign pose is correct. Keep the artifact
+open; no production rendering/pixel changes.
+
+50i111 (2026-12-08), source-path cross-check for the crop pose. Re-ran
+`python3 tools/c64_vic_train_raster_audit.py`: the authentic `$6AE5` B→A
+materialization, 80-period hold, `$750E` movement, `$71AF/$727E` sprite/VIC
+projection selects frame `$20` on its first movement step, preserves destination
+A in byte 3 from row 1, and advances source Y 145→144. The source-vs-port body
+mask has 0 differences at steps 80–82; the source bitmap/board asset and its
+sprite composite also have 0 palette-pixel differences. This connects the
+crop-matching `$20`/A composition to a genuine original movement path, though
+the birth was controlled rather than selected by the natural campaign
+scheduler, and its coordinates are not the top-edge test. No extra/cargo path
+or production pixels changed; exact user runtime pose and cause remain open.
+
+50i112 (2026-12-08), natural startup-to-birth trace. Ran
+`python3 tools/c64_game_screen_init_audit.py` from the natural FLT menu through
+chooser, START, original board mode setup, and the scheduler's first materialized
+train. The stable menu and board both use 320×200 with `$D018=$18`; the game
+transition changes `$D016` from `$C8` to `$D8` (hires to multicolor), and first
+birth occurs at `$6AE5`, IRQ 2253/raster 133, followed by its first VIC X/Y
+projection at IRQ 2254. The sprite glyph stores are original writes to byte 3,
+rows 1–6; IRQ stack checks are balanced. No `$EXTRA`/cargo routine ran. This
+connects startup to a natural first birth but does not reproduce the later
+`$20`/A crop pose or full VIC output; no production changes.

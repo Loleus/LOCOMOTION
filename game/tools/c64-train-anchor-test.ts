@@ -123,6 +123,34 @@ for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
 if (changedBodyPixels <= 24) throw new Error(`expected visible body pixels below the clipped first row, got ${changedBodyPixels}`)
 console.log(`Full C64 render at top-edge A matches the clipped $20 sprite exactly (${changedBodyPixels} changed pixels); no offscreen row leaks into the frame`)
 
+// Match the controlled source IRQ phase without changing production behavior:
+// alpha=0 selects the last committed rpY (VIC projection), while t is already
+// one pixel south in source state. The stale projection clips row zero; when
+// rpY catches up on the following IRQ, the complete production render reveals
+// the exact four white body pixels at the active-screen edge.
+topRobot.t = 1 / 24
+topRobot.angle = Math.PI / 2 // retain the source southbound heading when the positions coincide
+topRobot.rpY = 12
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+let phaseRaster = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+for (let x = 222; x <= 225; x++) {
+  const i = (x * 4)
+  if (phaseRaster[i] !== withoutTrain[i] || phaseRaster[i + 1] !== withoutTrain[i + 1] ||
+      phaseRaster[i + 2] !== withoutTrain[i + 2] || phaseRaster[i + 3] !== withoutTrain[i + 3]) {
+    throw new Error(`full C64 render leaked stale frame $20 row-zero pixel ${x},0 before VIC projection`)
+  }
+}
+topRobot.rpY = 13
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+phaseRaster = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+for (let x = 222; x <= 225; x++) {
+  const i = x * 4
+  if (phaseRaster[i] !== 255 || phaseRaster[i + 1] !== 255 || phaseRaster[i + 2] !== 255 || phaseRaster[i + 3] !== 255) {
+    throw new Error(`full C64 render did not show source frame $20 row-zero pixel ${x},0 after VIC Y=50 projection`)
+  }
+}
+console.log('Full production render reproduces source IRQ phase: row zero clipped at stale VIC Y=49, then x=222..225 appears at y=0 after VIC Y=50')
+
 const pixels: Array<{ color: string; rect: number[] }> = []
 const ctx = {
   fillStyle: '',
