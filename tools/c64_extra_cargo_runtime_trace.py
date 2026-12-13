@@ -9,6 +9,7 @@ level or state.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import sys
 from pathlib import Path
 
@@ -24,12 +25,20 @@ class BitmapWriteCPU(raster.VICTraceCPU):
 
     def __init__(self, memory):
         super().__init__(memory)
+        self.instruction_pc = 0
         self.bitmap_writes: list[tuple[int, int, int]] = []
+        self.sprite_writes: list[tuple[int, int, int]] = []
+
+    def step(self) -> None:
+        self.instruction_pc = self.PC
+        super().step()
 
     def wr(self, address: int, value: int) -> None:
         address &= 0xFFFF
         if 0x2000 <= address < 0x3F40:
-            self.bitmap_writes.append((self.PC, address, value & 0xFF))
+            self.bitmap_writes.append((self.instruction_pc, address, value & 0xFF))
+        if 0x0E00 <= address < 0x1000:
+            self.sprite_writes.append((self.instruction_pc, address, value & 0xFF))
         super().wr(address, value)
 
 
@@ -66,13 +75,21 @@ def run(frames: int) -> None:
     changed = [i for i, (old, new) in enumerate(zip(
         before_bitmap, cpu.mem[0x2000:0x3F40])) if old != new]
     changed_cells = sorted({index // 8 for index in changed})
-    writer_pcs = sorted({pc - 2 for pc, _, _ in cpu.bitmap_writes})
+    bitmap_writer_pcs = sorted({pc for pc, _, _ in cpu.bitmap_writes})
+    sprite_writer_counts = Counter(pc for pc, _, _ in cpu.sprite_writes)
+    body_writer_pcs = [pc for pc in sprite_writer_counts if 0xC875 <= pc <= 0xC96E]
+    glyph_writes = sprite_writer_counts.get(0x6B61, 0)
+    other_sprite_writes = {pc: count for pc, count in sprite_writer_counts.items()
+                           if pc not in body_writer_pcs and pc != 0x6B61}
 
     print(f"A1 source IRQ frames: {frames}; slot states $6C26-$6C2C: "
           f"{list(cpu.mem[0x6C26:0x6C2D])}")
     print(f"changed bitmap bytes: {len(changed)}; 8x8 cells (row,col): "
           f"{[(cell // 40, cell % 40) for cell in changed_cells]}")
-    print(f"bitmap write instruction PCs: {[f'${pc:04X}' for pc in writer_pcs]}")
+    print(f"bitmap write instruction PCs: {[f'${pc:04X}' for pc in bitmap_writer_pcs]}")
+    print(f"sprite-RAM writes: {sum(sprite_writer_counts.values())}; "
+          f"{len(body_writer_pcs)} unrolled body-store PCs in $C875 routine; "
+          f"$6B61 glyph writes={glyph_writes}; other writer PCs={other_sprite_writes}")
     pointer_base = raster.sprite_pointer_base(cpu)
     for sprite in range(8):
         if not cpu.vic[0x15] & (1 << sprite):
