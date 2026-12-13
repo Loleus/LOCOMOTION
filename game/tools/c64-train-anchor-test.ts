@@ -26,6 +26,23 @@ if (!glyphTopPixel) throw new Error('destination-A glyph top row is missing from
 
 console.log('C64 northbound body anchor and the two-pixel destination-A glyph top row match the source sprite placement')
 
+// A 180-degree reversal selects the same source body frame and leaves the
+// independently authored third-byte destination glyph in the same screen lane.
+if (c64TrainFrameForHeading(1, 0) !== c64TrainFrameForHeading(-1, 0)) throw new Error('east/west reversal unexpectedly changes the source horizontal frame')
+if (c64TrainFrameForHeading(0, 1) !== c64TrainFrameForHeading(0, -1)) throw new Error('north/south reversal unexpectedly changes the source vertical frame')
+const reverseHeadingRaster = (headingX: number, headingY: number) => {
+  const canvas = createCanvas(64, 64), ctx = canvas.getContext('2d')
+  drawC64Train(ctx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, 32, 32, headingX, headingY, true, true)
+  return ctx.getImageData(0, 0, 64, 64).data
+}
+const eastboundRaster = reverseHeadingRaster(1, 0)
+const westboundRaster = reverseHeadingRaster(-1, 0)
+const northboundRaster = reverseHeadingRaster(0, -1)
+const southboundRaster = reverseHeadingRaster(0, 1)
+if (!eastboundRaster.every((pixel, index) => pixel === westboundRaster[index])) throw new Error('180-degree horizontal reversal flips or shifts the C64 train glyph/body')
+if (!northboundRaster.every((pixel, index) => pixel === southboundRaster[index])) throw new Error('180-degree vertical reversal flips or shifts the C64 train glyph/body')
+console.log('C64 180-degree heading reversal keeps native frame and glyph pixels fixed')
+
 // Compare the renderer against a naturally captured source turn. VIC coordinates
 // [196,130] and [52,78] map back to route anchors [180,93] and [36,41]. The
 // source layer also contains cursor slot 7, so exclude its known 7x13 footprint.
