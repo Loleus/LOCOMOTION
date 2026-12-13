@@ -15,7 +15,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
+import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
@@ -431,6 +431,9 @@ export function renderFrame(
     }
     // Shared arc projection keeps drawing and collision geometry aligned.
     const projected = projectRobotOnCurve(level, r, x, y, hdx, hdy)
+    const sourceTurnFrame = c64Mode && projected.curved
+      ? c64TrainFrameForCurve(projected.incomingX, projected.incomingY, projected.outgoingX, projected.outgoingY, projected.progress)
+      : undefined
     x = projected.x; y = projected.y; hdx = projected.ux; hdy = projected.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
@@ -458,7 +461,7 @@ export function renderFrame(
         break
       }
     }
-    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo, r.c64BodyVisible !== false)
+    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo, r.c64BodyVisible !== false, sourceTurnFrame)
     else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
   }
 

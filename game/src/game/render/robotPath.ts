@@ -28,9 +28,17 @@ export function projectRobotOnCurve(level: LevelGraph, r: Robot, x: number, y: n
     const bl=Math.hypot(outgoing.px-v.px,outgoing.py-v.py)||1
     const ax=(incoming.px-v.px)/al, ay=(incoming.py-v.py)/al
     const bx=(outgoing.px-v.px)/bl, by=(outgoing.py-v.py)/bl
-    return Math.abs(ax*bx+ay*by)>0.01 ? null : curvePoint(v.px,v.py,ax,ay,bx,by,progress)
+    if (Math.abs(ax*bx+ay*by)>0.01) return null
+    return {
+      ...curvePoint(v.px,v.py,ax,ay,bx,by,progress),
+      progress,
+      incomingX: -ax,
+      incomingY: -ay,
+      outgoingX: bx,
+      outgoingY: by,
+    }
   }
-  let p: ReturnType<typeof curvePoint> | null = null
+  let p: (ReturnType<typeof curvePoint> & {progress:number; incomingX:number; incomingY:number; outgoingX:number; outgoingY:number}) | null = null
   const from=r.from, to=r.to
   if (r.previousVertex && from.stationIdx < 0) {
     const outLen=Math.hypot(to.px-from.px,to.py-from.py)||1
@@ -50,7 +58,7 @@ export function projectRobotOnCurve(level: LevelGraph, r: Robot, x: number, y: n
       p=apply(to,from,next,0.5-d/24)
     }
   }
-  return p ? {...p,curved:true} : {x,y,ux,uy,curved:false}
+  return p ? {...p,curved:true as const} : {x,y,ux,uy,curved:false as const}
 }
 
 export function robotCurvePosition(level: LevelGraph, r: Robot) {

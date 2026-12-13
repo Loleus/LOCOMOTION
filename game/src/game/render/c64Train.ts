@@ -112,6 +112,35 @@ export function c64TrainFrameForHeading(headingX: number, headingY: number): num
   return selected.id
 }
 
+/** Exact per-tick frame scripts extracted from the original $750E tile
+ * programs. Each row is keyed by the train's cardinal incoming/outgoing
+ * directions; the legacy heading selector cannot represent this progression. */
+const C64_TURN_FRAME_SEQUENCES: Record<string, readonly number[]> = {
+  'W>S': [0x2a,0x29,0x29,0x28,0x27,0x26,0x25,0x25,0x24,0x24,0x23,0x22,0x21,0x21,0x20],
+  'N>E': [0x20,0x21,0x21,0x22,0x23,0x24,0x25,0x25,0x26,0x26,0x27,0x28,0x29,0x29,0x2a],
+  'N>W': [0x20,0x32,0x32,0x31,0x30,0x2f,0x2e,0x2e,0x2d,0x2d,0x2c,0x2b,0x2a,0x2a,0x2a],
+  'E>S': [0x2a,0x2b,0x2b,0x2c,0x2d,0x2e,0x2f,0x2f,0x30,0x30,0x31,0x32,0x33,0x33,0x20],
+  'S>E': [0x20,0x32,0x32,0x31,0x30,0x2f,0x2e,0x2e,0x2d,0x2d,0x2c,0x2b,0x2a,0x2a,0x2a],
+  'W>N': [0x2a,0x2b,0x2b,0x2c,0x2d,0x2e,0x2f,0x2f,0x30,0x30,0x31,0x32,0x33,0x33,0x20],
+  'S>W': [0x20,0x21,0x21,0x22,0x23,0x24,0x25,0x25,0x26,0x26,0x27,0x28,0x29,0x29,0x2a],
+  'E>N': [0x2a,0x29,0x29,0x28,0x27,0x26,0x25,0x25,0x24,0x24,0x23,0x22,0x21,0x21,0x20],
+}
+
+function cardinalDirection(x: number, y: number): string {
+  if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'W' : 'E'
+  return y < 0 ? 'N' : 'S'
+}
+
+/** Source sprite frame at normalized progress through a quarter-turn. The
+ * source writes one frame byte on every movement tick (15 ticks per turn),
+ * with intentional repeated frames; select by script progress, not tangent. */
+export function c64TrainFrameForCurve(incomingX: number, incomingY: number, outgoingX: number, outgoingY: number, progress: number): number | undefined {
+  const sequence = C64_TURN_FRAME_SEQUENCES[`${cardinalDirection(incomingX, incomingY)}>${cardinalDirection(outgoingX, outgoingY)}`]
+  if (!sequence) return undefined
+  const tick = Math.max(0, Math.min(sequence.length - 1, Math.floor(Math.max(0, Math.min(1, progress)) * sequence.length)))
+  return sequence[tick]
+}
+
 /** Paint a source $6AE5 station/destination glyph using its VIC multicolor
  * byte; the art bytes themselves are generated from the original program. */
 export function drawC64StationGlyph(ctx: CanvasRenderingContext2D, letter: string, centerX: number, centerY: number, color = C64_PALETTE_RGB[1]) {
@@ -158,18 +187,19 @@ export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64Cras
   }
 }
 
-/** Draw the nearest source-authored train frame for the travel tangent. The
- * `$6AE5` goal glyph remains upright in its source-declared sprite byte. At
- * birth the source uses blank body frame `$34`, so `showBody` may be false
+/** Draw a source-authored train frame. Curves pass the original per-tick
+ * movement-script frame; straight segments use the nearest source bitmap for
+ * their tangent. The `$6AE5` goal glyph remains upright in its reserved byte.
+ * At birth the source uses blank body frame `$34`, so `showBody` may be false
  * while the destination glyph remains visible. */
-export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true, showBody = true) {
+export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number, headingX = 1, headingY = 0, showDestination = true, showBody = true, sourceFrame?: number) {
   const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
   const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
   if (Math.abs(headingX) + Math.abs(headingY) < 1e-8) {
     headingX = Math.cos(robot.angle ?? Math.PI / 2)
     headingY = Math.sin(robot.angle ?? Math.PI / 2)
   }
-  const frameId = c64TrainFrameForHeading(headingX, headingY)
+  const frameId = sourceFrame ?? c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
   const frame = layout.frame
   // $6AE5's A1 spawn coordinates and the VIC visible-window origin place the

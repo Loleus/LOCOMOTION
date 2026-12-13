@@ -98,6 +98,10 @@ def main():
                 # No tick may move more than one pixel on either axis.
                 'maxStep': max(max(abs(sx), abs(sy)) for sx, sy in steps),
                 'frames': sorted({p['frame'] for p in positions}),
+                # Exact per-tick $70 values, including authored repeated frames;
+                # render parity depends on order as well as the set of bitmaps.
+                'frameSequence': [p['frame'] for p in positions],
+                'steps': [list(step) for step in steps],
             })
 
     # The original never jumps: one pixel per axis per tick at most.
