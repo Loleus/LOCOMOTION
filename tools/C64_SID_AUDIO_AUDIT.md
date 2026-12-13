@@ -20,7 +20,18 @@ The game also writes event IDs to the driver's single pending byte `$7D07`:
 | 3 | `$719A` | successful track/switch change |
 | 4 | `$6B6D` | train materialization |
 
-On the next `$7D03` service, `$7DE1` maps these IDs through `$7EAA/$7EAF` to instrument pairs: 1→(1,2), 2→(3,4), 3→(5,0), 4→(6,7). `$7DFF/$7E2F` load the corresponding envelopes/pulse parameters from the pointer table at `$7EB4` and the instrument data, and the `$7E5F` player writes the voice-2/voice-3 SID registers. `$7DFB` clears the pending byte after dispatch. Since the queue is one byte, multiple unserviced requests would overwrite rather than accumulate; the frequency/priority of that case has not been measured.
+On the next `$7D03` service, `$7DE1` maps these IDs through `$7EAA/$7EAF` to instrument pairs: 1→(1,2), 2→(3,4), 3→(5,0), 4→(6,7). `$7DFF/$7E2F` load the corresponding envelopes/pulse parameters from the pointer table at `$7EB4` and the instrument data, and the `$7E5F` player writes the voice-2/voice-3 SID registers. `$7DFB` clears the pending byte after dispatch. Since the queue is one byte, multiple unserviced requests would overwrite rather than accumulate; the frequency/priority of that case has not been exhaustively measured. The tested back-to-back case around IRQs 3305–3307 is serviced in order because `$7D03` runs before that IRQ's movement/collision logic.
+
+### Dynamic request-and-dispatch evidence
+
+| Index | Event | Source request | Observed dispatch |
+|---:|---|---|---|
+| 1 | collision | `$7168`, level 2 / seed 1, IRQs 2878 and 3306 | `$7DE1`, IRQs 2879 and 3307 |
+| 2 | correct station arrival | `$7578`, controlled level 2 station 0→2, IRQ 306 | `$7DE1`, IRQ 307 |
+| 3 | switch changed | `$719A`, source joystick FIRE at A1 cell `(1,0)`, trace frame 6 | `$7DE1`, frame 7 |
+| 4 | train materialized | `$6B6D`, level 2 / seed 1, first request IRQ 365 | `$7DE1`, IRQ 366 |
+
+So all four mailbox IDs are now observed reaching the original driver, not only found in static code. Collision/materialization use a natural source gameplay trace; switch and station arrival use deterministic source scenarios (the latter selects the station target directly). None of this renders SID audio.
 
 `python3 tools/c64_sid_audio_trace.py --frames 600` runs the original A1 setup and 600 IRQs, recording SID writes and driver-mailbox writes. For seed 1 the trace observed 30 SID initialization writes, 1,629 gameplay SID writes, and the materialization request at `$6B6D` with ID 4. The event trace now records the source IRQ frame for each mailbox write.
 
