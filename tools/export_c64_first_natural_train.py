@@ -129,6 +129,8 @@ def summarize_sprite_slots(cpu) -> dict[str, dict[str, object]]:
         report[str(slot)] = {
             'frame': f'${cpu.mem[0x70 + slot]:02X}',
             'sourcePositionBytes': list(cpu.mem[0x781D + 2 * slot:0x781F + 2 * slot]),
+            'vicX': cpu.vic[slot * 2],
+            'vicY': cpu.vic[slot * 2 + 1],
             'vicPointer': f'${pointer:02X}',
             'spriteDataAddress': f'${sprite_data:04X}',
             'thirdSpriteByteRows1to6': bytes(
@@ -207,8 +209,11 @@ def run_capture(check: bool = False) -> dict[str, object]:
     first_train_base = int(birth['spriteWindowBeforeBirth']['spritePointers'][materialized_slot][1:], 16) * 64
     before_ram = bytes.fromhex(birth['spriteWindowBeforeBirth']['memoryE00toE7F'])
     at_claim_ram = bytes.fromhex(birth['spriteWindowAtMaterialization']['memoryE00toE7F'])
-    assert before_ram[first_train_base - 0x0E00 + 5] == 0
-    assert at_claim_ram[first_train_base - 0x0E00 + 5] == 0
+    first_train_window_offset = first_train_base - 0x0E00
+    assert not any(before_ram[first_train_window_offset:first_train_window_offset + 63]), (
+        'train VIC sprite block was not clean before the first natural birth')
+    assert not any(at_claim_ram[first_train_window_offset:first_train_window_offset + 63]), (
+        'slot claim altered sprite data before the source glyph writer ran')
     # Finish the natural $6AE5 glyph stores, then capture one IRQ later while
     # the source frame is still the blank-body birth frame where possible.
     for _ in range(20_000):
@@ -236,6 +241,9 @@ def run_capture(check: bool = False) -> dict[str, object]:
         frame = cpu.mem[0x70 + materialized_slot]
         position = bytes(cpu.mem[0x781D + 2 * materialized_slot:0x781F + 2 * materialized_slot])
         pointer, third_column = source_sprite_third_column(cpu, materialized_slot)
+        vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
+        sprite_data_address = vic_bank + pointer * 64
+        sprite_bytes = bytes(cpu.mem[sprite_data_address:sprite_data_address + 63])
         slot_layer = render_source_sprite_pixels(cpu, {materialized_slot})
         points = [(offset // 4 % 320, offset // 4 // 320)
                   for offset in range(0, len(slot_layer), 4) if slot_layer[offset + 3]]
@@ -243,7 +251,11 @@ def run_capture(check: bool = False) -> dict[str, object]:
             'irqsAfterBirth': elapsed,
             'frame': f'${frame:02X}',
             'sourcePositionBytes': list(position),
+            'vicX': cpu.vic[materialized_slot * 2],
+            'vicY': cpu.vic[materialized_slot * 2 + 1],
             'vicPointer': f'${pointer:02X}',
+            'spriteDataAddress': f'${sprite_data_address:04X}',
+            'spriteDataBytes': sprite_bytes.hex(' '),
             'thirdSpriteByteRows1to6': third_column.hex(' '),
             'vicSpriteEnableMask': f'${cpu.vic[0x15]:02X}',
             'opaquePixels': len(points),
@@ -253,6 +265,12 @@ def run_capture(check: bool = False) -> dict[str, object]:
         }
         birth_frame_trace.append(pose)
         if points and first_visible_capture is None:
+            expected_birth_sprite = bytearray(63)
+            for row, value in enumerate(bytes.fromhex('3c 33 3c 33 33 3c')):
+                expected_birth_sprite[5 + row * 3] = value
+            assert sprite_bytes == bytes(expected_birth_sprite), (
+                'first visible source train sprite contains data beyond its six destination glyph bytes')
+            assert frame == 0x2A and len(points) == 24
             first_visible_capture = pose
             first_visible_bitmap = render_source_bitmap_pixels(cpu)
             first_visible_sprites = render_source_sprite_pixels(cpu)
