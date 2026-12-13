@@ -60,7 +60,8 @@ class EditorProbeCPU(JoystickTraceCPU):
         super().step()
 
 
-def run(dataa_for_m: bool, max_instructions: int) -> dict[str, object]:
+def run(dataa_for_m: bool, fire_first_cell: bool,
+        max_instructions: int) -> dict[str, object]:
     load_image = None
     if dataa_for_m:
         prg = (ROOT / 'asm' / 'LOCOMOTION DATAA.PRG').read_bytes()
@@ -96,8 +97,40 @@ def run(dataa_for_m: bool, max_instructions: int) -> dict[str, object]:
                 and cpu.mem[0x20] == 1 and cpu.disk_loads):
             break
 
+    fire_result = None
+    if fire_first_cell:
+        if cpu.PC != 0x6852 or cpu.mem[0x20] != 1:
+            raise RuntimeError('FIRE probe requires the source editor loop at $6852; use --dataa-for-m')
+        map_before = bytes(cpu.mem[0x78E5:0x78E5 + 13 * 8])
+        bank_before = bytes(cpu.mem[0x7B00:0x7BF0])
+        bitmap_before = bytes(cpu.mem[0x2000:0x4000])
+        run_irq_ticks(cpu, 0x6F, 1)  # source edit FIRE combination at cell (0,0)
+        for action_instruction in range(100_000):
+            cpu.step()
+            if cpu.PC == 0x6852 and action_instruction > 0:
+                break
+        else:
+            raise RuntimeError(f'editor FIRE did not return to $6852; PC=${cpu.PC:04X}')
+        map_after = bytes(cpu.mem[0x78E5:0x78E5 + 13 * 8])
+        bank_after = bytes(cpu.mem[0x7B00:0x7BF0])
+        bitmap_after = bytes(cpu.mem[0x2000:0x4000])
+        fire_result = {
+            'sourceCell': [0, 0],
+            'mapChanges': [{'index': i, 'from': f'${before:02X}', 'to': f'${after:02X}'}
+                           for i, (before, after) in enumerate(zip(map_before, map_after))
+                           if before != after],
+            'bankMapChanges': [{'offset': i, 'from': f'${before:02X}', 'to': f'${after:02X}'}
+                               for i, (before, after) in enumerate(zip(bank_before, bank_after))
+                               if before != after],
+            'bitmapBytesChanged': sum(before != after
+                                      for before, after in zip(bitmap_before, bitmap_after)),
+            'editorSelection': f'${cpu.mem[0x52]:02X}',
+        }
+        run_irq_ticks(cpu, 0xFF, 3)  # release FIRE after the original handler consumed it
+
     return {
         'dataaPayloadSubstitutedForM': dataa_for_m,
+        'fireFirstCellProbe': fire_result,
         'startupInstructions': boot_steps,
         'initialMenuWipeInstructions': initial_wipe,
         'kernelLoadIntercepts': cpu.disk_loads,
@@ -118,11 +151,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataa-for-m', action='store_true',
                         help='substitute the compressed DATAA PRG for unavailable DATAM at KERNAL LOAD')
+    parser.add_argument('--fire-first-cell', action='store_true',
+                        help='after reaching the editor loop, perform one source FIRE action at cell (0,0); requires --dataa-for-m')
     parser.add_argument('--max-instructions', type=int, default=2_000_000)
     args = parser.parse_args()
     if args.max_instructions <= 0:
         parser.error('--max-instructions must be positive')
-    print(json.dumps(run(args.dataa_for_m, args.max_instructions), indent=2))
+    if args.fire_first_cell and not args.dataa_for_m:
+        parser.error('--fire-first-cell requires --dataa-for-m')
+    print(json.dumps(run(args.dataa_for_m, args.fire_first_cell,
+                         args.max_instructions), indent=2))
     return 0
 
 
