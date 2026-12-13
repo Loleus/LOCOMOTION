@@ -4285,3 +4285,24 @@ not just a transparent sprite-mask match. It is strong evidence that the crop
 shows an A1 B→A `$20` pose at 5×, but the robot state is manually selected and
 not a natural scheduler/browser replay; 8.65% pixel differences remain. No
 production rendering changes; exact reported runtime cause remains open.
+
+50i114 (2026-12-08), user correction / withdrawal of crop inference. The user
+clarified that the supplied train crop is from the current port, not the
+original C64 game, and explicitly says the original does not show the disputed
+pixels. Therefore the 96.65% sprite comparison and 91.35% full-frame comparison
+in 50i110/50i113 were circular matches against port output, not source-to-port
+validation; withdraw their use as evidence about the original. Removed those
+crop-matching tools and the copied crop image from the branch. Also removed the
+regression that asserted the modeled white row should appear after VIC Y=50;
+that test would have locked in the unwanted port output. The top-edge IRQ audit
+now records only RAM/VIC coordinates and sprite bytes; its pixel list is
+explicitly a software raster model, not proof of original visibility.
+
+Independent natural source capture `python3 tools/export_c64_first_natural_train.py
+--check` confirms the first body's actual frame at the captured first-move pose
+is `$2A`; a later northbound train uses `$20`. This is useful frame/pose data,
+not identification of the user's exact runtime moment. Next investigation must
+compare the port's natural frame selection and Y anchor to the original's
+natural IRQ/VIC capture at the corresponding route/tick, and make the unwanted
+pixels disappear through correct pose/frame behavior—not clipping or masking.
+The original-cause question remains open; no production renderer change.

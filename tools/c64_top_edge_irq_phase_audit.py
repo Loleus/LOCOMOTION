@@ -4,8 +4,10 @@
 This controlled probe calls only the ordinary source $6AE5 birth routine at
 station A (destination B), then runs the original IRQ handler. It stops at the
 first source-coordinate movement and follows one more IRQ to the VIC write. It
-does not invoke an EXTRA/cargo routine. The source sprite rasterizer clips to
-the 320x200 active viewport; this is not cycle-exact border/DMA emulation.
+does not invoke an EXTRA/cargo routine. This is a source CPU/IRQ/register audit;
+`rasterize_sprite` is only a software decode, not proof of which pixels the
+original hardware displays. It does not emulate cycle-exact VIC DMA, border,
+or raster output.
 """
 from __future__ import annotations
 
@@ -61,10 +63,10 @@ def sprite_snapshot(cpu, label: str, irq: int) -> dict[str, object]:
     opaque = sum(pixel != 255 for pixel in layer)
     left = vic_x - 24
     top = vic_y - 50
-    row_zero_white = []
+    model_row_zero_white = []
     if 0 <= top < 200:
-        row_zero_white = [x for x in range(max(0, left + 2), min(320, left + 6))
-                          if layer[top * 320 + x] == 1]
+        model_row_zero_white = [x for x in range(max(0, left + 2), min(320, left + 6))
+                                if layer[top * 320 + x] == 1]
     return {
         "label": label,
         "irq": irq,
@@ -75,7 +77,7 @@ def sprite_snapshot(cpu, label: str, irq: int) -> dict[str, object]:
         "nonzeroSpriteBytes": sum(value != 0 for value in cpu.mem[0x0E40:0x0E7F]),
         "opaquePixels": opaque,
         "bbox": bbox,
-        "rowZeroWhitePixels": row_zero_white,
+        "modelRowZeroWhitePixels": model_row_zero_white,
     }
 
 
@@ -85,8 +87,8 @@ def show(snapshot: dict[str, object]) -> None:
         f"frame=${snapshot['sourceFrame']:02X}, sourceXY={snapshot['sourceXY']}, "
         f"VICXY={snapshot['vicXY']}, $0E40 row0={snapshot['spriteRow0'].hex(' ')}, "
         f"sprite bytes={snapshot['nonzeroSpriteBytes']}/63, "
-        f"visible sprite pixels={snapshot['opaquePixels']}, bbox={snapshot['bbox']}, "
-        f"row0-white={snapshot['rowZeroWhitePixels']}"
+        f"modeled sprite pixels={snapshot['opaquePixels']}, bbox={snapshot['bbox']}, "
+        f"software-row0-white={snapshot['modelRowZeroWhitePixels']}"
     )
 
 
@@ -125,22 +127,21 @@ def main() -> None:
     ram_update = sprite_snapshot(cpu, "source RAM coordinate updated; before next VIC projection", irq)
     if ram_update["sourceXY"][1] != 50 or ram_update["vicXY"][1] != 49:
         raise AssertionError(f"expected one-IRQ Y projection lag at top edge, got {ram_update}")
-    if ram_update["rowZeroWhitePixels"]:
-        raise AssertionError("row-zero white body stripe leaked into the raster while VIC Y=$31")
     show(ram_update)
 
     startup.call_irq(cpu)
     vic_update = sprite_snapshot(cpu, "following IRQ projects the new Y into VIC", irq + 1)
     if vic_update["sourceXY"][1] != 50 or vic_update["vicXY"][1] != 50:
         raise AssertionError(f"VIC Y did not catch up on the following IRQ: {vic_update}")
-    if vic_update["rowZeroWhitePixels"] != [222, 223, 224, 225]:
-        raise AssertionError(f"expected source frame $20 row-zero pixels at x=222..225,y=0: {vic_update}")
+    if vic_update["spriteRow0"] != bytes((0x3C, 0, 0)):
+        raise AssertionError(f"source frame $20 row-zero bytes changed: {vic_update}")
     show(vic_update)
 
-    print("Visible conclusion: at the top-edge station, source frame $20's four-pixel "
-          "white row is clipped while live VIC Y=$31, then appears at screen y=0 "
-          "only after the following IRQ writes Y=$32. Source RAM position alone "
-          "is one IRQ ahead of what the C64 VIC is displaying.")
+    print("Source-state conclusion only: RAM Y moves to $32 one IRQ before VIC Y; "
+          "the active sprite row-zero bytes are $3C 00 00 in both phases. The "
+          "white-pixel lists above are a software raster model, not verified "
+          "against the original C64 picture. They do not establish that these "
+          "pixels appear in the original visual output.")
 
 
 if __name__ == "__main__":
