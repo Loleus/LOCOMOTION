@@ -5,7 +5,13 @@ This is not a SID synthesizer. It executes the original 6502 routines and
 records SID register writes plus writes to the driver's RAM mailbox. By
 default it runs the source A1 setup and 600 PAL IRQs.
 
-Usage: python3 tools/c64_sid_audio_trace.py --frames 600
+Usage:
+  python3 tools/c64_sid_audio_trace.py --frames 600
+  python3 tools/c64_sid_audio_trace.py --switch-cell 1,0
+  python3 tools/c64_sid_audio_trace.py --level 2 --delivery 0,2
+
+`--delivery` uses the original spawn/movement/audio routines with a controlled
+station pair; it is not a full natural-IRQ scheduler run.
 """
 from __future__ import annotations
 
@@ -28,6 +34,7 @@ SFX_SOURCES = {
     0x719A: (3, "switch changed"),
     0x7578: (2, "correct station arrival"),
 }
+SFX_LABELS = {index: label for index, label in SFX_SOURCES.values()}
 
 # Pin key source call-sites, not comments or re-created event logic.
 EXPECTED = {
@@ -48,8 +55,14 @@ class SIDTraceCPU(startup.TracedCPU):
         super().__init__(mem)
         self.sid_writes: list[tuple[int, int, int]] = []
         self.driver_writes: list[tuple[int, int, int, int]] = []
+        self.sfx_dispatches: list[tuple[int, int]] = []
         self.trace_frame = 0
         self.joystick = 0xFF
+
+    def step(self) -> None:
+        if self.PC == 0x7DE1 and self.mem[0x7D07]:
+            self.sfx_dispatches.append((self.trace_frame, self.mem[0x7D07]))
+        super().step()
 
     def rd(self, address: int) -> int:
         if address == 0xDC00 and (self.mem[1] & 4) and (self.mem[1] & 3):
@@ -75,6 +88,57 @@ def call_controlled_irqs(cpu: SIDTraceCPU, value: int, count: int) -> None:
         startup.call_irq(cpu)
 
 
+def run_source_delivery(cpu: SIDTraceCPU, station: int, destination: int) -> dict:
+    """Run original spawn/movement/audio routines with a deterministic target."""
+    if not (0 <= station < len(cpu.station_addrs)):
+        raise ValueError(f"station index {station} outside source station table")
+    if not (0 <= destination < len(cpu.station_addrs)):
+        raise ValueError(f"destination index {destination} outside source station table")
+
+    cpu.mem[0x6C22] = destination
+    for slot in range(7):
+        cpu.mem[0x6C26 + slot] = 1
+    cpu.X = station
+    startup.call(cpu, 0x6AE5)  # original train materialization
+    active = [slot for slot in range(7) if cpu.mem[0x6C26 + slot] == 2]
+    if len(active) != 1:
+        raise AssertionError(f"source spawn created {len(active)} active slots")
+    slot = active[0]
+    visited = [cpu.mem[0xA2 + 4 * slot]]
+    delivered_at = None
+
+    # One original audio-driver service precedes each source movement step,
+    # matching the active IRQ's ordering. $77=1 shortens only junction waits;
+    # it does not alter source route choice or station-arrival code.
+    for step in range(1, 4001):
+        cpu.trace_frame = step
+        startup.call(cpu, 0x7D03)
+        cpu.mem[0x7D06] = cpu.mem[0x6C24]
+        cpu.mem[0x77 + slot] = 1
+        startup.call(cpu, 0x750E)
+        index = cpu.mem[0xA2 + 4 * slot]
+        if index != visited[-1]:
+            visited.append(index)
+        if cpu.mem[0x6C26 + slot] != 2:
+            delivered_at = step
+            break
+    if delivered_at is not None:
+        cpu.trace_frame = delivered_at + 1
+        startup.call(cpu, 0x7D03)  # service the arrival request on next tick
+        cpu.mem[0x7D06] = cpu.mem[0x6C24]
+
+    return {
+        "stationIndex": station,
+        "destinationIndex": destination,
+        "stationCell": [cpu.station_addrs[station] % 13, cpu.station_addrs[station] // 13],
+        "routeCells": [[index % 13, index // 13] for index in visited],
+        "outcome": "arrive" if delivered_at is not None else "limit",
+        "arrivalRequestFrame": delivered_at,
+        "movementSteps": delivered_at or 4000,
+        "audioServiceAfterArrivalFrame": (delivered_at + 1) if delivered_at is not None else None,
+    }
+
+
 def check_source() -> None:
     for address, opcodes in EXPECTED.items():
         if MEMORY[address:address + len(opcodes)] != opcodes:
@@ -91,11 +155,25 @@ def main() -> None:
     parser.add_argument("--level", type=int, default=1, choices=range(1, 109))
     parser.add_argument("--seed", type=int, default=1, choices=range(256))
     parser.add_argument("--control", type=lambda value: int(value, 0), default=0x1B)
-    parser.add_argument("--frames", type=int, default=600, choices=range(1, 10001),
-                        help="neutral source IRQs after any controlled input")
-    parser.add_argument("--switch-cell", metavar="X,Y",
-                        help="move the original cursor and FIRE on this 10x8 cell before tracing neutral IRQs")
+    parser.add_argument("--frames", type=int, default=None, choices=range(0, 10001),
+                        help="neutral source IRQs after any controlled scenario (default 600, or 0 for a scenario)")
+    scenario = parser.add_mutually_exclusive_group()
+    scenario.add_argument("--switch-cell", metavar="X,Y",
+                          help="move the original cursor and FIRE on this 10x8 cell")
+    scenario.add_argument("--delivery", metavar="START,DEST",
+                          help="run original source route from station index START to DEST, e.g. 0,2")
     args = parser.parse_args()
+    if args.frames is None:
+        args.frames = 0 if (args.switch_cell is not None or args.delivery is not None) else 600
+    delivery = None
+    if args.delivery is not None:
+        try:
+            parts = [int(part) for part in args.delivery.split(",")]
+            if len(parts) != 2 or min(parts) < 0:
+                raise ValueError
+            delivery = (parts[0], parts[1])
+        except ValueError:
+            parser.error("--delivery must be nonnegative station indices, e.g. 0,2")
     switch_cell = None
     if args.switch_cell is not None:
         try:
@@ -120,7 +198,11 @@ def main() -> None:
     count_states: collections.Counter[int] = collections.Counter()
     prelude_frames = 0
     switch_result = None
-    if switch_cell is not None:
+    delivery_result = None
+    if delivery is not None:
+        delivery_result = run_source_delivery(cpu, *delivery)
+        prelude_frames = cpu.trace_frame
+    elif switch_cell is not None:
         x, y = switch_cell
         tile_address = 0x78E5 + 13 * y + x
         tile_before = cpu.mem[tile_address]
@@ -155,11 +237,20 @@ def main() -> None:
         "source": "tools/unpacked_game.bin",
         "level": args.level,
         "seed": args.seed,
-        "irqFrames": prelude_frames + args.frames,
-        "controlledInputPreludeFrames": prelude_frames,
-        "inputScenario": ("fire source switch cell %d,%d" % switch_cell
-                          if switch_cell is not None else "neutral"),
+        "irqFrames": args.frames if delivery is not None else prelude_frames + args.frames,
+        "controlledInputPreludeFrames": prelude_frames if delivery is None else 0,
+        "sourceScenarioFrames": prelude_frames if delivery is not None else 0,
+        "inputScenario": (
+            f"source delivery route {delivery[0]}->{delivery[1]}" if delivery is not None
+            else ("fire source switch cell %d,%d" % switch_cell
+                  if switch_cell is not None else "neutral")
+        ),
         "switchAction": switch_result,
+        "deliveryScenario": delivery_result,
+        "sfxDispatches": [
+            {"frame": frame, "index": index, "label": SFX_LABELS.get(index, "unknown")}
+            for frame, index in cpu.sfx_dispatches
+        ],
         "sidInitWrites": len(init_sid),
         "sidInitRegisters": by_register(init_sid),
         "sidGameplayWrites": len(cpu.sid_writes),
