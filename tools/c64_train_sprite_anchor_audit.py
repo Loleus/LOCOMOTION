@@ -72,6 +72,6 @@ for frame_id, sprite in frames.items():
     if abs(cx - 8) >= 1 or abs(cy - 13) >= 1:
         raise AssertionError(f'frame ${frame_id:02X} is not authored around fixed (8,13) anchor: {(cx, cy)}')
 
-print('C64 source anchor: all A1 stations and B->A northbound step match route point (-8,-13);')
+print('C64 source anchor data: all A1 station births and B->A northbound step match route point (-8,-13);')
 print('  all 20 source heading frames keep their body centroid within 1px of fixed (8,13).')
-print('  B->A frame $20 destination A row $0C starts at sprite origin + (20,1); no bbox recentering.')
+print('  B->A sprite RAM contains destination-A row $0C at byte-3/row-1; this audit does not assert its final visible appearance.')

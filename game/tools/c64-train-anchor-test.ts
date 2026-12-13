@@ -11,11 +11,13 @@ const ctx = {
   },
 } as unknown as CanvasRenderingContext2D
 
-// A1 station B's source route point is (60,108). The original $6AE5 writes
-// destination A into sprite byte 3, first visible glyph row at screen y=96.
+// A1 station B's route point is (60,108); source frame $20 is anchored at
+// bitmap-space top-left (52,95). Check a body pixel only. The separate glyph
+// byte is intentionally not asserted here: its final visibility is unresolved
+// against the user's source-video evidence.
 drawC64Train(ctx, { id: 1, destLetter: 'A', c64PaletteIndex: 0 } as never, 60, 108, 0, -1)
-const sourcePair = pixels.find(({ color, rect }) =>
-  color === C64_PALETTE_RGB[1] && JSON.stringify(rect) === JSON.stringify([72, 96, 2, 1]))
-if (!sourcePair) throw new Error('A glyph first two pixels are not at the source sprite Y anchor (72,96)')
+const sourceBodyPixel = pixels.find(({ color, rect }) =>
+  color === C64_PALETTE_RGB[1] && JSON.stringify(rect) === JSON.stringify([54, 95, 2, 1]))
+if (!sourceBodyPixel) throw new Error('northbound body is not drawn at the source sprite anchor (52,95)')
 
-console.log('C64 northbound $20 sprite uses fixed source anchor; A glyph first pair is at (72,96)')
+console.log('C64 northbound $20 train body uses the source sprite anchor (52,95); glyph visibility is not asserted')
