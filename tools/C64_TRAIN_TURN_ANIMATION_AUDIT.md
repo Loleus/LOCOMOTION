@@ -4,7 +4,7 @@
 
 The original does not choose its train bitmap from the current travel vector. `$750E` executes a per-tile movement script, and the script writes the animation frame to `$70` on every movement tick (the write occurs in the `$7631` path). Straight scripts hold `$2A` horizontally or `$20` vertically. Quarter-turn scripts run 15 movement ticks and write a direction-specific sequence, including intentional repeated frames.
 
-`tools/c64_tile_trace_oracle.py` now retains both the exact frame sequence and per-tick `(dx,dy)` steps in its JSON output. The 24 curve entries cover all eight cardinal turn orientations and the four authored ordered sequences (mirrored paths reuse a sequence); `game/tools/c64-train-turn-animation-test.ts` checks every source frame write against the port at the corresponding logic-tick progress. It also checks all 24 straight entries. The regression test now compares **all 936 per-tick frame writes across 48 entries** against the original 6502 oracle.
+`tools/c64_tile_trace_oracle.py` now retains both the exact frame sequence and per-tick `(dx,dy)` steps in its JSON output. The 24 curve entries cover all eight cardinal turn orientations and the four authored ordered sequences (mirrored paths reuse a sequence); `game/tools/c64-train-turn-animation-test.ts` checks every source frame write against the port at the corresponding logic-tick progress. It also checks all 24 straight entries. The regression test compares **all 936 per-tick frame writes across 48 entries** against the original 6502 oracle, then compares the rendered RGBA pixels for all 20 selected body frames and the stationary destination-A glyph through `drawC64Train`.
 
 ## Port change
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {c64TrainFrameForCurve, c64TrainFrameForHeading} from '../src/game/render/c64Train'
+import {createCanvas} from '@napi-rs/canvas'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForCurve, c64TrainFrameForHeading, drawC64Train} from '../src/game/render/c64Train'
 import {projectRobotOnCurve} from '../src/game/render/robotPath'
 
 type TraceRow = {
@@ -54,6 +55,38 @@ for (const trace of straightTraces) {
 }
 assert.equal(comparedStraightFrames, 576, 'all 24 original straight scripts match frame-by-frame')
 assert.equal(comparedFrames + comparedStraightFrames, 936, 'all source movement frame writes across the oracle set are covered')
+const sourceFrames = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py','--frames-json'], {encoding:'utf8'})) as Record<string,number[]>
+assert.deepEqual(C64_TRAIN_FRAMES,sourceFrames,'rendered turn frame bytes must be extracted from the live original $C875 routine')
+
+// Raster-check every original frame that the scripts actually select, including
+// the fixed destination glyph byte, through the same canvas renderer used live.
+const sourceFrameIds = new Set(traces.flatMap(trace => trace.frameSequence))
+assert.equal(sourceFrameIds.size, 20, 'movement scripts must exercise all source train frames $20-$33')
+const canvas = createCanvas(48,48), context = canvas.getContext('2d')
+const robot = {id:1,c64PaletteIndex:5,dest:0,destLetter:'A'} as never
+for (const frameId of sourceFrameIds) {
+  context.clearRect(0,0,48,48)
+  drawC64Train(context as never,robot,24,24,1,0,true,true,frameId)
+  const pixels = context.getImageData(0,0,48,48).data
+  const frame = C64_TRAIN_FRAMES[frameId.toString(16)]
+  const glyph = C64_TRAIN_GLYPHS.A
+  for (let y = 0; y < 21; y++) for (let x = 0; x < 24; x++) {
+    const packed = frame[y * 3 + Math.floor(x / 8)]
+    const bodyCode = (packed >> (6 - 2 * (Math.floor(x % 8 / 2)))) & 3
+    let expectedCode = bodyCode
+    const glyphRow = y - 1, glyphColumn = x - 16
+    if (glyphRow >= 0 && glyphRow < glyph.length && glyphColumn >= 0 && glyphColumn < 8) {
+      const glyphCode = (glyph[glyphRow] >> (6 - 2 * Math.floor(glyphColumn / 2))) & 3
+      if (glyphCode !== 0) expectedCode = glyphCode
+    }
+    const color = expectedCode === 1 ? C64_PALETTE_RGB[0]
+      : expectedCode === 2 ? c64TrainColor(5)
+      : expectedCode === 3 ? C64_PALETTE_RGB[1] : null
+    const expectedRgba = color ? [1,3,5].map(offset => Number.parseInt(color.slice(offset, offset + 2),16)).concat(255) : [0,0,0,0]
+    const pixel = ((11 + y) * 48 + 16 + x) * 4
+    assert.deepEqual(Array.from(pixels.slice(pixel,pixel + 4)),expectedRgba,`renderer frame $${frameId.toString(16)} body/glyph pixel at (${x},${y})`)
+  }
+}
 
 // Verify the live renderer projection exposes the same source-progress basis
 // before and after a right-angle bend, not just the standalone sequence table.
@@ -73,4 +106,4 @@ const afterBend = projectRobotOnCurve(level,outgoingTrain,24,6,0,1)
 assert.ok(afterBend.curved)
 assert.equal(afterBend.progress,0.75)
 assert.equal(c64TrainFrameForCurve(afterBend.incomingX,afterBend.incomingY,afterBend.outgoingX,afterBend.outgoingY,afterBend.progress),0x32)
-console.log('C64 train frames match all 936 source writes across 48 entries, plus renderer curve progress')
+console.log('C64 train matches 936 source writes, live $C875 frames, 20 rendered RGBA frames/glyphs, and renderer progress')
