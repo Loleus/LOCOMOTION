@@ -352,7 +352,18 @@ export function renderFrame(
         }
       }
       const phase = engine.traffic?.warnings.phase ?? Math.floor(engine.time * 50) % 30
-      const color = c64StationWarningColor(warning, phase) ?? C64_PALETTE_RGB[7]
+      // Authentic traffic keeps the palette color actually written by the most
+      // recent $6BAF video frame. $6AB3/$6BA0 may create/decrement the next
+      // warning later in this same Engine.step; painting from its new timer
+      // would make the station blink one frame before the source does.
+      const sourceColor = engine.traffic && engine.sourceTrafficEnabled
+        ? engine.traffic.warnings.frameColors[st.idx]
+        : null
+      const color = sourceColor === null || sourceColor === undefined
+        ? (engine.traffic && engine.sourceTrafficEnabled
+          ? C64_PALETTE_RGB[7]
+          : c64StationWarningColor(warning, phase) ?? C64_PALETTE_RGB[7])
+        : C64_PALETTE_RGB[sourceColor]
       drawC64StationMarker(ctx, st.letter, labelX, labelY, plateWidth, color)
     }
     drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))

@@ -12,6 +12,8 @@ This source-reconstruction note records the bitmap and sprite evidence used by t
 | B | (60, 108) | up | (52, 107) |
 | C | (108, 108) | right | (108, 99) |
 
+A pending source train also flashes its station letter before materialization. `$6BAF` uses palette index 7 for phase 0–14 and index 10 for phase 15–29; at warning count 1 it writes index 7 and materializes the train. The renderer now uses the color actually emitted by the last `$6BAF` frame (`C64Warnings.frameColors`), rather than recomputing from timers after `$6AB3/$6BA0` may have changed them later in the same engine step. That prevents a newly announced station from flashing one frame early. The 9600-frame warning oracle and 108-level duration oracle pass; this still does not model exact browser/VIC raster timing.
+
 Correction to my previous note: its claim that a 10×8 black fill would overwrite 16 neighboring pixels was wrong. That count treated padding around the 8×6 glyph as neighboring artwork. In the recovered A1 composite, those surrounding pixels are also black; however, the raster alone cannot tell which are explicit label backing versus already-black bitmap background. So the implementation now paints only the source glyph area plus the one bottom row specified by the user, and does not claim the full black neighborhood is a label plate. This evidence is specific to recovered A1 and does not establish every board/state's exact backing geometry.
 
 Reproduce the pixels with `python3 tools/c64_station_marker_capture_audit.py`. The audit reads the captured PNG with the Python standard library, reads glyph rows from `game/src/data/c64TrainGlyphs.json` (extracted from `$C678/$6AE5`), and compares each output RGB pixel.

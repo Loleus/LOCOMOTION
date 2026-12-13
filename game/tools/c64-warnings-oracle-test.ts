@@ -12,8 +12,8 @@ for(const c of cases) {
   const ready:number[]=[]
   const colors=warnings.frame(station=>ready.push(station))
   if(expected.tick) warnings.logicTick()
-  assert.deepEqual({colors,ready,timers:warnings.timers,phase:warnings.phase},
-                   {colors:expected.colors,ready:expected.ready,timers:expected.timers,phase:expected.phase},`frame ${frames}`)
+  assert.deepEqual({colors,frameColors:warnings.frameColors,ready,timers:warnings.timers,phase:warnings.phase},
+                   {colors:expected.colors,frameColors:expected.colors,ready:expected.ready,timers:expected.timers,phase:expected.phase},`frame ${frames}`)
   frames++; deliveries+=ready.length
  }
 }

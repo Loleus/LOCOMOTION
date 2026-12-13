@@ -1,4 +1,4 @@
-import { c64StationMarkerPosition, drawC64StationMarker } from '../src/game/render/c64Train'
+import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, drawC64StationMarker } from '../src/game/render/c64Train'
 
 const checks = [
   { name: 'A', station: [228, 12] as const, track: [0, 24] as const, expected: { x: 220, y: 11, plateWidth: 10 }, plate: [216, 8, 10, 7] as const },
@@ -30,4 +30,22 @@ for (const check of checks) {
   }
 }
 
-console.log('C64 A1 station marker rendering matches A/B 10x7 and C 8x7 backing with one row below glyph')
+for (const [phase, paletteIndex] of [[0, 7], [15, 10]] as const) {
+  const color = c64StationWarningColor(1, phase)
+  if (color !== C64_PALETTE_RGB[paletteIndex]) {
+    throw new Error(`warning phase ${phase}: expected source palette ${paletteIndex}, got ${color}`)
+  }
+  const calls: Array<{ color: string; rect: number[] }> = []
+  const ctx = {
+    fillStyle: '',
+    fillRect(x: number, y: number, w: number, h: number) {
+      calls.push({ color: this.fillStyle, rect: [x, y, w, h] })
+    },
+  } as unknown as CanvasRenderingContext2D
+  drawC64StationMarker(ctx, 'A', 220, 11, 10, color!)
+  if (calls.slice(1).length === 0 || calls.slice(1).some(call => call.color !== color)) {
+    throw new Error(`warning phase ${phase}: station glyph did not use flashing palette color ${color}`)
+  }
+}
+
+console.log('C64 A1 station markers match capture geometry and source $6BAF warning colors 7/10')

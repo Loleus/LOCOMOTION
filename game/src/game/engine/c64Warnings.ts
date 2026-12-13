@@ -1,7 +1,7 @@
 /** Station warning countdown $6BA0 and per-frame animation $6BAF.
  * `timers` are shared with C64Spawner; the caller supplies train creation.
  * Frame cadence is C64 PAL (50 Hz); logic ticks have their own divider.
- * Used by campaign traffic; rendering remains independent and smooth. */
+ * Rendering consumes the last source palette index, not VIC pixels or DMA. */
 export interface C64WarningMemory {
   phase: number
   lastStation: number
@@ -9,8 +9,12 @@ export interface C64WarningMemory {
 
 export class C64Warnings {
   readonly memory: C64WarningMemory
+  /** Colors written by the most recent $6BAF frame; later $6AB3/$6BA0 work
+   * in the same Engine.step must not make a newly announced station blink early. */
+  frameColors: (number | null)[]
   constructor(readonly timers: number[], phase = 2, memory?: C64WarningMemory) {
     this.memory = memory ?? { phase, lastStation: 0 }
+    this.frameColors = Array<number | null>(timers.length).fill(null)
   }
   get phase(): number { return this.memory.phase }
   set phase(value: number) { this.memory.phase = value & 255 }
@@ -34,6 +38,7 @@ export class C64Warnings {
     }
     this.phase = (this.phase - 1) & 255
     if (this.phase >= 128) this.phase = 29
+    this.frameColors = colours
     return colours
   }
 
