@@ -1,3 +1,5 @@
+import { createCanvas, loadImage } from '@napi-rs/canvas'
+import { resolve } from 'node:path'
 import { C64_PALETTE_RGB, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
 
 const frame = c64TrainFrameForHeading(0, -1)
@@ -23,3 +25,31 @@ const glyphTopPixel = pixels.find(({ color, rect }) =>
 if (!glyphTopPixel) throw new Error('destination-A glyph top row is missing from the source third-byte lane')
 
 console.log('C64 northbound body anchor and the two-pixel destination-A glyph top row match the source sprite placement')
+
+// Compare the renderer against a naturally captured source turn. VIC coordinates
+// [196,130] and [52,78] map back to route anchors [180,93] and [36,41]. The
+// source layer also contains cursor slot 7, so exclude its known 7x13 footprint.
+const sourceLayer = await loadImage(resolve(process.cwd(), '../tools/visuals/c64-game-first-train-first-turn-sprites.png'))
+const sourceCanvas = createCanvas(320, 200)
+const sourceCtx = sourceCanvas.getContext('2d')
+sourceCtx.drawImage(sourceLayer, 0, 0)
+const expected = sourceCtx.getImageData(0, 0, 320, 200).data
+const portCanvas = createCanvas(320, 200)
+const portCtx = portCanvas.getContext('2d')
+drawC64Train(portCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, 180, 93, 0, 1, true, true, 0x20)
+drawC64Train(portCtx as unknown as CanvasRenderingContext2D, { id: 2, destLetter: 'C', c64PaletteIndex: 1 } as never, 36, 41, 0, 1, true, true, 0x20)
+const actual = portCtx.getImageData(0, 0, 320, 200).data
+let trainPixels = 0
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
+  const offset = (y * 320 + x) * 4
+  const expectedOpaque = expected[offset + 3] !== 0
+  const actualOpaque = actual[offset + 3] !== 0
+  if (expectedOpaque || actualOpaque) trainPixels++
+  if (expectedOpaque !== actualOpaque) throw new Error(`natural turn sprite mask mismatch at (${x},${y})`)
+  if (expectedOpaque && (expected[offset] !== actual[offset] || expected[offset + 1] !== actual[offset + 1] || expected[offset + 2] !== actual[offset + 2])) {
+    throw new Error(`natural turn sprite color mismatch at (${x},${y})`)
+  }
+}
+if (trainPixels !== 368) throw new Error(`expected 368 naturally visible train pixels, got ${trainPixels}`)
+console.log('Natural C64 turn sprite render matches source mask and RGB exactly (368 opaque train pixels; cursor excluded)')
