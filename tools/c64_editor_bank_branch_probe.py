@@ -10,8 +10,9 @@ By default the raster harness's KERNAL calls remain RTS stubs. With
 compressed DATAA.PRG payload while the source $CFA0/$B500 load/depack code runs.
 This supplies bytes at the LOAD boundary only to exercise the original
 loader/depacker; it does not claim anything about historical M-bank contents.
-The optional --export-empty-board flag captures the original VIC bitmap at the
-first editor input-loop entry, before any cell is changed.
+The optional --export-empty-board flag captures the original VIC bitmap and
+sprite composite at the first editor input-loop entry, before any cell changes;
+separate bitmap and transparent sprite layers are saved for audit.
 """
 from __future__ import annotations
 
@@ -30,13 +31,24 @@ from export_c64_followup_menu_screens import (  # noqa: E402
     run_irq_ticks,
     wait_for,
 )
-from export_c64_german_menu_base import render_source_bitmap, run_to_natural_menu  # noqa: E402
+from export_c64_german_menu_base import (  # noqa: E402
+    png_rgb,
+    render_source_bitmap_pixels,
+    run_to_natural_menu,
+)
+from export_c64_game_start_bitmap import (  # noqa: E402
+    composite_bitmap_and_sprites,
+    render_source_sprite_pixels,
+    rgba_png,
+)
 
 EDITOR_MENU_WAIT = 0x8231
 EDITOR_ACTION_BRETT = 0x0C
 KERNAL_LOAD = 0xFFD5
 BANK_START = 0x7B00
 EMPTY_BOARD_PNG = ROOT / 'game/public/gfx/c64/editor-empty-board.png'
+EMPTY_BOARD_BITMAP_PNG = ROOT / 'tools/visuals/c64-editor-empty-board-bitmap.png'
+EMPTY_BOARD_SPRITES_PNG = ROOT / 'tools/visuals/c64-editor-empty-board-sprites.png'
 
 
 class EditorProbeCPU(JoystickTraceCPU):
@@ -112,8 +124,14 @@ def run(dataa_for_m: bool, fire_first_cell: bool, export_empty_board: bool,
     if export_empty_board:
         if cpu.PC != 0x6852 or cpu.mem[0x20] != 1:
             raise RuntimeError('empty-board capture requires the source editor loop; use --dataa-for-m')
+        bitmap = render_source_bitmap_pixels(cpu)
+        sprites = render_source_sprite_pixels(cpu)
+        composite = composite_bitmap_and_sprites(bitmap, sprites)
         EMPTY_BOARD_PNG.parent.mkdir(parents=True, exist_ok=True)
-        EMPTY_BOARD_PNG.write_bytes(render_source_bitmap(cpu))
+        EMPTY_BOARD_BITMAP_PNG.parent.mkdir(parents=True, exist_ok=True)
+        EMPTY_BOARD_PNG.write_bytes(png_rgb(320, 200, composite))
+        EMPTY_BOARD_BITMAP_PNG.write_bytes(png_rgb(320, 200, bitmap))
+        EMPTY_BOARD_SPRITES_PNG.write_bytes(rgba_png(320, 200, sprites))
         empty_board_capture = str(EMPTY_BOARD_PNG.relative_to(ROOT))
 
     fire_result = None

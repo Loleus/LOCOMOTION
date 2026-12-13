@@ -2,15 +2,15 @@
 
 This document indexes **every exported PNG currently present** in the two C64 artwork collections: source/reference exports in `tools/visuals/` and runtime-ready graphics in `game/public/gfx/c64/`. The gallery links each preview to its original file; it does not copy or re-encode assets.
 
-The runtime `game/public/gfx/c64/menu-original-screen.png` is a 320×200 German Fairlight main-menu screen captured from a natural post-depack FLT execution: the source draws the wallpaper, title panel, LOCOMOTION wordmark, green buttons, `SPIEL`, and `EDITOR` through its own bitmap renderer and IRQ path. `tools/export_c64_german_menu_base.py --check` reruns that trace and compares the PNG byte-for-byte. The follow-up source captures [`c64-game-selection-source.png`](../tools/visuals/c64-game-selection-source.png) and [`c64-editor-menu-source.png`](../tools/visuals/c64-editor-menu-source.png) continue from that menu with original active-low joystick input; `tools/export_c64_followup_menu_screens.py --check` reproduces them. A further natural `SPIEL` → `START` trace recovers the 320×200 multicolor bitmap/screen/Color-RAM layer at `tools/visuals/c64-game-start-bitmap-layer.png`, reproduced by `tools/export_c64_game_start_bitmap.py --check`. The same exporter also rasterizes live VIC sprite pointers/registers into the transparent `c64-game-start-sprite-layer.png` and composites them into `c64-game-start-source.png`. Its `--cell 1,0` and `--cell 3,5` paths naturally move the in-game cursor and press FIRE, reproducing distinct source bitmap/sprite/composite sets. For example, `c64-game-start-bitmap-layer-cell-1-0.png`, `c64-game-start-sprite-layer-cell-1-0.png`, and `c64-game-start-source-cell-1-0.png` preserve the 1,0 action; the 3,5 variants use the same suffix. Each action changes 106 bitmap pixels within its selected 24×24 cell. This validates interactive tile-level image updates, but the clicked cells' game meaning is not yet assigned. These are source-faithful snapshots from state 6, not evidence of the subsequent gameplay animation. The board-editor screen, parameter screen, hiscore, and later gameplay states remain pending. The English `tools/visuals/c64-menu-title-source.png` is not an input to any natural FLT export. The 245×45 `menu-title-logo.png` is a separate crop from the original menu raster using the full logo bounds (including the bottom of every wheel, through source row 58); it excludes the copyright below the mark and keys only the gray panel to transparency. No logo pixels are synthesized. Intro images remain their own assets; the recovered `PRESTIGE` card is never used as the LOCOMOTION menu logo.
+The runtime `game/public/gfx/c64/menu-original-screen.png` is a 320×200 German Fairlight main-menu screen captured from a natural post-depack FLT execution: the source draws the wallpaper, title panel, LOCOMOTION wordmark, green buttons, `SPIEL`, and `EDITOR` through its own bitmap renderer and IRQ path. `tools/export_c64_german_menu_base.py --check` reruns that trace and compares the PNG byte-for-byte. The follow-up source captures [`c64-game-selection-source.png`](../tools/visuals/c64-game-selection-source.png) and [`c64-editor-menu-source.png`](../tools/visuals/c64-editor-menu-source.png) continue from that menu with original active-low joystick input; `tools/export_c64_followup_menu_screens.py --check` reproduces them. A further natural `SPIEL` → `START` trace recovers the 320×200 multicolor bitmap/screen/Color-RAM layer at `tools/visuals/c64-game-start-bitmap-layer.png`, reproduced by `tools/export_c64_game_start_bitmap.py --check`. The same exporter also rasterizes live VIC sprite pointers/registers into the transparent `c64-game-start-sprite-layer.png` and composites them into `c64-game-start-source.png`. Its `--cell 1,0` and `--cell 3,5` paths naturally move the in-game cursor and press FIRE, reproducing distinct source bitmap/sprite/composite sets. For example, `c64-game-start-bitmap-layer-cell-1-0.png`, `c64-game-start-sprite-layer-cell-1-0.png`, and `c64-game-start-source-cell-1-0.png` preserve the 1,0 action; the 3,5 variants use the same suffix. Each action changes 106 bitmap pixels within its selected 24×24 cell. This validates interactive tile-level image updates, but the clicked cells' game meaning is not yet assigned. These are source-faithful snapshots from state 6, not evidence of the subsequent gameplay animation. The empty board-editor screen and parameter screen have now been naturally reached; their generated captures are indexed below with the test-payload limitation noted in the editor audit. The hiscore and later gameplay states remain pending. The English `tools/visuals/c64-menu-title-source.png` is not an input to any natural FLT export. The 245×45 `menu-title-logo.png` is a separate crop from the original menu raster using the full logo bounds (including the bottom of every wheel, through source row 58); it excludes the copyright below the mark and keys only the gray panel to transparency. No logo pixels are synthesized. Intro images remain their own assets; the recovered `PRESTIGE` card is never used as the LOCOMOTION menu logo.
 
 The two text masks and their transparent ink layers come from the executed source glyph blitter. Bitmap title cards remain clearly identified as candidates where the natural boot path is not established. See [`C64_MENU_TRANSITION_AUDIT.md`](C64_MENU_TRANSITION_AUDIT.md), [`C64_TITLE_CARD_SOURCE_AUDIT.md`](C64_TITLE_CARD_SOURCE_AUDIT.md), and [`C64_INTRO_PLAYBACK_AUDIT.md`](C64_INTRO_PLAYBACK_AUDIT.md) for evidence and limitations.
 
-There are 83 reference PNGs and 96 runtime C64 PNGs in this gallery (179 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
+There are 88 reference PNGs and 97 runtime C64 PNGs in this gallery (185 total, including retained candidates and partial masks). Dimensions are shown under each thumbnail.
 
 ## Reference / extracted source images
 
-### `tools/visuals/` (83 files)
+### `tools/visuals/` (88 files)
 
 <table><tbody>
 
@@ -278,11 +278,35 @@ There are 83 reference PNGs and 96 runtime C64 PNGs in this gallery (179 total, 
 
 </tr>
 
+<tr>
+
+<td align="center"><a href="../tools/visuals/c64-editor-empty-board-bitmap.png"><img src="../tools/visuals/c64-editor-empty-board-bitmap.png" alt="c64-editor-empty-board-bitmap.png" width="150"></a><br><code>c64-editor-empty-board-bitmap.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-editor-empty-board-sprites.png"><img src="../tools/visuals/c64-editor-empty-board-sprites.png" alt="c64-editor-empty-board-sprites.png" width="150"></a><br><code>c64-editor-empty-board-sprites.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-editor-parameter-bitmap.png"><img src="../tools/visuals/c64-editor-parameter-bitmap.png" alt="c64-editor-parameter-bitmap.png" width="150"></a><br><code>c64-editor-parameter-bitmap.png</code><br><small>320x200</small></td>
+
+<td align="center"><a href="../tools/visuals/c64-editor-parameter-screen.png"><img src="../tools/visuals/c64-editor-parameter-screen.png" alt="c64-editor-parameter-screen.png" width="150"></a><br><code>c64-editor-parameter-screen.png</code><br><small>320x200</small></td>
+
+</tr>
+
+<tr>
+
+<td align="center"><a href="../tools/visuals/c64-editor-parameter-sprites.png"><img src="../tools/visuals/c64-editor-parameter-sprites.png" alt="c64-editor-parameter-sprites.png" width="150"></a><br><code>c64-editor-parameter-sprites.png</code><br><small>320x200</small></td>
+
+<td></td>
+
+<td></td>
+
+<td></td>
+
+</tr>
+
 </tbody></table>
 
 ## Runtime C64 graphics
 
-### `game/public/gfx/c64/` (5 files)
+### `game/public/gfx/c64/` (6 files)
 
 <table><tbody>
 
@@ -301,6 +325,18 @@ There are 83 reference PNGs and 96 runtime C64 PNGs in this gallery (179 total, 
 <tr>
 
 <td align="center"><a href="../game/public/gfx/c64/title-card-wordmark-source.png"><img src="../game/public/gfx/c64/title-card-wordmark-source.png" alt="title-card-wordmark-source.png" width="150"></a><br><code>title-card-wordmark-source.png</code><br><small>282x41</small></td>
+
+<td></td>
+
+<td></td>
+
+<td></td>
+
+</tr>
+
+<tr>
+
+<td align="center"><a href="../game/public/gfx/c64/editor-empty-board.png"><img src="../game/public/gfx/c64/editor-empty-board.png" alt="editor-empty-board.png" width="150"></a><br><code>editor-empty-board.png</code><br><small>320x200</small></td>
 
 <td></td>
 
