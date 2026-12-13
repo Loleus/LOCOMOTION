@@ -49,6 +49,22 @@ function stationAxes(level: LevelGraph) {
   return ax
 }
 
+/** The 4px parked/departure ramp is a web-rendering correction, not part of
+ * the source C64 sprite coordinates. Preserve it for HD, but never apply it to
+ * the source-authored C64 raster where $6AE5 anchors the sprite at the station. */
+export function stationRenderPosition(level: LevelGraph, x: number, y: number, c64Mode: boolean): { x: number; y: number } {
+  if (c64Mode) return { x, y }
+  for (const q of stationAxes(level)) {
+    const d = (x - q.x) * q.ux + (y - q.y) * q.uy
+    const perp = Math.abs((x - q.x) * -q.uy + (y - q.y) * q.ux)
+    if (d > -2 && d < 4.2 && perp < 2) {
+      const pull = 4 * Math.max(0, 1 - Math.max(d, 0) / 4)
+      return { x: x + q.ux * pull, y: y + q.uy * pull }
+    }
+  }
+  return { x, y }
+}
+
 // committed robots per vertex for THIS frame: ONE pass over the (short)
 // robot list replaces the old per-junction scan over robots (O(j x r) ->
 // O(r + j)); array-order "first match" semantics preserved via !has()
@@ -208,7 +224,6 @@ export function renderFrame(
   ctx.font = 'bold 6.5px monospace'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  const axes = stationAxes(level)
   if (!c64Mode) for (const st of level.stations) {
     if (st.vertex.edges.length !== 1) continue
     const e0 = st.vertex.edges[0]
@@ -438,29 +453,13 @@ export function renderFrame(
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
     const dy = hdy
-    // parked AT a station: the sprite holds 4px toward the ENTRANCE (short
-    // of the platform, uniform for every orientation). The pull is a
-    // CONTINUOUS ramp over the first 4px of travel — sprite position =
-    // travel + pull = exactly 4px while parked AND while departing, so the
-    // departure starts from the parked spot with no 4px snap-back (the old
-    // binary pull vanished on the first moving frame and the rover visibly
-    // reversed before moving off).
-    for (const q of axes) {
-      const d = (x - q.x) * q.ux + (y - q.y) * q.uy // signed distance along the entrance axis
-      // PERPENDICULAR GATE: the projection alone also matches robots on ANY
-      // other track that merely passes over the station axis window (e.g. a
-      // parallel row) — each of them got yanked 4px sideways every time they
-      // crossed that window (the constant stutter, render-space only: no sim
-      // detector could see it). Only robots actually ON the entrance axis
-      // (perp < 2px) may be pulled.
-      const perp = Math.abs((x - q.x) * -q.uy + (y - q.y) * q.ux)
-      if (d > -2 && d < 4.2 && perp < 2) {
-        const pull = 4 * Math.max(0, 1 - Math.max(d, 0) / 4)
-        x += q.ux * pull
-        y += q.uy * pull
-        break
-      }
-    }
+    // HD-only station framing: park 4px toward the entrance and fade that pull
+    // over the first 4px of departure so the web rover does not snap backward.
+    // C64 mode skips it below: `$6AE5` keeps sprite coordinates at the exact
+    // station anchor, including throughout the initial hold.
+    const stationPosition = stationRenderPosition(level, x, y, c64Mode)
+    x = stationPosition.x
+    y = stationPosition.y
     if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo, r.c64BodyVisible !== false, sourceTurnFrame)
     else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
   }

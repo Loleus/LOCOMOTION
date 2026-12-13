@@ -1,9 +1,24 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { resolve } from 'node:path'
+import { buildLevel } from '../src/game/level'
+import { stationRenderPosition } from '../src/game/render/frame'
 import { C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
 
 const frame = c64TrainFrameForHeading(0, -1)
 if (frame !== 0x20) throw new Error(`source northbound frame should be $20, got $${frame.toString(16)}`)
+
+// Source $6AE5 enables each newborn sprite at the exact station anchor. The
+// 4px station approach ramp is a web/HD convenience and must not leak into C64
+// raster placement (especially on northbound births, where it shifts glyphs up).
+const a1 = buildLevel(0)
+const northboundSpawn = stationRenderPosition(a1, 60.48, 107.52, true)
+if (Math.round(northboundSpawn.x) !== 60 || Math.round(northboundSpawn.y) !== 108) {
+  throw new Error(`C64 B-station spawn must round to source anchor (60,108), got (${northboundSpawn.x},${northboundSpawn.y})`)
+}
+const hdNorthboundSpawn = stationRenderPosition(a1, 60.48, 107.52, false)
+if (Math.round(hdNorthboundSpawn.x) !== 60 || Math.round(hdNorthboundSpawn.y) !== 104) {
+  throw new Error(`HD station approach ramp should remain active, got (${hdNorthboundSpawn.x},${hdNorthboundSpawn.y})`)
+}
 
 const pixels: Array<{ color: string; rect: number[] }> = []
 const ctx = {
@@ -113,6 +128,34 @@ for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
 if (trainPixels !== 368) throw new Error(`expected 368 naturally visible train pixels, got ${trainPixels}`)
 console.log('Natural C64 turn sprite render matches source mask and RGB exactly (368 opaque train pixels; cursor excluded)')
 
+// The first captured natural body-visible frame still uses the original $2A
+// angled frame while the second train remains northbound in $20. This checks
+// the actual arrival phase, not only later settled turn snapshots.
+const firstMoveSourceLayer = await loadImage(resolve(process.cwd(), '../tools/visuals/c64-game-first-train-first-move-sprites.png'))
+const firstMoveSourceCanvas = createCanvas(320, 200)
+const firstMoveSourceCtx = firstMoveSourceCanvas.getContext('2d')
+firstMoveSourceCtx.drawImage(firstMoveSourceLayer, 0, 0)
+const firstMoveExpected = firstMoveSourceCtx.getImageData(0, 0, 320, 200).data
+const firstMovePortCanvas = createCanvas(320, 200)
+const firstMovePortCtx = firstMovePortCanvas.getContext('2d')
+drawC64Train(firstMovePortCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, 112, 108, 1, 0, true, true, 0x2A)
+drawC64Train(firstMovePortCtx as unknown as CanvasRenderingContext2D, { id: 2, destLetter: 'C', c64PaletteIndex: 1 } as never, northboundSpawn.x, northboundSpawn.y, 0, -1, true, true, 0x20)
+const firstMoveActual = firstMovePortCtx.getImageData(0, 0, 320, 200).data
+let firstMoveTrainPixels = 0
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
+  const offset = (y * 320 + x) * 4
+  const expectedOpaque = firstMoveExpected[offset + 3] !== 0
+  const actualOpaque = firstMoveActual[offset + 3] !== 0
+  if (expectedOpaque || actualOpaque) firstMoveTrainPixels++
+  if (expectedOpaque !== actualOpaque) throw new Error(`first natural body-visible sprite mask mismatch at (${x},${y})`)
+  if (expectedOpaque && (firstMoveExpected[offset] !== firstMoveActual[offset] || firstMoveExpected[offset + 1] !== firstMoveActual[offset + 1] || firstMoveExpected[offset + 2] !== firstMoveActual[offset + 2])) {
+    throw new Error(`first natural body-visible sprite color mismatch at (${x},${y})`)
+  }
+}
+if (firstMoveTrainPixels !== 348) throw new Error(`expected 348 first-move train pixels, got ${firstMoveTrainPixels}`)
+console.log('First natural body-visible $2A/$20 pose matches the source sprite mask and RGB exactly (348 train pixels; cursor excluded)')
+
 // A second natural curve returns the same train from vertical to horizontal.
 // Its settled source frame is $2B at VIC [211,74]; train 1 is $20 at [52,61].
 const secondSourceLayer = await loadImage(resolve(process.cwd(), '../tools/visuals/c64-game-first-train-second-turn-sprites.png'))
@@ -149,7 +192,8 @@ firstVisibleSourceCtx.drawImage(firstVisibleLayer, 0, 0)
 const firstVisibleExpected = firstVisibleSourceCtx.getImageData(0, 0, 320, 200).data
 const firstVisiblePortCanvas = createCanvas(320, 200)
 const firstVisiblePortCtx = firstVisiblePortCanvas.getContext('2d')
-drawC64Train(firstVisiblePortCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, 108, 108, 1, 0, true, false, 0x34)
+const firstBirthPosition = stationRenderPosition(a1, 108.48, 108, true) // Engine spawn t=0.02; source $6AE5 anchor is (108,108)
+drawC64Train(firstVisiblePortCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never, firstBirthPosition.x, firstBirthPosition.y, 1, 0, true, false, 0x34)
 const firstVisibleActual = firstVisiblePortCtx.getImageData(0, 0, 320, 200).data
 let firstVisiblePixels = 0
 for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
