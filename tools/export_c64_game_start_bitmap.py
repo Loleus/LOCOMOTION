@@ -51,8 +51,12 @@ def rgba_png(width: int, height: int, rgba: bytes) -> bytes:
             + png_chunk(b'IEND', b''))
 
 
-def render_source_sprite_pixels(cpu) -> bytes:
-    """Rasterize the current VIC sprites using live registers and source RAM."""
+def render_source_sprite_pixels(cpu, sprite_indices: set[int] | None = None) -> bytes:
+    """Rasterize selected current VIC sprites using live registers and source RAM.
+
+    By default all eight slots are composed in original VIC priority order.
+    An optional set returns a diagnostic layer for only those source slots.
+    """
     vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
     screen_base = vic_bank + ((cpu.vic[0x18] >> 4) & 0x0F) * 0x400
     ptr_base = screen_base + 0x3F8
@@ -70,8 +74,11 @@ def render_source_sprite_pixels(cpu) -> bytes:
 
     # Sprite 7 has lowest priority; apply it first so lower-numbered sprites
     # overwrite it in any overlap, as on the VIC-II.
+    selected_slots = set(range(8)) if sprite_indices is None else set(sprite_indices)
+    if any(slot < 0 or slot > 7 for slot in selected_slots):
+        raise ValueError('VIC sprite slot must be in [0, 7]')
     for sprite in reversed(range(8)):
-        if not (cpu.vic[0x15] & (1 << sprite)):
+        if sprite not in selected_slots or not (cpu.vic[0x15] & (1 << sprite)):
             continue
         ptr = cpu.mem[(ptr_base + sprite) & 0xFFFF]
         data = vic_bank + ptr * 64
