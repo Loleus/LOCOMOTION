@@ -89,17 +89,20 @@ def call_controlled_irqs(cpu: SIDTraceCPU, value: int, count: int) -> None:
 
 
 def run_source_delivery(cpu: SIDTraceCPU, station: int, destination: int) -> dict:
-    """Run original spawn/movement/audio routines with a deterministic target."""
+    """Source-spawn one train, then run complete original gameplay IRQs."""
     if not (0 <= station < len(cpu.station_addrs)):
         raise ValueError(f"station index {station} outside source station table")
     if not (0 <= destination < len(cpu.station_addrs)):
         raise ValueError(f"destination index {destination} outside source station table")
+    if any(cpu.mem[0x6C26 + slot] == 2 for slot in range(7)):
+        raise AssertionError("delivery fixture requires an empty source board")
 
+    # Deterministic fixture: select a destination and start station, but use
+    # the game's own materializer, movement, collision/scheduler chain, IRQ,
+    # audio driver and station-arrival handler from this point on.
     cpu.mem[0x6C22] = destination
-    for slot in range(7):
-        cpu.mem[0x6C26 + slot] = 1
     cpu.X = station
-    startup.call(cpu, 0x6AE5)  # original train materialization
+    startup.call(cpu, 0x6AE5)
     active = [slot for slot in range(7) if cpu.mem[0x6C26 + slot] == 2]
     if len(active) != 1:
         raise AssertionError(f"source spawn created {len(active)} active slots")
@@ -107,25 +110,18 @@ def run_source_delivery(cpu: SIDTraceCPU, station: int, destination: int) -> dic
     visited = [cpu.mem[0xA2 + 4 * slot]]
     delivered_at = None
 
-    # One original audio-driver service precedes each source movement step,
-    # matching the active IRQ's ordering. $77=1 shortens only junction waits;
-    # it does not alter source route choice or station-arrival code.
-    for step in range(1, 4001):
-        cpu.trace_frame = step
-        startup.call(cpu, 0x7D03)
-        cpu.mem[0x7D06] = cpu.mem[0x6C24]
-        cpu.mem[0x77 + slot] = 1
-        startup.call(cpu, 0x750E)
+    for frame in range(1, 4001):
+        cpu.trace_frame = frame
+        startup.call_irq(cpu)
         index = cpu.mem[0xA2 + 4 * slot]
         if index != visited[-1]:
             visited.append(index)
         if cpu.mem[0x6C26 + slot] != 2:
-            delivered_at = step
+            delivered_at = frame
             break
     if delivered_at is not None:
         cpu.trace_frame = delivered_at + 1
-        startup.call(cpu, 0x7D03)  # service the arrival request on next tick
-        cpu.mem[0x7D06] = cpu.mem[0x6C24]
+        startup.call_irq(cpu)  # service the arrival SFX on the following IRQ
 
     return {
         "stationIndex": station,
@@ -133,9 +129,8 @@ def run_source_delivery(cpu: SIDTraceCPU, station: int, destination: int) -> dic
         "stationCell": [cpu.station_addrs[station] % 13, cpu.station_addrs[station] // 13],
         "routeCells": [[index % 13, index // 13] for index in visited],
         "outcome": "arrive" if delivered_at is not None else "limit",
-        "arrivalRequestFrame": delivered_at,
-        "movementSteps": delivered_at or 4000,
-        "audioServiceAfterArrivalFrame": (delivered_at + 1) if delivered_at is not None else None,
+        "arrivalRequestIRQ": delivered_at,
+        "audioServiceAfterArrivalIRQ": (delivered_at + 1) if delivered_at is not None else None,
     }
 
 
