@@ -717,3 +717,15 @@ the hold continues. HD rendering and collision/active-slot timing are
 unchanged. `npm run test:c64:spawn-visibility` compares actual IRQ cases,
 checks glyph-only birth pixels and the Engine's divider-gated transition,
 and runs the source VIC raster audit; A1 body-vs-VIC parity remains 0 pixels.
+
+The flashing station letter and the train's destination glyph are different
+things. The flash marks the **departure station** in bitmap RAM. The train's
+sprite glyph is written by `$6AE5` from the **current global destination**
+`$6C22` at materialization, alongside the initial blank `$34` frame. The
+scheduler can advance `$6C22` on later attempts while that warning is still
+counting down, so the destination at warning start is not frozen. In one
+controlled original A1 seed-8 trace, the global target is A when the station
+warning starts, then B at birth; `$6AE5` stores B and draws its glyph before
+the body frame. This demonstrates the possible source ordering, not its
+real-play frequency or hardware seed likelihood. `test:c64:spawn-visibility`
+pins this controlled case.
