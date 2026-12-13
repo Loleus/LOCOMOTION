@@ -4187,8 +4187,11 @@ crop therefore matches source body data, not an extra glyph-column draw.
 full production `renderFrame()` regression at A1 station A `(228,12)`: the
 source origin is y=-1, the newborn B glyph begins at screen row 0, and the
 320×200 output changes only at the 24 glyph pixels `(238–243,0–5)` when the
-robot is added. This excludes a whole-canvas offset or visible offscreen data
-in this birth pose. No pixels were changed or suppressed: the reported issue
+robot is added. With the body enabled at the same anchor, all 168 changed
+pixels equal the independently drawn `$20` sprite clipped to the 320×200
+canvas; the offscreen `y=-1` body row does not leak. This excludes a
+whole-canvas offset or visible offscreen data in these top-edge poses. No
+pixels were changed or suppressed: the reported issue
 remains open, as this classifies only the supplied stripe and checks one
 upper-edge birth pose, not later browser/runtime composition or the exact
 reported video frame.

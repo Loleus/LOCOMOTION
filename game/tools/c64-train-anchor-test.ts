@@ -99,6 +99,30 @@ if (trainDelta.length !== 24 || Math.min(...trainDelta.map(([x]) => x)) !== 238 
 }
 console.log('Full C64 render at top-edge A station adds exactly 24 destination-glyph pixels at x=238..243,y=0..5; static screen and dynamic layer stay aligned')
 
+// Next source-visible frame: the body origin is still y=-1, so row 0 must be
+// clipped while the glyph remains on-screen. Compare every final pixel against
+// an independently drawn native sprite over the same static full-screen frame.
+topRobot.c64BodyVisible = true
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+const withVisibleBody = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+const directSpriteCanvas = createCanvas(320, 200)
+drawC64Train(directSpriteCanvas.getContext('2d') as unknown as CanvasRenderingContext2D,
+  topRobot, topEdgeSpawn.x, topEdgeSpawn.y, 0, 1, true, true, 0x20)
+const directSprite = directSpriteCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+let changedBodyPixels = 0
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  const i = (y * 320 + x) * 4
+  const expected = directSprite[i + 3] !== 0 ? directSprite : withoutTrain
+  if (withVisibleBody[i] !== expected[i] || withVisibleBody[i + 1] !== expected[i + 1] ||
+      withVisibleBody[i + 2] !== expected[i + 2] || withVisibleBody[i + 3] !== expected[i + 3]) {
+    throw new Error(`top-edge full frame differs from clipped native sprite at (${x},${y})`)
+  }
+  if (withoutTrain[i] !== withVisibleBody[i] || withoutTrain[i + 1] !== withVisibleBody[i + 1] ||
+      withoutTrain[i + 2] !== withVisibleBody[i + 2] || withoutTrain[i + 3] !== withVisibleBody[i + 3]) changedBodyPixels++
+}
+if (changedBodyPixels <= 24) throw new Error(`expected visible body pixels below the clipped first row, got ${changedBodyPixels}`)
+console.log(`Full C64 render at top-edge A matches the clipped $20 sprite exactly (${changedBodyPixels} changed pixels); no offscreen row leaks into the frame`)
+
 const pixels: Array<{ color: string; rect: number[] }> = []
 const ctx = {
   fillStyle: '',
