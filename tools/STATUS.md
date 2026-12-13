@@ -4183,7 +4183,12 @@ multicolor-`11` pairs). In the source B→A pose those body pixels raster at
 pixels at (72–73,95). Source full composition has `$D01B` priority bit 0 clear,
 so the body stripe is visible over the bitmap. The exact white stripe in the
 crop therefore matches source body data, not an extra glyph-column draw.
-`c64_vic_train_raster_audit.py` and `test:c64:train-anchor` pass. No pixels
-were changed or suppressed: the reported issue remains open, as this identifies
-only the supplied stripe and does not establish that it is the user's full
-reported mismatch or that browser/runtime composition is closed.
+`c64_vic_train_raster_audit.py` and `test:c64:train-anchor` pass. Added a
+full production `renderFrame()` regression at A1 station A `(228,12)`: the
+source origin is y=-1, the newborn B glyph begins at screen row 0, and the
+320×200 output changes only at the 24 glyph pixels `(238–243,0–5)` when the
+robot is added. This excludes a whole-canvas offset or visible offscreen data
+in this birth pose. No pixels were changed or suppressed: the reported issue
+remains open, as this classifies only the supplied stripe and checks one
+upper-edge birth pose, not later browser/runtime composition or the exact
+reported video frame.

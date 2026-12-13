@@ -1,8 +1,18 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas'
+import { createCanvas, Image, loadImage } from '@napi-rs/canvas'
 import { resolve } from 'node:path'
+import { Engine } from '../src/game/engine/Engine'
 import { buildLevel } from '../src/game/level'
-import { stationRenderPosition } from '../src/game/render/frame'
+import { renderFrame, stationRenderPosition } from '../src/game/render/frame'
+import { preloadC64Art } from '../src/game/render/c64Art'
 import { C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
+
+class TestImage extends Image {
+  set src(value: string) { super.src = resolve(process.cwd(), 'public', value.split('?')[0]) }
+  get src() { return '' }
+}
+;(globalThis as any).Image = TestImage
+;(globalThis as any).window = { devicePixelRatio: 1 }
+;(globalThis as any).document = { createElement: (tag: string) => tag === 'canvas' ? createCanvas(1, 1) : {} }
 
 const frame = c64TrainFrameForHeading(0, -1)
 if (frame !== 0x20) throw new Error(`source northbound frame should be $20, got $${frame.toString(16)}`)
@@ -19,6 +29,75 @@ const hdNorthboundSpawn = stationRenderPosition(a1, 60.48, 107.52, false)
 if (Math.round(hdNorthboundSpawn.x) !== 60 || Math.round(hdNorthboundSpawn.y) !== 104) {
   throw new Error(`HD station approach ramp should remain active, got (${hdNorthboundSpawn.x},${hdNorthboundSpawn.y})`)
 }
+
+// A1's A station is only 12px below the top of the 320x200 screen. The
+// source VIC origin is y=-1; the byte-3 destination glyph starts at y=0 and
+// remains fully visible. Verify the clipped runtime raster rather than
+// assuming the source RAM bytes outside the viewport become visible pixels.
+const topEdgeSpawn = stationRenderPosition(a1, 228.48, 12.48, true)
+if (Math.round(topEdgeSpawn.x) !== 228 || Math.round(topEdgeSpawn.y) !== 12) {
+  throw new Error(`C64 A-station spawn should retain screen-edge anchor (228,12), got (${topEdgeSpawn.x},${topEdgeSpawn.y})`)
+}
+const topEdgeCanvas = createCanvas(320, 200)
+const topEdgeCtx = topEdgeCanvas.getContext('2d')
+drawC64Train(topEdgeCtx as unknown as CanvasRenderingContext2D,
+  { id: 1, destLetter: 'B', c64PaletteIndex: 0 } as never,
+  topEdgeSpawn.x, topEdgeSpawn.y, 0, 1, true, false, 0x34)
+const topEdgeRaster = topEdgeCtx.getImageData(0, 0, 320, 200).data
+const topEdgePixels: [number, number][] = []
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  if (topEdgeRaster[(y * 320 + x) * 4 + 3] !== 0) topEdgePixels.push([x, y])
+}
+if (topEdgePixels.length !== 24) throw new Error(`A-station birth should expose only 24 B-glyph pixels, got ${topEdgePixels.length}`)
+if (Math.min(...topEdgePixels.map(([x]) => x)) !== 238 || Math.max(...topEdgePixels.map(([x]) => x)) !== 243 ||
+    Math.min(...topEdgePixels.map(([, y]) => y)) !== 0 || Math.max(...topEdgePixels.map(([, y]) => y)) !== 5) {
+  throw new Error(`A-station destination glyph should fit at x=238..243,y=0..5, got ${JSON.stringify(topEdgePixels)}`)
+}
+if (topEdgePixels.filter(([, y]) => y === 0).length !== 4) {
+  throw new Error('A-station destination glyph top row should begin exactly at screen row 0')
+}
+
+// Exercise the complete production frame path at A's upper screen edge. Compare
+// the same frame with/without the newborn robot so the static PNG, HUD, marker,
+// native dynamic raster, and final blit are all part of the regression oracle.
+await preloadC64Art()
+const events = { onDeliver() {}, onCrash() {}, onTick() {}, onLevelClear() {}, onGameOver() {} }
+const topEdgeEngine = new Engine(1, 0, events, () => 0.5, { ghost: true })
+topEdgeEngine.setPhase('running')
+topEdgeEngine.params.destInfo = true
+const topStation = topEdgeEngine.level.stations.find((st) => st.letter === 'A')!
+const topEdge = topStation.vertex.edges[0]
+const topOther = topEdge.a === topStation.vertex ? topEdge.b : topEdge.a
+if (!topEdgeEngine.spawnRobot()) throw new Error('could not create A-station full-frame test robot')
+const topRobot = topEdgeEngine.robots[0]
+topRobot.edge = topEdge; topRobot.from = topStation.vertex; topRobot.to = topOther
+topRobot.t = 0.02; topRobot.rpX = 228; topRobot.rpY = 12; topRobot.bendN = 0
+topRobot.destLetter = 'B'; topRobot.dest = 1; topRobot.c64PaletteIndex = 0
+topRobot.c64BodyVisible = false; topRobot.holdT = 0
+const fullFrameCanvas: any = createCanvas(320, 200)
+fullFrameCanvas.dataset = {}; fullFrameCanvas.style = {}
+topEdgeEngine.robots.length = 0
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+const withoutTrain = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data.slice()
+topEdgeEngine.robots.push(topRobot)
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+const withTrain = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+const trainDelta: [number, number][] = []
+for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
+  const i = (y * 320 + x) * 4
+  if (withoutTrain[i] !== withTrain[i] || withoutTrain[i + 1] !== withTrain[i + 1] ||
+      withoutTrain[i + 2] !== withTrain[i + 2] || withoutTrain[i + 3] !== withTrain[i + 3]) trainDelta.push([x, y])
+}
+if (trainDelta.length !== 24 || Math.min(...trainDelta.map(([x]) => x)) !== 238 ||
+    Math.max(...trainDelta.map(([x]) => x)) !== 243 || Math.min(...trainDelta.map(([, y]) => y)) !== 0 ||
+    Math.max(...trainDelta.map(([, y]) => y)) !== 5 ||
+    trainDelta.some(([x, y]) => {
+      const i = (y * 320 + x) * 4
+      return withTrain[i] !== 255 || withTrain[i + 1] !== 255 || withTrain[i + 2] !== 255
+    })) {
+  throw new Error(`full C64 render at A's screen edge must add only the 24 clipped-in B glyph pixels at x=238..243,y=0..5; got ${JSON.stringify(trainDelta)}`)
+}
+console.log('Full C64 render at top-edge A station adds exactly 24 destination-glyph pixels at x=238..243,y=0..5; static screen and dynamic layer stay aligned')
 
 const pixels: Array<{ color: string; rect: number[] }> = []
 const ctx = {
