@@ -74,4 +74,4 @@ for frame_id, sprite in frames.items():
 
 print('C64 source anchor data: all A1 station births and B->A northbound step match route point (-8,-13);')
 print('  all 20 source heading frames keep their body centroid within 1px of fixed (8,13).')
-print('  B->A sprite RAM contains destination-A row $0C at byte-3/row-1; this audit does not assert its final visible appearance.')
+print('  B->A sprite RAM contains destination-A row $0C at byte-3/row-1; this RAM-only audit does not rasterize it (the companion renderer/VIC audit checks the top-row pixels).')

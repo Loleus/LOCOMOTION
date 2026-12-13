@@ -264,6 +264,14 @@ def raster_bbox(raster: bytes) -> tuple[int, int, int, int] | None:
 def run_audit() -> list[dict[str, object]]:
     cpu = prepare_source_cpu()
     samples: list[dict[str, object]] = []
+    # Moving a source train should not repaint the board bitmap. Keep the
+    # underlying raster pages so an attached mark can be distinguished from
+    # pixels left behind by tile/bitmap drawing.
+    board_pages = (
+        bytes(cpu.mem[0x0400:0x07F8]),
+        bytes(cpu.mem[0x2000:0x3F40]),
+        bytes(cpu.color_ram),
+    )
 
     # The native source holds the train at its station for 80 movement periods;
     # its following source step selects frame $20 and advances B->A by one pixel.
@@ -297,6 +305,13 @@ def run_audit() -> list[dict[str, object]]:
             "bbox": bbox,
         })
         startup.call(cpu, 0x750E)
+        current_pages = (
+            bytes(cpu.mem[0x0400:0x07F8]),
+            bytes(cpu.mem[0x2000:0x3F40]),
+            bytes(cpu.color_ram),
+        )
+        if current_pages != board_pages:
+            raise AssertionError(f"source train movement repainted screen/bitmap/color RAM after step {step}")
 
     # Structural invariants pin the full memory/data path, not a guessed glyph
     # visibility: $C875 reads the selected source at $0800 for frame $20 and
@@ -356,6 +371,21 @@ def run_audit() -> list[dict[str, object]]:
     glyph_rows = bytes(samples[81]["spriteBytes"][row * 3 + 2] for row in range(1, 7))
     if glyph_rows != bytes((cpu.mem[0xC678 + 8 * 0 + row] ^ 0xFF for row in range(6))):
         raise AssertionError("active VIC sprite glyph bytes differ from the original $6AE5 writes")
+
+    def first_glyph_row(sample):
+        left = sample["vicX"] - 24 + 16  # third byte of the multicolor sprite
+        y = sample["vicY"] - 50 + 1      # $6AE5 starts the letter at sprite row 1
+        raster = sample["raster"]
+        return [(x, y) for x in range(left, left + 8)
+                if 0 <= y < HEIGHT and raster[y * WIDTH + x] != 255]
+
+    mark_positions = [first_glyph_row(samples[index]) for index in (80, 81, 82)]
+    expected_mark_positions = [[(72, y), (73, y)] for y in (96, 95, 94)]
+    if mark_positions != expected_mark_positions:
+        raise AssertionError(
+            f"source A glyph's two-pixel first row no longer follows VIC Y: {mark_positions}")
+    for index, pixels in zip((80, 81, 82), mark_positions):
+        samples[index]["glyphFirstRowPixels"] = pixels
 
     # Compare the current browser packed-byte BODY layout against this actual
     # source VIC raster for a northbound $20 frame, excluding the reserved
@@ -441,11 +471,12 @@ def main() -> None:
     print(f"TS-equivalent body vs live VIC outside reserved column, step:differences = {body_diffs}.")
     print(f"clean A1 bitmap/screen/color-RAM raster vs board asset: {a['sourceBitmapAssetPixelMismatches']} RGB pixel mismatches.")
     print(f"source bitmap + body vs TS-equivalent composite (reserved column excluded): {a['tsBodyCompositePixelMismatches']} palette-pixel mismatches.")
+    print(f"source A glyph first-row pixels at movement steps 80/81/82: {[samples[i]['glyphFirstRowPixels'] for i in (80, 81, 82)]}; board bitmap/screen/color RAM remain unchanged while they move.")
     glyph_pixels = a["reservedColumnSourcePixels"]
     scene_changes = a["reservedColumnSceneChanges"]
     print(f"unmasked source reserved-column pixels at step 81: {glyph_pixels}")
     print(f"full-source-sprite scene changes in that column (x,y,before,after): {scene_changes}")
-    print("These coordinates are not identified as the user's reported mark; no pixels are concealed in this diagnostic.")
+    print("The moving two-pixel row is the source destination-A glyph's first row and is consistent with the user's description; exact video-frame identity is not independently confirmed.")
     print("Scope: static source frame and board capture are compared; no cycle-exact VIC DMA/IRQ or browser screenshot is modeled.")
 
 
