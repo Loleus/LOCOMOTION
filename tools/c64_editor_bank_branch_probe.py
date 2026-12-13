@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Controlled probe of the C64 editor's first action and DATA-bank loading.
 
-The run naturally boots the post-depack FLT snapshot and reaches the German
-EDITOR main menu using joystick input. It then seeds the already-observed
-selection result $879A=$0C (BRETT EDITOR) to isolate that branch; this is not a
-natural click capture.
+The run naturally boots the post-depack FLT snapshot and uses joystick input
+to select EDITOR, move to BRETT EDITOR and press FIRE. It then follows the
+original action branch through the bank loader into the editor loop.
 
 By default the raster harness's KERNAL calls remain RTS stubs. With
 --dataa-for-m, the KERNAL LOAD boundary is serviced using the original
 compressed DATAA.PRG payload while the source $CFA0/$B500 load/depack code runs.
-This is a controlled stand-in for unavailable DATAM, not a claim about the
-historical M-bank contents. Neither mode produces an editor screenshot.
+This supplies bytes at the LOAD boundary only to exercise the original
+loader/depacker; it does not claim anything about historical M-bank contents.
+The optional --export-empty-board flag captures the original VIC bitmap at the
+first editor input-loop entry, before any cell is changed.
 """
 from __future__ import annotations
 
@@ -29,12 +30,13 @@ from export_c64_followup_menu_screens import (  # noqa: E402
     run_irq_ticks,
     wait_for,
 )
-from export_c64_german_menu_base import run_to_natural_menu  # noqa: E402
+from export_c64_german_menu_base import render_source_bitmap, run_to_natural_menu  # noqa: E402
 
 EDITOR_MENU_WAIT = 0x8231
 EDITOR_ACTION_BRETT = 0x0C
 KERNAL_LOAD = 0xFFD5
 BANK_START = 0x7B00
+EMPTY_BOARD_PNG = ROOT / 'game/public/gfx/c64/editor-empty-board.png'
 
 
 class EditorProbeCPU(JoystickTraceCPU):
@@ -60,7 +62,7 @@ class EditorProbeCPU(JoystickTraceCPU):
         super().step()
 
 
-def run(dataa_for_m: bool, fire_first_cell: bool,
+def run(dataa_for_m: bool, fire_first_cell: bool, export_empty_board: bool,
         max_instructions: int) -> dict[str, object]:
     load_image = None
     if dataa_for_m:
@@ -81,9 +83,18 @@ def run(dataa_for_m: bool, fire_first_cell: bool,
                      and cpu.mem[MENU_SELECTION] == 0xFF,
              'natural editor menu', 2_000_000)
 
-    # Selection is deliberately seeded here; only the prior screen transition
-    # and initial editor menu are reached through natural source execution.
-    cpu.mem[MENU_SELECTION] = EDITOR_ACTION_BRETT
+    # Reach BRETT EDITOR through the original cursor movement, hit-test, FIRE,
+    # and release path. These timings are deterministic for this PAL trace.
+    run_irq_ticks(cpu, 0xFB, 54)  # LEFT from the inherited cursor position
+    run_irq_ticks(cpu, 0xFE, 43)  # UP into the first editor-button hitbox
+    assert (cpu.mem[0x955A], cpu.mem[0x955B]) == (0x80, 0x82), (
+        f'unexpected editor cursor point: ${cpu.mem[0x955A]:02X}/${cpu.mem[0x955B]:02X}')
+    run_irq_ticks(cpu, 0xEF, 2)  # FIRE sets the source hit candidate
+    assert cpu.mem[0x939A] == EDITOR_ACTION_BRETT, (
+        f'expected BRETT EDITOR hitbox ${EDITOR_ACTION_BRETT:02X}, got ${cpu.mem[0x939A]:02X}')
+    run_irq_ticks(cpu, 0xFF, 3)  # release commits candidate to $879A
+    assert cpu.mem[MENU_SELECTION] == EDITOR_ACTION_BRETT
+
     path_hits: list[tuple[int, int]] = []
     for instruction in range(max_instructions):
         if cpu.PC in (0x8267, 0x82FA, 0x9D6E, 0xCFA0,
@@ -96,6 +107,14 @@ def run(dataa_for_m: bool, fire_first_cell: bool,
         if (dataa_for_m and cpu.PC == 0x6852
                 and cpu.mem[0x20] == 1 and cpu.disk_loads):
             break
+
+    empty_board_capture = None
+    if export_empty_board:
+        if cpu.PC != 0x6852 or cpu.mem[0x20] != 1:
+            raise RuntimeError('empty-board capture requires the source editor loop; use --dataa-for-m')
+        EMPTY_BOARD_PNG.parent.mkdir(parents=True, exist_ok=True)
+        EMPTY_BOARD_PNG.write_bytes(render_source_bitmap(cpu))
+        empty_board_capture = str(EMPTY_BOARD_PNG.relative_to(ROOT))
 
     fire_result = None
     if fire_first_cell:
@@ -131,6 +150,7 @@ def run(dataa_for_m: bool, fire_first_cell: bool,
     return {
         'dataaPayloadSubstitutedForM': dataa_for_m,
         'fireFirstCellProbe': fire_result,
+        'emptyBoardCapture': empty_board_capture,
         'startupInstructions': boot_steps,
         'initialMenuWipeInstructions': initial_wipe,
         'kernelLoadIntercepts': cpu.disk_loads,
@@ -150,17 +170,21 @@ def run(dataa_for_m: bool, fire_first_cell: bool,
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataa-for-m', action='store_true',
-                        help='substitute the compressed DATAA PRG for unavailable DATAM at KERNAL LOAD')
+                        help='supply compressed DATAA bytes at KERNAL LOAD to exercise the original loader/depacker')
     parser.add_argument('--fire-first-cell', action='store_true',
                         help='after reaching the editor loop, perform one source FIRE action at cell (0,0); requires --dataa-for-m')
+    parser.add_argument('--export-empty-board', action='store_true',
+                        help='save the original VIC bitmap at first editor-loop entry; requires --dataa-for-m')
     parser.add_argument('--max-instructions', type=int, default=2_000_000)
     args = parser.parse_args()
     if args.max_instructions <= 0:
         parser.error('--max-instructions must be positive')
     if args.fire_first_cell and not args.dataa_for_m:
         parser.error('--fire-first-cell requires --dataa-for-m')
+    if args.export_empty_board and not args.dataa_for_m:
+        parser.error('--export-empty-board requires --dataa-for-m')
     print(json.dumps(run(args.dataa_for_m, args.fire_first_cell,
-                         args.max_instructions), indent=2))
+                         args.export_empty_board, args.max_instructions), indent=2))
     return 0
 
 
