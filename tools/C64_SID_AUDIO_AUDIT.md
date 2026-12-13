@@ -36,6 +36,8 @@ The natural post-depack FLT path is a **different** audio implementation. In the
 
 `python3 tools/c64_flt_sid_audio_trace.py` repeats that natural source path and records writes. For the checked FLT route it reaches the menu after **5,173,736 instructions**, runs **969 raster IRQs**, calls `$A4CE` **894** times, and records **16,782 writes** to SID registers. This confirms active SID playback across the audited FLT intro/menu route. It does not decode audio samples or prove that the same track continues during a level transition.
 
+In the **active gameplay IRQ** traces, every gameplay SID write observed came from `$7Dxx` (for example `$7D87`, `$7D8D`, `$7DAB`, `$7DB3`, `$7DB7`, and the `$7E..` SFX lane writers). The IRQ enters `$7D03` at `$6DCB`; the traced gameplay path did not call the FLT `$A4CE` player or expose a separate background-music writer. What is established for the board is the train loop plus event SFX, not a distinct continuous level-music track. This negative finding is bounded to the source gameplay handler paths exercised here; title/menu transitions, game-over, and other program variants still need separate traces before concluding that no additional track exists anywhere.
+
 The FLT player is called from the raster IRQ, so its instruction time is part of the original IRQ's CPU/raster timing. Our existing raster model accounts for instruction cycles but does not emulate SID output, sprite DMA steals, or cycle-exact VIC pixels. Removing or replacing the player can therefore change timing even if the visible game state is otherwise the same.
 
 ## Does audio drive game rules, or vice versa?
