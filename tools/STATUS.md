@@ -4173,3 +4173,17 @@ No real-browser playtest yet; user confirmation of build 50i106 station-anchor
 artifact also remains pending. This is a usability adaptation, not C64 source
 behavior; warning duration, source counters while trains are active, and
 legitimate overlapping warnings are unchanged.
+
+50i108 (2026-12-08), crop identification for the C64 train mark. The user
+supplied a 109×102 crop with a 20×5 white stripe at (4,2)–(23,6), i.e. 100
+output pixels. At the crop's 5× pixel scale this is four source pixels in one
+row, matching frame `$20` body byte 0 row 0 (`$3C 00 00`: two adjacent
+multicolor-`11` pairs). In the source B→A pose those body pixels raster at
+(54–57,94); the separate A glyph row from byte 2 row 1 (`$0C`) is only two
+pixels at (72–73,95). Source full composition has `$D01B` priority bit 0 clear,
+so the body stripe is visible over the bitmap. The exact white stripe in the
+crop therefore matches source body data, not an extra glyph-column draw.
+`c64_vic_train_raster_audit.py` and `test:c64:train-anchor` pass. No pixels
+were changed or suppressed: the reported issue remains open, as this identifies
+only the supplied stripe and does not establish that it is the user's full
+reported mismatch or that browser/runtime composition is closed.
