@@ -66,6 +66,15 @@ class BirthTraceCPU(JoystickTraceCPU):
         super().step()
 
 
+def source_sprite_third_column(cpu, slot: int) -> tuple[int, bytes]:
+    vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
+    screen_base = vic_bank + ((cpu.vic[0x18] >> 4) & 0x0F) * 0x400
+    pointer = cpu.mem[(screen_base + 0x3F8 + slot) & 0xFFFF]
+    sprite_data = vic_bank + pointer * 64
+    rows = bytes(cpu.mem[sprite_data + row * 3 + 2] for row in range(1, 7))
+    return pointer, rows
+
+
 def summarize_sprite_slots(cpu) -> dict[str, dict[str, object]]:
     report: dict[str, dict[str, object]] = {}
     vic_bank = ((~cpu.rd(0xDD00)) & 0x03) * 0x4000
@@ -179,6 +188,19 @@ def run_capture(check: bool = False) -> dict[str, object]:
     moved_sprites = render_source_sprite_pixels(cpu)
     moved_composite = composite_bitmap_and_sprites(moved_bitmap, moved_sprites)
 
+    turn_sprite_frame_trace: list[dict[str, object]] = []
+
+    def record_slot0_turn_pose(frame: int, position: bytes) -> None:
+        pointer, third_column = source_sprite_third_column(cpu, 0)
+        turn_sprite_frame_trace.append({
+            'frame': f'${frame:02X}',
+            'sourcePositionBytes': list(position),
+            'vicPointer': f'${pointer:02X}',
+            'thirdSpriteByteRows1to6': third_column.hex(' '),
+        })
+
+    record_slot0_turn_pose(first_moved_frame, first_moved_position)
+
     # Continue the untouched source IRQ stream until the first authored frame
     # transition away from the initial eastbound $2A pose. This is a natural
     # route/turn observation, not a forced movement or selected destination.
@@ -193,11 +215,13 @@ def run_capture(check: bool = False) -> dict[str, object]:
     first_turn_position = bytes(cpu.mem[0x781D:0x781F])
     first_turn_irq = cpu.irq_count
     turn_frame_sequence = [first_moved_frame, first_turn_frame]
+    record_slot0_turn_pose(first_turn_frame, first_turn_position)
     last_observed_frame = first_turn_frame
     for instructions_to_turn_end in range(20_000_000):
         current_frame = cpu.mem[0x70]
         if current_frame != last_observed_frame:
             turn_frame_sequence.append(current_frame)
+            record_slot0_turn_pose(current_frame, bytes(cpu.mem[0x781D:0x781F]))
             last_observed_frame = current_frame
         if current_frame == 0x20:
             break
@@ -288,6 +312,7 @@ def run_capture(check: bool = False) -> dict[str, object]:
             'frameAfter': f'${first_turn_frame:02X}',
             'irqsFromFirstFrameChangeToCompletion': turn_completion_irq - first_turn_irq,
             'turnFrameSequence': [f'${frame:02X}' for frame in turn_frame_sequence],
+            'slot0ThirdByteTrace': turn_sprite_frame_trace,
             'completionPosition': list(turn_completion_position),
             'completionFrame': f'${turn_completion_frame:02X}',
             'instructionsUntilCompletion': instructions_to_turn_end + 1,
