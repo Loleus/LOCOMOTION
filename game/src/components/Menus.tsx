@@ -5,7 +5,7 @@ import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
-import { PASSWORDS, gameStartLevel, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { PASSWORDS, gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -74,6 +74,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     ? allLevelsUnlocked ? 9 : Math.max(1, Math.min(9, currentBankProgress.furthestLevel + 1))
     : 0
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
+  const formatLevelOption = (localLevel: number) => {
+    const meta = levelMeta(bankLevelStart + localLevel - 1)
+    return `${selectedC64Bank}${localLevel} · ${meta.time} · ${meta.orders} dostaw`
+  }
 
   useEffect(() => {
     setLevelSel(Math.min(maxSelectableLevel || 1, currentBankProgress.currentLevel))
@@ -244,7 +248,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               <button type="button" aria-haspopup="listbox" aria-expanded={levelDropOpen}
                 aria-label={`Poziom banku ${selectedC64Bank}: ${selectedC64Bank}${levelSel}`}
                 className={`wselBtn ${levelDropOpen ? 'open' : ''}`} onClick={() => setLevelDropOpen((open) => !open)}>
-                <span>{selectedC64Bank}{levelSel}</span><span aria-hidden="true">{levelDropOpen ? '▲' : '▼'}</span>
+                <span>{formatLevelOption(levelSel)}</span><span aria-hidden="true">{levelDropOpen ? '▲' : '▼'}</span>
               </button>
               {levelDropOpen && <div className="wlist" role="listbox" aria-label={`Poziomy banku ${selectedC64Bank}`}>
                 {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
@@ -254,7 +258,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
                     aria-selected={selected} disabled={locked}
                     className={`wopt ${selected ? 'sel' : ''} ${locked ? 'lock' : ''}`}
                     onClick={() => { setLevelSel(local); setLevelDropOpen(false) }}>
-                    <span>{selectedC64Bank}{local}</span>{locked && <span aria-hidden="true">🔒</span>}
+                    <span>{formatLevelOption(local)}</span>{locked && <span aria-hidden="true">🔒</span>}
                   </button>
                 })}
               </div>}
