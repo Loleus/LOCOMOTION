@@ -37,6 +37,8 @@ export interface Robot {
   /** Source $750E selects body data; the next sprite-builder IRQ exposes it. */
   c64BodyVisible?: boolean
   c64BodyVisibleAtTick?: number
+  /** Source `$6AE5` writes the goal glyph at birth; `$754D` clears it later when `$3E=0`. */
+  c64DestinationGlyphTicks?: number
   home: number // station idx where spawned
   state: 'run' | 'blocked' | 'reversing'
   waitT: number
@@ -110,7 +112,7 @@ export interface LevelParams {
   /** C64 UNFALL-ZAEHLER (w3): tolerated collisions; each crash -1, at 0 the game ends */
   crashes: number
   tick: number // C64 divider / 100; original PAL logic tick is divider / 50 seconds
-  destInfo: boolean // show the destination marker on custom-board trains
+  destInfo: boolean // editor ZIEL-ANZEIGE / C64 level flag $3E; custom boards default to true
 }
 
 export function paramsForLevel(levelIdx1: number): LevelParams {

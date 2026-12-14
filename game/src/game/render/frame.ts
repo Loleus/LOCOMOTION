@@ -16,6 +16,7 @@ import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
+import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
@@ -491,7 +492,7 @@ export function renderFrame(
     x = stationPosition.x
     y = stationPosition.y
     if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len,
-      engine.params.destInfo && r.c64SpritePositioned !== false,
+      c64DestinationGlyphVisible(engine.params.destInfo, r.c64DestinationGlyphTicks) && r.c64SpritePositioned !== false,
       r.c64SpritePositioned !== false && r.c64BodyVisible !== false,
       sourceTurnFrame)
     else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)

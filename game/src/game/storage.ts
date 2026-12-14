@@ -69,6 +69,8 @@ export interface SaveData {
   progress: Progress // campaign frontier (level + carried score)
   levelBest: Record<string, number> // per-level best score — ranking (key = 1-based level)
   scores: ScoreEntry[]
+  /** Original C64 HIGHSCORES are stored separately for each selected bank A–X. */
+  scoresByBank: Record<string, ScoreEntry[]>
   lastScore: number
   customBoards: CustomBoard[] // editor plans (played as U:... levels, no campaign scoring)
 }
@@ -82,6 +84,7 @@ const DEFAULTS: SaveData = {
   progress: { level: 1, score: 0 },
   levelBest: {},
   scores: [],
+  scoresByBank: {},
   lastScore: 0,
   customBoards: [],
 }
@@ -143,6 +146,7 @@ export function loadSave(): SaveData {
       },
       levelBest: src.levelBest && typeof src.levelBest === 'object' ? src.levelBest : {},
       scores: sanitizeScores(src.scores),
+      scoresByBank: sanitizeScoresByBank((src as Partial<SaveData>).scoresByBank),
       lastScore: src.lastScore ?? 0,
       customBoards: Array.isArray(src.customBoards) ? src.customBoards.slice(0, 20) : [],
       playerName: typeof src.playerName === 'string' && src.playerName.trim() ? src.playerName.trim().slice(0, 12) : 'Player',
@@ -171,6 +175,15 @@ function sanitizeScores(raw: unknown): ScoreEntry[] {
     if (!prev || e.score > prev.score) byName.set(name, { ...e, name })
   }
   return [...byName.values()].sort((a, b) => b.score - a.score).slice(0, 10)
+}
+
+function sanitizeScoresByBank(raw: unknown): Record<string, ScoreEntry[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, ScoreEntry[]> = {}
+  for (const [bank, scores] of Object.entries(raw as Record<string, unknown>)) {
+    if (/^[A-X]$/.test(bank)) out[bank] = sanitizeScores(scores)
+  }
+  return out
 }
 
 /** ONE-TIME wipe of the junk leaderboard (retry-exploit garbage + bot rows);
@@ -267,6 +280,34 @@ export function submitScore(data: SaveData, score: number, level: number, name: 
   }
   data.scores.sort((a, b) => b.score - a.score)
   data.scores = data.scores.slice(0, 10)
+  persist(data)
+  return data
+}
+
+/** Store the C64 HIGHSCORE in its selected game bank, never in another bank's list. */
+export function submitBankScore(
+  data: SaveData, bank: string, score: number, level: number, name: string,
+): SaveData {
+  if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid C64 game bank: ${bank}`)
+  data.lastScore = score
+  if (score <= 0) {
+    persist(data)
+    return data
+  }
+  const entries = data.scoresByBank[bank] ?? []
+  const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+  const existing = entries.find((entry) => entry.name === nick)
+  if (existing) {
+    if (score > existing.score) {
+      existing.score = score
+      existing.level = level
+      existing.date = Date.now()
+    }
+  } else {
+    entries.push({ score, level, date: Date.now(), name: nick })
+  }
+  entries.sort((a, b) => b.score - a.score)
+  data.scoresByBank[bank] = entries.slice(0, 10)
   persist(data)
   return data
 }

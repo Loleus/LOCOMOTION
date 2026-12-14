@@ -155,8 +155,11 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
       {phase.kind === 'wipe' && (
         <C64OriginalMenu
           onExit={onExit}
-          onGame={onExit}
+          onStartBank={onExit}
           onEditor={onExit}
+          initialBank="A"
+          onBankChange={() => {}}
+          scoresByBank={{}}
           revealFrame={view.wipeFrame}
           transitionOnly
           crt={crt}

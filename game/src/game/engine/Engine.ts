@@ -363,6 +363,7 @@ export class Engine {
             c64SpritePositionedAtFrame: this.sourceVideoFrameCount + 2,
             c64BodyVisible: false,
             c64BodyVisibleAtTick: this.sourceBodyVisibleAtTick,
+            c64DestinationGlyphTicks: 0,
           }
         : {}),
       home: homeIdx,
@@ -803,6 +804,9 @@ export class Engine {
         this.traffic.endLogic()
         this.sourceLogicTickCount++
         for (const robot of this.robots) {
+          if (robot.c64DestinationGlyphTicks !== undefined && robot.c64DestinationGlyphTicks < 81) {
+            robot.c64DestinationGlyphTicks++
+          }
           if (!robot.dead && robot.c64SpriteX !== undefined && robot.c64SpriteY !== undefined) {
             // The source updates position/frame RAM in $750E, but the cycle
             // trace places active sprite-byte and VIC-register writes in the

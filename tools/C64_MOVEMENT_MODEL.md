@@ -203,7 +203,11 @@ w tej samej komórce w obu modelach.
   81. wywołaniu `$750E`. W historycznej kampanii opcja jest wyłączona na
   79–81, 88–90, 97–99 i 107 (10 plansz), a włączona na pozostałych 98.
   To potwierdza per-planszowy efekt widoczności glifu, nie pierścień portowy.
-  Probe jest śladem instrukcji/memory, nie cyklo-dokładnym rasterem VIC.
+  Probe jest śladem instrukcji/memory, nie cyklo-dokładnym rasterem VIC. Port
+  zapisuje glif przy narodzinach i na flagach 0 ukrywa go po 81. aktualizacji
+  logiki; na razie używa wieku per pociąg, nie fazy współdzielonego licznika
+  źródłowego `$77`, więc zachowanie przy wielu aktywnych pociągach nadal jest
+  aproksymacją.
 
 ## Zgodnosci HD
 

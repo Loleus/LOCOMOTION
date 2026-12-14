@@ -24,6 +24,9 @@ interface Props {
   onPlayerName: (n: string) => void
   onStart: (level: number) => void
   onContinue: () => void
+  onStartC64Bank: (bank: string) => void
+  selectedC64Bank: string
+  onC64BankChange: (bank: string) => void
   onResetProgress: () => void
   onResetLevels: () => void
   onCloseSettings: () => void
@@ -34,7 +37,7 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // the SELECT opens on the CURRENT frontier board, not A1
   const [levelSel, setLevelSel] = useState(save.progress.level)
   const [codeOpen, setCodeOpen] = useState(false)
@@ -190,7 +193,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     return (
       <C64OriginalMenu
         onExit={() => setScreen('menu')}
-        onGame={onContinue}
+        onStartBank={onStartC64Bank}
+        initialBank={selectedC64Bank}
+        onBankChange={onC64BankChange}
+        scoresByBank={save.scoresByBank}
         crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'

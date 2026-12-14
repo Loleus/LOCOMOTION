@@ -57,6 +57,38 @@
 .c64OriginalEditor { left: 27.5%; top: 76.25%; width: 47.5%; height: 12%; }
 .c64OriginalHotspot:hover,
 .c64OriginalHotspot:focus-visible { background: transparent; outline: none; }
+.c64SelectStart { left: 5%; top: 60%; width: 42.5%; height: 12%; }
+.c64SelectScores { left: 52.5%; top: 60%; width: 42.5%; height: 12%; }
+.c64SelectBack { left: 70%; top: 80%; width: 25%; height: 12%; }
+.c64BankNotice {
+  position: absolute;
+  inset: 30% 12% auto;
+  z-index: 2;
+  padding: 10px;
+  background: #000;
+  border: 2px solid #43df55;
+  color: #66ffff;
+  font: 9px/1.5 monospace;
+  text-align: center;
+}
+.c64BankNotice p { margin: 0 0 8px; }
+.c64BankNotice button {
+  padding: 2px 12px;
+  border: 1px solid #66ffff;
+  border-radius: 0;
+  background: #43df55;
+  color: #000;
+  font: inherit;
+  cursor: pointer;
+}
+.c64HighScoreBack {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.c64HighScoreBack:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 .c64IntroBlank { position: absolute; inset: 0; background: #000; }
 .gameCrtScreen {
