@@ -4415,3 +4415,167 @@ untouched. Regression updates cover the pending-to-visible transition;
 `npm run test:c64:train-turn`, and `npm run build` pass. This is cycle-timed
 CPU/VIC-register evidence, not a cycle-exact pixel capture; the user's exact
 browser artifact still requires visual confirmation.
+
+50i122 (2026-12-08), birth-phase timing parity experiment. The original
+hypothesis that it explained the reported two white points was wrong: the user
+checked preview 5195 and reported no visible change. The source/port test only
+proves the `+2` glyph-only capture matches its specific natural source PNG; it
+does not locate the user's artifact. The natural first-move source screenshot
+also contains the ordinary `$20` body row at `(54..57,95)` above/left of its
+glyph; the user has explicitly distinguished that normal row from the separate
+port-only artifact. Do not identify those pixels as the issue or mask them.
+Keep the birth timing experiment provisional, and reopen the artifact diagnosis.
+The exact port-only pixels must be isolated against the user's corresponding
+source phase; CRT, station positions, and glyph pixels remain out of scope absent
+new evidence.
+
+Follow-up: re-exported the natural first-train captures and reran the PAL cycle
+trace plus the anchor, turn, and spawn-visibility suites. The trace again shows
+source Y/frame updates precede VIC-visible sprite RAM/register updates by one
+IRQ; the renderer matches the particular natural first-move/turn sprite layers
+covered by the tests. Neither result reproduces the exact port-only frame, so
+this is not a visual breakthrough or a fix. The user has already supplied
+original/port screenshots multiple times and says the original lacks the mark;
+do not request them again. Continue without masking pixels or changing CRT;
+exact reported phase and coordinates remain unresolved.
+
+50i123 diagnostic follow-up: pursued the user's special-shipment/masking
+hypothesis through actual original A1 IRQ execution rather than the renderer's
+`bonus` flag. A controlled A→B birth at station A followed by 2,500 original
+IRQs (three train slots active) wrote sprite RAM only through the ordinary
+`$C875-$C96E` body builder and `$6B61` destination-glyph writer: no separate
+cargo-sprite writer appeared. A second 5,000-IRQ A1 B→A run likewise found no
+other sprite writer. `$73DC` did make 24 bitmap writes, but those occurred in
+board/station initialization at the three station-cell areas (A/B/C), not as a
+train/cargo overlay during the IRQ trace. In these tested source paths, the
+port's modern `Robot.bonus` is not consulted by `drawC64Train`, and no source
+cargo branch has been identified; this rules out only the exercised A1 paths,
+not every campaign state. Across the station-A 2,500-IRQ run, `$D015` stays
+`$FF`, `$D01C` stays `$7F`, and `$D01B` is never written (remains `$00`): no
+sprite disable, multicolor-mode flip, or behind-bitmap masking event coincides
+with those cycles.
+
+Top-edge A-station trace sharpens the Y-only geometry: source sprite origin is
+`(220,-1)` while destination-glyph row 1 begins at screen y=0. The body remains
+blank at IRQ+1/+2; `$20` body bytes begin at IRQ+3 while VIC Y is still 49, so
+row 0 is outside the 320×200 software raster. After source Y becomes 50 and
+VIC catches up one IRQ later, the software VIC decoder/compositor predicts the
+`$3C` row at x=222..225,y=0. `$D01B=$00` in that captured state means the sprite
+is configured in front of bitmap pixels, not masked behind them. This is a
+specific vertical-edge mechanism that explains why the software model changes
+only on Y; it conflicts with the user's repeated visual evidence that the
+original picture has no such mark. The decoder is not cycle-exact VIC output,
+so this is a lead about the port/model mismatch—not proof the mark exists in
+the original, not cargo evidence, and not a fix. No production pixels changed.
+
+**Correction — CIA2/VIC-bank assumption was wrong.** The source harness does
+not emulate CIA2: `tools/emu6502.py::CPU.rd` handles `$D011/$D012` and the two
+CIA1 scan addresses, but `$DD00` falls through to ordinary backing RAM. Thus
+the observed source-model `$DD00=$00` is not evidence for VIC bank 3. A static
+scan of the unpacked 64-KB image found no `$DD00/$DD02` operands; a dynamic
+watch during level preparation plus 1,200 original IRQs also found no writes
+to either CIA2 register. This narrows the tested game path but does not prove
+all startup/campaign states. VICE's normal boot state reads CIA2 as
+`D7 00 3F 00`, which decodes to bank 0.
+
+A real VICE-side setup path is now proven: putting a small handler in RAM and
+pointing the real IRQ vector `$0314` at it lets the emulated 6510 write
+`$DD02=$3F` and `$DD00=$3C`. After frame stepping, the live CIA2 region reads
+`3C 00 3F 00` and `background({view:'renderState'})` reports bank 3. By
+contrast, writes to the debug-only CIA region and `cpu.call` did not change the
+live device. This resolves how to force a bank in a controlled VICE run.
+
+The prior statement that the y49/y50 VICE captures used the wrong bank is
+retracted: their live bank was 0, and the source harness provides no evidence
+that the game selects bank 3. Those captures still do **not** establish source
+visual parity: the transferred-state VICE image remains visibly unlike the
+source raster, so the exact state/render mapping still needs reconciliation.
+No claim about the reported artifact or a fix follows from the bank test. CRT
+and production rendering remain untouched. A later live read of the transferred
+VICE rig showed `PC=$0000`, `P=$14` (`I=1`), so it was not executing the
+source IRQ path; the injected-state screenshots cannot be treated as a natural
+game frame. The original VICE session is paused. The only active romdev session
+left by this probe is that paused session; temporary validation sessions were
+shut down. During cleanup, earlier untracked generated PNGs were also removed,
+including `source-topedge-model.png` and the obsolete IRQ/bank-test captures;
+they are not checked into Git. The top-edge trace is reproducible, but that
+model PNG was not restored in this pass. A separate controlled
+VIC-register/sprite setup produced only a
+synthetic diagnostic frame; the raster was blank/striped and did not reproduce
+the game's scene. Directly transferring RAM/register snapshots into VICE is not
+currently a valid visual oracle: the CPU was stopped at `$0000`, and writes to
+the debug regions did not establish a naturally executed game frame. The
+synthetic captures were discarded. This probe yields no visible breakthrough;
+no game or production-renderer files were changed.
+
+Natural C→B phase cross-check (2026-12-14): resumed the explicit next step
+from 50i114 rather than using the withdrawn port-crop as a source reference.
+The original post-depack startup reaches a natural C→B birth at IRQ 2253;
+source VIC `(124,145)` maps through the source viewport `(−24,−50)` to sprite
+top-left `(100,95)`, i.e. the engine's C-station anchor `(108,108)` with its
+native `(-8,-13)` sprite offset. The first source coordinate change is IRQ
+2414, VIC `(125,145)`, frame `$2A`, mapping to engine anchor `(109,108)`.
+A raw A1 `Engine` run with a deterministic seed producing the same C→B route
+also starts at `(108,108)`, uses frame `$2A`, then advances to `(109,108)` on
+its first movement after 162 video steps. This is useful same-route frame/anchor
+alignment for that ordinary eastbound pose; the one-step count difference is
+not interpreted as display parity. It is still CPU/model plus Engine state,
+not an original-VIC pixel capture and does not locate the user's artifact. No
+production changes; next compare the natural turn transition only if a valid
+visual reference for that same state is available, without substituting the
+withdrawn port crop.
+
+**Straight-artifact memory provenance audit (2026-12-08).** Started the FLT PRG
+from its `$080B` depacker entry with a raw PRG-loaded 64-KB image, traced writes
+through the input/depack continuation (11,500,141 6502 instructions, ending at
+`$0F23`), and watched `$0E00-$0FFF`. All 512 bytes in that region were written
+during depacking; the resulting 512-byte range is byte-for-byte equal to the
+same region in `tools/unpacked_game.bin`. In that decoded state `$0E00-$0E3F`
+is the cursor sprite, `$0E40-$0E7F` and `$0E80-$0EBF` are zero-filled train
+buffers. This does not model power-on RAM or VIC output, but it rules out stale
+compressed/depacker bytes in those buffers in the traced FLT startup.
+
+A second write watch followed natural post-depack menu → START → first two
+trains. Slot 0 points at `$0E40` (`$39`), slot 1 at `$0E80` (`$3A`), and cursor
+slot 7 at `$0E00` (`$38`): the cursor buffer is separate. No effective write to
+slot 0's 64-byte buffer occurs before its first birth. The first six writes are
+at `$6B63`, IRQ 2253: `$0E45/$48/$4B/$4E/$51/$54 = 3C 33 3C 33 33 3C`; body
+bytes are first copied by `$C875` at IRQ 2255. Slot 1 is likewise zero until
+`$6B63` writes its C glyph beginning `$0C` at `$0E85`, IRQ 2263. Thus the
+traced original path has no pre-existing two-pixel residue in either train
+buffer; the first possible glyph-origin pixels come from explicit `$6B63`
+glyph writes, not an uncleared prior sprite. The `$0C` C-glyph byte can encode
+a two-pixel multicolor pair, but that fact alone does **not** identify the
+user's port-only mark or prove what is visible on real VIC output. No product
+pixels changed; exact visual cause remains open.
+
+**Cold-start sprite-pointer follow-up (2026-12-08).** Extended the raw-FLT
+startup trace to watch VIC `$D015/$D018`, CIA2 `$DD00`, and every possible
+screen sprite-pointer table, because `$DD00` is not initialized in the CPU
+harness until later in the startup. At the first sprite-enable write
+(`$D015=$FE`, `$D018=$01`), none of the candidate-bank pointer tables used by
+the enabled slots points to `$39` (the `$0E40` train buffer). At the next
+partial enable (`$D015=$A0`, `$D018=$A0`), active slots 5/7 likewise do not
+point to `$39` in any of the four possible VIC banks. The startup then writes
+`$D015=0` before the game display setup; when intro sprites are later enabled
+(`$D015=$19`, bank 0, screen `$0400`), active slots 0/3/4 use pointers
+`$7C/$26/$6E`, not train pointer `$39`. The game subsequently assigns slot 0
+`$39`, slot 1 `$3A`, cursor slot 7 `$38` after the decoded train buffers are
+zero. Thus neither the pre-game active sprites nor the cursor alias the future
+slot-0 buffer in this traced startup. This is register/pointer provenance,
+not VIC pixel output; the harness has no cycle/pixel fetch and no true CIA2
+power-on state. No product changes.
+
+**Sprite-byte lifecycle follow-up (2026-12-08).** Replayed full `$6909` level
+initialization and original `$6AE5`/`$750E` routines while watching the six
+third-byte offsets of slot 0 (`$0E45,$0E48,$0E4B,$0E4E,$0E51,$0E54`). On flag-1
+A1, the destination glyph stays in those bytes. On flag-0 level 79, `$6AE5`
+first writes the target glyph (`0C 33 33 3F 33 33` in this controlled route);
+after the 80-step countdown, `$754F` explicitly changes all six bytes to zero
+at movement step 81. No prior-sprite residue appears in this run. This reveals
+a later source clear of the glyph/route-buffer lane on the 10 flag-0 levels
+(previously known as route-buffer cleanup), while flag-1 levels preserve it.
+Potential implication: the port's destination glyph is derived continuously
+from `destLetter`, not these six live sprite bytes, so it can differ after that
+source clear. This is only a controlled memory-state lead—not a visual match to
+the user's exact straight-track frame, and no renderer change was made.

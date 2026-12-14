@@ -361,7 +361,7 @@ export class Engine {
             c64SpriteY: Math.round(v.py),
             c64SpriteFrame: 0x34,
             c64SpritePositioned: false,
-            c64SpritePositionedAtFrame: this.sourceVideoFrameCount + 1,
+            c64SpritePositionedAtFrame: this.sourceVideoFrameCount + 2,
             c64BodyVisible: false,
             c64BodyVisibleAtTick: this.sourceBodyVisibleAtTick,
           }
@@ -822,7 +822,11 @@ export class Engine {
           if (robot.c64BodyVisible === false &&
               (robot.c64BodyVisibleAtTick ?? Infinity) <= this.sourceLogicTickCount) {
             robot.c64SpritePendingBodyVisible = true
-            robot.c64SpritePendingAtFrame = this.sourceVideoFrameCount + 1
+            // Natural IRQ captures show no sprite for birth/+1, glyph only at
+            // +2, and the first body bytes at +3. `$70`/logical visibility
+            // becomes ready before the next sprite-builder pass copies those
+            // bytes, so body visibility shares the extra birth projection frame.
+            robot.c64SpritePendingAtFrame = this.sourceVideoFrameCount + 2
           }
         }
       }

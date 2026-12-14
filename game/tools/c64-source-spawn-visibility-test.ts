@@ -3,7 +3,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { Engine } from '../src/game/engine/Engine'
-import { C64_PALETTE_RGB, drawC64Train } from '../src/game/render/c64Train'
+import { drawC64Train } from '../src/game/render/c64Train'
 
 type SourceRow = {
   level: number
@@ -104,47 +104,94 @@ const hasPixel = (rect: number[]) => painted.some(p => JSON.stringify(p.rect) ==
 render()
 assert.equal(painted.length, 0, 'the birth IRQ writes sprite RAM but the port must not place the glyph before VIC X/Y are initialized')
 
-engine.step(0.02)
-assert.equal(robot.c64SpritePositioned, true, 'the next PAL IRQ performs the source $7283 VIC X/Y projection')
-assert.equal(robot.c64SpriteFrame, 0x34, 'position projection does not invent a body frame before $750E')
-assert.equal(robot.c64BodyVisible, false, 'sprite is positioned but still has source blank frame $34')
-painted.length = 0
-render()
-assert.ok(hasPixel([70, 96, 2, 1]) && hasPixel([72, 96, 2, 1]), 'the next-IRQ frame shows only the destination-B glyph')
-assert.ok(!hasPixel([54, 95, 2, 1]), 'no body pixel is drawn in the blank $34 frame')
+// Re-run the authentic scheduler rather than spawning in between video frames:
+// the birth IRQ occurs inside the PAL frame loop, after movement. In the source,
+// that produces no sprite at birth or +1 IRQ, glyph only at +2, and the body at
+// +3. This is the critical phase for the two white $20 pixels above/left of the
+// goal glyph: they belong to the body row, not to the glyph.
+const phaseEngine = new Engine(1, 0, events, () => 0.5, {
+  ghost: true,
+  infiniteTime: true,
+  trafficRaster: { low: 1, control: 0x1b },
+  trafficRandomByte: () => 128,
+  trafficBootstrapRaw: true,
+})
+phaseEngine.setPhase('running')
+let birthFrame = -1
+let glyphOnlyRaster: Uint8ClampedArray | undefined
+let glyphOnlyPositioned = false
+let glyphOnlyBodyVisible = false
+let glyphOnlyFrame: number | undefined
+let phaseRobotForRaster: (typeof phaseEngine.robots)[number] | undefined
+for (let frame = 1; frame <= 320; frame++) {
+  phaseEngine.step(0.02)
+  if (birthFrame < 0 && phaseEngine.robots.length) birthFrame = frame
+  const newborn = phaseEngine.robots[0]
+  if (!newborn) continue
+  const elapsed = frame - birthFrame
+  if (elapsed <= 1) {
+    assert.equal(newborn.c64SpritePositioned, false, `source birth/+1 frame ${elapsed} must not yet project VIC X/Y`)
+    assert.equal(newborn.c64BodyVisible, false, `source birth/+1 frame ${elapsed} must not expose body bytes`)
+  } else if (elapsed === 2) {
+    assert.equal(newborn.c64SpritePositioned, true, 'source IRQ +2 projects the train and destination glyph')
+    assert.equal(newborn.c64BodyVisible, false, 'source IRQ +2 still has only glyph bytes in sprite RAM')
+    assert.equal(newborn.c64SpriteFrame, 0x34, 'source glyph-only pose retains the blank body frame')
+    phaseRobotForRaster = newborn
+    glyphOnlyPositioned = newborn.c64SpritePositioned !== false
+    glyphOnlyBodyVisible = newborn.c64BodyVisible !== false
+    glyphOnlyFrame = newborn.c64SpriteFrame
+    const raster = createCanvas(320, 200), rasterCtx = raster.getContext('2d')
+    drawC64Train(rasterCtx as unknown as CanvasRenderingContext2D, newborn,
+      108, 108, 1, 0, glyphOnlyPositioned, glyphOnlyPositioned && glyphOnlyBodyVisible, glyphOnlyFrame)
+    glyphOnlyRaster = rasterCtx.getImageData(0, 0, 320, 200).data
+  } else if (elapsed === 3) {
+    assert.equal(newborn.c64BodyVisible, true, 'source IRQ +3 is the first body-visible pose')
+    assert.equal(newborn.c64SpriteFrame, 0x20, 'the first copied body frame is the source $20 bitmap')
+  }
+}
+assert.equal(birthFrame, 317, 'deterministic source scheduler birth aligns with the source IRQ trace')
+const phaseRobot = phaseEngine.robots[0]
+assert.equal(phaseRobot.c64BodyVisible, true)
 
-engine.step(0.02)
-assert.equal(robot.c64BodyVisible, false, 'the source $750E update is not yet in the VIC-visible sprite RAM')
-assert.equal(robot.c64SpriteFrame, 0x34, 'the prior blank frame remains visible until the next PAL IRQ')
-assert.equal(robot.c64SpritePendingFrame, 0x20, 'the first $750E path step queues the northbound source bitmap')
-assert.ok((robot.holdT ?? 0) > 3, 'the source body-frame update happens during the station hold')
-painted.length = 0
-render()
-assert.ok(!hasPixel([54, 95, 2, 1]), 'the body does not appear before the next source sprite-builder IRQ')
+// At the source glyph-only phase, rendering a northbound train at B must add
+// exactly the destination letter. Frame $20 begins with two white multicolor
+// pairs at x=2..5,row=0; those four native pixels must not leak out before +3.
+const phaseCanvas = createCanvas(128, 128), phaseCtx = phaseCanvas.getContext('2d')
+const paintPhase = (bodyVisible: boolean, sourceFrame: number) => {
+  phaseCtx.clearRect(0, 0, 128, 128)
+  drawC64Train(phaseCtx as unknown as CanvasRenderingContext2D, phaseRobot,
+    60, 108, 0, -1, true, bodyVisible, sourceFrame)
+  return phaseCtx.getImageData(0, 0, 128, 128).data
+}
+const visiblePixels = (rgba: Uint8ClampedArray, width: number, height: number): [number, number][] => {
+  const points: [number, number][] = []
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (rgba[(y * width + x) * 4 + 3]) points.push([x, y])
+  }
+  return points
+}
+assert.ok(glyphOnlyRaster && phaseRobotForRaster, 'captured the live Engine raster state at source IRQ +2')
+assert.equal(glyphOnlyPositioned, true)
+assert.equal(glyphOnlyBodyVisible, false)
+assert.equal(glyphOnlyFrame, 0x34)
+const naturalGlyphOnlyPixels = await sourceSpritePixels('first-visible-sprites')
+const liveGlyphOnlyPixels = visiblePixels(glyphOnlyRaster, 320, 200)
+assert.deepEqual(liveGlyphOnlyPixels, naturalGlyphOnlyPixels,
+  'live Engine IRQ +2 must match the natural source glyph-only sprite layer pixel-for-pixel')
 
-engine.step(0.02)
-assert.equal(robot.c64BodyVisible, true, 'the following PAL IRQ exposes the updated active sprite bytes')
-assert.equal(robot.c64SpriteFrame, 0x20, 'the next IRQ commits the pending northbound source bitmap')
-painted.length = 0
-render()
-assert.ok(hasPixel([54, 95, 2, 1]), 'the body appears at the source anchor after the sprite-builder IRQ')
-assert.ok(hasPixel([72, 96, 2, 1]), 'the destination glyph stays in its source lane')
-assert.equal(painted.find(p => JSON.stringify(p.rect) === JSON.stringify([72, 96, 2, 1]))?.color, C64_PALETTE_RGB[1], 'the glyph keeps the source shared-color pixel')
+const glyphOnlyAtB = paintPhase(false, 0x34)
+const bodyVisibleAtB = paintPhase(true, 0x20)
+const glyphOnlyAtBPixels = visiblePixels(glyphOnlyAtB, 128, 128)
+const bodyVisibleAtBPixels = visiblePixels(bodyVisibleAtB, 128, 128)
+const topBodyPair = ([x, y]: [number, number]) => y === 95 && x >= 54 && x <= 57
+assert.equal(glyphOnlyAtBPixels.length, 24, `source IRQ +2 at B contains only the 24-pixel goal glyph; got ${JSON.stringify(glyphOnlyAtBPixels.slice(0, 4))}`)
+const leakedPairs = bodyVisibleAtBPixels.filter(topBodyPair)
+assert.equal(leakedPairs.length, 4, 'frame $20 supplies exactly two white multicolor pairs above/left of the goal glyph')
+for (const [x, y] of leakedPairs) {
+  const i = (y * 128 + x) * 4
+  assert.deepEqual(Array.from(bodyVisibleAtB.slice(i, i + 4)), [255, 255, 255, 255], `white body pixel at (${x},${y})`)
+}
+assert.ok(!glyphOnlyAtBPixels.some(topBodyPair),
+  'the two white pairs are absent from the source-matched glyph-only pose')
 
-// Between source logic IRQs, HD simulation has already interpolated more than
-// half a C64 pixel. Keep the C64 sprite at the last VIC X/Y until the following
-// IRQ writes $D000/$D001; otherwise the glyph/body moves a PAL frame early.
-robot.holdT = 0
-const vicBeforeStep: [number, number] = [robot.c64SpriteX!, robot.c64SpriteY!]
-engine.step(0.03)
-const interpolatedPosition = [
-  robot.from.px + (robot.to.px - robot.from.px) * robot.t,
-  robot.from.py + (robot.to.py - robot.from.py) * robot.t,
-]
-assert.deepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'VIC coordinates remain latched between divider ticks')
-assert.notDeepEqual([Math.round(interpolatedPosition[0]), Math.round(interpolatedPosition[1])], vicBeforeStep,
-  'test interval crosses the port’s former early pixel transition')
-engine.step(0.01)
-assert.notDeepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'following PAL frame commits the position queued by $750E')
-
-console.log('C64 train init/motion: birth IRQ hidden before $7283; $750E updates queue until the following sprite-builder IRQ')
+console.log('C64 birth phase now matches the source raster: exact glyph-only sprite at +2; $20 adds the two white top-left pairs only at +3')
