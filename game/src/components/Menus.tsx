@@ -5,7 +5,7 @@ import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
-import { PASSWORDS, gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -19,6 +19,7 @@ interface Props {
   setScreen: (s: Screen) => void
   save: SaveData
   settingsScoredRun: boolean
+  settingsPreviewLevel?: number
   setSettings: (s: Partial<Settings>) => void
   onSelectPlayer: (name: string) => void
   onAddPlayer: (name: string) => void
@@ -39,18 +40,16 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPreviewLevel, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // The browser menu is bank-first: level choices are local to the selected bank.
-  const [levelSel, setLevelSel] = useState(1)
+  const [levelSel, setLevelSel] = useState(() => Math.min(9, Math.max(1, bankProgress[selectedC64Bank]?.currentLevel ?? 1)))
   const [playerDraft, setPlayerDraft] = useState(save.playerName)
   const [levelDropOpen, setLevelDropOpen] = useState(false)
   const levelDropRef = useRef<HTMLDivElement | null>(null)
   const selectedLevelOptionRef = useRef<HTMLButtonElement | null>(null)
   const [scoresFromC64, setScoresFromC64] = useState(false)
-  const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
   const [confirmProgress, setConfirmProgress] = useState(false)
-  const codeRef = useRef<HTMLDivElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const [editorDraftBank, setEditorDraftBank] = useState(selectedC64Bank >= 'M' ? selectedC64Bank : 'M')
   const editorReturnScreen = useRef<Screen>('menu')
@@ -127,23 +126,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     }
   }, [levelDropOpen])
 
-  // code dropdown: close on outside click / Escape (same pattern as levels)
-  useEffect(() => {
-    if (!codeOpen) return
-    const onDown = (ev: MouseEvent) => {
-      if (codeRef.current && !codeRef.current.contains(ev.target as Node)) setCodeOpen(false)
-    }
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') setCodeOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [codeOpen])
-
   const start = () => {
     if (!isGameBank) {
       openEditorForBank(selectedC64Bank)
@@ -164,7 +146,12 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // draft canvas and needs no campaign preview behind it
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
-      {showBoard && <MenuBoard key={`${selectedC64Bank}-${levelSel}`} levelIdx1={selectedGlobalLevel || 1} graphicsMode={save.settings.graphicsMode} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />}
+      {showBoard && <MenuBoard
+        key={screen === 'settings' && settingsPreviewLevel ? `game-${settingsPreviewLevel}` : `${selectedC64Bank}-${levelSel}`}
+        levelIdx1={screen === 'settings' && settingsPreviewLevel ? settingsPreviewLevel : selectedGlobalLevel || 1}
+        graphicsMode={save.settings.graphicsMode}
+        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
+      />}
       <div className="wcard">
         {titleFullWidth ? (
           <div className="wmainTitle">
@@ -387,37 +374,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           {t('showFps', 'FPS')}
           {t('showDpad', 'DPAD')}
         </div>
-        <div className="settingsEditorRow">
-          <div className="wsel menuSel codeSel" ref={codeRef}>
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={codeOpen}
-              className={`wselBtn ${codeOpen ? 'open' : ''}`}
-              onClick={() => setCodeOpen((v) => !v)}
-            >
-              <span>KOD — WYBIERZ GRĘ</span>
-              <span aria-hidden="true">{codeOpen ? '▲' : '▼'}</span>
-            </button>
-            {codeOpen && (
-              <div className="wlist" role="listbox" aria-label="Kody">
-                {PASSWORDS.map((pw, i) => (
-                  <button
-                    key={pw}
-                    type="button"
-                    role="option"
-                    aria-selected={false}
-                    className="wopt"
-                    onClick={() => { setCodeOpen(false); selectBank(String.fromCharCode(66 + i)); onStartBankLevel(String.fromCharCode(66 + i), 1) }}
-                  >
-                    <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <button className="wbtn" onClick={() => openEditorForBank(selectedEditorBank)}>EDYTOR BANKU {selectedEditorBank}</button>
-        </div>
+        <button className="wbtn settingsEditorButton" onClick={() => openEditorForBank(selectedEditorBank)}>EDYTOR BANKU {selectedEditorBank}</button>
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
           <button className="wbtn" onClick={() => onUnlockBank(selectedC64Bank)} disabled={!isGameBank}>ODBLOKUJ BANK {selectedC64Bank}</button>

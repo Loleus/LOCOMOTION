@@ -454,7 +454,7 @@ export default function App() {
     const en = engineRef.current
     // Settings and an unfinished result are both free: no half-finished board
     // is left burning its countdown behind the card.
-    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'resolving')
+    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'resolving' || en.phase === 'paused')
     if (en && (en.phase === 'running' || en.phase === 'resolving')) en.setPhase('paused')
     setScreen('settings')
   }
@@ -734,6 +734,7 @@ export default function App() {
         setScreen={setScreen}
         save={save}
         settingsScoredRun={settingsFromGame.current && !!run?.scoring}
+        settingsPreviewLevel={settingsFromGame.current ? run?.levelIdx1 : undefined}
         setSettings={setSettings}
         onSelectPlayer={(name) => {
           setSave((prev) => {
