@@ -1,14 +1,14 @@
 # CEL ROBOTA — kontrola działania
 
-## Wniosek
+## Wniosek — rozdzielenie faktu źródłowego od funkcji portu
 
-`CEL ROBOTA` to portowy przełącznik trenera, a nie potwierdzone ustawienie z oryginalnego menu C64. Jego kodowy kontrakt jest wskazany przez `RenderOpts.showTargets`: pulsujący pierścień przy stacji docelowej każdego aktywnego robota. Wcześniej ustawienie było zapisywane w konfiguracji i przekazywane przez `useGameLoop.ts`, ale renderer `frame.ts` nie odczytywał `showTargets`; dlatego zmiana przełącznika nie miała efektu.
+Nie ma podstaw, by twierdzić, że pulsujący pierścień występuje w oryginalnej grafice C64 albo że oryginał ma przełącznik o nazwie `CEL ROBOTA`. Pierścień to dodatkowy, portowy overlay trenera. Wcześniej opcja była zapisana i przekazywana przez `useGameLoop.ts`, ale renderer `frame.ts` jej nie obsługiwał; dodałem więc ring na podstawie istniejącego komentarza kontraktu `RenderOpts.showTargets`, nie na podstawie źródłowego kadru. To naprawia funkcję zdefiniowaną w porcie, ale **nie jest portem 1:1 z C64**. Nie powinienem był przedstawiać tych rzeczy jako równoważnych.
 
 ## Co potwierdza źródłowy C64
 
 Oryginalny `$6AE5` wpisuje literę celu do trzeciej kolumny bitmapy sprite'a pociągu (`$6B63` i dalsze zapisy pod `$0E45,+3*n`). Naturalny ślad urodzenia pokazuje tę literę jeszcze w pustej ramce lokomotywy. Szczegóły pomiaru są w `C64_TRAIN_SPRITE_ANCHOR_AUDIT.md`. To stały glif celu pociągu, nie wskaźnik kursora.
 
-Nie ma w zbadanym oryginalnym menu C64 potwierdzenia przełącznika `CEL ROBOTA` ani dowodu, że powinien on wyłączać źródłowy glif. Hipotezy o wyłączaniu glifu nie wdrożyłem: ustawienie w porcie ma niezależnie wskazywać stację docelową. Oryginalny glif na pociągu pozostaje bez zmian.
+Zbadany oryginalny ekran główny ma pozycje `SPIEL` i `EDITOR`; nie potwierdza ustawienia `CEL ROBOTA`. W naturalnym śladzie gameplayu `$6AE5` wpisuje sześć wierszy litery celu do zarezerwowanej trzeciej kolumny sprite'a pociągu (`$6B63` i dalsze zapisy pod `$0E45,+3*n`). Glif jest widoczny przy narodzinach pociągu przed korpusem; szczegóły i granice pomiaru są w `C64_TRAIN_SPRITE_ANCHOR_AUDIT.md` oraz `C64_MENU_TRANSITION_AUDIT.md`. To dowodzi obecności glifu w zbadanej normalnej ścieżce, nie opcji do jego włączania/wyłączania. Hipotezy użytkownika o wyłączaniu glifu nie potwierdziłem i nie wdrażam jej jako faktu.
 
 ## Zmiana i walidacja
 
