@@ -495,7 +495,7 @@ def main() -> None:
     scene_changes = a["reservedColumnSceneChanges"]
     print(f"unmasked source reserved-column pixels at step 81: {glyph_pixels}")
     print(f"full-source-sprite scene changes in that column (x,y,before,after): {scene_changes}")
-    print("The moving two-pixel row is the source destination-A glyph's first row and is consistent with the user's description; exact video-frame identity is not independently confirmed.")
+    print("The two-pixel row above is an authentic source destination-A glyph row, but the user explicitly distinguished it from the port-only Y artifact; it is not an explanation for that artifact.")
     print("Scope: static source frame and board capture are compared; no cycle-exact VIC DMA/IRQ or browser screenshot is modeled.")
 
 

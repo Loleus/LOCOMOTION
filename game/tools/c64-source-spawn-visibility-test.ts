@@ -114,18 +114,26 @@ assert.ok(hasPixel([70, 96, 2, 1]) && hasPixel([72, 96, 2, 1]), 'the next-IRQ fr
 assert.ok(!hasPixel([54, 95, 2, 1]), 'no body pixel is drawn in the blank $34 frame')
 
 engine.step(0.02)
-assert.equal(robot.c64BodyVisible, true, 'the body appears on the next source movement tick')
-assert.equal(robot.c64SpriteFrame, 0x20, 'the first $750E path step commits the northbound source bitmap')
-assert.ok((robot.holdT ?? 0) > 3, 'showing the body does not wait out the 80-tick station hold')
+assert.equal(robot.c64BodyVisible, false, 'the source $750E update is not yet in the VIC-visible sprite RAM')
+assert.equal(robot.c64SpriteFrame, 0x34, 'the prior blank frame remains visible until the next PAL IRQ')
+assert.equal(robot.c64SpritePendingFrame, 0x20, 'the first $750E path step queues the northbound source bitmap')
+assert.ok((robot.holdT ?? 0) > 3, 'the source body-frame update happens during the station hold')
 painted.length = 0
 render()
-assert.ok(hasPixel([54, 95, 2, 1]), 'the body appears at the source anchor after the first path step')
+assert.ok(!hasPixel([54, 95, 2, 1]), 'the body does not appear before the next source sprite-builder IRQ')
+
+engine.step(0.02)
+assert.equal(robot.c64BodyVisible, true, 'the following PAL IRQ exposes the updated active sprite bytes')
+assert.equal(robot.c64SpriteFrame, 0x20, 'the next IRQ commits the pending northbound source bitmap')
+painted.length = 0
+render()
+assert.ok(hasPixel([54, 95, 2, 1]), 'the body appears at the source anchor after the sprite-builder IRQ')
 assert.ok(hasPixel([72, 96, 2, 1]), 'the destination glyph stays in its source lane')
 assert.equal(painted.find(p => JSON.stringify(p.rect) === JSON.stringify([72, 96, 2, 1]))?.color, C64_PALETTE_RGB[1], 'the glyph keeps the source shared-color pixel')
 
 // Between source logic IRQs, HD simulation has already interpolated more than
-// half a C64 pixel. Keep the C64 sprite at the last VIC X/Y until $750E runs;
-// otherwise the destination's two-pixel top row drifts ahead of the body.
+// half a C64 pixel. Keep the C64 sprite at the last VIC X/Y until the following
+// IRQ writes $D000/$D001; otherwise the glyph/body moves a PAL frame early.
 robot.holdT = 0
 const vicBeforeStep: [number, number] = [robot.c64SpriteX!, robot.c64SpriteY!]
 engine.step(0.03)
@@ -137,6 +145,6 @@ assert.deepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'VIC coord
 assert.notDeepEqual([Math.round(interpolatedPosition[0]), Math.round(interpolatedPosition[1])], vicBeforeStep,
   'test interval crosses the port’s former early pixel transition')
 engine.step(0.01)
-assert.notDeepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'next $750E logic IRQ commits the new integer sprite position')
+assert.notDeepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'following PAL frame commits the position queued by $750E')
 
-console.log('C64 train init/motion: birth IRQ hidden before $7283; next IRQ glyph-only; sprite X/Y stay latched until $750E commits the pixel step')
+console.log('C64 train init/motion: birth IRQ hidden before $7283; $750E updates queue until the following sprite-builder IRQ')

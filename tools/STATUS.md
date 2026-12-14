@@ -4397,3 +4397,21 @@ updates; HD interpolation remains unchanged. Engine regressions confirm both
 position and body frame remain fixed between ticks and commit on `$750E`.
 `npm run test:c64:spawn-visibility`, `npm run test:c64:train-anchor`,
 `npm run test:c64:train-turn`, and `npm run build` pass.
+
+50i121 (2026-12-08), cycle-derived source-to-VIC pose delay. New
+`tools/c64_train_irq_cycle_audit.py` runs the original `$6DC0` handler on the
+PAL instruction-cycle machine and traces source `$70`/`$781D-$781E`, active
+sprite RAM, and `$D000/$D001` through first movement and a natural turn on the
+controlled A1 B→A route. At the first turn, source RAM/frame `$32` advances in
+IRQ 236 at PAL lines 136–137; active sprite bytes and VIC coordinates do not
+catch up until IRQ 237 (sprite RAM at lines 239–248; VIC coordinates at line
+33 of the next PAL frame). The straight Y-step shows the same one-IRQ delay:
+`$781E` changes `145→144` at IRQ 162 line 137 cycle 56, and `$D001` changes at
+IRQ 163 line 33 cycle 8. The playable C64 renderer now queues source X/Y,
+bitmap frame, and body visibility until the next video frame rather than
+exposing the logic-tick RAM state early. HD interpolation and CRT settings are
+untouched. Regression updates cover the pending-to-visible transition;
+`npm run test:c64:spawn-visibility`, `npm run test:c64:train-anchor`,
+`npm run test:c64:train-turn`, and `npm run build` pass. This is cycle-timed
+CPU/VIC-register evidence, not a cycle-exact pixel capture; the user's exact
+browser artifact still requires visual confirmation.

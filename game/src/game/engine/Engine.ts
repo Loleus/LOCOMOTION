@@ -505,8 +505,8 @@ export class Engine {
     const clockTicks = Math.floor(this.clockTickElapsed + 1e-9)
     this.clockTickElapsed -= clockTicks
     // In the original IRQ, $6BAF materializes after $750E has already run.
-    // Even if this web slice also crosses a logic boundary, the newborn's
-    // blank $34 frame lasts until the following source movement tick.
+    // The first future movement tick selects a body frame in source RAM; the
+    // sprite builder projects those bytes to VIC in the following PAL IRQ.
     this.sourceBodyVisibleAtTick = this.sourceLogicTickCount + clockTicks + 1
     let videoFrames = 0
     if (this.traffic && this.sourceTrafficEnabled) {
@@ -669,6 +669,23 @@ export class Engine {
               (robot.c64SpritePositionedAtFrame ?? Infinity) <= this.sourceVideoFrameCount) {
             robot.c64SpritePositioned = true
           }
+          // Cycle trace of the original $6DC0 handler: $750E writes $70 and
+          // $781D/$781E, then the active sprite bytes and $D000/$D001 are
+          // projected by the following IRQ. Keep the previous VIC-visible pose
+          // for this frame; commit queued source state at the next PAL frame.
+          if ((robot.c64SpritePendingAtFrame ?? Infinity) <= this.sourceVideoFrameCount) {
+            if (robot.c64SpritePendingX !== undefined) robot.c64SpriteX = robot.c64SpritePendingX
+            if (robot.c64SpritePendingY !== undefined) robot.c64SpriteY = robot.c64SpritePendingY
+            if (robot.c64SpritePendingFrame !== undefined) robot.c64SpriteFrame = robot.c64SpritePendingFrame
+            if (robot.c64SpritePendingBodyVisible !== undefined) {
+              robot.c64BodyVisible = robot.c64SpritePendingBodyVisible
+            }
+            robot.c64SpritePendingX = undefined
+            robot.c64SpritePendingY = undefined
+            robot.c64SpritePendingFrame = undefined
+            robot.c64SpritePendingBodyVisible = undefined
+            robot.c64SpritePendingAtFrame = undefined
+          }
         }
         // $6D96 formats counters before $6BAF/$6AB3 and source movement.
         // Smooth HD may already have delivered in this slice; compensate
@@ -789,20 +806,23 @@ export class Engine {
         this.sourceLogicTickCount++
         for (const robot of this.robots) {
           if (!robot.dead && robot.c64SpriteX !== undefined && robot.c64SpriteY !== undefined) {
-            // VIC X/Y hold their prior values between divider-gated $750E
-            // steps. Snapshot the source-pixel position here instead of
-            // exposing the HD engine's in-between interpolation to C64 mode.
+            // The source updates position/frame RAM in $750E, but the cycle
+            // trace places active sprite-byte and VIC-register writes in the
+            // next IRQ. Queue this source pose instead of rendering it one PAL
+            // frame before the original can display it.
             const sourcePosition = robotCurvePosition(this.level, robot)
-            robot.c64SpriteX = Math.round(sourcePosition.x)
-            robot.c64SpriteY = Math.round(sourcePosition.y)
-            robot.c64SpriteFrame = sourcePosition.curved
+            robot.c64SpritePendingX = Math.round(sourcePosition.x)
+            robot.c64SpritePendingY = Math.round(sourcePosition.y)
+            robot.c64SpritePendingFrame = sourcePosition.curved
               ? c64TrainFrameForCurve(sourcePosition.incomingX, sourcePosition.incomingY,
                   sourcePosition.outgoingX, sourcePosition.outgoingY, sourcePosition.progress)
               : c64TrainFrameForHeading(sourcePosition.ux, sourcePosition.uy)
+            robot.c64SpritePendingAtFrame = this.sourceVideoFrameCount + 1
           }
           if (robot.c64BodyVisible === false &&
               (robot.c64BodyVisibleAtTick ?? Infinity) <= this.sourceLogicTickCount) {
-            robot.c64BodyVisible = true
+            robot.c64SpritePendingBodyVisible = true
+            robot.c64SpritePendingAtFrame = this.sourceVideoFrameCount + 1
           }
         }
       }

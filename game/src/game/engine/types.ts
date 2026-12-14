@@ -23,12 +23,18 @@ export interface Robot {
   /** VIC register coordinates last written by the source IRQ (C64 raster units). */
   c64SpriteX?: number
   c64SpriteY?: number
-  /** Last source `$70` bitmap selected by a movement IRQ. */
+  /** Last source `$70` bitmap and VIC position projected by the sprite-builder IRQ. */
   c64SpriteFrame?: number
+  /** `$750E` source RAM writes become VIC-visible in the following PAL IRQ. */
+  c64SpritePendingX?: number
+  c64SpritePendingY?: number
+  c64SpritePendingFrame?: number
+  c64SpritePendingBodyVisible?: boolean
+  c64SpritePendingAtFrame?: number
   /** $6AE5 starts at blank frame $34; $7283 positions it on the next PAL IRQ. */
   c64SpritePositioned?: boolean
   c64SpritePositionedAtFrame?: number
-  /** Body bytes appear on the first future $750E path step, after positioning. */
+  /** Source $750E selects body data; the next sprite-builder IRQ exposes it. */
   c64BodyVisible?: boolean
   c64BodyVisibleAtTick?: number
   home: number // station idx where spawned
