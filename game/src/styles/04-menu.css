@@ -89,9 +89,7 @@
   .playerProgressRow { gap: 4px; }
   .playerRosterInput { font-size: 9px; padding-inline: 4px; }
   .playerAddIcon { width: 25px; min-width: 25px; font-size: 18px; }
-  .bankProgressPicker { padding: 3px 4px; }
-  .bankProgressSummary { font-size: 8px; }
-  .bankLevelPicker { height: 20px; font-size: 8px; }
+  .bankLevelPicker { min-height: 30px; padding-inline: 5px; font-size: 12px; }
 
   .scoreboard-row {
     font-size: 13px;
@@ -396,8 +394,8 @@ display: inline-block;
 }
 .bankSelectButton:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .bankSelectionStatus {
-  color: #552d47;
-  font: 700 10px/1.2 monospace;
+  color: #6d1703;
+  font: 700 11px/1.2 var(--mono, monospace);
   text-align: center;
 }
 

@@ -70,7 +70,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const maxSelectableLevel = isGameBank
     ? allLevelsUnlocked ? 9 : Math.max(1, Math.min(9, currentBankProgress.furthestLevel + 1))
     : 0
-  const selectedStartScore = isGameBank && levelSel === currentBankProgress.currentLevel ? currentBankProgress.score : 0
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
 
   useEffect(() => {
@@ -216,18 +215,15 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               title="Dodaj wpisany nick do listy" disabled={!normalizePlayerName(playerDraft) || !!save.activeBankLock}
               onClick={() => onAddPlayer(playerDraft)}>+</button>
           </div>
-          <div className="bankProgressPicker" aria-label={`Postęp banku ${selectedC64Bank}`}>
-            <div className="bankProgressSummary">
-              <b>{isGameBank ? `BANK ${selectedC64Bank} · ${currentBankProgress.furthestLevel}/9` : `BANK EDYTORA ${selectedC64Bank}`}</b>
-              {isGameBank
-                ? <span>WYNIK {currentBankProgress.score}{save.activeBankLock ? ` · NICK ZABLOKOWANY DO UKOŃCZENIA ${save.activeBankLock.bank}` : ''}</span>
-                : <span>OSOBNY ZAPIS EDYCJI</span>}
-            </div>
-            {isGameBank && <select className="bankLevelPicker" value={levelSel} aria-label={`Wybierz poziom banku ${selectedC64Bank}`}
+          <div className="bankProgressPicker">
+            {isGameBank && <select className="bankLevelPicker" value={levelSel} aria-label={`Poziom banku ${selectedC64Bank}`}
               onChange={(event) => setLevelSel(Number(event.target.value))}>
-              {Array.from({ length: maxSelectableLevel }, (_, index) => index + 1).map((local) => (
-                <option key={local} value={local}>{selectedC64Bank}{local}{local === currentBankProgress.currentLevel ? ' · WZNÓW' : ''}</option>
-              ))}
+              {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
+                const locked = local > maxSelectableLevel
+                return <option key={local} value={local} disabled={locked} className={locked ? 'lockedLevelOption' : ''}>
+                  {locked ? `🔒 ${local}` : local}
+                </option>
+              })}
             </select>}
           </div>
         </div>
@@ -274,8 +270,13 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         )}
 
         <button className="wbtn big" onClick={start}>
-          {isGameBank ? `START ${selectedC64Bank}${levelSel} · ${selectedStartScore} PKT` : `OTWÓRZ EDYTOR ${selectedC64Bank}`}
+          {isGameBank ? `START BANKU ${selectedC64Bank}` : `OTWÓRZ EDYTOR ${selectedC64Bank}`}
         </button>
+        <div className="bankSelectionStatus">
+          {isGameBank
+            ? `BANK ${selectedC64Bank} · POSTĘP ${currentBankProgress.furthestLevel}/9 · WZNÓW ${selectedC64Bank}${currentBankProgress.currentLevel} · WYNIK ${currentBankProgress.score}`
+            : `BANK EDYTORA ${selectedC64Bank} · OSOBNY ZAPIS EDYCJI`}
+        </div>
 
       </>
     ), isGameBank, true)
