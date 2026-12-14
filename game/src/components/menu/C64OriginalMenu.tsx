@@ -76,7 +76,7 @@ export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, on
       if (event.key !== 'Escape') return
       event.preventDefault()
       if (view === 'main') closeThroughWipe(onExit)
-      else if (view === 'selection') setView('main')
+      else if (view === 'selection') { transitioning.current = false; setView('main') }
       else setView('selection')
     }
     window.addEventListener('keydown', handleEscape)
@@ -147,7 +147,7 @@ export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, on
     onSelectBank={onBankChange}
     onStart={() => onStartBank(initialBank)}
     onScores={() => setView('scores')}
-    onBack={() => setView('main')}
+    onBack={() => { transitioning.current = false; setView('main') }}
     crt={crt}
   />
   if (view === 'scores') return <C64BankHighScores

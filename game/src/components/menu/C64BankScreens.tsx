@@ -126,9 +126,9 @@ export function C64BankHighScores({ bank, scores, onBack, crt }: HighScoreProps)
     // The attached German C64 capture supplies the authentic frame and panel
     // colors. Replace its example rows with this selected bank's live scores.
     ctx.fillStyle = '#5dfafa'
-    ctx.fillRect(74, 64, 172, 91)
+    ctx.fillRect(75, 66, 170, 88)
     ctx.fillStyle = '#263cff'
-    ctx.fillRect(74, 36, 172, 16)
+    ctx.fillRect(76, 39, 168, 12)
     ctx.fillStyle = '#000'
     ctx.font = 'bold 8px monospace'
     ctx.textBaseline = 'middle'

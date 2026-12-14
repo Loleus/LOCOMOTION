@@ -29,8 +29,9 @@ const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLe
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
+export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
   initial: CustomBoard | null
+  draftBank?: string
   onPlay: (idx: number) => void
   onSave: (b: CustomBoard) => void
   onExit: () => void
@@ -47,10 +48,10 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
   // plan; otherwise the last draft (auto-persisted on every change) comes
   // back — even after playing, navigating or a full page reload
   const [conns, setConns] = useState<number[][]>(() => {
-    const src = initial ?? loadEditorDraft()
+    const src = initial ?? loadEditorDraft(draftBank)
     return src ? connsFromEdges(src.edges) : Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0))
   })
-  const [stations, setStations] = useState<[number, number][]>(() => [...(initial ?? loadEditorDraft())?.stations ?? []])
+  const [stations, setStations] = useState<[number, number][]>(() => [...(initial ?? loadEditorDraft(draftBank))?.stations ?? []])
   const [piece, setPiece] = useState<string>('ns')
   // ORIGINAL mechanic (machine.js): a pick ARMS one placement; the placement
   // consumes it (selected=null) and the palette comes back — no free copying
@@ -58,8 +59,8 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
   // the palette is an OVERLAY on the board (like the original editor):
   // visible while idle, HIDDEN while actively painting, back on release
   const [palOpen, setPalOpen] = useState(true)
-  const [name, setName] = useState(initial ? initial.name.slice(2) : (loadEditorDraft()?.name ?? 'PLAN 1'))
-  const [params, setParams] = useState<CustomBoardParams>(() => ({ ...DEFAULT_CUSTOM_PARAMS, ...(initial ?? loadEditorDraft())?.params }))
+  const [name, setName] = useState(initial ? initial.name.slice(2) : (loadEditorDraft(draftBank)?.name ?? 'PLAN 1'))
+  const [params, setParams] = useState<CustomBoardParams>(() => ({ ...DEFAULT_CUSTOM_PARAMS, ...(initial ?? loadEditorDraft(draftBank))?.params }))
   const [paramsOpen, setParamsOpen] = useState(false)
   const [version, setVersion] = useState(0)
   const [confirmResetLevels, setConfirmResetLevels] = useState(false)
@@ -75,7 +76,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
   // AUTO-PERSIST the draft on every change: the workbench state survives
   // playing, navigation and reloads — the user never loses an unfinished plan
   useEffect(() => {
-    saveEditorDraft({ name, edges, stations, params })
+    saveEditorDraft({ name, edges, stations, params }, draftBank)
   }, [name, edges, stations, params])
 
   // preview = the REAL renderer (static layer + junction tiles from the
@@ -217,7 +218,7 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
     }
     // GRAJ = AUTO-ZAPIS: the plan lands in the saved list BEFORE the run —
     // exiting the game can never "lose" the level; it is always re-editable
-    onSave({ name: boardName(), edges, stations, params })
+    onSave({ name: boardName(), bank: draftBank, edges, stations, params })
     onPlay(registerCustomLevel(customRaw({ name: boardName(), edges, stations }), params))
   }
 
@@ -226,14 +227,14 @@ export function BoardEditor({ initial, onPlay, onSave, onExit, showToast, boards
       showToast(error)
       return
     }
-    onSave({ name: boardName(), edges, stations, params })
+    onSave({ name: boardName(), bank: draftBank, edges, stations, params })
   }
 
   const clear = () => {
     setConns(Array.from({ length: EDITOR_H }, () => Array(EDITOR_W).fill(0)))
     setStations([])
     setVersion((v) => v + 1)
-    clearEditorDraft()
+    clearEditorDraft(draftBank)
   }
 
   // ===== plan library + JSON transfer + originals — ALL inside the editor =====

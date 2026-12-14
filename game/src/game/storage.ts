@@ -27,6 +27,11 @@ export interface Progress {
   score: number
 }
 
+export interface BankProgress {
+  furthestLevel: number // highest cleared level within this bank (1–9); 0 = not started
+  score: number // most recently saved in-bank score
+}
+
 /** Parameters exposed by the original board editor, adapted to the browser engine. */
 export interface CustomBoardParams {
   orders: number
@@ -57,6 +62,7 @@ export const DEFAULT_CUSTOM_PARAMS: CustomBoardParams = {
 /** a user-made board from the plan editor */
 export interface CustomBoard {
   name: string
+  bank?: string // M–X editor-bank slot; old imported boards default to M
   edges: number[][] // polylines in tile-center coords, same units as RawLevel.edges
   stations: [number, number][]
   params?: CustomBoardParams // absent on older saved/imported boards
@@ -67,10 +73,14 @@ export interface SaveData {
   settings: Settings
   maxLevel: number // highest unlocked level (1-based)
   progress: Progress // campaign frontier (level + carried score)
-  levelBest: Record<string, number> // per-level best score — ranking (key = 1-based level)
+  levelBest: Record<string, number> // legacy global per-level bests
+  selectedBank: string // active menu bank A–X
+  bankProgress: Record<string, BankProgress>
+  bankUnlocked: Record<string, boolean> // all nine levels unlocked for completed/cheated game banks
   scores: ScoreEntry[]
-  /** Original C64 HIGHSCORES are stored separately for each selected bank A–X. */
+  /** Original C64 HIGHSCORES remain isolated from the browser-menu bank tables. */
   scoresByBank: Record<string, ScoreEntry[]>
+  ownScoresByBank: Record<string, ScoreEntry[]>
   lastScore: number
   customBoards: CustomBoard[] // editor plans (played as U:... levels, no campaign scoring)
 }
@@ -83,8 +93,12 @@ const DEFAULTS: SaveData = {
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
+  selectedBank: 'A',
+  bankProgress: {},
+  bankUnlocked: {},
   scores: [],
   scoresByBank: {},
+  ownScoresByBank: {},
   lastScore: 0,
   customBoards: [],
 }
@@ -145,8 +159,12 @@ export function loadSave(): SaveData {
         score: Math.max(0, src.progress?.score ?? 0),
       },
       levelBest: src.levelBest && typeof src.levelBest === 'object' ? src.levelBest : {},
+      selectedBank: sanitizeBankLetter(src.selectedBank) ?? 'A',
+      bankProgress: sanitizeBankProgress(src.bankProgress),
+      bankUnlocked: sanitizeBankUnlocked(src.bankUnlocked),
       scores: sanitizeScores(src.scores),
       scoresByBank: sanitizeScoresByBank((src as Partial<SaveData>).scoresByBank),
+      ownScoresByBank: sanitizeOwnScoresByBank((src as Partial<SaveData>).ownScoresByBank),
       lastScore: src.lastScore ?? 0,
       customBoards: Array.isArray(src.customBoards) ? src.customBoards.slice(0, 20) : [],
       playerName: typeof src.playerName === 'string' && src.playerName.trim() ? src.playerName.trim().slice(0, 12) : 'Player',
@@ -165,6 +183,33 @@ export function loadSaveChecked(): SaveData {
 
 /** valid entries only (positive score), ONE best entry per nick — the old
  *  retry-exploit spammed duplicates/junk; the list stays clean */
+function sanitizeBankLetter(value: unknown): string | null {
+  return typeof value === 'string' && /^[A-X]$/.test(value) ? value : null
+}
+function sanitizeBankProgress(raw: unknown): Record<string, BankProgress> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, BankProgress> = {}
+  for (const [bank, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^[A-X]$/.test(bank) || !value || typeof value !== 'object') continue
+    const row = value as Partial<BankProgress>
+    out[bank] = {
+      furthestLevel: typeof row.furthestLevel === 'number' && Number.isFinite(row.furthestLevel)
+        ? Math.max(0, Math.min(9, Math.floor(row.furthestLevel))) : 0,
+      score: typeof row.score === 'number' && Number.isFinite(row.score)
+        ? Math.max(0, Math.floor(row.score)) : 0,
+    }
+  }
+  return out
+}
+function sanitizeBankUnlocked(raw: unknown): Record<string, boolean> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, boolean> = {}
+  for (const [bank, unlocked] of Object.entries(raw as Record<string, unknown>)) {
+    if (/^[A-X]$/.test(bank) && unlocked === true) out[bank] = true
+  }
+  return out
+}
+
 function sanitizeScores(raw: unknown): ScoreEntry[] {
   if (!Array.isArray(raw)) return []
   const byName = new Map<string, ScoreEntry>()
@@ -182,6 +227,14 @@ function sanitizeScoresByBank(raw: unknown): Record<string, ScoreEntry[]> {
   const out: Record<string, ScoreEntry[]> = {}
   for (const [bank, scores] of Object.entries(raw as Record<string, unknown>)) {
     if (/^[A-X]$/.test(bank)) out[bank] = sanitizeScores(scores)
+  }
+  return out
+}
+function sanitizeOwnScoresByBank(raw: unknown): Record<string, ScoreEntry[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const out: Record<string, ScoreEntry[]> = {}
+  for (const [bank, scores] of Object.entries(raw as Record<string, unknown>)) {
+    if (/^[A-L]$/.test(bank)) out[bank] = sanitizeScores(scores)
   }
   return out
 }
@@ -219,22 +272,23 @@ function wipeHighScores50h84(data: SaveData): void {
  *  rewritten on every change — the editor ALWAYS restores its last state
  *  (even unsaved work) after playing, navigating or a full page reload. */
 const DRAFT_KEY = 'locobots-editor-draft'
+function editorDraftKey(bank: string) { return `${DRAFT_KEY}-${bank}` }
 export interface EditorDraft {
   name: string
   edges: number[][]
   stations: [number, number][]
   params?: CustomBoardParams
 }
-export function saveEditorDraft(d: EditorDraft) {
+export function saveEditorDraft(d: EditorDraft, bank = 'M') {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(d))
+    localStorage.setItem(editorDraftKey(bank), JSON.stringify(d))
   } catch {
     /* ignore */
   }
 }
-export function loadEditorDraft(): EditorDraft | null {
+export function loadEditorDraft(bank = 'M'): EditorDraft | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY)
+    const raw = localStorage.getItem(editorDraftKey(bank)) ?? (bank === 'M' ? localStorage.getItem(DRAFT_KEY) : null)
     if (!raw) return null
     const j = JSON.parse(raw) as EditorDraft
     if (!Array.isArray(j.edges) || !Array.isArray(j.stations) || typeof j.name !== 'string') return null
@@ -243,9 +297,10 @@ export function loadEditorDraft(): EditorDraft | null {
     return null
   }
 }
-export function clearEditorDraft() {
+export function clearEditorDraft(bank = 'M') {
   try {
-    localStorage.removeItem(DRAFT_KEY)
+    localStorage.removeItem(editorDraftKey(bank))
+    if (bank === 'M') localStorage.removeItem(DRAFT_KEY)
   } catch {
     /* ignore */
   }
@@ -308,6 +363,65 @@ export function submitBankScore(
   }
   entries.sort((a, b) => b.score - a.score)
   data.scoresByBank[bank] = entries.slice(0, 10)
+  persist(data)
+  return data
+}
+
+/** Store browser-menu own-bank records separately; original C64 tables stay untouched. */
+export function submitOwnBankScore(data: SaveData, bank: string, score: number, level: number, name: string): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid own-menu game bank: ${bank}`)
+  data.lastScore = score
+  if (score <= 0) {
+    persist(data)
+    return data
+  }
+  const entries = data.ownScoresByBank[bank] ?? []
+  const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+  const existing = entries.find((entry) => entry.name === nick)
+  if (existing) {
+    if (score > existing.score) {
+      existing.score = score
+      existing.level = level
+      existing.date = Date.now()
+    }
+  } else entries.push({ score, level, date: Date.now(), name: nick })
+  entries.sort((a, b) => b.score - a.score)
+  data.ownScoresByBank[bank] = entries.slice(0, 10)
+  persist(data)
+  return data
+}
+
+/** Persist level-clearing progress only in the selected bank. */
+export function recordBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, score: 0 }
+  const cleared = Math.max(0, Math.min(9, Math.floor(localLevel)))
+  data.bankProgress[bank] = {
+    furthestLevel: Math.max(previous.furthestLevel, cleared),
+    score: Math.max(0, Math.floor(score)),
+  }
+  if (cleared >= 9) data.bankUnlocked[bank] = true
+  persist(data)
+  return data
+}
+
+export function unlockBankLevels(data: SaveData, bank: string): SaveData {
+  if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid bank: ${bank}`)
+  data.bankUnlocked[bank] = true
+  persist(data)
+  return data
+}
+
+export function resetBankProgress(data: SaveData, bank: string): SaveData {
+  if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid bank: ${bank}`)
+  data.bankProgress[bank] = { furthestLevel: 0, score: 0 }
+  persist(data)
+  return data
+}
+
+export function resetBankLevels(data: SaveData, bank: string): SaveData {
+  if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid bank: ${bank}`)
+  delete data.bankUnlocked[bank]
   persist(data)
   return data
 }

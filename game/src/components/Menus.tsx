@@ -5,8 +5,7 @@ import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
-import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
-import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../game/storage'
+import { PASSWORDS, gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -23,23 +22,25 @@ interface Props {
   setSettings: (s: Partial<Settings>) => void
   onPlayerName: (n: string) => void
   onStart: (level: number) => void
-  onContinue: () => void
+  onStartBankLevel: (bank: string, localLevel: number) => void
   onStartC64Bank: (bank: string) => void
   selectedC64Bank: string
   onC64BankChange: (bank: string) => void
-  onResetProgress: () => void
-  onResetLevels: () => void
+  onResetBankProgress: (bank: string) => void
+  onResetBankLevels: (bank: string) => void
+  bankProgress: SaveData['bankProgress']
+  bankUnlocked: SaveData['bankUnlocked']
   onCloseSettings: () => void
-  onUnlockAll: () => void
+  onUnlockBank: (bank: string) => void
   onSaveBoard: (b: CustomBoard) => void
-  onDeleteBoard: (name: string) => void
+  onDeleteBoard: (name: string, bank: string) => void
   onImportBoards: (bs: CustomBoard[]) => void
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onContinue, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetProgress, onResetLevels, onUnlockAll, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
-  // the SELECT opens on the CURRENT frontier board, not A1
-  const [levelSel, setLevelSel] = useState(save.progress.level)
+export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+  // The browser menu is bank-first: level choices are local to the selected bank.
+  const [levelSel, setLevelSel] = useState(1)
   const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
   const [confirmProgress, setConfirmProgress] = useState(false)
@@ -48,7 +49,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const dropRef = useRef<HTMLDivElement | null>(null)
   const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
+  const [editorDraftBank, setEditorDraftBank] = useState(selectedC64Bank >= 'M' ? selectedC64Bank : 'M')
   const editorReturnScreen = useRef<Screen>('menu')
+  const prevScreen = useRef<string>(screen)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
 
   // Confirmations expire and cannot survive leaving/reopening settings.
@@ -59,29 +62,35 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     return () => window.clearTimeout(timer)
   }, [screen, confirmLevels, confirmProgress])
 
-  // the selection follows the campaign FRONTIER whenever it moves: a reset
-  // (progress/levels) visibly returns the select, the highlight and the
-  // preview to A1; a cleared level re-selects the next one
+  const bankIndex = selectedC64Bank.charCodeAt(0) - 65
+  const isGameBank = bankIndex >= 0 && bankIndex < 12
+  const bankLevelStart = isGameBank ? gameStartLevel(bankIndex) : 0
+  const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
+  const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, score: 0 }
+  const allLevelsUnlocked = bankUnlocked[selectedC64Bank] === true
+  const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
+
   useEffect(() => {
-    setLevelSel(save.progress.level)
-  }, [save.progress.level])
-  // A level reset can lower maxLevel without moving the campaign frontier.
-  // Never leave the menu pointing at a row that has just become locked.
-  useEffect(() => {
-    setLevelSel((current) => Math.min(current, save.maxLevel))
-  }, [save.maxLevel])
-  // RESET LEVELI keeps progress, so the post-reset selection is exactly the
-  // frontier (the last level reached by the player), even when the old
-  // selection was a code/unlock-all level far beyond it.
+    setLevelSel(1)
+    setDropOpen(false)
+  }, [selectedC64Bank])
   const resetLevels = () => {
-    onResetLevels()
-    setLevelSel(save.progress.level)
+    onResetBankLevels(selectedC64Bank)
+    setLevelSel(1)
   }
-  // exiting a run re-selects the frontier too (START = KONTYNUUJ with the
-  // carried score); browsing inside the menu keeps the selection
-  const prevScreen = useRef<string>(screen)
+  const selectBank = (bank: string) => {
+    onC64BankChange(bank)
+    setLevelSel(1)
+    setDropOpen(false)
+  }
+  const openEditorForBank = (bank: string) => {
+    editorReturnScreen.current = 'menu'
+    setEditBoard(null)
+    setScreen('editor')
+    setEditorDraftBank(bank)
+  }
   useEffect(() => {
-    if (screen === 'menu' && prevScreen.current === 'game') setLevelSel(save.progress.level)
+    if (screen === 'menu' && prevScreen.current === 'game') setLevelSel(1)
     prevScreen.current = screen
   }, [screen])
 
@@ -114,12 +123,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     }
   }, [dropOpen])
 
-  // BANK LETTER + n/108, then the level's real contract in the same row:
-  // available time (mm:ss) and how many deliveries it takes
-  const fmt = (idx: number) => {
+  // Level options are scoped to the active game bank, never the global 108-row list.
+  const fmtLocalLevel = (localLevel: number) => {
+    const idx = bankLevelStart + localLevel - 1
     const m = levelMeta(idx)
-    const t = String(m.time)
-    return `${gameLetterOf(idx)} ${String(idx).padStart(3, '0')}/${LEVEL_COUNT} · ${t} · ${m.orders} dostaw`
+    return `${selectedC64Bank}${localLevel} · ${m.time} · ${m.orders} dostaw`
   }
 
   // code dropdown: close on outside click / Escape (same pattern as levels)
@@ -140,16 +148,15 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   }, [codeOpen])
 
   const start = () => {
-    // preview is free (any row shows its board), starting is NOT: beyond the
-    // unlocked range you need a CODE or the previous levels
-    if (levelSel > save.maxLevel) {
-      showToast('POZIOM ZABLOKOWANY')
+    if (!isGameBank) {
+      openEditorForBank(selectedC64Bank)
       return
     }
-    // starting exactly AT the frontier = campaign continue (carried score);
-    // anything else is a direct level start (App decides campaign scoring)
-    if (levelSel === save.progress.level) onContinue()
-    else onStart(levelSel)
+    if (levelSel > 1 && !allLevelsUnlocked) {
+      showToast('POZIOMY BANKU ODBLOKUJĄ SIĘ PO UKOŃCZENIU BANKU')
+      return
+    }
+    onStartBankLevel(selectedC64Bank, levelSel)
   }
 
   // the wozzle-style card: menu at the TOP, board preview behind.
@@ -160,7 +167,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // draft canvas and needs no campaign preview behind it
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
-      {showBoard && <MenuBoard key={levelSel} levelIdx1={levelSel} graphicsMode={save.settings.graphicsMode} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />}
+      {showBoard && <MenuBoard key={`${selectedC64Bank}-${levelSel}`} levelIdx1={selectedGlobalLevel || 1} graphicsMode={save.settings.graphicsMode} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />}
       <div className="wcard">
         {titleFullWidth ? (
           <div className="wmainTitle">
@@ -201,6 +208,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'
           setEditBoard(null)
+          setEditorDraftBank(selectedEditorBank)
           setScreen('editor')
         }}
       />
@@ -223,44 +231,38 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             aria-label="Nick gracza"
             onChange={(e) => onPlayerName(e.target.value)}
           />
-          <div className="wsel menuSel" ref={dropRef}>
-          <button
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={dropOpen}
-            className={`wselBtn ${dropOpen ? 'open' : ''}`}
-            onClick={() => setDropOpen((v) => !v)}
-          >
-            <span>{fmt(levelSel)}</span>
-            <span aria-hidden="true">{dropOpen ? '▲' : '▼'}</span>
-          </button>
-          {dropOpen && (
-            <div className="wlist" role="listbox" aria-label="Poziomy">
-              {Array.from({ length: LEVEL_COUNT }, (_, i) => i + 1).map((idx) => {
-                const unlocked = idx <= save.maxLevel
-                const sel = idx === levelSel
-                return (
-                  <button
-                    key={idx}
-                    ref={sel ? selOptRef : undefined}
-                    type="button"
-                    role="option"
-                    aria-selected={sel}
-                    disabled={!unlocked}
-                    className={`wopt ${sel ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
-                    onClick={() => {
-                      setLevelSel(idx)
-                      setDropOpen(false)
-                    }}
-                  >
-                    <span>{fmt(idx)}</span>
-                    {!unlocked && <span aria-hidden="true">🔒</span>}
-                  </button>
-                )
+          {isGameBank && allLevelsUnlocked && <div className="wsel menuSel" ref={dropRef}>
+            <button type="button" aria-haspopup="listbox" aria-expanded={dropOpen}
+              className={`wselBtn ${dropOpen ? 'open' : ''}`} onClick={() => setDropOpen((v) => !v)}>
+              <span>{fmtLocalLevel(levelSel)}</span><span aria-hidden="true">{dropOpen ? '▲' : '▼'}</span>
+            </button>
+            {dropOpen && <div className="wlist" role="listbox" aria-label={`Poziomy banku ${selectedC64Bank}`}>
+              {Array.from({ length: 9 }, (_, i) => i + 1).map((local) => {
+                const unlocked = local === 1 || allLevelsUnlocked
+                const selected = local === levelSel
+                return <button key={local} ref={selected ? selOptRef : undefined} type="button" role="option"
+                  aria-selected={selected} disabled={!unlocked}
+                  className={`wopt ${selected ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
+                  onClick={() => { setLevelSel(local); setDropOpen(false) }}>
+                  <span>{fmtLocalLevel(local)}</span>{!unlocked && <span aria-hidden="true">🔒</span>}
+                </button>
               })}
-            </div>
-          )}
-          </div>
+            </div>}
+          </div>}
+        </div>
+
+        <div className="bankSelectGrid" role="group" aria-label="Wybór banku A–X">
+          {'ABCDEFGHIJKLMNOPQRSTUVWX'.split('').map((bank, index) => (
+            <button key={bank} type="button"
+              className={`bankSelectButton ${selectedC64Bank === bank ? 'selected' : ''} ${index >= 12 ? 'editorBank' : 'gameBank'}`}
+              aria-pressed={selectedC64Bank === bank} aria-label={`${index < 12 ? 'Gra' : 'Edytor'} bank ${bank}`}
+              onClick={() => selectBank(bank)}>{bank}</button>
+          ))}
+        </div>
+        <div className="bankSelectionStatus">
+          {isGameBank
+            ? `BANK ${selectedC64Bank} · UKOŃCZONO ${currentBankProgress.furthestLevel}/9 · ${allLevelsUnlocked ? 'POZIOMY ODBLOKOWANE' : 'DOSTĘPNY START OD 1'} · WYNIK ${currentBankProgress.score}`
+            : `BANK EDYTORA ${selectedC64Bank} · OSOBNY ZAPIS EDYCJI`}
         </div>
 
         <div className="wbar">
@@ -297,14 +299,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         )}
 
         <button className="wbtn big" onClick={start}>
-          {levelSel === save.progress.level && save.progress.score > 0 ? 'KONTYNUUJ' : 'START'}
+          {isGameBank ? levelSel === 1 ? `START BANKU ${selectedC64Bank} · OD 1 · 0 PKT` : `START ${selectedC64Bank}${levelSel} · 0 PKT` : `OTWÓRZ EDYTOR ${selectedC64Bank}`}
         </button>
 
-        <div className="wnote wnoteCenter">
-          Postęp: poziom {save.progress.level}, wynik {save.progress.score}
-        </div>
       </>
-    ), true, true)
+    ), isGameBank, true)
   }
 
   if (screen === 'settings') {
@@ -399,7 +398,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
                     role="option"
                     aria-selected={false}
                     className="wopt"
-                    onClick={() => { setCodeOpen(false); onStart(gameStartLevel(i + 1)) }}
+                    onClick={() => { setCodeOpen(false); selectBank(String.fromCharCode(66 + i)); onStartBankLevel(String.fromCharCode(66 + i), 1) }}
                   >
                     <span>GRA {String.fromCharCode(65 + i + 1)} — {pw}</span>
                   </button>
@@ -407,18 +406,18 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               </div>
             )}
           </div>
-          <button className="wbtn" onClick={() => { editorReturnScreen.current = 'menu'; setEditBoard(null); setScreen('editor') }}>EDYTOR POZIOMÓW</button>
+          <button className="wbtn" onClick={() => openEditorForBank(selectedEditorBank)}>EDYTOR BANKU {selectedEditorBank}</button>
         </div>
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
-          <button className="wbtn" onClick={onUnlockAll}>ODBLOKUJ WSZYSTKIE</button>
+          <button className="wbtn" onClick={() => onUnlockBank(selectedC64Bank)} disabled={!isGameBank}>ODBLOKUJ BANK {selectedC64Bank}</button>
           <button className={`wbtn ${confirmProgress ? 'on-cyan' : ''}`}
             onClick={() => {
-              if (confirmProgress) { setConfirmProgress(false); onResetProgress() }
+              if (confirmProgress) { setConfirmProgress(false); onResetBankProgress(selectedC64Bank) }
               else { setConfirmLevels(false); setConfirmProgress(true) }
             }}
             aria-label={confirmProgress ? 'Potwierdź reset progresu' : 'Reset progresu'}
-          >{confirmProgress ? 'POTWIERDŹ RESET' : 'RESET PROGRESU'}</button>
+          >{confirmProgress ? 'POTWIERDŹ RESET' : `RESET PROGRESU ${selectedC64Bank}`}</button>
         </div>
         <button
           className={`wbtn ${confirmLevels ? 'on-cyan' : 'muted'}`}
@@ -432,7 +431,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             }
           }}
         >
-          {confirmLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'RESET LEVELI'}
+          {confirmLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : `RESET LEVELI ${selectedC64Bank}`}
         </button>
         <div className="buildStamp">BUILD {BUILD_ID}</div>
       </>
@@ -456,19 +455,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   }
 
   if (screen === 'scores') {
-    return card('WYNIKI', null, () => setScreen('menu'), (
+    const bankScores = save.ownScoresByBank[selectedC64Bank] ?? []
+    return card(`WYNIKI — BANK ${selectedC64Bank}`, null, () => setScreen('menu'), (
       <>
         <div className="scoreScreen scoreScreenWithLogo">
           <img className="scoreMenuLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" aria-hidden="true" />
           <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
-            const e = save.scores[i]
+            const e = bankScores[i]
             return (
               <div key={i} className={`scoreboard-row ${e ? '' : 'empty'}`}>
                 <span className="rank">{i + 1}.</span>
                 <span className="name">{e ? e.name : '---'}</span>
                 <span className="value">{e ? e.score : 0}</span>
-                <span className="lvl">{e ? `${gameLetterOf(e.level)} ${String(e.level).padStart(3, '0')}/${LEVEL_COUNT}` : '\u00A0'}</span>
+                <span className="lvl">{e ? `${selectedC64Bank}${((e.level - 1) % 9) + 1}` : '\u00A0'}</span>
               </div>
             )
           })}
@@ -481,8 +481,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   if (screen === 'editor') {
     return (
       <BoardEditor
-        key={editBoard?.name ?? 'draft'}
+        key={`${editorDraftBank}-${editBoard?.name ?? 'draft'}`}
         initial={editBoard}
+        draftBank={editorDraftBank}
         onPlay={(idx) => onStart(idx)}
         onSave={(b) => {
           onSaveBoard(b)
@@ -490,16 +491,17 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         }}
         onExit={() => setScreen(editorReturnScreen.current)}
         showToast={showToast}
-        boards={save.customBoards}
+        boards={save.customBoards.filter((board) => (board.bank ?? 'M') === editorDraftBank)}
         onPlayCustom={(b) => {
           setEditBoard(b)
+          setEditorDraftBank(b.bank ?? 'M')
           onPlayCustom(b)
         }}
-        onDeleteBoard={onDeleteBoard}
+        onDeleteBoard={(name) => onDeleteBoard(name, editorDraftBank)}
         onImportBoards={(bs) => {
-          for (const b of bs) onSaveBoard(b)
+          for (const b of bs) onSaveBoard({ ...b, bank: editorDraftBank })
         }}
-        onResetLevels={resetLevels}
+        onResetLevels={() => onResetBankLevels(selectedC64Bank)}
       />
     )
   }

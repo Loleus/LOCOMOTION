@@ -14,7 +14,7 @@ import { useGameLoop } from './game/useGameLoop'
 import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSaveChecked as loadSave, persist, submitScore, submitBankScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
+import { loadSaveChecked as loadSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
 import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
@@ -35,6 +35,8 @@ interface RunState {
   scoring: boolean
   /** Set only for original C64 SPIEL → bank-selection runs. */
   bankLetter?: string
+  /** Browser-menu bank progression is separate from the original C64 selector. */
+  ownBank?: boolean
 }
 
 // Keep the boot cover until the loader credit and all game assets have shown
@@ -121,7 +123,7 @@ setTimeout(hideLoadingScreen, 6000)
 
 export default function App() {
   const [save, setSave] = useState<SaveData>(() => loadSave())
-  const [selectedC64Bank, setSelectedC64Bank] = useState('A')
+  const [selectedC64Bank, setSelectedC64Bank] = useState(save.selectedBank)
   const [screen, setScreen] = useState<Screen>('menu')
 
   const [run, setRun] = useState<RunState | null>(null)
@@ -239,7 +241,11 @@ export default function App() {
       const finished = engineRef.current!
       setSummary({ ...s, remainingTime: Math.floor(finished.timeLeft), remainingCrashes: finished.crashesLeft })
       let newSave = { ...saveRef.current }
-      if (!runState.bankLetter && runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
+      if (runState.bankLetter && runState.ownBank) {
+        const bankStart = gameStartLevel(runState.bankLetter.charCodeAt(0) - 65)
+        const localLevel = runState.levelIdx1 - bankStart + 1
+        newSave = recordBankProgress(newSave, runState.bankLetter, localLevel, engineRef.current?.score ?? 0)
+      } else if (runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
         newSave = recordLevelBest(newSave, runState.levelIdx1, engineRef.current?.score ?? 0)
         newSave = advanceCampaign(newSave, runState.levelIdx1, engineRef.current?.score ?? 0, LEVEL_COUNT)
       }
@@ -255,9 +261,12 @@ export default function App() {
       let isHigh = false
       if (runState.bankLetter) {
         savedNick = (newSave.playerName.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-        const previous = newSave.scoresByBank[runState.bankLetter]?.find((entry) => entry.name === savedNick)?.score ?? 0
-        newSave = submitBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, newSave.playerName)
-        isHigh = score > previous && (newSave.scoresByBank[runState.bankLetter]?.some((entry) => entry.name === savedNick && entry.score === score) ?? false)
+        const priorTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+        const previous = priorTable[runState.bankLetter]?.find((entry) => entry.name === savedNick)?.score ?? 0
+        if (runState.ownBank) newSave = submitOwnBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, newSave.playerName)
+        else newSave = submitBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, newSave.playerName)
+        const updatedTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+        isHigh = score > previous && (updatedTable[runState.bankLetter]?.some((entry) => entry.name === savedNick && entry.score === score) ?? false)
         scoredRun = score > 0
       } else if (runState.scoring) {
         // The ordinary campaign keeps its existing global leaderboard.
@@ -276,11 +285,11 @@ export default function App() {
     onTick: () => {},
   }), [])
 
-  const startLevel = useCallback((levelIdx1: number, score: number, bankLetter?: string) => {
+  const startLevel = useCallback((levelIdx1: number, score: number, bankLetter?: string, ownBank = false) => {
     // Original C64 bank runs are independently scoreable; entering a bank
     // always starts at its first board with a fresh zero score.
     const scoring = bankLetter ? true : isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
-    const runState: RunState = { levelIdx1, score, startScore: score, scoring, bankLetter }
+    const runState: RunState = { levelIdx1, score, startScore: score, scoring, bankLetter, ownBank }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       ...effectiveTrainers(saveRef.current.settings, scoring),
       trafficWarningMemory: trafficWarningMemory.current,
@@ -314,6 +323,28 @@ export default function App() {
     startLevel(gameStartLevel(bankIndex), 0, bank)
   }, [showToast, startLevel])
 
+  const startOwnBankLevel = useCallback((bank: string, localLevel: number) => {
+    const bankIndex = bank.charCodeAt(0) - 65
+    if (bankIndex < 0 || bankIndex >= 12 || localLevel < 1 || localLevel > 9) return
+    if (localLevel > 1 && !saveRef.current.bankUnlocked[bank]) {
+      showToast(`BANK ${bank}: UKOŃCZ NAJPIERW WSZYSTKIE POZIOMY`)
+      return
+    }
+    setSelectedC64Bank(bank)
+    const nextSave = { ...saveRef.current, selectedBank: bank }
+    persist(nextSave)
+    setSave(nextSave)
+    startLevel(gameStartLevel(bankIndex) + localLevel - 1, 0, bank, true)
+  }, [showToast, startLevel])
+
+  const selectMenuBank = useCallback((bank: string) => {
+    setSelectedC64Bank(bank)
+    const nextSave = { ...saveRef.current, selectedBank: bank }
+    saveRef.current = nextSave
+    setSave(nextSave)
+    persist(nextSave)
+  }, [])
+
   const nextLevel = useCallback(() => {
     if (!run) return
     // Any practice level: DALEJ resumes the campaign at the frontier
@@ -329,17 +360,22 @@ export default function App() {
       if (run.levelIdx1 >= bankEnd) {
         const score = engineRef.current?.score ?? run.score
         const nick = (saveRef.current.playerName.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-        const prior = saveRef.current.scoresByBank[run.bankLetter]?.find((entry) => entry.name === nick)?.score ?? 0
-        const newSave = submitBankScore({ ...saveRef.current }, run.bankLetter, score, run.levelIdx1, saveRef.current.playerName)
+        const priorTable = run.ownBank ? saveRef.current.ownScoresByBank : saveRef.current.scoresByBank
+        const prior = priorTable[run.bankLetter]?.find((entry) => entry.name === nick)?.score ?? 0
+        const baseSave = { ...saveRef.current }
+        const newSave = run.ownBank
+          ? submitOwnBankScore(baseSave, run.bankLetter, score, run.levelIdx1, saveRef.current.playerName)
+          : submitBankScore(baseSave, run.bankLetter, score, run.levelIdx1, saveRef.current.playerName)
+        const updatedTable = run.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
         setSave(newSave)
         setSummary(null)
         setGameOver({
-          score, newHigh: score > prior && (newSave.scoresByBank[run.bankLetter]?.some((entry) => entry.name === nick && entry.score === score) ?? false),
+          score, newHigh: score > prior && (updatedTable[run.bankLetter]?.some((entry) => entry.name === nick && entry.score === score) ?? false),
           win: true, scoredRun: score > 0, savedNick: nick, bankLetter: run.bankLetter,
         })
         return
       }
-      startLevel(nxt, engineRef.current?.score ?? run.score, run.bankLetter)
+      startLevel(nxt, engineRef.current?.score ?? run.score, run.bankLetter, run.ownBank)
       return
     }
     if (nxt > LEVEL_COUNT) {
@@ -359,13 +395,13 @@ export default function App() {
   const retryLevel = useCallback(() => {
     if (!run) return
     // reset gry = fresh board; score rewinds to the level-start value
-    startLevel(run.levelIdx1, run.startScore, run.bankLetter)
+    startLevel(run.levelIdx1, run.startScore, run.bankLetter, run.ownBank)
   }, [run, startLevel])
 
   const restartRun = useCallback(() => {
     // Restarting a C64 bank always starts at its first level with zero points.
     if (run?.bankLetter) {
-      startLevel(gameStartLevel(run.bankLetter.charCodeAt(0) - 65), 0, run.bankLetter)
+      startLevel(gameStartLevel(run.bankLetter.charCodeAt(0) - 65), 0, run.bankLetter, run.ownBank)
       return
     }
     // a finished (lost/won) scoring run is DEAD: the fresh run starts at
@@ -678,17 +714,23 @@ export default function App() {
           })
         }}
         onStart={(lvl) => startLevel(lvl, 0)}
-        onContinue={() => startLevel(save.progress.level, save.progress.score)}
+        onStartBankLevel={startOwnBankLevel}
         onStartC64Bank={startC64Bank}
         selectedC64Bank={selectedC64Bank}
-        onC64BankChange={setSelectedC64Bank}
-        onResetProgress={() => {
-          setSave(resetProgress())
-          showToast('Progres wyzerowany — odblokowane levele zostają.')
+        onC64BankChange={selectMenuBank}
+        bankProgress={save.bankProgress}
+        bankUnlocked={save.bankUnlocked}
+        onResetBankProgress={(bank) => {
+          setSave((prev) => resetBankProgress({ ...prev }, bank))
+          showToast(`Progres banku ${bank} wyzerowany.`)
         }}
-        onResetLevels={() => {
-          setSave(resetLevels())
-          showToast('Zresetowano poziomy odblokowane poza postępem gracza.')
+        onResetBankLevels={(bank) => {
+          setSave((prev) => resetBankLevels({ ...prev }, bank))
+          showToast(`Poziomy banku ${bank} zablokowane.`)
+        }}
+        onUnlockBank={(bank) => {
+          setSave((prev) => unlockBankLevels({ ...prev }, bank))
+          showToast(`Poziomy banku ${bank} odblokowane.`)
         }}
         onSaveBoard={(b) => {
           setSave((prev) => {
@@ -697,9 +739,9 @@ export default function App() {
             return next
           })
         }}
-        onDeleteBoard={(nm) => {
+        onDeleteBoard={(nm, bank) => {
           setSave((prev) => {
-            const next = { ...prev, customBoards: prev.customBoards.filter((x) => x.name !== nm) }
+            const next = { ...prev, customBoards: prev.customBoards.filter((x) => !(x.name === nm && (x.bank ?? 'M') === bank)) }
             persist(next)
             return next
           })
@@ -711,14 +753,6 @@ export default function App() {
             persist(next)
             return next
           })
-        }}
-        onUnlockAll={() => {
-          setSave((prev) => {
-            const next = { ...prev, maxLevel: LEVEL_COUNT }
-            persist(next)
-            return next
-          })
-          showToast('Wszystkie poziomy odblokowane.')
         }}
         showToast={showToast}
         onCloseSettings={closeSettings}
@@ -811,7 +845,7 @@ export default function App() {
                     : 'KAMPANIA UKOŃCZONA!'}
               </p>
                 {run && (run.bankLetter || !run.scoring || run.levelIdx1 < LEVEL_COUNT)
-                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? 'BANK BEENDEN →' : 'DALEJ →'}</button>
+                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? run.ownBank ? 'ZAKOŃCZ BANK →' : 'BANK BEENDEN →' : 'DALEJ →'}</button>
                   : <button className="primary" onClick={backToMenu}>DO MENU</button>}
                 {' '}<button onClick={retryLevel}>POWTÓRZ</button>
               </div>
@@ -820,10 +854,10 @@ export default function App() {
           {gameOver && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>{gameOver.bankLetter && gameOver.win ? `BANK ${gameOver.bankLetter} ABGESCHLOSSEN!` : gameOver.win ? 'KAMPANIA UKOŃCZONA!' : gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
+                <h1>{gameOver.bankLetter && gameOver.win ? run?.ownBank ? `BANK ${gameOver.bankLetter} UKOŃCZONY!` : `BANK ${gameOver.bankLetter} ABGESCHLOSSEN!` : gameOver.win ? 'KAMPANIA UKOŃCZONA!' : gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
                 <div className="score">{gameOver.score}</div>
                 <p>{gameOver.bankLetter
-                  ? gameOver.win ? `Bank ${gameOver.bankLetter} abgeschlossen.` : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'
+                  ? gameOver.win ? run?.ownBank ? `Ukończono bank ${gameOver.bankLetter}.` : `Bank ${gameOver.bankLetter} abgeschlossen.` : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'
                   : gameOver.win ? 'Kampania ukończona — 108/108!' : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'}</p>
                 {gameOver.scoredRun ? (
                   <p>{gameOver.bankLetter ? `Bank ${gameOver.bankLetter} —` : 'Zapisano na liście:'} <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
