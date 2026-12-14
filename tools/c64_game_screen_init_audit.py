@@ -57,9 +57,12 @@ class VICModeTraceCPU(JoystickTraceCPU):
             "start_cycles": self.cycles,
             "start_raster": self.raster,
             "counts": {},
+            "changed_counts": {},
+            "changed_events": {},
             "addresses": {},
             "first_by_category": {},
             "last_by_category": {},
+            "old_values": {},
             "samples": [],
         }
 
@@ -82,13 +85,28 @@ class VICModeTraceCPU(JoystickTraceCPU):
                 category = None
             if category is not None:
                 record = self.active_irq_timing
+                if category == "VIC":
+                    old_value = self.vic[address - 0xD000]
+                elif category == "color":
+                    old_value = self.color_ram[address - 0xD800] & 0x0F
+                    value &= 0x0F
+                else:
+                    old_value = self.mem[address]
                 record["counts"][category] = record["counts"].get(category, 0) + 1
+                changed = old_value != value
+                record["changed_counts"][category] = (
+                    record["changed_counts"].get(category, 0) + changed)
+                if changed:
+                    record["changed_events"].setdefault(category, []).append(
+                        (self.cycles, self.raster,
+                         self.current_instruction_pc or 0, address, old_value, value))
                 addresses = record["addresses"].setdefault(category, set())
                 addresses.add(address)
                 event = (self.cycles, self.raster,
                          self.current_instruction_pc or 0, address, value)
                 record["first_by_category"].setdefault(category, event)
                 record["last_by_category"][category] = event
+                record["old_values"][category] = old_value
                 if (len(record["samples"]) < 16 or address in
                         (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A)):
                     record["samples"].append(event)
@@ -348,20 +366,53 @@ def main() -> None:
         end = record.get("end_cycles")
         duration = "still active" if end is None else f"{end - start} cycles"
         counts = ", ".join(
-            f"{name}={count}/{len(record['addresses'].get(name, set()))} addresses"
+            f"{name}={count} writes/{record['changed_counts'].get(name, 0)} changed/"
+            f"{len(record['addresses'].get(name, set()))} addresses"
             for name, count in record["counts"].items()) or "no tracked display writes"
         print(f"  IRQ {record['irq']}: vector PC=${record['handler_pc']:04X}, "
               f"start line {record['start_raster']} cycle {start % cpu.cycles_per_line}; "
               f"{duration}; {counts}; "
               f"RTI balanced={record.get('stack_balanced', 'not reached')}")
+        for category, changes in record["changed_events"].items():
+            for cycles, raster, pc, address, old, value in changes:
+                print(f"    actual {category} change at line {raster} cycle "
+                      f"{cycles % cpu.cycles_per_line}, PC=${pc:04X}: "
+                      f"${address:04X} ${old:02X}->${value:02X}")
         for category in ("sprite RAM", "bitmap", "color", "screen", "VIC"):
             first = record["first_by_category"].get(category)
             last = record["last_by_category"].get(category)
             if first is not None:
                 print(f"    {category}: first line {first[1]} cycle {first[0] % cpu.cycles_per_line} "
-                      f"PC=${first[2]:04X} ${first[3]:04X}; last line {last[1]} "
+                      f"PC=${first[2]:04X} ${first[3]:04X}=${first[4]:02X}; last line {last[1]} "
                       f"cycle {last[0] % cpu.cycles_per_line} PC=${last[2]:04X} "
-                      f"${last[3]:04X}")
+                      f"${last[3]:04X}=${last[4]:02X}")
+                if category == "bitmap":
+                    cells = set()
+                    for address in record["addresses"][category]:
+                        offset = address - 0x2000
+                        row_block, cell_byte = divmod(offset, 320)
+                        cell_column, pixel_row = divmod(cell_byte, 8)
+                        cells.add((cell_column, row_block))
+                    x0, x1 = min(x for x, _ in cells) * 8, (max(x for x, _ in cells) + 1) * 8 - 1
+                    y0, y1 = min(y for _, y in cells) * 8, (max(y for _, y in cells) + 1) * 8 - 1
+                    next_scan = (50 + y0) % cpu.lines_per_frame
+                    margin = (next_scan - last[1]) % cpu.lines_per_frame
+                    print(f"      bitmap cells: {len(cells)} cells, pixels x={x0}..{x1}, "
+                          f"y={y0}..{y1}; last write precedes the next estimated "
+                          f"scan near raster {next_scan} by {margin} lines")
+                elif category == "screen":
+                    screen_base = ((cpu.vic[0x18] >> 4) & 0x0F) * 0x400
+                    index = last[3] - screen_base
+                    if 0 <= index < 1000:
+                        column, row = index % 40, index // 40
+                        next_scan = (50 + row * 8) % cpu.lines_per_frame
+                        margin = (next_scan - last[1]) % cpu.lines_per_frame
+                        print(f"      final cell: column {column}, row {row}, "
+                              f"pixels x={column * 8}..{column * 8 + 7}, "
+                              f"y={row * 8}..{row * 8 + 7}; matrix "
+                              f"${record['old_values']['screen']:02X}->${last[4]:02X}; "
+                              f"estimated scan near raster {next_scan}, "
+                              f"{margin} lines after update")
         for cycles, raster, pc, address, value in record["samples"]:
             if address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A):
                 print(f"    VIC write line {raster} cycle {cycles % cpu.cycles_per_line}, "

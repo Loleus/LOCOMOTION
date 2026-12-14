@@ -48,6 +48,28 @@ the birth IRQ writes 300 sprite-RAM bytes rather than 294 because it also
 writes the six destination-glyph rows. Those six stores occur at lines 136–138;
 the following IRQ projects the new sprite to VIC `(124,145)` at lines 36–37.
 
+The write addresses separate effective changes from repeated writes. In
+birth IRQ 2253, the 72 `$7488` bitmap writes cover a 3×3 character-cell patch
+at pixels `x=96..119`, `y=24..47`, but **none of those bytes changes** in this
+natural state. Their last write is at raster 21; the patch's next scan is
+approximately raster 74. Likewise, the late write `$060E=$0A` at `$6BE1`
+reasserts the existing value (`$0A->$0A`) in station B's cell and is not a
+visible color transition.
+
+The one changed screen-matrix byte is instead `$05ED: $0A->$07`, written by
+`$6BE1` at raster 142, cycle 8. Relative to `$0400`, that is cell column 13,
+row 12: pixels `x=104..111`, `y=96..103`, the source station-C glyph cell
+identified in `C64_STATION_MARKER_AUDIT.md`. Its next scan is estimated near
+raster 146, only a few lines after the write. In this IRQ, the only effective
+RAM changes among the tracked display regions are that screen byte and six
+sprite-glyph bytes; the 72 bitmap and 9 Color RAM stores are repeats. The
+natural source frame
+`tools/visuals/c64-game-first-natural-train-first-irq.png` shows the station-C
+cell in palette 7's yellow, consistent with the `$0A->$07` update. This pins a
+specific visible source transition to the raster phase, but does not establish
+a port mismatch. Raster-to-screen timing uses the project's top-border
+mapping; exact VIC fetch timing is not modeled.
+
 This is a concrete natural gameplay path, not just the isolated synthetic idle
 harness: it confirms the source handler holds the CPU across raster wrap while
 updating displayed state. It still does **not** prove which pixels the VIC

@@ -4343,3 +4343,36 @@ across frame wrap while updating display data. It still is not a pixel-level
 cause: C64RasterCPU omits VIC DMA/badline steals and pixel fetch, and the
 capture starts from a post-depack FLT snapshot. No production rendering/code
 changed; compare actual source/port frames before assigning visual causality.
+
+50i117 (2026-12-08), effective-vs-repeated raster writes in natural IRQs.
+The natural instrumentation now compares each tracked write with the previous
+RAM/VIC value instead of treating every store as a visible change. In birth
+IRQ 2253, all 72 `$7488` bitmap stores and all 9 Color RAM stores are unchanged
+repeats; the `$060E=$0A` write is also `$0A->$0A`. The only changed screen byte
+is `$05ED: $0A->$07` at raster 142/cycle 8 (PC `$6BE1`): screen base `$0400`
+maps it to cell column 13/row 12, the source station-C glyph at pixels
+`x=104..111`, `y=96..103`. In the scanline model that cell begins scanning
+around raster 146, only a few lines later; the static natural source composite
+shows palette-7 yellow there. The other effective RAM changes are the six
+sprite-glyph bytes `$0E45..$0E54`; there were no changed bitmap/Color RAM bytes
+in this IRQ. This sharpens the visible event to a single station-C palette
+transition plus the born sprite glyph, and rules out the large repeated bitmap
+blit as a changed-pixel cause in this tested frame. The scan estimate remains
+approximate (no VIC pixel fetch or DMA). No production change.
+
+50i118 (2026-12-08), visible source transition isolated. The IRQ audit now
+compares old/new byte values, not just VIC/RAM write counts. In birth IRQ 2253,
+only one tracked screen byte changes: `$05ED $0A->$07` at line 142/cycle 8,
+which maps to the source station-C label cell `(104..111, 96..103)`; its
+approximate first scan is around line 146. The source station-B cell write
+`$060E=$0A` is only a reassert (`$0A->$0A`). All 72 bitmap bytes and 9 Color
+RAM bytes written by `$7488`/`$74FA` are also unchanged in this run. Six sprite
+glyph bytes change from zero to source pattern data at lines 136–138. The
+natural captured source image shows station C in palette-7 yellow, consistent
+with the one real matrix transition. `npm run test:c64:station-markers`,
+`npm run test:c64:spawn-visibility`, and `npm run test:c64:warnings-oracle`
+pass; they verify the port's source palette mapping and blank `$34` birth
+frame, not cycle-exact browser raster parity. This rules out the large repeated
+bitmap blit as a changed-pixel cause for this birth IRQ and narrows the actual
+visible source update to the station-C color plus destination glyph. Cause of
+the user's port/source discrepancy remains open; no production change.
