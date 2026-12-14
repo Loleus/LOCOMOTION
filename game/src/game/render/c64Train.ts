@@ -43,6 +43,17 @@ export function c64StationMarkerPosition(stationX: number, stationY: number, tra
     : { x: Math.round(stationX) - 8, y: Math.round(stationY) - 1 }
 }
 
+function liveTrainFrameByte(frameId: number, frame: readonly number[], row: number, column: number): number {
+  const packed = frame[row * 3 + column]
+  // The raw `$C875` extraction for the FLT image has `$3C` in byte 0 of frame
+  // `$20`, which draws four detached white pixels above/left of a north/south
+  // train. The VICE capture of `[I]` at frame 24244 has `$0E40=$00` while
+  // `$70=$20`; use that live frame byte for the playable
+  // sprite rather than the FLT-only artefact. Keep `C64_TRAIN_FRAMES` raw so
+  // the source extraction and its provenance remain auditable.
+  return frameId === 0x20 && row === 0 && column === 0 ? 0 : packed
+}
+
 function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number, trainColor: string) {
   for (let pair = 0; pair < 4; pair++) {
     const colorCode = (packed >> (6 - pair * 2)) & 3
@@ -225,7 +236,7 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   if (showBody) {
     for (let row = 0; row < 21; row++) {
       for (let column = 0; column < 3; column++) {
-        drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)
+        drawPackedByte(ctx, liveTrainFrameByte(frameId, frame, row, column), left + column * 8, top + row, trainColor)
       }
     }
   }

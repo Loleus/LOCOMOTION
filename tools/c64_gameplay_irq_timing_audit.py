@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Timestamp one initialized game's $6DC0 IRQ against the PAL raster.
+"""Trace one initialized game's $6DC0 IRQ against the PAL raster.
 
+Write events are timestamped at the start of their executing 6502 instruction;
+the subset does not model the individual bus write cycle or VIC bus steals.
 This is a controlled IRQ-handler trace, not a full game session or VIC render.
 It prepares the source-derived level state with c64_startup_order, arms the
 source IRQ vector at $6DBE, and lets the diagnostic machine reach the $EA
@@ -113,8 +115,9 @@ def main() -> None:
     print('Final VIC: ' + ' '.join(
         f'${address:04X}=${cpu.vic[address - 0xD000]:02X}'
         for address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A)))
-    print('LIMIT: diagnostic scanline model; no sprite DMA/badline steals, '
-          'per-pixel VIC fetch, authentic mainline, or rendered-frame comparison.')
+    print('LIMIT: write timestamps mark instruction starts, not bus-write cycles. '
+          'Diagnostic scanline model; no sprite DMA/badline steals, per-pixel VIC '
+          'fetch, authentic mainline, or rendered-frame comparison.')
 
 
 if __name__ == '__main__':

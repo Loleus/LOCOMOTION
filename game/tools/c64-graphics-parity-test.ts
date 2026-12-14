@@ -154,7 +154,8 @@ const assertNativeTrainMask = (headingX: number, headingY: number, frameId: numb
     let expectedOpaque = false
     if (localX >= 0 && localX < 24 && localY >= 0 && localY < 21) {
       const packed = sourceFrame[localY * 3 + Math.floor(localX / 8)]
-      expectedOpaque = ((packed >> (6 - (Math.floor(localX % 8 / 2) * 2))) & 3) !== 0
+      expectedOpaque = !(frameId === 0x20 && localY === 0 && localX < 8)
+        && ((packed >> (6 - (Math.floor(localX % 8 / 2) * 2))) & 3) !== 0
     }
     if (showDestination && !expectedOpaque) {
       const glyphRow = localY - C64_TRAIN_GLYPH_PLACEMENT.rowOffset

@@ -20,8 +20,10 @@ For level 1, seed 1, control `$00`, the diagnostic run enters at raster line
 212.25 scanlines. In this initialized state, the handler path writes 72 bytes
 in `$2000-$3FFF`, 17 screen-RAM bytes, 34 VIC-register writes (33 distinct
 register addresses), and 9 color-RAM bytes. The first traced bitmap write is
-at line 309, before raster wrap; screen/color writes begin at line 23 after
-wrap, followed by sprite/VIC writes around line 28. The handler does not
+in an instruction beginning at line 309, before raster wrap; screen/color
+store instructions begin at line 23 after wrap, followed by sprite/VIC store
+instructions around line 28. These event locations are instruction-start
+markers, not bus-write-cycle timestamps. The handler does not
 acknowledge `$D019` until line 133 of the next frame (`PC=$6E23`), then rearms
 `$D012=$EA` at line 133, cycle 62 (`PC=$6E28`); `RTI` follows at line 134.
 This pins down a concrete long IRQ path that spans a frame and performs its
@@ -56,8 +58,9 @@ approximately raster 74. Likewise, the late write `$060E=$0A` at `$6BE1`
 reasserts the existing value (`$0A->$0A`) in station B's cell and is not a
 visible color transition.
 
-The one changed screen-matrix byte is instead `$05ED: $0A->$07`, written by
-`$6BE1` at raster 142, cycle 8. Relative to `$0400`, that is cell column 13,
+The one changed screen-matrix byte is instead `$05ED: $0A->$07`, whose
+`$6BE1` store instruction begins at raster 142, cycle 8 in this model (the
+actual bus-write phase is not modeled). Relative to `$0400`, that is cell column 13,
 row 12: pixels `x=104..111`, `y=96..103`, the source station-C glyph cell
 identified in `C64_STATION_MARKER_AUDIT.md`. Its next scan is estimated near
 raster 146, only a few lines after the write. In this IRQ, the only effective
@@ -76,5 +79,8 @@ updating displayed state. It still does **not** prove which pixels the VIC
 actually displays at each instant or identify the port's visual mismatch.
 `C64RasterCPU` omits sprite DMA/badline steals and per-pixel fetch, and this
 path starts from the post-depack FLT snapshot rather than an authentic disk
-boot. A frame-level source/port comparison is still needed for a causal
-visual diagnosis.
+boot. The natural trace logs writes at the start of the executing 6502
+instruction; the isolated train trace reports a nominal final store cycle
+inferred from instruction length, not from a bus-phase CPU. Neither is a
+cycle-exact store timestamp. A frame-level source/port comparison is still
+needed for a causal visual diagnosis.

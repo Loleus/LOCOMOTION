@@ -7,6 +7,8 @@ EXTRA/cargo code. Around the first birth it also reports real $6DC0 IRQ
 entry-to-RTI timing and the display-memory/VIC writes inside each handler.
 C64RasterCPU models scanline timing but not VIC DMA steals or per-pixel output,
 so this is a source/IRQ audit, not a raster screenshot or full hardware emu.
+Write timestamps are the start of the executing 6502 instruction; this subset
+records no individual bus phase, DMA stalls, or pixel fetch slot.
 """
 from __future__ import annotations
 
@@ -375,17 +377,20 @@ def main() -> None:
               f"RTI balanced={record.get('stack_balanced', 'not reached')}")
         for category, changes in record["changed_events"].items():
             for cycles, raster, pc, address, old, value in changes:
-                print(f"    actual {category} change at line {raster} cycle "
+                print(f"    changed by instruction starting at line {raster} cycle "
                       f"{cycles % cpu.cycles_per_line}, PC=${pc:04X}: "
-                      f"${address:04X} ${old:02X}->${value:02X}")
+                      f"${address:04X} ${old:02X}->${value:02X} "
+                      f"(bus-write phase unmodeled)")
         for category in ("sprite RAM", "bitmap", "color", "screen", "VIC"):
             first = record["first_by_category"].get(category)
             last = record["last_by_category"].get(category)
             if first is not None:
-                print(f"    {category}: first line {first[1]} cycle {first[0] % cpu.cycles_per_line} "
-                      f"PC=${first[2]:04X} ${first[3]:04X}=${first[4]:02X}; last line {last[1]} "
+                print(f"    {category}: first instruction starts line {first[1]} "
+                      f"cycle {first[0] % cpu.cycles_per_line} PC=${first[2]:04X} "
+                      f"${first[3]:04X}=${first[4]:02X}; last starts line {last[1]} "
                       f"cycle {last[0] % cpu.cycles_per_line} PC=${last[2]:04X} "
-                      f"${last[3]:04X}=${last[4]:02X}")
+                      f"${last[3]:04X}=${last[4]:02X} "
+                      f"(bus phase unmodeled)")
                 if category == "bitmap":
                     cells = set()
                     for address in record["addresses"][category]:
@@ -415,8 +420,9 @@ def main() -> None:
                               f"{margin} lines after update")
         for cycles, raster, pc, address, value in record["samples"]:
             if address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A):
-                print(f"    VIC write line {raster} cycle {cycles % cpu.cycles_per_line}, "
-                      f"PC=${pc:04X}: ${address:04X}=${value:02X}")
+                print(f"    VIC store instruction starts line {raster} "
+                      f"cycle {cycles % cpu.cycles_per_line}, PC=${pc:04X}: "
+                      f"${address:04X}=${value:02X} (bus phase unmodeled)")
 
 
 if __name__ == "__main__":

@@ -111,7 +111,9 @@ for (const frameId of sourceFrameIds) {
   const glyph = C64_TRAIN_GLYPHS.A
   for (let y = 0; y < 21; y++) for (let x = 0; x < 24; x++) {
     const packed = frame[y * 3 + Math.floor(x / 8)]
-    const bodyCode = (packed >> (6 - 2 * (Math.floor(x % 8 / 2)))) & 3
+    const bodyCode = frameId === 0x20 && y === 0 && x < 8
+      ? 0
+      : (packed >> (6 - 2 * (Math.floor(x % 8 / 2)))) & 3
     let expectedCode = bodyCode
     const glyphRow = y - 1, glyphColumn = x - 16
     if (glyphRow >= 0 && glyphRow < glyph.length && glyphColumn >= 0 && glyphColumn < 8) {

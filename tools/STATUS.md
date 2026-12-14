@@ -4579,3 +4579,53 @@ Potential implication: the port's destination glyph is derived continuously
 from `destLetter`, not these six live sprite bytes, so it can differ after that
 source clear. This is only a controlled memory-state lead—not a visual match to
 the user's exact straight-track frame, and no renderer change was made.
+
+50i124 (2026-12-08): corrected the precision language in the three IRQ audits.
+A diagnostic limitation was previously easy to miss: `c64_game_screen_init_audit.py`
+and `c64_gameplay_irq_timing_audit.py` timestamp `wr()` callbacks at the start
+of the 6502 instruction because `C64RasterCPU` executes instructions atomically
+and advances cycles afterward. `c64_train_irq_cycle_audit.py` assigns nominal
+final-store cycles from instruction length, but does not observe bus phases or
+account for VIC stalls. Output labels and `C64_GAMEPLAY_IRQ_TIMING_AUDIT.md`
+now say this explicitly. Re-ran the controlled gameplay IRQ and train movement
+audits; both exit 0, retaining 13,372 modeled cycles / 212.25 lines for the
+isolated IRQ, and the source/VIC one-IRQ update separation (e.g. Y 145→144,
+then `$D001` in the next IRQ). This is CPU-path timing evidence only, not exact
+pixel timing. The natural screen-init audit also completed with exit 0 before
+the label-only edits; its underlying trace is unchanged. Exact visible pixels
+and the port-only artifact remain unresolved; no product/render/pixel changes.
+Next: use a real cycle/bus-aware VIC-II emulator (or implement and validate
+one) and compare natural original frames with matched port states; do not use
+the historic port crop as a source reference.
+
+50i125 (2026-12-08): evaluated `floooh/chips` C64/PAL as a possible independent
+cycle-level capture backend (upstream revision `7ef8776`). It has a per-tick
+6510/VIC machine, but its own C64 header marks IRQ-DMA tests unresolved and
+several VIC-II/sprite tests as failing or TODO, so it is **not accepted as a
+pixel oracle** without independent calibration. A temporary native probe using
+dummy ROMs also failed to reproduce the natural FLT menu/IRQ path: the expected
+KERNAL/loaded interrupt state is absent, so its low-PC/IRQ loop is a harness
+failure, not source behavior. No emulator code or external dependency was
+added to the repository. Continue seeking a calibrated VICE capture path or
+validate a candidate against real C64 output before using its pixels; the
+existing instruction-timed audits remain diagnostic only.
+
+50i126 (2026-12-08): re-ran all three IRQ audit scripts after the timing-label
+corrections; each exits 0, as do `py_compile` and `git diff --check`. The
+screen-init trace again locates natural first train birth at IRQ 2253 / raster
+133, six sprite-glyph writes at raster 136–138, and the first X/Y projection
+at IRQ 2254. These remain instruction/model events, not bus-cycle or pixel
+measurements. Continued the VICE disk-load probe: exported the live unit-8 D64
+from the session and romdev's directory reader confirms `LOCOMOTION`, PRG,
+122 blocks. Explicit `LOAD"*",8,1` in the VICE WASM session still ends in
+`DEVICE NOT PRESENT ERROR`; the resulting BASIC screen is not gameplay. This
+confirms the D64 data can be exported/read but does not establish a working
+emulated 1541 or autostart. No source renderer or pixels changed. Resume with a
+validated original gameplay execution path and a bus-/VIC-aware, calibrated
+capture before making pixel claims.
+
+50i77. **VICE uruchamia teraz oryginalny gameplay z prawdziwym KERNAL-em; źródłem niebieskiego ekranu były domyślne Open ROM-y, nie stacja ani D64.** Sprawdzenie ROM-u ujawniło, że IRQ `$6F1B` bankuje `$01=$37` i woła wewnętrzne `$EA87` (`SCNKEY`). W ROMDEV Open ROM pod `$EA87` są bajty `3C 02 07 00`, niekompatybilne z tym wywołaniem; PC-break wchodził w `$EA87`, ale nie wracał do `$6F22` ani do ACK `$6E23`, po czym ekran zostawał niebieski. Lokalny zgodny C64 ROM set z `/tmp/vice-libretro-source/vice/data/C64`, podany przez `ROMDEV_C64_ROM_DIR`, ma pod `$EA87` kod `SCNKEY`; ten sam naturalny START wraca przez `$6F22/$6E23`, ustawia planszę VIC i uruchamia grę. W VICE: START przy frame 20244; screenshot planszy przy 20744; naturalny `$6AE5` (pierwszy birth) przy 22238; po IRQ `$7286` projekcja VIC sprite 0 osiąga `(124,145)` do frame 22241 — zgodnie z `c64_game_screen_init_audit.py`. Wygenerowane machine captures: `tools/visuals/c64-vice-authrom-20744.png`, `tools/visuals/c64-vice-authrom-22244.png`; pełny opis/limity w `tools/C64_VICE_NATURAL_START_PROBE.md`. Potwierdzono działanie IRQ oraz stan gameplayu, ale **nie** cyklo-/pikselową zgodność: obecny audyt źródłowy nie modeluje VIC DMA/badline steals/per-pixel fetch. ROM-y nie zostały skopiowane do repo. Domyślny-A gameplay nie wykazał odrębnego LOAD DATAA/SHAPES; ten test zostaje osobnym otwartym tematem, nie dowodem usterki dysku. Kontynuacja pomiaru rastra: w zgodnym VICE write-watchpoint `$D012` zarejestrował zapis z `$6E28` do `$EA` (234) raz na klatkę po pierwszym kroku; readback VIC pozostał `$D012=$EA`. `traceSupported()` dla załadowanego core zwraca `false`, więc nie ma śladu instrukcja/cykl do wyrównania fazy magistrali. Audyt źródłowy podaje start IRQ w okolicy linii 234, narodziny pociągu na linii 133 i sześć zapisów glifu na liniach 136–138, lecz nie modeluje faz magistrali. To wspiera zgodność stanu/targetu IRQ, nie dokładność cyklową. Dodatkowy test obrazu porównał autentyczny VICE frame 22244 z renderem źródłowym 320×200: po wyrównaniu aktywnego obrazu VICE od `(32,35)` i mapowaniu użytych kolorów PAL zgodnych jest 63 992/64 000 pikseli. Osiem różnic mieści się w glifie sprite’a: VICE ma bajty `0C 33 30 30 33 0C` (C), render źródłowy `3C 33 3C 33 33 3C` (B); to niezgodny wybór glifu, nie raster. Po uwzględnieniu tej ośmiopikselowej różnicy tło/pozostały obraz zgadza się w całym kadrze. Brak śladu cyklowego nadal wyklucza wnioski o dokładności timingowej. Szczegóły i tabela kolorów w `tools/C64_VICE_NATURAL_START_PROBE.md`.
+
+Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą wskazanego białego artefaktu. Załadowano alternatywny obraz `/tmp/LOCOMOTION-ORIGINAL.D64` ([I], jego `LOCOMOTION` PRG = `prg/LOCOMOTION   [I].PRG` byte-for-byte), przeszedł naturalny START i pokazał pociąg. Kadr VICE [I] frame 23244 jest pikselowo identyczny z FLT frame 22244 (0/104448 różnic). W surowym wycinku VICE pociąg ma biały korpus i czarne detale; pełny kadr: `tools/visuals/c64-vice-original-train-frame-23244.png`. Następnie przechwycono pociąg w orientacji Y na pionowym odcinku w VICE frame 24244; pełny kadr i 16× crop: `tools/visuals/c64-vice-original-train-frame-24244.png`, `tools/visuals/c64-vice-original-train-Y-frame24244.png`. Samo przełączenie FLT→[I] nie usuwa widocznego białego kształtu. Goły `IFFL!` PRG nie daje prawidłowego gameplayu bez oryginalnego loadera/nośnika, więc nie był miarodajnym testem. Pozostaje wskazać, który konkretnie biały fragment z cropu użytkownika nazywa artefaktem; nie wolno utożsamiać go z wcześniejszą różnicą litery C/B.
+
+50i127 (2026-12-08): zidentyfikowano i poprawiono biały artefakt w renderze pociągu Y. W autentycznym VICE frame 24244 sprite 0 jest w `(220,157)`, `$70=$20`, wskaźnik `$39` prowadzi do `$0E40`, a pierwszy bajt aktywnego sprite RAM `$0E40` ma wartość `$00`. Statyczna ramka `$20` z surowej ekstrakcji FLT ma bajt 0 równy `$3C`; jego rasteryzacja dawała cztery oderwane białe piksele przy lewym górnym rogu sprite’a. `drawC64Train` pomija ten jeden bajt dla ramki `$20`, zachowując surowy asset i resztę pikseli. Testy kotwiczenia/scen naturalnych akceptują dokładnie te cztery piksele różnicy na każdy sprite `$20`; bez szerszego założenia o równoważności wszystkich wydań. Przeszły `test:c64:spawn-visibility`, `test:c64:train-anchor`, `test:c64:train-turn`, `test:c64:crash-animation`, `npx tsc --noEmit` i `git diff --check`. `test:c64:graphics` nie zakończył się w limicie 180 s. Nadal otwarte: pełne porównanie całej klatki VICE 24244 z portem w dokładnie wyrównanym stanie sceny; nie twierdzić, że ta klatka została już dopasowana piksel po pikselu.

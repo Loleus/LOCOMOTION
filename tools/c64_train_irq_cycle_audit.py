@@ -4,10 +4,11 @@
 This is a controlled A1 source run (B -> A, northbound), not the user's exact
 browser scene. It executes the original $6DC0 IRQ handler on the PAL raster
 machine and timestamps writes to source position/frame RAM, active sprite RAM,
-and VIC position registers. Writes are assigned to the final cycle of their
-6502 store instruction. The diagnostic CPU does not model VIC sprite DMA,
-badline bus steals, or pixel fetches, so these are CPU-cycle update timestamps,
-not cycle-exact displayed pixels.
+and VIC position registers. Writes are assigned to the nominal final cycle of their 6502 store
+instruction by instruction-length accounting; the CPU core does not execute
+individual bus phases or delay stores for VIC DMA. The diagnostic CPU also
+omits badline steals and pixel fetches, so these are estimated CPU-side store
+timestamps, not cycle-exact displayed pixels.
 """
 from __future__ import annotations
 
@@ -251,9 +252,10 @@ def main() -> None:
             print(f"Changed sprite bytes: {len(sprite_events)}; "
                   f"first at {sprite_events[0]['line']:03d}:{sprite_events[0]['cycleInLine']:02d}, "
                   f"last at {sprite_events[-1]['line']:03d}:{sprite_events[-1]['cycleInLine']:02d}.")
-    print("Cycle timestamps mark CPU store bus cycles in the diagnostic model. "
-          "The sprite's displayed top raster is VIC Y-50. No VIC DMA, badline "
-          "steals, or pixel fetch are modeled, so this is not a cycle-exact pixel capture.")
+    print("Timestamps are estimated nominal CPU store cycles from instruction "
+          "length, not observed bus phases. The sprite's displayed top raster is "
+          "VIC Y-50. No VIC DMA, badline steals, or pixel fetch are modeled, so "
+          "this is not a cycle-exact pixel capture.")
 
 
 if __name__ == "__main__":

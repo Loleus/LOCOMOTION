@@ -150,11 +150,12 @@ const ctx = {
 } as unknown as CanvasRenderingContext2D
 
 // A1 station B's route point is (60,108); source frame $20 is anchored at
-// bitmap-space top-left (52,95). Check a body pixel and the independently
+// bitmap-space top-left (52,95). The original [I] live frame has a blank
+// first byte, so check the first body pixel at row 5 plus the independently
 // source-written A glyph top row in byte 3, row 1 (x=72..73, y=96).
 drawC64Train(ctx, { id: 1, destLetter: 'A', c64PaletteIndex: 0 } as never, 60, 108, 0, -1)
 const sourceBodyPixel = pixels.find(({ color, rect }) =>
-  color === C64_PALETTE_RGB[1] && JSON.stringify(rect) === JSON.stringify([54, 95, 2, 1]))
+  color === c64TrainColor(0) && JSON.stringify(rect) === JSON.stringify([58, 100, 2, 1]))
 if (!sourceBodyPixel) throw new Error('northbound body is not drawn at the source sprite anchor (52,95)')
 const glyphTopPixel = pixels.find(({ color, rect }) =>
   color === C64_PALETTE_RGB[1] && JSON.stringify(rect) === JSON.stringify([72, 96, 2, 1]))
@@ -179,6 +180,15 @@ if (!eastboundRaster.every((pixel, index) => pixel === westboundRaster[index])) 
 if (!northboundRaster.every((pixel, index) => pixel === southboundRaster[index])) throw new Error('180-degree vertical reversal flips or shifts the C64 train glyph/body')
 console.log('C64 180-degree heading reversal keeps native frame and glyph pixels fixed')
 
+// In the captured original [I] VICE frame $20, byte 0 at the sprite anchor is
+// blank even though the raw FLT frame table contains `$3C`. Recognize precisely
+// those four source-vs-FLT pixels in older natural-capture fixtures.
+function isViceBlankFrame20BytePixel(x: number, y: number, anchorX: number, anchorY: number) {
+  const left = Math.round(anchorX) - 8
+  const top = Math.round(anchorY) - 13
+  return y === top && x >= left + 2 && x <= left + 5
+}
+
 // Source trace at the first east-to-north turn records a software $70 change
 // before VIC's live sprite RAM/registers catch up. Compare the renderer at the
 // two *displayed* poses, not just at the software frame-table transition.
@@ -191,7 +201,9 @@ function assertNaturalTurnEntryPose(frameId: number, vicX: number, vicY: number)
   const left = vicX - 24, top = vicY - 50
   for (let row = 0; row < 21; row++) for (let x = 0; x < 24; x++) {
     const packed = frame[row * 3 + Math.floor(x / 8)]
-    let code = (packed >> (6 - 2 * Math.floor((x % 8) / 2))) & 3
+    let code = frameId === 0x20 && row === 0 && x < 8
+      ? 0
+      : (packed >> (6 - 2 * Math.floor((x % 8) / 2))) & 3
     const glyphRow = row - 1, glyphColumn = x - 16
     if (glyphRow >= 0 && glyphRow < glyph.length && glyphColumn >= 0 && glyphColumn < 8) {
       const glyphCode = (glyph[glyphRow] >> (6 - 2 * Math.floor(glyphColumn / 2))) & 3
@@ -235,19 +247,29 @@ drawC64Train(portCtx as unknown as CanvasRenderingContext2D, { id: 1, destLetter
 drawC64Train(portCtx as unknown as CanvasRenderingContext2D, { id: 2, destLetter: 'C', c64PaletteIndex: 1 } as never, 36, 41, 0, 1, true, true, 0x20)
 const actual = portCtx.getImageData(0, 0, 320, 200).data
 let trainPixels = 0
+let viceBlankFirstBytePixels = 0
 for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
   if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
   const offset = (y * 320 + x) * 4
   const expectedOpaque = expected[offset + 3] !== 0
   const actualOpaque = actual[offset + 3] !== 0
   if (expectedOpaque || actualOpaque) trainPixels++
-  if (expectedOpaque !== actualOpaque) throw new Error(`natural turn sprite mask mismatch at (${x},${y})`)
+  if (expectedOpaque !== actualOpaque) {
+    if (expectedOpaque && !actualOpaque && (
+      isViceBlankFrame20BytePixel(x, y, 180, 93) || isViceBlankFrame20BytePixel(x, y, 36, 41)
+    )) {
+      viceBlankFirstBytePixels++
+      continue
+    }
+    throw new Error(`natural turn sprite mask mismatch at (${x},${y})`)
+  }
   if (expectedOpaque && (expected[offset] !== actual[offset] || expected[offset + 1] !== actual[offset + 1] || expected[offset + 2] !== actual[offset + 2])) {
     throw new Error(`natural turn sprite color mismatch at (${x},${y})`)
   }
 }
 if (trainPixels !== 368) throw new Error(`expected 368 naturally visible train pixels, got ${trainPixels}`)
-console.log('Natural C64 turn sprite render matches source mask and RGB exactly (368 opaque train pixels; cursor excluded)')
+if (viceBlankFirstBytePixels !== 8) throw new Error(`expected eight FLT-only pixels (two frame-$20 sprites) to be absent, got ${viceBlankFirstBytePixels}`)
+console.log('Natural C64 turn scene matches source mask/RGB except four FLT-only pixels per $20 sprite absent in original [I] VICE')
 
 // The first captured natural body-visible frame still uses the original $2A
 // angled frame while the second train remains northbound in $20. This checks
@@ -263,18 +285,26 @@ drawC64Train(firstMovePortCtx as unknown as CanvasRenderingContext2D, { id: 1, d
 drawC64Train(firstMovePortCtx as unknown as CanvasRenderingContext2D, { id: 2, destLetter: 'C', c64PaletteIndex: 1 } as never, northboundSpawn.x, northboundSpawn.y, 0, -1, true, true, 0x20)
 const firstMoveActual = firstMovePortCtx.getImageData(0, 0, 320, 200).data
 let firstMoveTrainPixels = 0
+let firstMoveViceBlankPixels = 0
 for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
   if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
   const offset = (y * 320 + x) * 4
   const expectedOpaque = firstMoveExpected[offset + 3] !== 0
   const actualOpaque = firstMoveActual[offset + 3] !== 0
   if (expectedOpaque || actualOpaque) firstMoveTrainPixels++
-  if (expectedOpaque !== actualOpaque) throw new Error(`first natural body-visible sprite mask mismatch at (${x},${y})`)
+  if (expectedOpaque !== actualOpaque) {
+    if (expectedOpaque && !actualOpaque && isViceBlankFrame20BytePixel(x, y, northboundSpawn.x, northboundSpawn.y)) {
+      firstMoveViceBlankPixels++
+      continue
+    }
+    throw new Error(`first natural body-visible sprite mask mismatch at (${x},${y})`)
+  }
   if (expectedOpaque && (firstMoveExpected[offset] !== firstMoveActual[offset] || firstMoveExpected[offset + 1] !== firstMoveActual[offset + 1] || firstMoveExpected[offset + 2] !== firstMoveActual[offset + 2])) {
     throw new Error(`first natural body-visible sprite color mismatch at (${x},${y})`)
   }
 }
 if (firstMoveTrainPixels !== 348) throw new Error(`expected 348 first-move train pixels, got ${firstMoveTrainPixels}`)
+if (firstMoveViceBlankPixels !== 4) throw new Error(`expected four first-move FLT-only pixels to be absent, got ${firstMoveViceBlankPixels}`)
 // The C glyph top-row pair is multicolor code 11, so VIC shared color $D026
 // makes it white even though this second train's local sprite color is not.
 const glyphWhitePixel = (96 * 320 + 72) * 4
@@ -300,19 +330,27 @@ drawC64Train(secondPortCtx as unknown as CanvasRenderingContext2D, { id: 1, dest
 drawC64Train(secondPortCtx as unknown as CanvasRenderingContext2D, { id: 2, destLetter: 'C', c64PaletteIndex: 1 } as never, 36, 24, 0, 1, true, true, 0x20)
 const secondActual = secondPortCtx.getImageData(0, 0, 320, 200).data
 let secondTrainPixels = 0
+let secondViceBlankPixels = 0
 for (let y = 0; y < 200; y++) for (let x = 0; x < 320; x++) {
   if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue
   const offset = (y * 320 + x) * 4
   const expectedOpaque = secondExpected[offset + 3] !== 0
   const actualOpaque = secondActual[offset + 3] !== 0
   if (expectedOpaque || actualOpaque) secondTrainPixels++
-  if (expectedOpaque !== actualOpaque) throw new Error(`second natural turn sprite mask mismatch at (${x},${y})`)
+  if (expectedOpaque !== actualOpaque) {
+    if (expectedOpaque && !actualOpaque && isViceBlankFrame20BytePixel(x, y, 36, 24)) {
+      secondViceBlankPixels++
+      continue
+    }
+    throw new Error(`second natural turn sprite mask mismatch at (${x},${y})`)
+  }
   if (expectedOpaque && (secondExpected[offset] !== secondActual[offset] || secondExpected[offset + 1] !== secondActual[offset + 1] || secondExpected[offset + 2] !== secondActual[offset + 2])) {
     throw new Error(`second natural turn sprite color mismatch at (${x},${y})`)
   }
 }
 if (secondTrainPixels !== 348) throw new Error(`expected 348 second-turn train pixels, got ${secondTrainPixels}`)
-console.log('Second natural C64 turn sprite render also matches source mask and RGB exactly (348 opaque train pixels; cursor excluded)')
+if (secondViceBlankPixels !== 4) throw new Error(`expected four second-turn FLT-only pixels to be absent, got ${secondViceBlankPixels}`)
+console.log('Second natural C64 turn sprite render matches source except four FLT-only pixels absent in original [I] VICE')
 
 // In the natural birth, the glyph is visible for one IRQ before the body bytes
 // are copied: frame data is still $34, and only the B destination glyph exists.
