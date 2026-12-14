@@ -121,7 +121,8 @@
     "test:c64:train-turn": "esbuild tools/c64-train-turn-animation-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-train-turn-animation.mjs && node node_modules/.tmp/c64-train-turn-animation.mjs",
     "test:c64:crash-animation": "esbuild tools/c64-crash-animation-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-crash-animation.mjs && node node_modules/.tmp/c64-crash-animation.mjs",
     "test:c64:source-rules": "esbuild tools/c64-source-rules-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-source-rules.mjs && node node_modules/.tmp/c64-source-rules.mjs",
-    "test:editor:params": "esbuild tools/editor-params-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/editor-params.mjs && node node_modules/.tmp/editor-params.mjs"
+    "test:editor:params": "esbuild tools/editor-params-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/editor-params.mjs && node node_modules/.tmp/editor-params.mjs",
+    "test:crt-texture": "esbuild tools/crt-texture-sampling-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/crt-texture-sampling.mjs && node node_modules/.tmp/crt-texture-sampling.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

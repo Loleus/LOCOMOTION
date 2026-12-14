@@ -45,6 +45,16 @@ export const CRT_SHADER_TUNING = {
   brightnessGain: 0.46,
 } as const;
 
+/** Keep crisp C64 mode nearest-neighbour in both magnification and
+ * minification. Previously MIN_FILTER stayed LINEAR even when antialiasing was
+ * disabled, so fractional output sizes blended source sprite edges and could
+ * create stray colors around bright train pixels. */
+export function setCrtTextureSampling(gl: WebGLRenderingContext, antialiasing: boolean): void {
+  const filter = antialiasing ? gl.LINEAR : gl.NEAREST;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+}
+
 const VERTEX_SHADER_SRC = `
 attribute vec2 a_pos;
 varying vec2 v_uv;
@@ -323,8 +333,7 @@ export class WozzleCrtOverlay {
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, this.params.antialiasing ? gl.LINEAR : gl.NEAREST);
+    setCrtTextureSampling(gl, this.params.antialiasing);
 
     const texLoc = gl.getUniformLocation(program, 'u_tex');
     gl.uniform1i(texLoc, 0);
@@ -436,8 +445,7 @@ export class WozzleCrtOverlay {
     this.applyVisibility();
     if (this.gl && this.texture) {
       this.gl.bindTexture(this.gl.TEXTURE_2D, this.texture);
-      this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER,
-        this.params.antialiasing ? this.gl.LINEAR : this.gl.NEAREST);
+      setCrtTextureSampling(this.gl, this.params.antialiasing);
     }
     if (this.params.enabled && (this.params.intensity > 0.005 || this.params.colorMode !== 'color')) {
       this.render();
