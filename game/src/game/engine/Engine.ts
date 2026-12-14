@@ -340,7 +340,6 @@ export class Engine {
     const edge = pool[Math.floor(this.rnd() * pool.length)]
     const from = v
     const to = edge.a === v ? edge.b : edge.a
-    const bonus = this.rnd() < 0.14
     const speed = c64StraightSpeed(this.params.tick)
     const hold = c64StationHoldSeconds(this.params.tick)
     this.robots.push({
@@ -372,7 +371,6 @@ export class Engine {
       // C64 recording: the locomotive pauses briefly before departing.
       holdT: hold,
       hasDeparted: false,
-      bonus,
       dead: false,
       wobble: this.rnd() * Math.PI * 2,
       // Face along the chosen track from the very first rendered frame.
@@ -779,8 +777,8 @@ export class Engine {
         this.clockCounter -= active
         if (this.clockCounter < 0) {
           this.clockCounter = 49
-          // $7002 increments the bonus counter on this same underflow when
-          // turbo is active. The held C64 mode maps to that flag;
+          // $7002 increments the original turbo counter on this same
+          // underflow when turbo is active. The held C64 mode maps to that flag;
           // the render loop already advances more simulation ticks per second.
           if (this.speedMultiplier !== 1) this.turboCount = (this.turboCount + 1) % 1000
           if (this.timeLeft > 0) this.timeLeft--

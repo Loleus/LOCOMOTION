@@ -384,6 +384,25 @@ export function renderFrame(
     drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
   }
 
+  // TRAINER: showTargets highlights each live robot's destination. The option
+  // is shared by HD and C64; it is deliberately an overlay, not a change to
+  // the route markers or the original destination glyph on the train.
+  if (opts.showTargets) {
+    const pulse = 0.5 + 0.5 * Math.sin(engine.time * 5)
+    for (const robot of engine.robots) {
+      if (robot.dead) continue
+      const target = level.stations[robot.dest]
+      if (!target) continue
+      ctx.beginPath()
+      ctx.arc(target.px, target.py, 8 + pulse * 2, 0, Math.PI * 2)
+      ctx.strokeStyle = robot.paintLetter
+      ctx.globalAlpha = 0.35 + pulse * 0.5
+      ctx.lineWidth = 1.5
+      ctx.stroke()
+      ctx.globalAlpha = 1
+    }
+  }
+
   // Flash at a comfortable real-time rate even when simulation is sped up.
   const flashTime = performance.now() / 1000
   // robots (interpolated positions)

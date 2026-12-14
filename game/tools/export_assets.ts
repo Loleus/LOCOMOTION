@@ -41,7 +41,7 @@ async function main() {
     bakeTileset: () => AnyCanvas
     buildYAtlas: () => AnyCanvas
     drawYMerged: (ctx: unknown, x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }, c?: { x: number; y: number }, d?: { x: number; y: number }) => void
-    robotSprite: (hue: number, blocked: boolean, bonus: boolean, letter: string) => AnyCanvas
+    robotSprite: (hue: number, blocked: boolean, letter: string) => AnyCanvas
     preloadTileFiles?: () => void
   }
 
@@ -98,14 +98,14 @@ async function main() {
 
 
   // 3) ROBOT SPRITESHEET: 8 rolling caterpillar frames of ONE letterless
-  // robot (the dome hue + the bonus parcel + the letter sticker are drawn
-  // LIVE in-game, so ONE sheet serves all 12 letters — no texture zoo)
+  // robot (the dome hue + the letter sticker are drawn LIVE in-game, so ONE
+  // sheet serves all 12 letters — no texture zoo)
   const FW = 102
   const FH = 78
   const sheet = createCanvas(FW * 8, FH) as AnyCanvas
   const sg = sheet.getContext('2d') as AnyCtx
   for (let k = 0; k < 8; k++) {
-    const cv = R.robotSprite(210, false, false, 'A', k / 8)
+    const cv = R.robotSprite(210, false, 'A', k / 8)
     sg.drawImage(cv, k * FW, 0)
   }
   fs.writeFileSync(path.join(robotsDir, 'robot-frames.png'), sheet.toBuffer('image/png'))

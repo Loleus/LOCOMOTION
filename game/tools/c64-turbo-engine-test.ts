@@ -1,12 +1,25 @@
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
+import {createCanvas} from '@napi-rs/canvas'
 import {Engine} from '../src/game/engine/Engine'
 import {calculateC64Score} from '../src/game/engine/c64Score'
+import {robotSprite} from '../src/game/render/robot'
 const out=spawnSync('python3',['../tools/c64_turbo_clock_oracle.py'],{encoding:'utf8',maxBuffer:2*1024*1024})
 assert.equal(out.status,0,out.stderr)
 type Row={active:number;button:boolean;enabled:boolean;counter:number;turbo:number;time:number;expected:{counter:number;time:number;turbo:number;timeout:boolean}}
 const rows=JSON.parse(out.stdout) as Row[]
 assert.equal(rows.length,1920)
+// The removed EXTRA parcel must not reappear in the shared HD robot sprite.
+;(globalThis as any).document={createElement:()=>createCanvas(1,1)}
+const robot=robotSprite(210,false,'A')
+const robotPixels=robot.getContext('2d')!.getImageData(0,0,robot.width,robot.height).data
+let parcelYellow=0,parcelRibbon=0
+for(let i=0;i<robotPixels.length;i+=4){
+ if(robotPixels[i]===255&&robotPixels[i+1]===211&&robotPixels[i+2]===77)parcelYellow++
+ if(robotPixels[i]===138&&robotPixels[i+1]===106&&robotPixels[i+2]===28)parcelRibbon++
+}
+assert.equal(parcelYellow,0,'no yellow parcel pixels')
+assert.equal(parcelRibbon,0,'no parcel ribbon pixels')
 const ev={onDeliver(){},onCrash(){},onTick(){},onLevelClear(){},onGameOver(){}}
 for(const [i,c] of rows.entries()){
  const e=new Engine(1,0,ev,()=>.8,{ghost:true});e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
@@ -47,14 +60,14 @@ for (const speed of [2,3,4,5] as const) {
  const b={...a,id:a.id+1};x.robots.push(b);x.step(1/60)
  assert.equal(x.delivered,1);assert.equal(x.liveCount(),0)
 }
-// Drive the real delivery -> resolving -> callback path. A parcel does not
-// change original points; score is accumulated only at result time.
+// Drive the real delivery -> resolving -> callback path; score is accumulated
+// only at result time using the original C64 scoring components.
 {
  let summary:any
  const x=new Engine(1,100,{...ev,onLevelClear(s){summary=s}},()=>.8,{ghost:true})
  x.sourceTrafficEnabled=false;x.spawnTimer=1e6;x.params.orders=1;x.timeLeft=74;x.crashesLeft=8;x.turboCount=9;x.setPhase('running')
  assert.ok(x.spawnRobot());const a=x.robots[0],station=x.level.stations[a.dest].vertex,edge=station.edges[0]
- a.edge=edge;a.from=edge.a===station?edge.b:edge.a;a.to=station;a.t=.999;a.holdT=0;a.bonus=true
+ a.edge=edge;a.from=edge.a===station?edge.b:edge.a;a.to=station;a.t=.999;a.holdT=0
  x.step(1/60);assert.equal(x.delivered,1);assert.equal(x.score,100);assert.equal(x.phase,'resolving')
  for(let i=0;i<80;i++)x.step(1/60)
  assert.equal(x.phase,'levelclear')

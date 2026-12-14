@@ -86,16 +86,14 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
   //   *_s         station variants (rails stop 10px from centre; depot covers)
   //   junctions   dynamic Y-atlas layer (owns the tile interior)
   const TILESET = ensureTileset()
-  // EAGER ROBOT SPRITES: bake every (letter hue, blocked, bonus) variant
+  // EAGER ROBOT SPRITES: bake every (letter hue, blocked) variant
   // NOW — at level build — so the first frame a new robot materialises never
   // bakes a canvas or uploads a fresh GPU texture (the observed spawn-day
-  // hitch); 8 stations x2x2 = 32 tiny canvases, cached for the whole session
+  // hitch); 8 stations x2 = 16 tiny canvases, cached for the whole session
   for (let si = 0; si < level.stations.length; si++) {
     const hue = stationHue(si)
     const letter = level.stations[si].letter
-    for (const blocked of [false, true]) {
-      for (const bonus of [false, true]) robotSprite(hue, blocked, bonus, letter)
-    }
+    for (const blocked of [false, true]) robotSprite(hue, blocked, letter)
   }
   for (const v of level.vertices) {
     // TILES ONLY AT TILE CENTRES: editor polyline STUBS end on tile

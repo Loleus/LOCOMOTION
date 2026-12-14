@@ -41,7 +41,6 @@ export interface Robot {
   state: 'run' | 'blocked' | 'reversing'
   waitT: number
   hasDeparted?: boolean // has actually moved since appearing at the station
-  bonus: boolean // decorative parcel; no scoring effect
   dead: boolean
   wobble: number // animation phase
   angle?: number // displayed heading (radians) — lerped for smooth turns

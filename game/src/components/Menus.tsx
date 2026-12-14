@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode, type PointerEvent as React
 import { MenuBoard } from './menu/MenuBoard'
 import { BoardEditor } from './menu/BoardEditor'
 import { C64IntroPlayer } from './menu/C64IntroPlayer'
-import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { LEVEL_COUNT, PASSWORDS, gameStartLevel, gameLetterOf, levelMeta, levelName, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
@@ -13,7 +12,7 @@ import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDI
 import { BUILD_ID } from '../game/build'
 import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'intro' | 'c64-menu'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'intro'
 
 interface Props {
   screen: Screen
@@ -183,22 +182,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
-  }
-
-  if (screen === 'c64-menu') {
-    return (
-      <C64OriginalMenu
-        onExit={() => setScreen('menu')}
-        onGame={onContinue}
-        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
-        onEditor={() => {
-          editorReturnScreen.current = 'c64-menu'
-          setEditBoard(null)
-          setScreen('editor')
-        }}
-      />
-    )
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
   }
 
   if (screen === 'menu') {
@@ -279,9 +263,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
         </div>
 
-        <div className="wgrid2 c64ClassicEntryRow">
+        <div className="wgrid2 introEntryRow">
           <button className="wbtn" onClick={() => setScreen('intro')}>INTRO C64</button>
-          <button className="wbtn" onClick={() => setScreen('c64-menu')}>ORIGINAL MENU C64</button>
         </div>
 
         {trainer && (

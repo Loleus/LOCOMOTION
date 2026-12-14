@@ -1,12 +1,12 @@
-/** ROBOT SPRITE (split from render.ts verbatim): the whole static body baked
- *  once per (hue, blocked, bonus, letter[, treadPhase]) + the per-frame draw. */
+/** ROBOT SPRITE (split from render.ts verbatim): the static body is baked
+ *  once per (hue, blocked, letter[, treadPhase]) + the per-frame draw. */
 import type { Robot } from '../engine'
 import { stationHue } from './palette'
 import { fileReady, ASSETS, ROBOT_FRAMES } from './assets'
 import { roundRect } from './util'
 
 // ---- ROBOT SPRITE CACHE: the whole STATIC body (shadow, plate, tracks,
-// wheels, hull, dome, sticker, parcel) baked ONCE per (hue, blocked, bonus)
+// wheels, hull, dome, sticker) baked ONCE per (hue, blocked)
 // — a robot frame is then ONE drawImage + the 12 live tread marks, instead
 // of ~45 vector ops per robot per frame (~16k raster ops/s on 6 robots).
 // The letter/dome colours are part of the key, so nothing changes visually.
@@ -23,8 +23,8 @@ const ROBOT_BW = 25.5
 const ROBOT_BH = 19.5
 const robotSprites = new Map<string, HTMLCanvasElement>()
 
-export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destLetter: string, treadPhase = 0): HTMLCanvasElement {
-  const key = `${hue}|${blocked ? 1 : 0}|${bonus ? 1 : 0}|${destLetter}|${treadPhase}`
+export function robotSprite(hue: number, blocked: boolean, destLetter: string, treadPhase = 0): HTMLCanvasElement {
+  const key = `${hue}|${blocked ? 1 : 0}|${destLetter}|${treadPhase}`
   let cv = robotSprites.get(key)
   if (cv) return cv
   cv = document.createElement('canvas')
@@ -95,19 +95,6 @@ export function robotSprite(hue: number, blocked: boolean, bonus: boolean, destL
   g.beginPath()
   g.arc(4.3, -1.1, 0.8, 0, Math.PI * 2)
   g.fill()
-  // bonus package — a small PARCEL: yellow crate, dark outline, cross ribbon
-  if (bonus) {
-    g.fillStyle = '#ffd34d'
-    g.fillRect(-3.5, -3.5, 7, 7)
-    g.strokeStyle = '#8a6a1c'
-    g.lineWidth = 1
-    g.strokeRect(-3.5, -3.5, 7, 7)
-    g.fillStyle = '#8a6a1c'
-    g.fillRect(-0.7, -3.5, 1.4, 7) // vertical ribbon
-    g.fillRect(-3.5, -0.7, 7, 1.4) // horizontal ribbon
-    g.fillStyle = 'rgba(255,255,255,0.75)' // NW glint
-    g.fillRect(-2.6, -2.6, 1.2, 1.2)
-  }
   // rolling tread marks — BAKED at the given phase (the spritesheet exporter
   // renders 8 phases; in-game the frame index tweens through them)
   {
@@ -142,7 +129,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   // (gfx/robots/robot-frames.png: 8 rolling frames of ONE letterless robot,
   // rendered by tools/export_assets.ts from the same bake code). The tread
   // animation is a SPRITE-FRAME TWEEN (frame index from wobble) — the letter
-  // hue dome and the bonus parcel are drawn LIVE on top (static shapes), so
+  // hue dome is drawn LIVE on top (static shape), so
   // ONE sheet serves all 12 letters.
   const hue = stationHue(r.dest)
   const sheet = fileReady(ASSETS.robotFrames) ? ASSETS.robotFrames : null
@@ -160,19 +147,9 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.beginPath()
     ctx.arc(4.3, -1.1, 0.8, 0, Math.PI * 2)
     ctx.fill()
-    if (r.bonus) {
-      ctx.fillStyle = '#ffd34d'
-      ctx.fillRect(-3.5, -3.5, 7, 7)
-      ctx.strokeStyle = '#8a6a1c'
-      ctx.lineWidth = 1
-      ctx.strokeRect(-3.5, -3.5, 7, 7)
-      ctx.fillStyle = '#8a6a1c'
-      ctx.fillRect(-0.7, -3.5, 1.4, 7)
-      ctx.fillRect(-3.5, -0.7, 7, 1.4)
-    }
   } else {
     // fallback until the sheet file arrives (runtime bake, same art)
-    const sprite = robotSprite(hue, r.state === 'blocked', r.bonus, r.destLetter ?? '?')
+    const sprite = robotSprite(hue, r.state === 'blocked', r.destLetter ?? '?')
     ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
   }
 
