@@ -72,6 +72,7 @@ engine.robots.push(second)
 const internals = engine as unknown as {crash(a:Robot,b:Robot):void}
 internals.crash(first, second)
 assert.equal(engine.c64CrashSprites.length, 2, 'a real campaign collision queues both source sprites')
+assert.deepEqual(engine.c64CrashSprites.map(sprite => sprite.frame), [0x20, 0x20], 'the immediate collision render begins on corrected source frame $20')
 engine.setPhase('running')
 engine.step(0.04)
 assert.deepEqual(engine.c64CrashSprites.map(sprite => sprite.frame), [0x21, 0x21], 'production engine starts source animation on its first logic tick')
