@@ -4,8 +4,8 @@
 /* all component styles live HERE — no inline styles in components */
 .menuBoard { position: absolute; inset: 0; margin: auto; z-index: 0; pointer-events: none; }
 .edCanvas { touch-action: none; display: block; border: none; border-radius: 0; }
-.menuMusic { flex: 1; }
-.menuSfx { flex: 1.35; }
+.menuMusic,
+.menuSfx { flex: 1 1 0; min-width: 0; }
 .wnoteCenter { text-align: center; }
 /* the progress note sits AT the bottom edge of the menu card — the flex
  * gap (10px) and the card's bottom padding (16px) are both too much for
