@@ -104,7 +104,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     const scale = Math.min(availW / graph.widthPx, availH / graph.heightPx)
     const engine = previewEngine.current!
     engine.level = graph
-    renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false })
+    renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1 })
     // editor overlay: crisp dark tile edges, station letters, broken-station
     // rings. This grid belongs ONLY to the editor; the real game keeps the
     // seamless ground. Snap to device pixels so the lines stay sharp at any

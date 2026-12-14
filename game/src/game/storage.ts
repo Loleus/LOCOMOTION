@@ -5,7 +5,6 @@ export interface Settings {
   showDpad: boolean
   trainerTime: boolean // TRAINER: timer frozen
   trainerNoCollisions: boolean // TRAINER: trains cannot crash
-  trainerShowTargets: boolean // TRAINER: highlight each robot's destination station
   graphicsMode: 'hd' | 'c64'
   crtEnabled: boolean
   crtAntialiasing: boolean
@@ -89,7 +88,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   playerName: 'Player',
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, trainerShowTargets: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
+  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -135,8 +134,9 @@ export function loadSave(): SaveData {
     const storedSettings = { ...(src.settings ?? {}) } as Partial<Settings> & {
       graphicsPalette?: unknown
     }
-    // Drop the unrelated C64-palette field introduced by the previous UI.
+    // Drop obsolete UI-only settings instead of restoring them from old saves.
     delete storedSettings.graphicsPalette
+    delete (storedSettings as Partial<Settings> & { trainerShowTargets?: unknown }).trainerShowTargets
     return {
       // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
       // only the press itself opens the audio context (iOS keeps it closed

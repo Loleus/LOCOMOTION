@@ -62,7 +62,7 @@ export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
     const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
     const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
     try {
-      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, showTargets: false, graphicsMode, crt })
+      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, graphicsMode, crt })
     } catch (err) {
       console.error('MenuBoard render failed for level', levelIdx1, err)
     }

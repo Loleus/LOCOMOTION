@@ -104,8 +104,6 @@ export interface RenderOpts {
   cursor?: { x: number; y: number } | null
   hoverJunction?: number // junction idx or -1
   levelPreviewLabel?: string
-  /** TRAINER: pulse-ring each robot's destination station in the robot's hue */
-  showTargets?: boolean
   /** Gameplay only: remaining deliveries, crashes and time on the board. */
   showBoardCounter?: boolean
   infiniteTime?: boolean
@@ -383,25 +381,6 @@ export function renderFrame(
       drawC64StationMarker(ctx, st.letter, labelX, labelY, color)
     }
     drawC64Hud(ctx, level, engine.params.orders - engine.delivered, engine.crashesLeft, opts.infiniteTime ? 999 : Math.ceil(engine.timeLeft))
-  }
-
-  // TRAINER: showTargets highlights each live robot's destination. The option
-  // is shared by HD and C64; it is deliberately an overlay, not a change to
-  // the route markers or the original destination glyph on the train.
-  if (opts.showTargets) {
-    const pulse = 0.5 + 0.5 * Math.sin(engine.time * 5)
-    for (const robot of engine.robots) {
-      if (robot.dead) continue
-      const target = level.stations[robot.dest]
-      if (!target) continue
-      ctx.beginPath()
-      ctx.arc(target.px, target.py, 8 + pulse * 2, 0, Math.PI * 2)
-      ctx.strokeStyle = robot.paintLetter
-      ctx.globalAlpha = 0.35 + pulse * 0.5
-      ctx.lineWidth = 1.5
-      ctx.stroke()
-      ctx.globalAlpha = 1
-    }
   }
 
   // Flash at a comfortable real-time rate even when simulation is sped up.

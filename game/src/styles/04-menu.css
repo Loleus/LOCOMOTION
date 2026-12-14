@@ -788,7 +788,16 @@ display: inline-block;
   font-size: 1em;
 }
 .gtLogo.logoChip { padding: 0; line-height: 0; border: 0; background: transparent; box-shadow: none; }
-.brandChipImage { display: block; width: 108px; height: 20px; object-fit: contain; background: transparent; image-rendering: pixelated; }
+.brandChipImage {
+  display: block;
+  width: min(245px, calc(100vw - 150px));
+  height: auto;
+  object-fit: contain;
+  background: transparent;
+  /* Smooth downsampling preserves the 1px strokes in the 245×45 source logo. */
+  image-rendering: auto;
+}
+.appGameC64 .gameSide { display: none; }
 
 .gameSide {
   position: absolute;
@@ -844,7 +853,7 @@ display: inline-block;
     align-self: flex-start;
   }
 
-  .brandChipImage { width: 82px; height: 16px; }
+  .brandChipImage { width: min(200px, calc(100vw - 140px)); height: auto; }
 
   .chip {
     height: 22px;

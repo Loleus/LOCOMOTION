@@ -143,13 +143,15 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7, colorMode: 'color' as const } })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7, colorMode: 'color' as const } })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
   // The original turbo gate ($37): a switch change closes it.
   const turboGateRef = useRef(new TurboGate())
   const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
+  const [c64LevelIntro, setC64LevelIntro] = useState(false)
+  const c64IntroTimerRef = useRef<number | null>(null)
   const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string; bankLetter?: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
@@ -302,7 +304,17 @@ export default function App() {
     turboPointerRef.current = null
     setSpeedMultiplier(1)
     engine.sfxEnabled = saveRef.current.settings.sfxOn
-    engine.setPhase('running')
+    const showC64LevelCard = bankLetter !== undefined && saveRef.current.settings.graphicsMode === 'c64'
+    if (c64IntroTimerRef.current !== null) window.clearTimeout(c64IntroTimerRef.current)
+    engine.setPhase(showC64LevelCard ? 'paused' : 'running')
+    setC64LevelIntro(showC64LevelCard)
+    if (showC64LevelCard) {
+      c64IntroTimerRef.current = window.setTimeout(() => {
+        if (engineRef.current === engine) engine.setPhase('running')
+        setC64LevelIntro(false)
+        c64IntroTimerRef.current = null
+      }, 1400)
+    }
     setSummary(null)
     setGameOver(null)
     setRun(runState)
@@ -411,6 +423,9 @@ export default function App() {
 
   const backToMenu = useCallback(() => {
     const returnToC64 = !!run?.bankLetter
+    if (c64IntroTimerRef.current !== null) window.clearTimeout(c64IntroTimerRef.current)
+    c64IntroTimerRef.current = null
+    setC64LevelIntro(false)
     engineRef.current = null
     setRun(null)
     setSummary(null)
@@ -762,7 +777,7 @@ export default function App() {
   }
 
   return (
-    <div className="app appGame">
+    <div className={`app appGame ${save.settings.graphicsMode === 'c64' ? 'appGameC64' : 'appGameHd'}`}>
       {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
           space. Logo chip LEFT (exit to menu), control chips RIGHT
           (pause / restart / fullscreen / settings) exactly like wozzle.
@@ -822,7 +837,7 @@ export default function App() {
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
           )}
-          {hudPhase === 'paused' && (
+          {hudPhase === 'paused' && !c64LevelIntro && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
           )}
           {summary && hudPhase === 'levelclear' && (

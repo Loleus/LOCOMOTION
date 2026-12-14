@@ -216,7 +216,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   }
 
   if (screen === 'menu') {
-    const trainer = save.settings.trainerTime || save.settings.trainerShowTargets
+    const trainer = save.settings.trainerTime
     return card(
       <img className="menuTitleLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
       <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
@@ -294,7 +294,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
 
         {trainer && (
           <div className="wbanner">
-            TRAINER: {[save.settings.trainerTime ? 'INF CZAS' : '', save.settings.trainerShowTargets ? 'CEL' : ''].filter(Boolean).join(' + ')}
+            TRAINER: NIESKOŃCZONY CZAS
           </div>
         )}
 
@@ -371,7 +371,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             onClick={() => setSettings({ trainerNoCollisions: !save.settings.trainerNoCollisions })}>
             KOLIZJE {save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'OFF' : 'ON'}
           </button>
-          {t('trainerShowTargets', 'CEL ROBOTA')}
         </div>
         <div className="wgrid2">
           {t('showFps', 'FPS')}

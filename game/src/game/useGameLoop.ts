@@ -100,7 +100,6 @@ export function useGameLoop(d: GameLoopDeps) {
       o.scale = scaleRef.current
       o.cursor = cursorRef.current
       o.hoverJunction = hoverRef.current
-      o.showTargets = saveRef.current.settings.trainerShowTargets
       o.graphicsMode = saveRef.current.settings.graphicsMode
       if (o.crt) {
         o.crt.enabled = saveRef.current.settings.crtEnabled
