@@ -3,7 +3,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { Engine } from '../src/game/engine/Engine'
-import { C64_TRAIN_FRAMES, drawC64Train } from '../src/game/render/c64Train'
+import { C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, drawC64Train } from '../src/game/render/c64Train'
 
 type SourceRow = {
   level: number
@@ -155,8 +155,8 @@ assert.equal(phaseRobot.c64BodyVisible, true)
 
 // At the source glyph-only phase, rendering a northbound train at B must add
 // exactly the destination letter. The raw FLT `$C875` table has `$3C` in
-// frame `$20` byte 0, but the live original `[I]` VICE capture has `$0E40=$00`;
-// the renderer must suppress that FLT-only four-pixel white artifact.
+// frame `$20` byte 0, but the live `[I]` VICE capture has source byte
+// `$0800=$00`; use that captured source frame for rendering, not a pixel mask.
 const phaseCanvas = createCanvas(128, 128), phaseCtx = phaseCanvas.getContext('2d')
 const paintPhase = (bodyVisible: boolean, sourceFrame: number) => {
   phaseCtx.clearRect(0, 0, 128, 128)
@@ -187,8 +187,10 @@ const bodyVisibleAtBPixels = visiblePixels(bodyVisibleAtB, 128, 128)
 const topBodyPair = ([x, y]: [number, number]) => y === 95 && x >= 54 && x <= 57
 assert.equal(glyphOnlyAtBPixels.length, 24, `source IRQ +2 at B contains only the 24-pixel goal glyph; got ${JSON.stringify(glyphOnlyAtBPixels.slice(0, 4))}`)
 assert.equal(C64_TRAIN_FRAMES['20'][0], 0x3c, 'preserve the raw FLT frame extraction for provenance')
+assert.equal(C64_TRAIN_RENDER_FRAMES['20'][0], 0x00, 'use the captured VICE [I] source byte at $0800 in rendered frame $20')
+assert.deepEqual(C64_TRAIN_RENDER_FRAMES['20'].slice(1), C64_TRAIN_FRAMES['20'].slice(1), 'VICE capture differs from FLT extraction only at frame byte 0')
 const leakedPairs = bodyVisibleAtBPixels.filter(topBodyPair)
-assert.equal(leakedPairs.length, 0, 'original [I] VICE frame $20 has a blank first byte; do not render the FLT-only white artifact')
+assert.equal(leakedPairs.length, 0, 'captured VICE [I] frame $20 has a blank first byte; render the source bytes rather than FLT art')
 assert.ok(!glyphOnlyAtBPixels.some(topBodyPair),
   'the glyph-only pose has no detached white pixels above/left of the destination letter')
 

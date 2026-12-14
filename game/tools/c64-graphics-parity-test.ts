@@ -4,7 +4,7 @@ import {existsSync, readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createCanvas, loadImage} from '@napi-rs/canvas'
 import {BOARDS, boardNameOf, buildGraph} from '../src/game/level'
-import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, C64_TRAIN_GLYPHS, C64_TRAIN_GLYPH_PLACEMENT, C64_TRAIN_PALETTE, C64_TRAIN_SPRITE, c64StationWarningColor, c64TrainColor, c64TrainFrameForHeading, drawC64StationGlyph, drawC64Train} from '../src/game/render/c64Train'
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {sourceRobotRingByte} from '../src/game/engine/c64RandomMemory'
 import {blitC64Raster, c64RasterBackingSize} from '../src/game/render/c64Raster'
@@ -141,21 +141,16 @@ const assertNativeTrainMask = (headingX: number, headingY: number, frameId: numb
   const canvas = createCanvas(48, 48), ctx = canvas.getContext('2d')
   drawC64Train(ctx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, headingX, headingY, showDestination)
   const actual = ctx.getImageData(0, 0, 48, 48).data
-  const sourceFrame = C64_TRAIN_FRAMES[frameId.toString(16).padStart(2, '0')]
-  const opaque = (x: number, y: number) => {
-    const packed = sourceFrame[y * 3 + Math.floor(x / 8)]
-    return ((packed >> (6 - (Math.floor(x % 8 / 2) * 2))) & 3) !== 0
-  }
-  const points = Array.from({length: 21 * 24}, (_, index) => ({x: index % 24, y: Math.floor(index / 24)})).filter(({x, y}) => opaque(x, y))
-  const left = Math.round(24 - (Math.min(...points.map(point => point.x)) + Math.max(...points.map(point => point.x)) + 1) / 2)
-  const top = Math.round(24 - (Math.min(...points.map(point => point.y)) + Math.max(...points.map(point => point.y)) + 1) / 2)
+  const sourceFrame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16).padStart(2, '0')]
+  // The source `$6AE5` anchor maps route-point (24,24) to sprite top-left
+  // (16,11), independent of this frame's opaque bounding box.
+  const left = 16, top = 11
   for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
     const localX = x - left, localY = y - top
     let expectedOpaque = false
     if (localX >= 0 && localX < 24 && localY >= 0 && localY < 21) {
       const packed = sourceFrame[localY * 3 + Math.floor(localX / 8)]
-      expectedOpaque = !(frameId === 0x20 && localY === 0 && localX < 8)
-        && ((packed >> (6 - (Math.floor(localX % 8 / 2) * 2))) & 3) !== 0
+      expectedOpaque = ((packed >> (6 - (Math.floor(localX % 8 / 2) * 2))) & 3) !== 0
     }
     if (showDestination && !expectedOpaque) {
       const glyphRow = localY - C64_TRAIN_GLYPH_PLACEMENT.rowOffset
@@ -189,7 +184,16 @@ for (let row = 0; row < 21; row++) assert.equal(C64_TRAIN_SPRITE[row * 3 + 2], 0
 const trainCanvas = createCanvas(48, 48), trainCtx = trainCanvas.getContext('2d')
 drawC64Train(trainCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24)
 const trainPixels = trainCtx.getImageData(0, 0, 48, 48).data
-assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some((rgba) => rgba[0] === 87 && rgba[1] === 89 && rgba[2] === 228 && rgba[3] === 255), 'source $71AF/$C875 body uses the C64 train color without interpolation')
+const expectedTrainRgb = c64TrainColor(5).slice(1).match(/.{2}/g)!.map(channel => Number.parseInt(channel, 16))
+let hasSourceTrainColor = false
+for (let i = 0; i < trainPixels.length; i += 4) {
+  if (trainPixels[i + 3] === 255 && trainPixels[i] === expectedTrainRgb[0] &&
+      trainPixels[i + 1] === expectedTrainRgb[1] && trainPixels[i + 2] === expectedTrainRgb[2]) {
+    hasSourceTrainColor = true
+    break
+  }
+}
+assert.ok(hasSourceTrainColor, 'source $71AF/$C875 body uses the C64 train color without interpolation')
 assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some(rgba => rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255 && rgba[3] === 255), 'the $6AE5 goal glyph is rendered separately from the body sprite')
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
 drawC64Train(verticalCtx as unknown as CanvasRenderingContext2D, {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24, 24, 0, 1)

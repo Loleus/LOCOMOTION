@@ -7,9 +7,18 @@
 import type { C64CrashSprite, Robot } from '../engine/types'
 import { sourceRobotRingByte } from '../engine/c64RandomMemory'
 import trainFrames from '../../data/c64TrainFrames.json'
+import trainFrameOverrides from '../../data/c64TrainFrameOverrides.json'
 import trainGlyphData from '../../data/c64TrainGlyphs.json'
 
+/** Raw FLT extraction remains available for source-oracle parity checks. */
 export const C64_TRAIN_FRAMES = trainFrames as Record<string, readonly number[]>
+/** Frame bytes captured from the exact VICE `[I]` reference are separate from
+ * the FLT extraction, so rendering uses the observed source rather than a
+ * per-pixel cleanup rule. */
+export const C64_TRAIN_RENDER_FRAMES = {
+  ...C64_TRAIN_FRAMES,
+  ...(trainFrameOverrides.frames as Record<string, readonly number[]>),
+} as Record<string, readonly number[]>
 export const C64_TRAIN_SPRITE = C64_TRAIN_FRAMES['20']
 export const C64_TRAIN_GLYPHS = trainGlyphData.glyphs as Record<string, readonly number[]>
 export const C64_TRAIN_PALETTE: readonly number[] = trainGlyphData.paletteIndices
@@ -41,17 +50,6 @@ export function c64StationMarkerPosition(stationX: number, stationY: number, tra
   return Math.abs(trackX) >= Math.abs(trackY)
     ? { x: Math.round(stationX), y: Math.round(stationY) - 9 }
     : { x: Math.round(stationX) - 8, y: Math.round(stationY) - 1 }
-}
-
-function liveTrainFrameByte(frameId: number, frame: readonly number[], row: number, column: number): number {
-  const packed = frame[row * 3 + column]
-  // The raw `$C875` extraction for the FLT image has `$3C` in byte 0 of frame
-  // `$20`, which draws four detached white pixels above/left of a north/south
-  // train. The VICE capture of `[I]` at frame 24244 has `$0E40=$00` while
-  // `$70=$20`; use that live frame byte for the playable
-  // sprite rather than the FLT-only artefact. Keep `C64_TRAIN_FRAMES` raw so
-  // the source extraction and its provenance remain auditable.
-  return frameId === 0x20 && row === 0 && column === 0 ? 0 : packed
 }
 
 function drawPackedByte(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number, trainColor: string) {
@@ -226,7 +224,7 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   }
   const frameId = sourceFrame ?? c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
-  const frame = layout.frame
+  const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)] ?? layout.frame
   // $6AE5's A1 spawn coordinates and the VIC visible-window origin place the
   // native sprite at route-point (-8,-13). The 24x21 source frames are already
   // authored around that fixed anchor; re-centering each opaque bbox moves the
@@ -236,7 +234,7 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   if (showBody) {
     for (let row = 0; row < 21; row++) {
       for (let column = 0; column < 3; column++) {
-        drawPackedByte(ctx, liveTrainFrameByte(frameId, frame, row, column), left + column * 8, top + row, trainColor)
+        drawPackedByte(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor)
       }
     }
   }

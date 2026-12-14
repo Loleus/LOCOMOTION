@@ -4,7 +4,7 @@ import { Engine } from '../src/game/engine/Engine'
 import { buildLevel } from '../src/game/level'
 import { renderFrame, stationRenderPosition } from '../src/game/render/frame'
 import { preloadC64Art } from '../src/game/render/c64Art'
-import { C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
+import { C64_PALETTE_RGB, C64_TRAIN_RENDER_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
 
 class TestImage extends Image {
   set src(value: string) { super.src = resolve(process.cwd(), 'public', value.split('?')[0]) }
@@ -195,15 +195,13 @@ function isViceBlankFrame20BytePixel(x: number, y: number, anchorX: number, anch
 function assertNaturalTurnEntryPose(frameId: number, vicX: number, vicY: number) {
   const expectedCanvas = createCanvas(320, 200)
   const expectedCtx = expectedCanvas.getContext('2d')
-  const frame = C64_TRAIN_FRAMES[frameId.toString(16)]
+  const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)]
   const glyph = C64_TRAIN_GLYPHS.B
   const trainColor = c64TrainColor(0)
   const left = vicX - 24, top = vicY - 50
   for (let row = 0; row < 21; row++) for (let x = 0; x < 24; x++) {
     const packed = frame[row * 3 + Math.floor(x / 8)]
-    let code = frameId === 0x20 && row === 0 && x < 8
-      ? 0
-      : (packed >> (6 - 2 * Math.floor((x % 8) / 2))) & 3
+    let code = (packed >> (6 - 2 * Math.floor((x % 8) / 2))) & 3
     const glyphRow = row - 1, glyphColumn = x - 16
     if (glyphRow >= 0 && glyphRow < glyph.length && glyphColumn >= 0 && glyphColumn < 8) {
       const glyphCode = (glyph[glyphRow] >> (6 - 2 * Math.floor(glyphColumn / 2))) & 3

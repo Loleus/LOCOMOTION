@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 import {createCanvas} from '@napi-rs/canvas'
-import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForCurve, c64TrainFrameForHeading, drawC64Train} from '../src/game/render/c64Train'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForCurve, c64TrainFrameForHeading, drawC64Train} from '../src/game/render/c64Train'
 import {projectRobotOnCurve} from '../src/game/render/robotPath'
 
 type TraceRow = {
@@ -107,7 +107,7 @@ for (const frameId of sourceFrameIds) {
   context.clearRect(0,0,48,48)
   drawC64Train(context as never,robot,24,24,1,0,true,true,frameId)
   const pixels = context.getImageData(0,0,48,48).data
-  const frame = C64_TRAIN_FRAMES[frameId.toString(16)]
+  const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)]
   const glyph = C64_TRAIN_GLYPHS.A
   for (let y = 0; y < 21; y++) for (let x = 0; x < 24; x++) {
     const packed = frame[y * 3 + Math.floor(x / 8)]
