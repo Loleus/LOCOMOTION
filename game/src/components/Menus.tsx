@@ -304,13 +304,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         )}
 
         <button className="wbtn big" onClick={start}>
-          {isGameBank ? `START BANKU ${selectedC64Bank}` : `OTWÓRZ EDYTOR ${selectedC64Bank}`}
+          {isGameBank ? 'START' : 'OTWÓRZ EDYTOR'}
         </button>
-        <div className="bankSelectionStatus">
-          {isGameBank
-            ? `BANK ${selectedC64Bank} · POSTĘP ${currentBankProgress.furthestLevel}/9 · WZNÓW ${selectedC64Bank}${currentBankProgress.currentLevel} · WYNIK ${currentBankProgress.score}`
-            : `BANK EDYTORA ${selectedC64Bank} · OSOBNY ZAPIS EDYCJI`}
-        </div>
+        {isGameBank && <div className="bankSelectionStatus">
+          POSTĘP {currentBankProgress.furthestLevel}/9 · WYNIK {currentBankProgress.score}
+        </div>}
 
       </>
     ), isGameBank, true)
