@@ -43,6 +43,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   // The browser menu is bank-first: level choices are local to the selected bank.
   const [levelSel, setLevelSel] = useState(1)
   const [playerDraft, setPlayerDraft] = useState(save.playerName)
+  const [levelDropOpen, setLevelDropOpen] = useState(false)
+  const levelDropRef = useRef<HTMLDivElement | null>(null)
+  const selectedLevelOptionRef = useRef<HTMLButtonElement | null>(null)
   const [scoresFromC64, setScoresFromC64] = useState(false)
   const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
@@ -74,6 +77,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
 
   useEffect(() => {
     setLevelSel(Math.min(maxSelectableLevel || 1, currentBankProgress.currentLevel))
+    setLevelDropOpen(false)
   }, [selectedC64Bank, save.playerName, currentBankProgress.currentLevel, maxSelectableLevel])
   useEffect(() => {
     setPlayerDraft(save.playerName)
@@ -98,6 +102,26 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   useEffect(() => {
     wrapRef.current?.scrollTo(0, 0)
   }, [screen])
+
+  // Level list keeps the menu's original custom dropdown appearance.
+  useEffect(() => {
+    if (!levelDropOpen) return
+    const list = levelDropRef.current?.querySelector('.wlist') as HTMLElement | null
+    const selected = selectedLevelOptionRef.current
+    if (list && selected) list.scrollTop = selected.offsetTop + selected.offsetHeight / 2 - list.clientHeight / 2
+    const onDown = (event: MouseEvent) => {
+      if (levelDropRef.current && !levelDropRef.current.contains(event.target as Node)) setLevelDropOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLevelDropOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [levelDropOpen])
 
   // code dropdown: close on outside click / Escape (same pattern as levels)
   useEffect(() => {
@@ -216,15 +240,25 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               onClick={() => onAddPlayer(playerDraft)}>+</button>
           </div>
           <div className="bankProgressPicker">
-            {isGameBank && <select className="bankLevelPicker" value={levelSel} aria-label={`Poziom banku ${selectedC64Bank}`}
-              onChange={(event) => setLevelSel(Number(event.target.value))}>
-              {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
-                const locked = local > maxSelectableLevel
-                return <option key={local} value={local} disabled={locked} className={locked ? 'lockedLevelOption' : ''}>
-                  {locked ? `🔒 ${local}` : local}
-                </option>
-              })}
-            </select>}
+            {isGameBank && <div className="wsel menuSel bankLevelSelect" ref={levelDropRef}>
+              <button type="button" aria-haspopup="listbox" aria-expanded={levelDropOpen}
+                aria-label={`Poziom banku ${selectedC64Bank}: ${selectedC64Bank}${levelSel}`}
+                className={`wselBtn ${levelDropOpen ? 'open' : ''}`} onClick={() => setLevelDropOpen((open) => !open)}>
+                <span>{selectedC64Bank}{levelSel}</span><span aria-hidden="true">{levelDropOpen ? '▲' : '▼'}</span>
+              </button>
+              {levelDropOpen && <div className="wlist" role="listbox" aria-label={`Poziomy banku ${selectedC64Bank}`}>
+                {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
+                  const locked = local > maxSelectableLevel
+                  const selected = local === levelSel
+                  return <button key={local} ref={selected ? selectedLevelOptionRef : undefined} type="button" role="option"
+                    aria-selected={selected} disabled={locked}
+                    className={`wopt ${selected ? 'sel' : ''} ${locked ? 'lock' : ''}`}
+                    onClick={() => { setLevelSel(local); setLevelDropOpen(false) }}>
+                    <span>{selectedC64Bank}{local}</span>{locked && <span aria-hidden="true">🔒</span>}
+                  </button>
+                })}
+              </div>}
+            </div>}
           </div>
         </div>
 

@@ -89,7 +89,7 @@
   .playerProgressRow { gap: 4px; }
   .playerRosterInput { font-size: 9px; padding-inline: 4px; }
   .playerAddIcon { width: 25px; min-width: 25px; font-size: 18px; }
-  .bankLevelPicker { min-height: 30px; padding-inline: 5px; font-size: 12px; }
+  .bankLevelSelect .wselBtn { min-height: 30px; padding-inline: 5px; font-size: 12px; }
 
   .scoreboard-row {
     font-size: 13px;

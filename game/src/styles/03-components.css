@@ -23,8 +23,9 @@
 .playerAddIcon { flex: none; width: 30px; min-width: 30px; border: 2px solid #c65a11; border-radius: 7px; background: #ffe3bf; color: #6d1703; font: 800 21px/1 var(--mono, monospace); cursor: pointer; }
 .playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; }
-.bankLevelPicker { width: 100%; min-width: 0; min-height: 38px; padding: 3px 8px; border: 2px solid #c65a11; border-radius: 7px; background: #ffe3bf; color: #6d1703; font: 700 13px/1.2 var(--mono, monospace); }
-.bankLevelPicker option:disabled { color: #a69a8a; background: #f4eadc; }
+.bankLevelSelect { width: 100%; min-width: 0; }
+.bankLevelSelect .wselBtn { min-height: 38px; }
+.bankLevelSelect .wlist { max-height: 240px; }
 .menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
 /* the dropdown rows: TIGHT (no huge paddings) — IDENTICAL for both dropdowns */
 .menuSel .wlist { max-height: 240px; padding: 2px; }
