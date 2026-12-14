@@ -4325,3 +4325,21 @@ pixel fetch, and the harness does not model the authentic game mainline/display
 setup or render a frame. Next raster work should connect this handler path to
 a natural gameplay runtime and compare VIC-visible output; don't treat the
 controlled trace as a final visual diagnosis.
+
+50i116 (2026-12-08), natural gameplay IRQ timing. Extended
+`tools/c64_game_screen_init_audit.py` to instrument each live IRQ through RTI,
+including writes to sprite RAM, bitmap, screen/Color RAM and VIC registers.
+Replayed the post-depack FLT menu naturally via SPIEL/START and followed the
+scheduler to the first unseeded train birth. Three consecutive source gameplay
+IRQs entered via `$6DBE` at raster line 234 and occupied 13,533, 15,650, and
+14,040 modelled PAL cycles (about 215/248/223 scanlines); all returned with
+balanced stacks. Their `$D019` acknowledge / `$D012=$EA` rearm occurred at
+lines 136/170/144 after wrap. Each wrote 72 bitmap-range bytes, 19 screen
+bytes, 9 color bytes and 34 VIC writes; the birth IRQ added six destination
+glyph stores (300 vs 294 sprite-RAM writes), at lines 136–138. The next IRQ
+projected the sprite to VIC `(124,145)` at lines 36–37. This is the strongest
+natural-runtime raster timing lead so far: the real gameplay handler runs
+across frame wrap while updating display data. It still is not a pixel-level
+cause: C64RasterCPU omits VIC DMA/badline steals and pixel fetch, and the
+capture starts from a post-depack FLT snapshot. No production rendering/code
+changed; compare actual source/port frames before assigning visual causality.

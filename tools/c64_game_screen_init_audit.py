@@ -3,13 +3,15 @@
 
 This follows the post-depack FLT menu path with original joystick/IRQ code,
 then waits for the game's own first train materialization. It does not invoke
-EXTRA/cargo code. C64RasterCPU models scanline timing but not VIC DMA steals or
-per-pixel output, so this is a source/IRQ audit, not a raster screenshot or a
-full hardware emulator.
+EXTRA/cargo code. Around the first birth it also reports real $6DC0 IRQ
+entry-to-RTI timing and the display-memory/VIC writes inside each handler.
+C64RasterCPU models scanline timing but not VIC DMA steals or per-pixel output,
+so this is a source/IRQ audit, not a raster screenshot or full hardware emu.
 """
 from __future__ import annotations
 
 import sys
+from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,11 +43,55 @@ class VICModeTraceCPU(JoystickTraceCPU):
         self.birth_sprite_writes: list[tuple[int, int, int, int, int]] = []
         self.birth_sprite_position_writes: list[tuple[int, int, int, int, int, int]] = []
         self.birth_watch = False
+        self.current_instruction_pc: int | None = None
+        self.active_irq_timing: dict | None = None
+        self.irq_timing_records: deque[dict] = deque(maxlen=16)
+
+    def _interrupt(self) -> None:
+        entry_pc = self.PC
+        super()._interrupt()
+        self.active_irq_timing = {
+            "irq": self.irq_count,
+            "return_pc": entry_pc,
+            "handler_pc": self.PC,
+            "start_cycles": self.cycles,
+            "start_raster": self.raster,
+            "counts": {},
+            "addresses": {},
+            "first_by_category": {},
+            "last_by_category": {},
+            "samples": [],
+        }
 
     def wr(self, address: int, value: int) -> None:
         address &= 0xFFFF
         value &= 0xFF
         old_slot = self.mem[address] if 0x6C26 <= address <= 0x6C2C else None
+        if self.active_irq_timing is not None:
+            if 0xD000 <= address <= 0xD03F:
+                category = "VIC"
+            elif 0xD800 <= address <= 0xDBFF:
+                category = "color"
+            elif 0x2000 <= address < 0x4000:
+                category = "bitmap"
+            elif 0x0400 <= address < 0x0800:
+                category = "screen"
+            elif 0x0E00 <= address < 0x1000:
+                category = "sprite RAM"
+            else:
+                category = None
+            if category is not None:
+                record = self.active_irq_timing
+                record["counts"][category] = record["counts"].get(category, 0) + 1
+                addresses = record["addresses"].setdefault(category, set())
+                addresses.add(address)
+                event = (self.cycles, self.raster,
+                         self.current_instruction_pc or 0, address, value)
+                record["first_by_category"].setdefault(category, event)
+                record["last_by_category"][category] = event
+                if (len(record["samples"]) < 16 or address in
+                        (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A)):
+                    record["samples"].append(event)
         if self.birth_watch and 0x0E00 <= address < 0x1000:
             self.birth_sprite_writes.append((self.irq_count, self.raster,
                                              self.PC, address, value))
@@ -66,11 +112,20 @@ class VICModeTraceCPU(JoystickTraceCPU):
                                     address - 0x6C26, old_slot)
 
     def step(self) -> None:
+        self.current_instruction_pc = self.PC
         if self.PC == 0x6AE5 and self.first_birth_entry is None:
             self.first_birth_entry = (self.irq_count, self.raster, self.PC,
                                       bytes(self.mem[0x6C26:0x6C2D]))
             self.birth_watch = True
+        check_count = len(self.irq_stack_checks)
         super().step()
+        if len(self.irq_stack_checks) > check_count and self.active_irq_timing is not None:
+            record = self.active_irq_timing
+            record["end_cycles"] = self.cycles
+            record["end_raster"] = self.raster
+            record["stack_balanced"] = self.irq_stack_checks[-1][2]
+            self.irq_timing_records.append(record)
+            self.active_irq_timing = None
 
 
 def screen_shape(d011: int, d016: int) -> tuple[int, int]:
@@ -281,6 +336,36 @@ def main() -> None:
           f"${cpu.vic[0x11]:02X}/${cpu.vic[0x16]:02X}/${cpu.vic[0x18]:02X}; "
           f"IRQ stack checks={len(cpu.irq_stack_checks)}, balanced="
           f"{all(ok for _, _, ok in cpu.irq_stack_checks)}")
+
+    timing_records = list(cpu.irq_timing_records)
+    if cpu.active_irq_timing is not None:
+        timing_records.append(cpu.active_irq_timing)
+    print("Natural IRQ timing around the first train birth:")
+    for record in timing_records:
+        if not birth_irq - 2 <= record["irq"] <= birth_irq + 1:
+            continue
+        start = record["start_cycles"]
+        end = record.get("end_cycles")
+        duration = "still active" if end is None else f"{end - start} cycles"
+        counts = ", ".join(
+            f"{name}={count}/{len(record['addresses'].get(name, set()))} addresses"
+            for name, count in record["counts"].items()) or "no tracked display writes"
+        print(f"  IRQ {record['irq']}: vector PC=${record['handler_pc']:04X}, "
+              f"start line {record['start_raster']} cycle {start % cpu.cycles_per_line}; "
+              f"{duration}; {counts}; "
+              f"RTI balanced={record.get('stack_balanced', 'not reached')}")
+        for category in ("sprite RAM", "bitmap", "color", "screen", "VIC"):
+            first = record["first_by_category"].get(category)
+            last = record["last_by_category"].get(category)
+            if first is not None:
+                print(f"    {category}: first line {first[1]} cycle {first[0] % cpu.cycles_per_line} "
+                      f"PC=${first[2]:04X} ${first[3]:04X}; last line {last[1]} "
+                      f"cycle {last[0] % cpu.cycles_per_line} PC=${last[2]:04X} "
+                      f"${last[3]:04X}")
+        for cycles, raster, pc, address, value in record["samples"]:
+            if address in (0xD011, 0xD012, 0xD016, 0xD018, 0xD019, 0xD01A):
+                print(f"    VIC write line {raster} cycle {cycles % cpu.cycles_per_line}, "
+                      f"PC=${pc:04X}: ${address:04X}=${value:02X}")
 
 
 if __name__ == "__main__":

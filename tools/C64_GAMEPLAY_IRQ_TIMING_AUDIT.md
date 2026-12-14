@@ -32,11 +32,27 @@ The same trace was repeated for level 1/seed 2, level 2/seed 1, and level
 10/seed 1: each took 13,362–13,399 cycles and made the same write counts,
 while the target RAM addresses varied with level data.
 
-These measurements are **not** a cycle-exact proof of displayed output. The
-existing `C64RasterCPU` models PAL scanline compares and instruction cycles,
-but not sprite DMA/badline steals or VIC pixel fetches. The harness also does
-not recreate the game's authentic mainline, VIC display setup, or a captured
-frame. Therefore it establishes what this initialized source handler does in
-the diagnostic timing model, not that the late writes caused a particular
-visible difference. A full runtime trace/render comparison is still needed to
-settle that causal link.
+## Natural gameplay IRQ cross-check
+
+`python3 tools/c64_game_screen_init_audit.py` now reports timing and display
+writes around the first naturally scheduled train birth. It follows the
+post-depack FLT path through the original menu, joystick selection of SPIEL / START,
+source board setup, and scheduler; it does not seed a train slot. In the first
+three gameplay IRQs before/at birth, the actual RAM vector enters at `$6DBE`
+with the compare at line 234. Their measured handler durations are 13,533,
+15,650, and 14,040 cycles (about 215, 248, and 223 lines); all three return
+with a balanced IRQ stack. Their `$D019` acknowledge and `$D012=$EA` rearm are
+at lines 136, 170, and 144 respectively, after raster wrap. Each IRQ writes
+72 bitmap-range bytes, 19 screen bytes, 9 color bytes, and 34 VIC registers;
+the birth IRQ writes 300 sprite-RAM bytes rather than 294 because it also
+writes the six destination-glyph rows. Those six stores occur at lines 136–138;
+the following IRQ projects the new sprite to VIC `(124,145)` at lines 36–37.
+
+This is a concrete natural gameplay path, not just the isolated synthetic idle
+harness: it confirms the source handler holds the CPU across raster wrap while
+updating displayed state. It still does **not** prove which pixels the VIC
+actually displays at each instant or identify the port's visual mismatch.
+`C64RasterCPU` omits sprite DMA/badline steals and per-pixel fetch, and this
+path starts from the post-depack FLT snapshot rather than an authentic disk
+boot. A frame-level source/port comparison is still needed for a causal
+visual diagnosis.
