@@ -135,7 +135,7 @@ export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, on
       }
     }
     ctx.putImageData(overlay, 0, 0)
-  }, [image, frameToRender, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [image, view, frameToRender, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
 
   const onKeys = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {

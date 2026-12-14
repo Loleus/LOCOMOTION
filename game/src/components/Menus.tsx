@@ -457,8 +457,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     const bankScores = save.ownScoresByBank[selectedC64Bank] ?? []
     return card(`WYNIKI — BANK ${selectedC64Bank}`, null, () => setScreen('menu'), (
       <>
-        <div className="scoreScreen scoreScreenWithLogo">
-          <img className="scoreMenuLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" aria-hidden="true" />
+        <div className="scoreScreen">
           <div className="scoreboard">
           {Array.from({ length: 10 }, (_, i) => {
             const e = bankScores[i]

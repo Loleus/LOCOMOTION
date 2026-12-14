@@ -421,8 +421,7 @@ export default function App() {
     startLevel(1, 0)
   }, [run, startLevel])
 
-  const backToMenu = useCallback(() => {
-    const returnToC64 = !!run?.bankLetter
+  const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
     if (c64IntroTimerRef.current !== null) window.clearTimeout(c64IntroTimerRef.current)
     c64IntroTimerRef.current = null
     setC64LevelIntro(false)
@@ -430,8 +429,14 @@ export default function App() {
     setRun(null)
     setSummary(null)
     setGameOver(null)
-    setScreen(returnToC64 ? 'c64-menu' : 'menu')
-  }, [run])
+    setScreen(destination)
+  }, [])
+
+  // The corner logo is an explicit escape to the app's main menu, even when
+  // this run was launched from the original C64 bank selector.
+  const backToMainMenu = useCallback(() => leaveGame('menu'), [leaveGame])
+  // Result actions retain the bank flow so players can choose another C64 bank.
+  const backToMenu = useCallback(() => leaveGame(run?.bankLetter ? 'c64-menu' : 'menu'), [leaveGame, run?.bankLetter])
 
   // leaving for USTAWIENIA pauses the engine under the card; coming back
   // resumes automatically - the user never sees a pause screen
@@ -785,7 +790,7 @@ export default function App() {
           USTAWIENIA; the D-pad is a SETTING (default off). */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>
+          <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>
         </div>
         <div className="gtRight">
           <button

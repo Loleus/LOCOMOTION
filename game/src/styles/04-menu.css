@@ -383,17 +383,18 @@ display: inline-block;
   padding: 1px 0;
   border: 1px solid #5c463b;
   border-radius: 2px;
-  background: #c15dbb;
-  color: #140d18;
+  background: #e79041;
+  color: #6d1703;
   box-shadow: 1px 1px 0 #30252b;
   font: 700 11px/1 monospace;
   cursor: pointer;
 }
-.bankSelectButton.editorBank { background: #b75ab6; }
+.bankSelectButton.editorBank { background: #ffe3bf; }
 .bankSelectButton.selected {
-  background: #38df49;
-  border-color: #173b1a;
-  box-shadow: inset 0 0 0 1px #b4ff88;
+  background: #c65a11;
+  border-color: #6d1703;
+  color: #ffd297;
+  box-shadow: inset 0 0 0 1px #efb06a;
 }
 .bankSelectButton:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .bankSelectionStatus {

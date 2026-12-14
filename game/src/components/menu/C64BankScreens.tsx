@@ -112,7 +112,7 @@ export function C64BankHighScores({ bank, scores, onBack, crt }: HighScoreProps)
   useEffect(() => {
     const img = new Image()
     img.onload = () => setImage(img)
-    img.src = gfxUrl('gfx/c64/highscore-screen-source.png')
+    img.src = gfxUrl('gfx/c64/highscore-screen-frame-unverified.png')
   }, [])
   useEffect(() => {
     const canvas = canvasRef.current
@@ -123,8 +123,9 @@ export function C64BankHighScores({ bank, scores, onBack, crt }: HighScoreProps)
     ctx.fillRect(0, 0, 320, 200)
     ctx.drawImage(image, 30, 8, 260, 184)
 
-    // The attached German C64 capture supplies the authentic frame and panel
-    // colors. Replace its example rows with this selected bank's live scores.
+    // This backdrop is an unverified visual reconstruction, not a recovered
+    // original HISCORES raster. Keep the disclaimer true until the source
+    // LOAD/ROM path is emulated and captured; live rows remain bank-specific.
     ctx.fillStyle = '#5dfafa'
     ctx.fillRect(75, 66, 170, 88)
     ctx.fillStyle = '#263cff'
