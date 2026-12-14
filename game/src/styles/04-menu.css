@@ -86,10 +86,10 @@
     gap: 4px;
   }
 
-  .playerProgressRow { gap: 4px; }
-  .playerRosterInput { font-size: 9px; padding-inline: 4px; }
-  .playerAddIcon { width: 22px; min-width: 22px; font-size: 16px; }
-  .bankLevelSelect .wselBtn { min-height: 26px; padding-inline: 5px; font-size: 11px; }
+  .playerProgressRow { gap: 4px; height: 23px; }
+  .playerRosterInput { font-size: 9px; padding: 1px 4px; }
+  .playerAddIcon { width: 30px; min-width: 30px; font-size: 18px; }
+  .bankLevelSelect .wselBtn { padding: 0 5px; font-size: 11px; }
 
   .scoreboard-row {
     font-size: 13px;

@@ -190,7 +190,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
   }
 
   if (screen === 'c64-menu') {
@@ -376,7 +376,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             </div>
           </div>}
         </div>
-        <div className="wgrid3 trainerRow">
+        <div className="wgrid2 trainerRow">
           {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}
           <button disabled={settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME}
             className={`wbtn ${save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'muted' : 'on-green'}`}
@@ -506,6 +506,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
           showToast('Plan zapisany.')
         }}
         onExit={() => setScreen(editorReturnScreen.current)}
+        onLogoMenu={() => setScreen('menu')}
         showToast={showToast}
         boards={save.customBoards.filter((board) => (board.bank ?? 'M') === editorDraftBank)}
         onPlayCustom={(b) => {

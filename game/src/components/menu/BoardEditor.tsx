@@ -29,12 +29,13 @@ const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLe
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
+export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, onLogoMenu, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
   initial: CustomBoard | null
   draftBank?: string
   onPlay: (idx: number) => void
   onSave: (b: CustomBoard) => void
   onExit: () => void
+  onLogoMenu: () => void
   showToast: (m: string) => void
   boards: CustomBoard[]
   onPlayCustom: (b: CustomBoard) => void
@@ -509,7 +510,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
         </button>
       </div>
       {/* Original title artwork returns to the main menu. */}
-      <button type="button" className="logoChip gtLogo edLogo" onClick={onExit} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>
+      <button type="button" className="logoChip gtLogo edLogo" onClick={onLogoMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>
     </div>
   )
 }

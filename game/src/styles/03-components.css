@@ -17,14 +17,14 @@
 .gameCanvas { touch-action: none; }
 
 /* Nick chooser and bank progress/level selector are one compact paired row. */
-.playerProgressRow { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 6px; align-items: stretch; }
+.playerProgressRow { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 6px; align-items: stretch; height: 30px; }
 .playerRosterRow { display: flex; gap: 3px; min-width: 0; align-items: stretch; }
-.playerRosterInput { flex: 1; width: 0; min-width: 0; height: auto; padding: 4px 7px; font-size: 12px; border-radius: 7px; }
-.playerAddIcon { flex: none; width: 24px; min-width: 24px; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: #ffe3bf; color: #6d1703; font: 800 17px/1 var(--mono, monospace); cursor: pointer; }
+.playerRosterInput { flex: 1; width: 0; min-width: 0; height: auto; padding: 2px 7px; font-size: 12px; border-radius: 7px; }
+.playerAddIcon { flex: none; width: 30px; min-width: 30px; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: #ffe3bf; color: #6d1703; font: 800 21px/1 var(--mono, monospace); cursor: pointer; }
 .playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; }
-.bankLevelSelect { width: 100%; min-width: 0; }
-.bankLevelSelect .wselBtn { min-height: 30px; }
+.bankLevelSelect { width: 100%; min-width: 0; height: 100%; }
+.bankLevelSelect .wselBtn { min-height: 0; }
 .bankLevelSelect .wselBtn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .bankLevelSelect .wlist { max-height: 240px; }
 .menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
