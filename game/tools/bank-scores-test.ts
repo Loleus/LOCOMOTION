@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels } from '../src/game/storage'
+import { loadSave, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -10,6 +10,16 @@ globalThis.localStorage = {
   key: (index: number) => [...store.keys()][index] ?? null,
   get length() { return store.size },
 } as Storage
+
+store.set('locobots-save-v2', JSON.stringify({
+  playerName: 'OLD PLAYER',
+  bankProgress: { B: { furthestLevel: 4, score: 700 } },
+  bankUnlocked: {},
+}))
+const migrated = loadSave()
+assert.equal(migrated.bankProgress.B.currentLevel, 5, 'legacy cleared-level progress migrates to the next resume level')
+assert.equal(migrated.players[0].name, 'OLD PLAYER', 'legacy save becomes a selectable player profile')
+store.clear()
 
 const save = loadSave()
 submitBankScore(save, 'B', 1200, 18, 'MIRA')
@@ -43,4 +53,24 @@ assert.equal(save.bankUnlocked.A, undefined)
 assert.equal(save.bankProgress.A.furthestLevel, 0, 'level reset preserves progress-reset scope')
 unlockBankLevels(save, 'X')
 assert.equal(save.bankUnlocked.X, true, 'bank-scoped unlock accepts each visible bank slot')
-console.log('C64 bank hiscores and bank-local campaign progress ok')
+
+addPlayer(save, 'mira')
+assert.equal(save.playerName, 'MIRA', 'adding a nick selects the saved player profile')
+assert.equal(save.bankProgress.A, undefined, 'new players do not inherit another player bank progress')
+recordBankProgress(save, 'B', 4, 850)
+assert.equal(save.bankProgress.B.currentLevel, 5, 'clearing B4 checkpoints resume at B5')
+assert.equal(loadSave().bankProgress.B.currentLevel, 5, 'player bank checkpoint persists across reload')
+addPlayer(save, 'OLA')
+checkpointBankProgress(save, 'A', 3, 420)
+assert.equal(save.bankProgress.A.currentLevel, 3)
+assert.equal(save.bankProgress.B, undefined, 'different players have independent bank records')
+selectPlayer(save, 'MIRA')
+assert.equal(save.bankProgress.B.currentLevel, 5, 'switching back restores MIRA bank B checkpoint')
+lockBankPlayer(save, 'B')
+assert.equal(loadSave().activeBankLock?.playerName, 'MIRA', 'the in-bank nick lock survives reload')
+assert.equal(selectPlayer(save, 'OLA').playerName, 'MIRA', 'player selection is locked during an unfinished bank')
+assert.equal(addPlayer(save, 'JAN').players.some((player) => player.name === 'JAN'), false, 'cannot add/switch nick during a locked bank')
+completeBankProgress(save, 'B')
+assert.equal(save.activeBankLock, null, 'finishing the locked bank releases the player nick')
+assert.equal(save.bankProgress.B.currentLevel, 1, 'completed bank can be replayed from its beginning')
+console.log('C64 bank scores, per-player bank checkpoints, and nick lock ok')

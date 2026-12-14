@@ -28,7 +28,19 @@ export interface Progress {
 
 export interface BankProgress {
   furthestLevel: number // highest cleared level within this bank (1–9); 0 = not started
-  score: number // most recently saved in-bank score
+  currentLevel: number // level to resume (1–9)
+  score: number // carried bank score at the resume point
+}
+
+export interface PlayerProfile {
+  name: string
+  bankProgress: Record<string, BankProgress>
+  bankUnlocked: Record<string, boolean>
+}
+
+export interface ActiveBankLock {
+  playerName: string
+  bank: string
 }
 
 /** Parameters exposed by the original board editor, adapted to the browser engine. */
@@ -68,7 +80,9 @@ export interface CustomBoard {
 }
 
 export interface SaveData {
-  playerName: string // the nick typed on the menu screen (default Player)
+  playerName: string // currently selected profile name
+  players: PlayerProfile[] // each player owns independent per-bank resume data
+  activeBankLock: ActiveBankLock | null // nick stays fixed until that bank is completed
   settings: Settings
   maxLevel: number // highest unlocked level (1-based)
   progress: Progress // campaign frontier (level + carried score)
@@ -87,7 +101,9 @@ export interface SaveData {
 const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
-  playerName: 'Player',
+  playerName: 'PLAYER',
+  players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
+  activeBankLock: null,
   settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
@@ -137,6 +153,16 @@ export function loadSave(): SaveData {
     // Drop obsolete UI-only settings instead of restoring them from old saves.
     delete storedSettings.graphicsPalette
     delete (storedSettings as Partial<Settings> & { trainerShowTargets?: unknown }).trainerShowTargets
+    const playerName = normalizePlayerName(src.playerName) || 'PLAYER'
+    const legacyProgress = sanitizeBankProgress(src.bankProgress)
+    const legacyUnlocked = sanitizeBankUnlocked(src.bankUnlocked)
+    const players = sanitizePlayers(src.players)
+    const activeBankLock = sanitizeActiveBankLock(src.activeBankLock)
+    let active = players.find((player) => player.name === playerName)
+    if (!active) {
+      active = { name: playerName, bankProgress: legacyProgress, bankUnlocked: legacyUnlocked }
+      players.push(active)
+    }
     return {
       // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
       // only the press itself opens the audio context (iOS keeps it closed
@@ -160,14 +186,16 @@ export function loadSave(): SaveData {
       },
       levelBest: src.levelBest && typeof src.levelBest === 'object' ? src.levelBest : {},
       selectedBank: sanitizeBankLetter(src.selectedBank) ?? 'A',
-      bankProgress: sanitizeBankProgress(src.bankProgress),
-      bankUnlocked: sanitizeBankUnlocked(src.bankUnlocked),
+      players,
+      activeBankLock,
+      bankProgress: active.bankProgress,
+      bankUnlocked: active.bankUnlocked,
       scores: sanitizeScores(src.scores),
       scoresByBank: sanitizeScoresByBank((src as Partial<SaveData>).scoresByBank),
       ownScoresByBank: sanitizeOwnScoresByBank((src as Partial<SaveData>).ownScoresByBank),
       lastScore: src.lastScore ?? 0,
       customBoards: Array.isArray(src.customBoards) ? src.customBoards.slice(0, 20) : [],
-      playerName: typeof src.playerName === 'string' && src.playerName.trim() ? src.playerName.trim().slice(0, 12) : 'Player',
+      playerName,
     }
   } catch {
     return structuredClone(DEFAULTS)
@@ -195,6 +223,9 @@ function sanitizeBankProgress(raw: unknown): Record<string, BankProgress> {
     out[bank] = {
       furthestLevel: typeof row.furthestLevel === 'number' && Number.isFinite(row.furthestLevel)
         ? Math.max(0, Math.min(9, Math.floor(row.furthestLevel))) : 0,
+      currentLevel: typeof row.currentLevel === 'number' && Number.isFinite(row.currentLevel)
+        ? Math.max(1, Math.min(9, Math.floor(row.currentLevel)))
+        : Math.max(1, Math.min(9, (typeof row.furthestLevel === 'number' ? Math.floor(row.furthestLevel) : 0) + 1)),
       score: typeof row.score === 'number' && Number.isFinite(row.score)
         ? Math.max(0, Math.floor(row.score)) : 0,
     }
@@ -208,6 +239,87 @@ function sanitizeBankUnlocked(raw: unknown): Record<string, boolean> {
     if (/^[A-X]$/.test(bank) && unlocked === true) out[bank] = true
   }
   return out
+}
+
+export function normalizePlayerName(value: unknown): string {
+  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toUpperCase().slice(0, 12) : ''
+}
+
+function sanitizeActiveBankLock(raw: unknown): ActiveBankLock | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = raw as Partial<ActiveBankLock>
+  const playerName = normalizePlayerName(row.playerName)
+  return playerName && typeof row.bank === 'string' && /^[A-L]$/.test(row.bank)
+    ? { playerName, bank: row.bank } : null
+}
+
+function sanitizePlayers(raw: unknown): PlayerProfile[] {
+  if (!Array.isArray(raw)) return []
+  const players = new Map<string, PlayerProfile>()
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const row = item as Partial<PlayerProfile>
+    const name = normalizePlayerName(row.name)
+    if (!name) continue
+    players.set(name, {
+      name,
+      bankProgress: sanitizeBankProgress(row.bankProgress),
+      bankUnlocked: sanitizeBankUnlocked(row.bankUnlocked),
+    })
+  }
+  return [...players.values()]
+}
+
+function syncActivePlayer(data: SaveData): void {
+  const name = normalizePlayerName(data.playerName)
+  const active = data.players.find((player) => player.name === name)
+  if (active) {
+    active.bankProgress = data.bankProgress
+    active.bankUnlocked = data.bankUnlocked
+  }
+}
+
+export function selectPlayer(data: SaveData, name: string): SaveData {
+  const normalized = normalizePlayerName(name)
+  if (data.activeBankLock && normalized !== data.activeBankLock.playerName) return data
+  const selected = data.players.find((player) => player.name === normalized)
+  if (!selected) return data
+  data.playerName = selected.name
+  data.bankProgress = structuredClone(selected.bankProgress)
+  data.bankUnlocked = structuredClone(selected.bankUnlocked)
+  persist(data)
+  return data
+}
+
+export function addPlayer(data: SaveData, name: string): SaveData {
+  const normalized = normalizePlayerName(name)
+  if (!normalized || (data.activeBankLock && normalized !== data.activeBankLock.playerName)) return data
+  const existing = data.players.find((player) => player.name === normalized)
+  if (existing) return selectPlayer(data, normalized)
+  syncActivePlayer(data)
+  const profile: PlayerProfile = { name: normalized, bankProgress: {}, bankUnlocked: {} }
+  data.players = [...data.players, profile]
+  return selectPlayer(data, normalized)
+}
+
+/** Last stage and carried points to restore after a reload or game-over. */
+export function lockBankPlayer(data: SaveData, bank: string): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  if (!data.activeBankLock) data.activeBankLock = { playerName: data.playerName, bank }
+  persist(data)
+  return data
+}
+
+export function checkpointBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+  data.bankProgress[bank] = {
+    ...previous,
+    currentLevel: Math.max(1, Math.min(9, Math.floor(localLevel))),
+    score: Math.max(0, Math.floor(score)),
+  }
+  persist(data)
+  return data
 }
 
 function sanitizeScores(raw: unknown): ScoreEntry[] {
@@ -307,6 +419,7 @@ export function clearEditorDraft(bank = 'M') {
 }
 
 export function persist(data: SaveData) {
+  syncActivePlayer(data)
   try {
     localStorage.setItem(KEY, JSON.stringify(data))
   } catch {
@@ -394,13 +507,23 @@ export function submitOwnBankScore(data: SaveData, bank: string, score: number, 
 /** Persist level-clearing progress only in the selected bank. */
 export function recordBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
-  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, score: 0 }
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
   const cleared = Math.max(0, Math.min(9, Math.floor(localLevel)))
   data.bankProgress[bank] = {
     furthestLevel: Math.max(previous.furthestLevel, cleared),
+    currentLevel: Math.min(9, cleared + 1),
     score: Math.max(0, Math.floor(score)),
   }
   if (cleared >= 9) data.bankUnlocked[bank] = true
+  persist(data)
+  return data
+}
+
+export function completeBankProgress(data: SaveData, bank: string): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+  data.bankProgress[bank] = { ...previous, currentLevel: 1, score: 0 }
+  if (data.activeBankLock?.playerName === data.playerName && data.activeBankLock.bank === bank) data.activeBankLock = null
   persist(data)
   return data
 }
@@ -414,7 +537,7 @@ export function unlockBankLevels(data: SaveData, bank: string): SaveData {
 
 export function resetBankProgress(data: SaveData, bank: string): SaveData {
   if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid bank: ${bank}`)
-  data.bankProgress[bank] = { furthestLevel: 0, score: 0 }
+  data.bankProgress[bank] = { furthestLevel: 0, currentLevel: 1, score: 0 }
   persist(data)
   return data
 }

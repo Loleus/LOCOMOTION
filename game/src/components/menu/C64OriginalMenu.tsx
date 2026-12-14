@@ -2,17 +2,16 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 import wipeSource from '../../data/c64MenuWipe.json'
 import { gfxUrl } from '../../game/render'
 import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
-import type { ScoreEntry } from '../../game/storage'
-import { C64BankHighScores, C64BankSelection } from './C64BankScreens'
+import { C64BankSelection } from './C64BankScreens'
 import { C64EditorScreens } from './C64EditorScreens'
 
 type Props = {
   onExit: () => void
   onStartBank: (bank: string) => void
+  onScores: (bank: string) => void
   onEditor: () => void
   initialBank: string
   onBankChange: (bank: string) => void
-  scoresByBank: Record<string, ScoreEntry[]>
   /** 0–22 shows the source reveal wipe; null/undefined shows the finished menu. */
   revealFrame?: number | null
   transitionOnly?: boolean
@@ -22,7 +21,7 @@ type Props = {
 type WipeSource = { frames: number[][]; rasterBands: number[] }
 const wipe = wipeSource as WipeSource
 
-export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, onBankChange, scoresByBank, revealFrame = null, transitionOnly = false, crt }: Props) {
+export function C64OriginalMenu({ onExit, onStartBank, onScores, onEditor, initialBank, onBankChange, revealFrame = null, transitionOnly = false, crt }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const gameRef = useRef<HTMLButtonElement | null>(null)
   const editorRef = useRef<HTMLButtonElement | null>(null)
@@ -31,7 +30,7 @@ export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, on
   // reverse after FIRE/ESC before handing control to the selected screen.
   const [openingFrame, setOpeningFrame] = useState<number | null>(() => revealFrame == null ? 0 : null)
   const [closingFrame, setClosingFrame] = useState<number | null>(null)
-  const [view, setView] = useState<'main' | 'selection' | 'scores' | 'editor'>('main')
+  const [view, setView] = useState<'main' | 'selection' | 'editor'>('main')
   const transitionAction = useRef<(() => void) | null>(null)
   const transitioning = useRef(false)
 
@@ -85,8 +84,6 @@ export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, on
       if (event.key !== 'Escape') return
       event.preventDefault()
       if (view === 'main') closeThroughWipe(onExit)
-      else if (view === 'selection') returnToC64Main()
-      else if (view === 'scores') setView('selection')
       else returnToC64Main()
     }
     window.addEventListener('keydown', handleEscape)
@@ -156,14 +153,8 @@ export function C64OriginalMenu({ onExit, onStartBank, onEditor, initialBank, on
     bankAvailable={initialBank >= 'A' && initialBank <= 'L'}
     onSelectBank={onBankChange}
     onStart={() => onStartBank(initialBank)}
-    onScores={() => setView('scores')}
+    onScores={() => onScores(initialBank)}
     onBack={returnToC64Main}
-    crt={crt}
-  />
-  if (view === 'scores') return <C64BankHighScores
-    bank={initialBank}
-    scores={scoresByBank[initialBank] ?? []}
-    onBack={() => setView('selection')}
     crt={crt}
   />
   if (view === 'editor') return <C64EditorScreens onExit={returnToC64Main} onOpenEditor={onEditor} />

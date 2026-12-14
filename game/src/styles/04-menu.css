@@ -90,6 +90,11 @@
     height: 26px;
   }
 
+  .playerRosterRow { min-height: 28px; gap: 3px; }
+  .playerRosterRow .winput { font-size: 9px; padding-inline: 4px; }
+  .playerRosterRow .wbtn { font-size: 9px; padding-inline: 5px; }
+  .playerLockNote { font-size: 8px; }
+
   .scoreboard-row {
     font-size: 13px;
   }
@@ -364,7 +369,7 @@ display: inline-block;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
-.introEntryRow { grid-template-columns: 1fr; }
+.c64ClassicEntryRow { grid-template-columns: 1fr; }
 
 .wgrid3 {
   display: grid;

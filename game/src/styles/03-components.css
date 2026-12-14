@@ -16,13 +16,16 @@
 .statTrain { opacity: 0.45; }
 .gameCanvas { touch-action: none; }
 
-/* the MENU nick field (default Player) — the leaderboard uses it */
-/* NICK + level select = ONE row; both COMPACT (the smallest, least visible
- * controls on the screen — below the audio row in importance) */
-/* the whole top row shares ONE height: both controls fill it exactly */
+/* Select a saved player or add a fresh nickname before entering a bank. */
+.playerRosterRow { display: flex; gap: 5px; align-items: stretch; min-height: 34px; }
+.playerRosterRow .winput { padding: 3px 6px; font-size: 11px; border-radius: 6px; min-width: 0; }
+.playerSelect { flex: 1; }
+.newPlayerInput { flex: 1.2; }
+.addPlayerButton { flex: none; }
+.playerRosterRow .wbtn:disabled { opacity: .55; cursor: not-allowed; }
+.playerLockNote { color: #6d1703; font: 700 10px/1.2 var(--mono, monospace); text-align: center; }
+/* Level selection shares one compact row. */
 .menuTopRow { display: flex; gap: 6px; align-items: stretch; height: 28px; }
-/* (0,2,0) specificity — beats the base .winput defined later in this file */
-.menuTopRow .nickInput { flex: 1.2; padding: 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; border-radius: 6px; min-width: 0; height: 100%; }
 .menuTopRow .menuSel { flex: 2; min-width: 0; height: 100%; }
 .menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
 /* the dropdown rows: TIGHT (no huge paddings) — IDENTICAL for both dropdowns */
@@ -57,8 +60,6 @@
 /* the SCOREBOARD (revolve renderScores): 10 fixed rows rank/name/value/level,
  * empty rows show --- — ONE best entry per nick */
 .scoreScreen { min-width: 0; }
-.scoreScreenWithLogo { display: flex; align-items: center; gap: 10px; }
-.scoreMenuLogo { width: 112px; height: 20px; object-fit: contain; image-rendering: pixelated; flex: 0 0 auto; background: #444; border: 1px solid #222; }
 .scoreScreen .scoreboard { flex: 1; min-width: 0; }
 .scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
 .scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: #6d1703; }

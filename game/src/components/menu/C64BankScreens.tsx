@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { ScoreEntry } from '../../game/storage'
 import { gfxUrl } from '../../game/render'
 import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
 
@@ -93,71 +92,13 @@ export function C64BankSelection({ selectedBank, bankAvailable, onSelectBank, on
           })}
           <button type="button" className="c64OriginalHotspot c64SelectStart" aria-label={`START Bank ${selectedBank}`} onClick={() => bankAvailable ? onStart() : setNotice(true)} />
           <button type="button" className="c64OriginalHotspot c64SelectScores" aria-label={`HIGSCORES Bank ${selectedBank}`} onClick={onScores} />
-          <button type="button" className="c64OriginalHotspot c64SelectBack" aria-label="ZURÜCK zum Menü" onClick={onBack} />
+          <button type="button" className="c64OriginalHotspot c64SelectBack" aria-label="ZURÜCK do menu C64" onClick={onBack} />
         </div>
         {notice && <div className="c64BankNotice" role="dialog" aria-modal="true">
-          <p>Bank {selectedBank} ist in diesen Spieldaten nicht enthalten.</p>
+          <p>Bank {selectedBank} nie ma w dostępnych danych gry.</p>
           <button type="button" onClick={() => setNotice(false)}>OK</button>
         </div>}
       </div>
-    </div>
-  )
-}
-
-type HighScoreProps = Props & { bank: string; scores: ScoreEntry[]; onBack: () => void }
-
-export function C64BankHighScores({ bank, scores, onBack, crt }: HighScoreProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const [image, setImage] = useState<HTMLImageElement | null>(null)
-  useEffect(() => {
-    const img = new Image()
-    img.onload = () => setImage(img)
-    img.src = gfxUrl('gfx/c64/highscore-screen-frame-unverified.png')
-  }, [])
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx || !image) return
-    ctx.imageSmoothingEnabled = false
-    ctx.fillStyle = '#000'
-    ctx.fillRect(0, 0, 320, 200)
-    ctx.drawImage(image, 30, 8, 260, 184)
-
-    // This backdrop is an unverified visual reconstruction, not a recovered
-    // original HISCORES raster. Keep the disclaimer true until the source
-    // LOAD/ROM path is emulated and captured; live rows remain bank-specific.
-    ctx.fillStyle = '#5dfafa'
-    ctx.fillRect(75, 66, 170, 88)
-    ctx.fillStyle = '#263cff'
-    ctx.fillRect(76, 39, 168, 12)
-    ctx.fillStyle = '#000'
-    ctx.font = 'bold 8px monospace'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('BESTEN-LISTE', 80, 44)
-    ctx.fillText(`SPIEL ${bank}`, 190, 44)
-    ctx.font = 'bold 8px monospace'
-    for (let i = 0; i < 10; i++) {
-      const entry = scores[i]
-      if (!entry) continue
-      const y = 71 + i * 8
-      ctx.fillText(entry.name.toUpperCase().slice(0, 17), 80, y)
-      ctx.textAlign = 'right'
-      ctx.fillText(String(entry.score).slice(0, 9), 240, y)
-      ctx.textAlign = 'left'
-    }
-    renderC64Crt(canvas, crt)
-  }, [image, bank, scores, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
-
-  return (
-    <div className="c64OriginalShell" onKeyDown={(event) => {
-      if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        onBack()
-      }
-    }}>
-      <button className="c64OriginalScreen c64HighScoreBack" type="button" onClick={onBack} aria-label={`HIGHSCORES Bank ${bank}; zurück zur Bankauswahl`}>
-        <canvas ref={canvasRef} width={320} height={200} aria-label={`Besten-Liste Spiel ${bank}`} />
-      </button>
     </div>
   )
 }

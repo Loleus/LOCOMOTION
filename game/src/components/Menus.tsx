@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
 import { BoardEditor } from './menu/BoardEditor'
-import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
@@ -12,7 +11,7 @@ import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDI
 import { BUILD_ID } from '../game/build'
 import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'intro' | 'c64-menu'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'c64-menu'
 
 interface Props {
   screen: Screen
@@ -20,7 +19,8 @@ interface Props {
   save: SaveData
   settingsScoredRun: boolean
   setSettings: (s: Partial<Settings>) => void
-  onPlayerName: (n: string) => void
+  onSelectPlayer: (name: string) => void
+  onAddPlayer: (name: string) => void
   onStart: (level: number) => void
   onStartBankLevel: (bank: string, localLevel: number) => void
   onStartC64Bank: (bank: string) => void
@@ -38,9 +38,11 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onPlayerName, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // The browser menu is bank-first: level choices are local to the selected bank.
   const [levelSel, setLevelSel] = useState(1)
+  const [newPlayerName, setNewPlayerName] = useState('')
+  const [scoresFromC64, setScoresFromC64] = useState(false)
   const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
   const [confirmProgress, setConfirmProgress] = useState(false)
@@ -51,7 +53,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const [editorDraftBank, setEditorDraftBank] = useState(selectedC64Bank >= 'M' ? selectedC64Bank : 'M')
   const editorReturnScreen = useRef<Screen>('menu')
-  const prevScreen = useRef<string>(screen)
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
 
   // Confirmations expire and cannot survive leaving/reopening settings.
@@ -66,14 +67,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const isGameBank = bankIndex >= 0 && bankIndex < 12
   const bankLevelStart = isGameBank ? gameStartLevel(bankIndex) : 0
   const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
-  const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, score: 0 }
+  const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
   const allLevelsUnlocked = bankUnlocked[selectedC64Bank] === true
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
 
   useEffect(() => {
-    setLevelSel(1)
+    setLevelSel(currentBankProgress.currentLevel)
     setDropOpen(false)
-  }, [selectedC64Bank])
+  }, [selectedC64Bank, save.playerName, currentBankProgress.currentLevel])
   const resetLevels = () => {
     onResetBankLevels(selectedC64Bank)
     setLevelSel(1)
@@ -89,11 +90,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     setScreen('editor')
     setEditorDraftBank(bank)
   }
-  useEffect(() => {
-    if (screen === 'menu' && prevScreen.current === 'game') setLevelSel(1)
-    prevScreen.current = screen
-  }, [screen])
-
   // a screen change starts from the top of the page container (the board
   // preview is absolutely positioned against it)
   const wrapRef = useRef<HTMLDivElement | null>(null)
@@ -152,8 +148,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
       openEditorForBank(selectedC64Bank)
       return
     }
-    if (levelSel > 1 && !allLevelsUnlocked) {
-      showToast('POZIOMY BANKU ODBLOKUJĄ SIĘ PO UKOŃCZENIU BANKU')
+    if (levelSel > 1 && !allLevelsUnlocked && levelSel !== currentBankProgress.currentLevel) {
+      showToast('MOŻESZ WZNOWIĆ ZAPISANY POZIOM; POZOSTAŁE ODBLOKUJ PO UKOŃCZENIU BANKU')
       return
     }
     onStartBankLevel(selectedC64Bank, levelSel)
@@ -192,18 +188,18 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     </div>
   )
 
-  if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
-  }
-
   if (screen === 'c64-menu') {
     return (
       <C64OriginalMenu
         onExit={() => setScreen('menu')}
         onStartBank={onStartC64Bank}
+        onScores={(bank) => {
+          onC64BankChange(bank)
+          setScoresFromC64(true)
+          setScreen('scores')
+        }}
         initialBank={selectedC64Bank}
         onBankChange={onC64BankChange}
-        scoresByBank={save.scoresByBank}
         crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'
@@ -221,16 +217,21 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
       <img className="menuTitleLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
       <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
+        <div className="playerRosterRow">
+          <select className="winput playerSelect" value={save.playerName} aria-label="Wybierz gracza"
+            disabled={!!save.activeBankLock} title={save.activeBankLock ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : undefined}
+            onChange={(event) => onSelectPlayer(event.target.value)}>
+            {save.players.map((player) => <option key={player.name} value={player.name}>{player.name}</option>)}
+          </select>
+          <input className="winput newPlayerInput" value={newPlayerName} maxLength={12} disabled={!!save.activeBankLock}
+            placeholder="DOPISZ NICK" aria-label="Nowy nick gracza"
+            onChange={(event) => setNewPlayerName(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter' && newPlayerName.trim()) { onAddPlayer(newPlayerName); setNewPlayerName('') } }} />
+          <button type="button" className="wbtn small addPlayerButton" disabled={!newPlayerName.trim() || !!save.activeBankLock}
+            onClick={() => { onAddPlayer(newPlayerName); setNewPlayerName('') }}>DODAJ</button>
+        </div>
+        {save.activeBankLock && <div className="playerLockNote">Gracz {save.activeBankLock.playerName} zablokowany do ukończenia banku {save.activeBankLock.bank}.</div>}
         <div className="menuTopRow">
-          <input
-            id="nickInput"
-            className="winput nickInput"
-            value={save.playerName}
-            maxLength={12}
-            placeholder="Player"
-            aria-label="Nick gracza"
-            onChange={(e) => onPlayerName(e.target.value)}
-          />
           {isGameBank && allLevelsUnlocked && <div className="wsel menuSel" ref={dropRef}>
             <button type="button" aria-haspopup="listbox" aria-expanded={dropOpen}
               className={`wselBtn ${dropOpen ? 'open' : ''}`} onClick={() => setDropOpen((v) => !v)}>
@@ -261,7 +262,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         </div>
         <div className="bankSelectionStatus">
           {isGameBank
-            ? `BANK ${selectedC64Bank} · UKOŃCZONO ${currentBankProgress.furthestLevel}/9 · ${allLevelsUnlocked ? 'POZIOMY ODBLOKOWANE' : 'DOSTĘPNY START OD 1'} · WYNIK ${currentBankProgress.score}`
+            ? `BANK ${selectedC64Bank} · UKOŃCZONO ${currentBankProgress.furthestLevel}/9 · WZNÓW OD ${selectedC64Bank}${currentBankProgress.currentLevel} · WYNIK ${currentBankProgress.score}${allLevelsUnlocked ? ' · POZIOMY ODBLOKOWANE' : ''}`
             : `BANK EDYTORA ${selectedC64Bank} · OSOBNY ZAPIS EDYCJI`}
         </div>
 
@@ -284,11 +285,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         <div className="wgrid3">
           <button className="wbtn" onClick={() => setScreen('settings')}>USTAWIENIA</button>
           <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
-          <button className="wbtn" onClick={() => setScreen('scores')}>WYNIKI</button>
+          <button className="wbtn" onClick={() => { setScoresFromC64(false); setScreen('scores') }}>WYNIKI</button>
         </div>
 
         <div className="wgrid2 c64ClassicEntryRow">
-          <button className="wbtn" onClick={() => setScreen('intro')}>INTRO C64</button>
           <button className="wbtn" onClick={() => setScreen('c64-menu')}>ORIGINAL MENU C64</button>
         </div>
 
@@ -454,8 +454,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   }
 
   if (screen === 'scores') {
-    const bankScores = save.ownScoresByBank[selectedC64Bank] ?? []
-    return card(`WYNIKI — BANK ${selectedC64Bank}`, null, () => setScreen('menu'), (
+    const bankScores = scoresFromC64
+      ? save.scoresByBank[selectedC64Bank] ?? []
+      : save.ownScoresByBank[selectedC64Bank] ?? []
+    return card(`${scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI'} — BANK ${selectedC64Bank}`, null, () => {
+      const destination: Screen = scoresFromC64 ? 'c64-menu' : 'menu'
+      setScoresFromC64(false)
+      setScreen(destination)
+    }, (
       <>
         <div className="scoreScreen">
           <div className="scoreboard">
