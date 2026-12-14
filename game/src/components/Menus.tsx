@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
 import { BoardEditor } from './menu/BoardEditor'
+import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { PASSWORDS, gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
-import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
 import { ALLOW_INFINITE_TIME_IN_SCORED_GAME, ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME } from '../game/trainers'
 
-type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'c64-menu'
+type Screen = 'menu' | 'scores' | 'settings' | 'help' | 'editor' | 'game' | 'intro' | 'c64-menu'
 
 interface Props {
   screen: Screen
@@ -41,15 +42,12 @@ interface Props {
 export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // The browser menu is bank-first: level choices are local to the selected bank.
   const [levelSel, setLevelSel] = useState(1)
-  const [newPlayerName, setNewPlayerName] = useState('')
+  const [playerDraft, setPlayerDraft] = useState(save.playerName)
   const [scoresFromC64, setScoresFromC64] = useState(false)
   const [codeOpen, setCodeOpen] = useState(false)
   const [confirmLevels, setConfirmLevels] = useState(false)
   const [confirmProgress, setConfirmProgress] = useState(false)
   const codeRef = useRef<HTMLDivElement | null>(null)
-  const [dropOpen, setDropOpen] = useState(false)
-  const dropRef = useRef<HTMLDivElement | null>(null)
-  const selOptRef = useRef<HTMLButtonElement | null>(null)
   const [editBoard, setEditBoard] = useState<CustomBoard | null>(null)
   const [editorDraftBank, setEditorDraftBank] = useState(selectedC64Bank >= 'M' ? selectedC64Bank : 'M')
   const editorReturnScreen = useRef<Screen>('menu')
@@ -69,20 +67,25 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
   const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
   const allLevelsUnlocked = bankUnlocked[selectedC64Bank] === true
+  const maxSelectableLevel = isGameBank
+    ? allLevelsUnlocked ? 9 : Math.max(1, Math.min(9, currentBankProgress.furthestLevel + 1))
+    : 0
+  const selectedStartScore = isGameBank && levelSel === currentBankProgress.currentLevel ? currentBankProgress.score : 0
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
 
   useEffect(() => {
-    setLevelSel(currentBankProgress.currentLevel)
-    setDropOpen(false)
-  }, [selectedC64Bank, save.playerName, currentBankProgress.currentLevel])
+    setLevelSel(Math.min(maxSelectableLevel || 1, currentBankProgress.currentLevel))
+  }, [selectedC64Bank, save.playerName, currentBankProgress.currentLevel, maxSelectableLevel])
+  useEffect(() => {
+    setPlayerDraft(save.playerName)
+  }, [save.playerName])
   const resetLevels = () => {
     onResetBankLevels(selectedC64Bank)
     setLevelSel(1)
   }
   const selectBank = (bank: string) => {
     onC64BankChange(bank)
-    setLevelSel(1)
-    setDropOpen(false)
+    setLevelSel(bankProgress[bank]?.currentLevel ?? 1)
   }
   const openEditorForBank = (bank: string) => {
     editorReturnScreen.current = 'menu'
@@ -96,28 +99,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   useEffect(() => {
     wrapRef.current?.scrollTo(0, 0)
   }, [screen])
-
-  // dropdown: close on outside click / Escape; scroll the selected row into view
-  useEffect(() => {
-    if (!dropOpen) return
-    // scroll the selected row INSIDE THE LIST only: scrollIntoView would also
-    // scroll the .wwrap page container and shove the board preview off-screen
-    const list = dropRef.current?.querySelector('.wlist') as HTMLElement | null
-    const opt = selOptRef.current
-    if (list && opt) list.scrollTop = opt.offsetTop + opt.offsetHeight / 2 - list.clientHeight / 2
-    const onDown = (ev: MouseEvent) => {
-      if (dropRef.current && !dropRef.current.contains(ev.target as Node)) setDropOpen(false)
-    }
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') setDropOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [dropOpen])
 
   // Level options are scoped to the active game bank, never the global 108-row list.
   const fmtLocalLevel = (localLevel: number) => {
@@ -148,8 +129,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
       openEditorForBank(selectedC64Bank)
       return
     }
-    if (levelSel > 1 && !allLevelsUnlocked && levelSel !== currentBankProgress.currentLevel) {
-      showToast('MOŻESZ WZNOWIĆ ZAPISANY POZIOM; POZOSTAŁE ODBLOKUJ PO UKOŃCZENIU BANKU')
+    if (levelSel > maxSelectableLevel) {
+      showToast(`DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}`)
       return
     }
     onStartBankLevel(selectedC64Bank, levelSel)
@@ -188,6 +169,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
     </div>
   )
 
+  if (screen === 'intro') {
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('c64-menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
+  }
+
   if (screen === 'c64-menu') {
     return (
       <C64OriginalMenu
@@ -217,39 +202,41 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
       <img className="menuTitleLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
       <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
       <>
-        <div className="playerRosterRow">
-          <select className="winput playerSelect" value={save.playerName} aria-label="Wybierz gracza"
-            disabled={!!save.activeBankLock} title={save.activeBankLock ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : undefined}
-            onChange={(event) => onSelectPlayer(event.target.value)}>
-            {save.players.map((player) => <option key={player.name} value={player.name}>{player.name}</option>)}
-          </select>
-          <input className="winput newPlayerInput" value={newPlayerName} maxLength={12} disabled={!!save.activeBankLock}
-            placeholder="DOPISZ NICK" aria-label="Nowy nick gracza"
-            onChange={(event) => setNewPlayerName(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter' && newPlayerName.trim()) { onAddPlayer(newPlayerName); setNewPlayerName('') } }} />
-          <button type="button" className="wbtn small addPlayerButton" disabled={!newPlayerName.trim() || !!save.activeBankLock}
-            onClick={() => { onAddPlayer(newPlayerName); setNewPlayerName('') }}>DODAJ</button>
-        </div>
-        {save.activeBankLock && <div className="playerLockNote">Gracz {save.activeBankLock.playerName} zablokowany do ukończenia banku {save.activeBankLock.bank}.</div>}
-        <div className="menuTopRow">
-          {isGameBank && allLevelsUnlocked && <div className="wsel menuSel" ref={dropRef}>
-            <button type="button" aria-haspopup="listbox" aria-expanded={dropOpen}
-              className={`wselBtn ${dropOpen ? 'open' : ''}`} onClick={() => setDropOpen((v) => !v)}>
-              <span>{fmtLocalLevel(levelSel)}</span><span aria-hidden="true">{dropOpen ? '▲' : '▼'}</span>
-            </button>
-            {dropOpen && <div className="wlist" role="listbox" aria-label={`Poziomy banku ${selectedC64Bank}`}>
-              {Array.from({ length: 9 }, (_, i) => i + 1).map((local) => {
-                const unlocked = local === 1 || allLevelsUnlocked
-                const selected = local === levelSel
-                return <button key={local} ref={selected ? selOptRef : undefined} type="button" role="option"
-                  aria-selected={selected} disabled={!unlocked}
-                  className={`wopt ${selected ? 'sel' : ''} ${unlocked ? '' : 'lock'}`}
-                  onClick={() => { setLevelSel(local); setDropOpen(false) }}>
-                  <span>{fmtLocalLevel(local)}</span>{!unlocked && <span aria-hidden="true">🔒</span>}
-                </button>
-              })}
-            </div>}
-          </div>}
+        <div className="playerProgressRow">
+          <div className="playerRosterRow">
+            <input className="winput playerRosterInput" list="saved-player-list" value={playerDraft} maxLength={12}
+              disabled={!!save.activeBankLock} placeholder="PLAYER" aria-label="Wybierz lub wpisz nick gracza"
+              title={save.activeBankLock ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : 'Wpisz nowy nick albo wybierz zapisany z listy'}
+              onChange={(event) => {
+                const value = event.target.value.slice(0, 12)
+                setPlayerDraft(value)
+                const existing = save.players.find((player) => player.name === normalizePlayerName(value))
+                if (existing) onSelectPlayer(existing.name)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && normalizePlayerName(playerDraft)) onAddPlayer(playerDraft)
+              }} />
+            <datalist id="saved-player-list">
+              {save.players.map((player) => <option key={player.name} value={player.name} />)}
+            </datalist>
+            <button type="button" className="playerAddIcon" aria-label="Dodaj lub wybierz gracza"
+              title="Dodaj wpisany nick do listy" disabled={!normalizePlayerName(playerDraft) || !!save.activeBankLock}
+              onClick={() => onAddPlayer(playerDraft)}>+</button>
+          </div>
+          <div className="bankProgressPicker" aria-label={`Postęp banku ${selectedC64Bank}`}>
+            <div className="bankProgressSummary">
+              <b>{isGameBank ? `BANK ${selectedC64Bank} · ${currentBankProgress.furthestLevel}/9` : `BANK EDYTORA ${selectedC64Bank}`}</b>
+              {isGameBank
+                ? <span>WYNIK {currentBankProgress.score}{save.activeBankLock ? ` · NICK ZABLOKOWANY DO UKOŃCZENIA ${save.activeBankLock.bank}` : ''}</span>
+                : <span>OSOBNY ZAPIS EDYCJI</span>}
+            </div>
+            {isGameBank && <select className="bankLevelPicker" value={levelSel} aria-label={`Wybierz poziom banku ${selectedC64Bank}`}
+              onChange={(event) => setLevelSel(Number(event.target.value))}>
+              {Array.from({ length: maxSelectableLevel }, (_, index) => index + 1).map((local) => (
+                <option key={local} value={local}>{fmtLocalLevel(local)}{local === currentBankProgress.currentLevel ? ' · WZNÓW' : ''}</option>
+              ))}
+            </select>}
+          </div>
         </div>
 
         <div className="bankSelectGrid" role="group" aria-label="Wybór banku A–X">
@@ -260,12 +247,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
               onClick={() => selectBank(bank)}>{bank}</button>
           ))}
         </div>
-        <div className="bankSelectionStatus">
-          {isGameBank
-            ? `BANK ${selectedC64Bank} · UKOŃCZONO ${currentBankProgress.furthestLevel}/9 · WZNÓW OD ${selectedC64Bank}${currentBankProgress.currentLevel} · WYNIK ${currentBankProgress.score}${allLevelsUnlocked ? ' · POZIOMY ODBLOKOWANE' : ''}`
-            : `BANK EDYTORA ${selectedC64Bank} · OSOBNY ZAPIS EDYCJI`}
-        </div>
-
         <div className="wbar">
           <button
             className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'} menuMusic`}
@@ -289,6 +270,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         </div>
 
         <div className="wgrid2 c64ClassicEntryRow">
+          <button className="wbtn" onClick={() => setScreen('intro')}>INTRO C64</button>
           <button className="wbtn" onClick={() => setScreen('c64-menu')}>ORIGINAL MENU C64</button>
         </div>
 
@@ -299,7 +281,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         )}
 
         <button className="wbtn big" onClick={start}>
-          {isGameBank ? levelSel === 1 ? `START BANKU ${selectedC64Bank} · OD 1 · 0 PKT` : `START ${selectedC64Bank}${levelSel} · 0 PKT` : `OTWÓRZ EDYTOR ${selectedC64Bank}`}
+          {isGameBank ? `START ${selectedC64Bank}${levelSel} · ${selectedStartScore} PKT` : `OTWÓRZ EDYTOR ${selectedC64Bank}`}
         </button>
 
       </>

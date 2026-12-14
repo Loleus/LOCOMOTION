@@ -24,7 +24,7 @@ import { FsButton } from './components/FsButton'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 
-type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor' | 'c64-menu'
+type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor' | 'intro' | 'c64-menu'
 
 interface RunState {
   levelIdx1: number
@@ -340,13 +340,13 @@ export default function App() {
   const startOwnBankLevel = useCallback((bank: string, localLevel: number) => {
     const bankIndex = bank.charCodeAt(0) - 65
     if (bankIndex < 0 || bankIndex >= 12 || localLevel < 1 || localLevel > 9) return
-    const savedCheckpoint = saveRef.current.bankProgress[bank]?.currentLevel ?? 1
-    if (localLevel > 1 && !saveRef.current.bankUnlocked[bank] && localLevel !== savedCheckpoint) {
-      showToast(`BANK ${bank}: MOŻESZ WZNOWIĆ ZAPISANY POZIOM; POZOSTAŁE ODBLOKUJ PO UKOŃCZENIU BANKU`)
+    const savedBank = saveRef.current.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+    const maxPlayableLevel = saveRef.current.bankUnlocked[bank] ? 9 : Math.max(1, Math.min(9, savedBank.furthestLevel + 1))
+    if (localLevel > maxPlayableLevel) {
+      showToast(`DOSTĘPNE POZIOMY BANKU ${bank}: 1–${maxPlayableLevel}`)
       return
     }
     setSelectedC64Bank(bank)
-    const savedBank = saveRef.current.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
     const resumeSavedRun = localLevel === (savedBank.currentLevel ?? 1)
     const score = resumeSavedRun ? savedBank.score : 0
     const lockedSave = lockBankPlayer({ ...saveRef.current, selectedBank: bank }, bank)
@@ -725,7 +725,7 @@ export default function App() {
 
   // level info lives in the SIDE panel, not on the board
 
-  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor' || screen === 'c64-menu') {
+  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor' || screen === 'intro' || screen === 'c64-menu') {
     return (
       <>
       <FsButton />

@@ -1,5 +1,6 @@
 /* Render source 320x200 rasters at their native aspect ratio, centered in the viewport. */
-.c64OriginalShell {
+.c64OriginalShell,
+.c64IntroShell {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -16,7 +17,8 @@
   color: #fff;
 }
 
-.c64OriginalScreen {
+.c64OriginalScreen,
+.c64IntroRaster {
   position: relative;
   flex: none;
   width: min(100vw, 160dvh);
@@ -27,7 +29,8 @@
   image-rendering: pixelated;
 }
 
-.c64OriginalScreen canvas {
+.c64OriginalScreen canvas,
+.c64IntroRaster canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -80,6 +83,7 @@
   font: inherit;
   cursor: pointer;
 }
+.c64IntroBlank { position: absolute; inset: 0; background: #000; }
 .gameCrtScreen {
   position: relative;
   display: inline-block;

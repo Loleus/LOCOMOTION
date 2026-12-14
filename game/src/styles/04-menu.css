@@ -86,14 +86,12 @@
     gap: 4px;
   }
 
-  .menuTopRow {
-    height: 26px;
-  }
-
-  .playerRosterRow { min-height: 28px; gap: 3px; }
-  .playerRosterRow .winput { font-size: 9px; padding-inline: 4px; }
-  .playerRosterRow .wbtn { font-size: 9px; padding-inline: 5px; }
-  .playerLockNote { font-size: 8px; }
+  .playerProgressRow { gap: 4px; }
+  .playerRosterInput { font-size: 9px; padding-inline: 4px; }
+  .playerAddIcon { width: 25px; min-width: 25px; font-size: 18px; }
+  .bankProgressPicker { padding: 3px 4px; }
+  .bankProgressSummary { font-size: 8px; }
+  .bankLevelPicker { height: 20px; font-size: 8px; }
 
   .scoreboard-row {
     font-size: 13px;
@@ -135,13 +133,8 @@
     font-size: 13px;
   }
 
-  .nickInput,
   .menuSel .wselBtn {
     font-size: 10.5px;
-  }
-
-  .menuTopRow {
-    height: 22px;
   }
 
   .wbar .wbtn {

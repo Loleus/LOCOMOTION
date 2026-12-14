@@ -12,11 +12,11 @@ This note separates confirmed original memory/code from screen images that have 
 ## Level number / intro and score-summary sequence
 
 - The unpacked game memory contains original screen/text templates at `$8DBD` and `$8DF1`, including `LEVEL`, `TEST`, `ZURÜCK`, `LEVEL.0`, `PUNKTE`, and the score labels `ZEIT-PUNKTE`, `UNFALL-PUNKTE`, `AUFTRAG-PUNKTE`, `EXTRA-PUNKTE`, `LEVEL-PUNKTE`, and `GESAMT-PUNKTE`. `$8EA1` continues with `SPIEL-ENDE` and password text. These are strong evidence for original menu/status/summary strings and their source ordering, but are not standalone 320×200 screen captures.
-- The former `c64LevelIntro` in `game/src/App.tsx` only paused the running board; it was not a recovered original level-number raster. That invented pause card has been removed, so bank levels start directly on their boards until an original intro can be ported. The score-summary screen and next-level handoff still need comparison against the original renderer/control flow; source-derived scoring alone does not prove visual fidelity.
+- The former `c64LevelIntro` in `game/src/App.tsx` only paused the running board; it was not a recovered original level-number raster. That invented pause card remains removed, so bank levels start directly on their boards until an original level-number screen can be ported. Separately, the verified boot `INTRO C64` sequence (source-port intro screens and menu wipe) remains available; do not conflate it with the level-start pause card. The score-summary and next-level handoff still need comparison against original renderer/control flow.
 - Previously verified source-driven screen work remains: the main C64 menu/wipe, 24-bank selection screen, editor main menu, empty editor board, and parameter page, with provenance and limitations recorded in `C64_MENU_TRANSITION_AUDIT.md`. The latest HISCORES attempt did not extend that verified set.
 
 ## Next source-grounded investigation
 
 1. Continue from the natural state-3 HISCORES branch and make the original score PRG LOAD execute in a compatible KERNAL/ROM context; capture screen RAM, bitmap, color RAM, VIC registers, and sprites after its renderer settles.
 2. Trace reads/calls around `$8DBD–$8EA1` and their callers to establish exactly when the `LEVEL` and score templates are drawn, cleared, and replaced. Record source addresses and state/score values for intro, summary, and next-level transitions before changing the web flow.
-3. Until those steps yield evidence, keep the HISCORES and level intro absent from the source-port menu path rather than inventing replacement rasters.
+3. Until those steps yield evidence, keep a fabricated HISCORES raster and level-number card out of the source-port menu path; retain the verified boot intro.
