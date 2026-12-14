@@ -20,8 +20,10 @@
 .playerProgressRow { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 6px; align-items: stretch; height: 30px; min-height: 0; }
 .playerProgressRow > * { min-height: 0; }
 .playerRosterRow { display: flex; gap: 3px; min-width: 0; min-height: 0; height: 100%; align-items: stretch; }
-.playerProgressRow .playerRosterInput { flex: 1; width: 0; min-width: 0; min-height: 0; height: 100%; padding: 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
-.playerProgressRow .playerAddIcon { flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: #ffe3bf; color: #6d1703; font: 800 21px/1 var(--mono, monospace); cursor: pointer; }
+.playerNameControl { position: relative; flex: 1; min-width: 0; height: 100%; }
+.playerProgressRow .playerRosterInput { width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 2px 36px 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
+.playerBankScore { position: absolute; top: 50%; right: 6px; max-width: 30px; overflow: hidden; color: #6d1703; font: 700 11px/1 var(--mono, monospace); text-align: right; text-overflow: ellipsis; white-space: nowrap; transform: translateY(-50%); pointer-events: none; }
+.playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: #ffe3bf; color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
 .playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; min-height: 0; height: 100%; }
 .bankLevelSelect { width: 100%; min-width: 0; min-height: 0; height: 100%; }

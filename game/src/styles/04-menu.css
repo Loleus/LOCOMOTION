@@ -87,7 +87,8 @@
   }
 
   .playerProgressRow { gap: 4px; height: 23px; }
-  .playerProgressRow .playerRosterInput { font-size: 9px; padding: 1px 4px; }
+  .playerProgressRow .playerRosterInput { font-size: 9px; padding: 1px 30px 1px 4px; }
+  .playerBankScore { right: 5px; max-width: 23px; font-size: 9px; }
   .playerProgressRow .playerAddIcon { width: 30px; min-width: 30px; font-size: 18px; }
   .playerProgressRow .bankLevelSelect .wselBtn { padding: 0 5px; font-size: 11px; }
 
@@ -393,12 +394,6 @@ display: inline-block;
   box-shadow: inset 0 0 0 1px #efb06a;
 }
 .bankSelectButton:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-.bankSelectionStatus {
-  color: #6d1703;
-  font: 700 11px/1.2 var(--mono, monospace);
-  text-align: center;
-}
-
 /* titled settings group (wozzle pattern): a bordered container with a small
  * centered header so toggles NEVER float unexplained */
 .wgroup {

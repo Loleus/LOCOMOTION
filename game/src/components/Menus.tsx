@@ -224,21 +224,24 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
       <>
         <div className="playerProgressRow">
           <div className="playerRosterRow">
-            <input className="winput playerRosterInput" list="saved-player-list" value={playerDraft} maxLength={12}
-              disabled={!!save.activeBankLock} placeholder="PLAYER" aria-label="Wybierz lub wpisz nick gracza"
-              title={save.activeBankLock ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : 'Wpisz nowy nick albo wybierz zapisany z listy'}
-              onChange={(event) => {
-                const value = event.target.value.slice(0, 12)
-                setPlayerDraft(value)
-                const existing = save.players.find((player) => player.name === normalizePlayerName(value))
-                if (existing) onSelectPlayer(existing.name)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && normalizePlayerName(playerDraft)) onAddPlayer(playerDraft)
-              }} />
-            <datalist id="saved-player-list">
-              {save.players.map((player) => <option key={player.name} value={player.name} />)}
-            </datalist>
+            <div className="playerNameControl">
+              <input className="winput playerRosterInput" list="saved-player-list" value={playerDraft} maxLength={12}
+                disabled={!!save.activeBankLock} placeholder="PLAYER" aria-label="Wybierz lub wpisz nick gracza"
+                title={save.activeBankLock ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : 'Wpisz nowy nick albo wybierz zapisany z listy'}
+                onChange={(event) => {
+                  const value = event.target.value.slice(0, 12)
+                  setPlayerDraft(value)
+                  const existing = save.players.find((player) => player.name === normalizePlayerName(value))
+                  if (existing) onSelectPlayer(existing.name)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && normalizePlayerName(playerDraft)) onAddPlayer(playerDraft)
+                }} />
+              <datalist id="saved-player-list">
+                {save.players.map((player) => <option key={player.name} value={player.name} />)}
+              </datalist>
+              {isGameBank && <span className="playerBankScore" aria-label="Wynik gracza">{currentBankProgress.score}</span>}
+            </div>
             <button type="button" className="playerAddIcon" aria-label="Dodaj lub wybierz gracza"
               title="Dodaj wpisany nick do listy" disabled={!normalizePlayerName(playerDraft) || !!save.activeBankLock}
               onClick={() => onAddPlayer(playerDraft)}>+</button>
@@ -310,10 +313,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
         <button className="wbtn big" onClick={start}>
           {isGameBank ? 'START' : 'OTWÓRZ EDYTOR'}
         </button>
-        {isGameBank && <div className="bankSelectionStatus">
-          POSTĘP {currentBankProgress.furthestLevel}/9 · WYNIK {currentBankProgress.score}
-        </div>}
-
       </>
     ), isGameBank, true)
   }
