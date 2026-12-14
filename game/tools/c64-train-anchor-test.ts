@@ -73,6 +73,7 @@ const topRobot = topEdgeEngine.robots[0]
 topRobot.edge = topEdge; topRobot.from = topStation.vertex; topRobot.to = topOther
 topRobot.t = 0.02; topRobot.rpX = 228; topRobot.rpY = 12; topRobot.bendN = 0
 topRobot.destLetter = 'B'; topRobot.dest = 1; topRobot.c64PaletteIndex = 0
+topRobot.c64SpriteX = 228; topRobot.c64SpriteY = 12
 topRobot.c64SpritePositioned = false; topRobot.c64BodyVisible = false; topRobot.holdT = 0
 const fullFrameCanvas: any = createCanvas(320, 200)
 fullFrameCanvas.dataset = {}; fullFrameCanvas.style = {}
@@ -104,6 +105,17 @@ if (trainDelta.length !== 24 || Math.min(...trainDelta.map(([x]) => x)) !== 238 
   throw new Error(`after VIC projection, full C64 render must add only the 24 clipped-in B glyph pixels at x=238..243,y=0..5; got ${JSON.stringify(trainDelta)}`)
 }
 console.log('Full C64 render at top-edge A station adds exactly 24 destination-glyph pixels at x=238..243,y=0..5; static screen and dynamic layer stay aligned')
+
+// A live HD interpolation may already be beyond the next integer pixel while
+// the source IRQ still holds the previous VIC registers. C64 rendering must
+// remain on its latched source coordinate until Engine commits the next tick.
+topRobot.t = 0.5
+renderFrame(fullFrameCanvas, topEdgeEngine, 1, { scale: 1, graphicsMode: 'c64' })
+const betweenSourceIrqs = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+if (!betweenSourceIrqs.every((value, index) => value === withTrain[index])) {
+  throw new Error('C64 sprite/glyph must not follow continuous HD interpolation between source IRQ position writes')
+}
+topRobot.t = 0.02
 
 // Next source-visible frame: the body origin is still y=-1, so row 0 must be
 // clipped while the glyph remains on-screen. Compare every final pixel against

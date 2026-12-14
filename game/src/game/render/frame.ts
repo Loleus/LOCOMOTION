@@ -444,12 +444,21 @@ export function renderFrame(
       hdx = qxs - pxs
       hdy = qys - pys
     }
-    // Shared arc projection keeps drawing and collision geometry aligned.
+    // Shared arc projection keeps HD drawing and collision geometry aligned.
     const projected = projectRobotOnCurve(level, r, x, y, hdx, hdy)
-    const sourceTurnFrame = c64Mode && projected.curved
-      ? c64TrainFrameForCurve(projected.incomingX, projected.incomingY, projected.outgoingX, projected.outgoingY, projected.progress)
+    // Original VIC coordinates are rewritten by the source movement IRQ, not
+    // continuously between ticks. Keep C64 pixels and turn frames on that
+    // source-pixel snapshot; HD remains smoothly interpolated above.
+    const spriteProjection = c64Mode && r.c64SpriteX !== undefined && r.c64SpriteY !== undefined
+      ? projectRobotOnCurve(level, r, r.c64SpriteX, r.c64SpriteY, hdx, hdy)
+      : projected
+    const sourceTurnFrame = c64Mode && spriteProjection.curved
+      ? c64TrainFrameForCurve(spriteProjection.incomingX, spriteProjection.incomingY,
+          spriteProjection.outgoingX, spriteProjection.outgoingY, spriteProjection.progress)
       : undefined
-    x = projected.x; y = projected.y; hdx = projected.ux; hdy = projected.uy
+    x = c64Mode && r.c64SpriteX !== undefined ? r.c64SpriteX : spriteProjection.x
+    y = c64Mode && r.c64SpriteY !== undefined ? r.c64SpriteY : spriteProjection.y
+    hdx = spriteProjection.ux; hdy = spriteProjection.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
     const dy = hdy

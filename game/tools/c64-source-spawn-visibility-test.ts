@@ -120,4 +120,20 @@ assert.ok(hasPixel([54, 95, 2, 1]), 'the body appears at the source anchor after
 assert.ok(hasPixel([72, 96, 2, 1]), 'the destination glyph stays in its source lane')
 assert.equal(painted.find(p => JSON.stringify(p.rect) === JSON.stringify([72, 96, 2, 1]))?.color, C64_PALETTE_RGB[1], 'the glyph keeps the source shared-color pixel')
 
-console.log('C64 train init: birth IRQ has no visible sprite before $7283; next PAL IRQ shows only the destination glyph; $20 body waits for the next divider-gated $750E step')
+// Between source logic IRQs, HD simulation has already interpolated more than
+// half a C64 pixel. Keep the C64 sprite at the last VIC X/Y until $750E runs;
+// otherwise the destination's two-pixel top row drifts ahead of the body.
+robot.holdT = 0
+const vicBeforeStep: [number, number] = [robot.c64SpriteX!, robot.c64SpriteY!]
+engine.step(0.03)
+const interpolatedPosition = [
+  robot.from.px + (robot.to.px - robot.from.px) * robot.t,
+  robot.from.py + (robot.to.py - robot.from.py) * robot.t,
+]
+assert.deepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'VIC coordinates remain latched between divider ticks')
+assert.notDeepEqual([Math.round(interpolatedPosition[0]), Math.round(interpolatedPosition[1])], vicBeforeStep,
+  'test interval crosses the port’s former early pixel transition')
+engine.step(0.01)
+assert.notDeepEqual([robot.c64SpriteX, robot.c64SpriteY], vicBeforeStep, 'next $750E logic IRQ commits the new integer sprite position')
+
+console.log('C64 train init/motion: birth IRQ hidden before $7283; next IRQ glyph-only; sprite X/Y stay latched until $750E commits the pixel step')

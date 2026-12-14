@@ -4376,3 +4376,16 @@ frame, not cycle-exact browser raster parity. This rules out the large repeated
 bitmap blit as a changed-pixel cause for this birth IRQ and narrows the actual
 visible source update to the station-C color plus destination glyph. Cause of
 the user's port/source discrepancy remains open; no production change.
+
+50i119 (2026-12-08), IRQ-latched train initialization and movement in the
+playable C64 renderer. Full natural sprite-layer captures show the birth IRQ
+has no visible train at the station: `$6AE5` has written sprite RAM, but VIC
+X/Y remain unprojected until `$7283` in the next IRQ. That following image has
+only the 24-pixel destination glyph at `(118..123, 96..101)`; the body waits for
+the first `$750E` movement step. The production renderer now hides the entire
+newborn sprite until that next PAL frame and latches C64 sprite X/Y and turn
+frame between divider-gated movement steps, while HD retains continuous
+interpolation. This addresses a visible timing mismatch in the playable C64
+path; it does not claim cycle-exact VIC DMA/fetch emulation. The source-capture,
+engine and full-render regressions pass via `npm run test:c64:spawn-visibility`
+and `npm run test:c64:train-anchor`; `npm run build` stamps this as 50i119.

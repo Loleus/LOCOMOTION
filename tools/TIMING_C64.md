@@ -720,10 +720,14 @@ body then appears on the first future `$750E` movement step (one PAL frame
 later in the controlled A1/A2 traces, two at A3). The port now mirrors these
 stages: hide the whole train through its birth frame, reveal the glyph after
 the next PAL frame, and reveal the source-authored body only on the movement
-tick. HD rendering and collision/active-slot timing are unchanged.
-`npm run test:c64:spawn-visibility` asserts the full source sprite captures,
-port birth-frame invisibility, next-frame glyph placement and divider-gated
-body transition, then runs the source VIC raster audit.
+tick. Once positioned, the renderer also holds VIC X/Y and the associated
+turn-frame selection between divider-gated movement IRQs instead of following
+the HD interpolation; that prevents destination-glyph pixels from stepping
+one half-period ahead of the source sprite. HD rendering and collision/active-
+slot timing are unchanged. `npm run test:c64:spawn-visibility` asserts the full
+source sprite captures, port birth-frame invisibility, next-frame glyph
+placement, latched X/Y and divider-gated body/pixel transitions, then runs the
+source VIC raster audit.
 
 The flashing station letter and the train's destination glyph are different
 things. The flash marks the **departure station** in bitmap RAM. The train's

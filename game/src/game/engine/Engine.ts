@@ -356,6 +356,8 @@ export class Engine {
       c64PaletteIndex: this.sourceSpawnCount,
       ...(c64Destination !== undefined
         ? {
+            c64SpriteX: Math.round(v.px),
+            c64SpriteY: Math.round(v.py),
             c64SpritePositioned: false,
             c64SpritePositionedAtFrame: this.sourceVideoFrameCount + 1,
             c64BodyVisible: false,
@@ -784,6 +786,14 @@ export class Engine {
         this.traffic.endLogic()
         this.sourceLogicTickCount++
         for (const robot of this.robots) {
+          if (!robot.dead && robot.c64SpriteX !== undefined && robot.c64SpriteY !== undefined) {
+            // VIC X/Y hold their prior values between divider-gated $750E
+            // steps. Snapshot the source-pixel position here instead of
+            // exposing the HD engine's in-between interpolation to C64 mode.
+            const sourcePosition = robotCurvePosition(this.level, robot)
+            robot.c64SpriteX = Math.round(sourcePosition.x)
+            robot.c64SpriteY = Math.round(sourcePosition.y)
+          }
           if (robot.c64BodyVisible === false &&
               (robot.c64BodyVisibleAtTick ?? Infinity) <= this.sourceLogicTickCount) {
             robot.c64BodyVisible = true

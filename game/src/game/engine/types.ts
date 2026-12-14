@@ -20,6 +20,9 @@ export interface Robot {
   dest: number // station idx destination
   destLetter: string
   c64PaletteIndex?: number // $6B93 spawn-color sequence for authentic C64 sprites
+  /** VIC register coordinates last written by the source IRQ (C64 raster units). */
+  c64SpriteX?: number
+  c64SpriteY?: number
   /** $6AE5 starts at blank frame $34; $7283 positions it on the next PAL IRQ. */
   c64SpritePositioned?: boolean
   c64SpritePositionedAtFrame?: number
