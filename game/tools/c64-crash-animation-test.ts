@@ -4,7 +4,7 @@ import {createCanvas} from '@napi-rs/canvas'
 import {createC64CrashSprite, setC64CrashDirections, tickC64CrashSprite} from '../src/game/engine/c64CrashAnimation'
 import {Engine} from '../src/game/engine/Engine'
 import type {Robot} from '../src/game/engine/types'
-import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, c64TrainColor, drawC64CrashTrain} from '../src/game/render/c64Train'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, c64TrainColor, drawC64CrashTrain} from '../src/game/render/c64Train'
 
 type Trace = {tick:number;frame:number[];x:number[];y:number[];directions:number[];states:number[]}
 type Case = {randomLowBits:number;directions:number[];trace:Trace[]}
@@ -28,6 +28,25 @@ for (const source of cases) {
 // colors, including transparent pairs; it must not rotate or smooth them.
 const trainRgb = c64TrainColor(5)
 const c64Color = (code:number) => code === 0 ? null : code === 1 ? C64_PALETTE_RGB[0] : code === 2 ? trainRgb : C64_PALETTE_RGB[1]
+const initialFrame = C64_TRAIN_RENDER_FRAMES['20']
+assert.equal(C64_TRAIN_FRAMES['20'][0], 0x3c, 'raw FLT extraction retains its first-frame byte for provenance')
+assert.equal(initialFrame[0], 0x00, 'collision frame $20 uses the first byte captured from VICE source RAM $0800')
+const initialCanvas = createCanvas(56, 52), initialCtx = initialCanvas.getContext('2d')
+const initialSprite = createC64CrashSprite(28, 26, 5)
+initialSprite.previousX = initialSprite.x
+initialSprite.previousY = initialSprite.y
+drawC64CrashTrain(initialCtx as unknown as CanvasRenderingContext2D, initialSprite)
+const initialPixels = initialCtx.getImageData(0, 0, 56, 52).data
+for (let row = 0; row < 21; row++) for (let column = 0; column < 24; column++) {
+  const packed = initialFrame[row * 3 + Math.floor(column / 8)]
+  const code = (packed >> (6 - 2 * Math.floor((column % 8) / 2))) & 3
+  const expected = c64Color(code)
+  const at = ((26 - 10 + row) * 56 + 28 - 8 + column) * 4
+  assert.deepEqual(Array.from(initialPixels.slice(at, at + 4)), expected ? [...expected.slice(1).match(/.{2}/g)!.map(v => parseInt(v, 16)), 255] : [0, 0, 0, 0], `captured VICE collision frame $20 pixel ${column},${row}`)
+}
+assert.ok(Array.from({length: 4}, (_, i) => initialPixels[((26 - 10) * 56 + 28 - 8 + 2 + i) * 4 + 3]).every(alpha => alpha === 0),
+  'the first collision frame must not emit the four FLT-only white pixels')
+
 const frame = C64_TRAIN_FRAMES['21']
 const canvas = createCanvas(56, 52), ctx = canvas.getContext('2d')
 const sprite = createC64CrashSprite(28, 26, 5)

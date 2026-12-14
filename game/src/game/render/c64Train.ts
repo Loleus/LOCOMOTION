@@ -198,7 +198,7 @@ export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: stri
  * changes the sprite bitmap itself while the two trains move in opposite
  * source-selected diagonal directions. */
 export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, alpha = 1) {
-  const frame = C64_TRAIN_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
+  const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
   if (!frame) return
   const x = Math.round(sprite.previousX + (sprite.x - sprite.previousX) * alpha) - 8
   const y = Math.round(sprite.previousY + (sprite.y - sprite.previousY) * alpha) - 10
