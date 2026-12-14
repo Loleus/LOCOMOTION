@@ -1,15 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gfxUrl } from '../../game/render'
 import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
-import wipeSource from '../../data/c64MenuWipe.json'
-
-type WipeSource = { frames: number[][]; rasterBands: number[] }
-const wipe = wipeSource as WipeSource
-const MENU_SCREEN_PATH = 'gfx/c64/menu-original-screen.png'
 
 type Props = { onExit: () => void; onMenu: () => void; crt: CrtShaderParams }
-type IntroPhase = { kind: 'text' | 'blank' | 'bitmap' | 'wipe'; card?: 0 | 1; path?: string; duration: number }
-type View = { phase: number; textStep: number; wipeFrame: number }
+type IntroPhase = { kind: 'text' | 'blank' | 'bitmap'; card?: 0 | 1; path?: string; duration: number }
+type View = { phase: number; textStep: number }
 
 const PAL_CLOCK_HZ = 985_248
 const PAL_FRAME_CYCLES = 312 * 63
@@ -53,48 +48,10 @@ const SOURCE_PHASES: IntroPhase[] = [
   { kind: 'blank', duration: PAL_FRAME_MS + cyclesToMs(FINAL_RLE_CYCLES + FINAL_PAGE_COPY_CYCLES + 786_089) }, // $9F88/$9EDE + $857F X=$02
   { kind: 'bitmap', path: 'gfx/c64/intro/intro-final-screen-source-candidate.png', duration: cyclesToMs(3_930_425) }, // $857F, X=$0E
   { kind: 'blank', duration: PAL_FRAME_MS + cyclesToMs(1_048_117) }, // $85BD sync + $857F, X=$03
-  { kind: 'wipe', duration: 23 * PAL_FRAME_MS },
 ]
-const INTRO_ASSET_PATHS = [...new Set([
-  MENU_SCREEN_PATH,
-  ...SOURCE_PHASES.flatMap((phase) => phase.kind === 'text'
-    ? [`gfx/c64/intro/intro-text-0${(phase.card ?? 0) + 1}-ink.png`]
-    : phase.kind === 'bitmap' && phase.path ? [phase.path] : []),
-])]
-
-function drawMenuReveal(ctx: CanvasRenderingContext2D, menuImage: HTMLImageElement, frameIndex: number) {
-  ctx.drawImage(menuImage, 0, 0, 320, 200)
-  const frame = wipe.frames[Math.max(0, Math.min(wipe.frames.length - 1, frameIndex))]
-  if (!frame) return
-  const overlay = ctx.createImageData(320, 200)
-  for (let band = 0; band < wipe.rasterBands.length; band++) {
-    const y0 = wipe.rasterBands[band]
-    for (let column = 0; column < 7; column++) {
-      const x0 = column * 48
-      for (let sy = 0; sy < 21; sy++) {
-        for (let sx = 0; sx < 24; sx++) {
-          const byte = frame[sy * 3 + (sx >> 3)]
-          const sourceOn = !!(byte & (0x80 >> (sx & 7)))
-          if (sourceOn) continue
-          for (let dy = 0; dy < 2; dy++) {
-            const y = y0 + sy * 2 + dy
-            if (y >= 200) continue
-            for (let dx = 0; dx < 2; dx++) {
-              const x = x0 + sx * 2 + dx
-              if (x >= 320) continue
-              const pixel = (y * 320 + x) * 4
-              overlay.data[pixel] = 0
-              overlay.data[pixel + 1] = 0
-              overlay.data[pixel + 2] = 0
-              overlay.data[pixel + 3] = 255
-            }
-          }
-        }
-      }
-    }
-  }
-  ctx.putImageData(overlay, 0, 0)
-}
+const INTRO_ASSET_PATHS = [...new Set(SOURCE_PHASES.flatMap((phase) => phase.kind === 'text'
+  ? [`gfx/c64/intro/intro-text-0${(phase.card ?? 0) + 1}-ink.png`]
+  : phase.kind === 'bitmap' && phase.path ? [phase.path] : []))]
 
 function textStepAt(elapsed: number): number {
   const frame = Math.max(0, Math.floor(elapsed / PAL_FRAME_MS))
@@ -107,11 +64,11 @@ function textStepAt(elapsed: number): number {
 }
 
 function sameView(a: View, b: View) {
-  return a.phase === b.phase && a.textStep === b.textStep && a.wipeFrame === b.wipeFrame
+  return a.phase === b.phase && a.textStep === b.textStep
 }
 
 export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
-  const [view, setView] = useState<View>({ phase: 0, textStep: 0, wipeFrame: 0 })
+  const [view, setView] = useState<View>({ phase: 0, textStep: 0 })
   const [images, setImages] = useState<Record<string, HTMLImageElement>>({})
   const [assetsReady, setAssetsReady] = useState(false)
   const rasterCanvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -160,7 +117,6 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
       const next: View = {
         phase,
         textStep: spec.kind === 'text' ? textStepAt(phaseElapsed) : 0,
-        wipeFrame: spec.kind === 'wipe' ? Math.min(22, Math.floor(phaseElapsed / PAL_FRAME_MS)) : 0,
       }
       setView((current) => sameView(current, next) ? current : next)
       raf = requestAnimationFrame(tick)
@@ -188,7 +144,7 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
     ? (phase.card === 0 ? 'KINGSOFT PRESENTS' : 'A GAME BY')
     : phase.kind === 'bitmap'
       ? (phase.path?.includes('final') ? 'LOCOMOTION title card' : 'PRESTIGE title card')
-      : phase.kind === 'wipe' ? 'C64 menu reveal' : 'C64 intro pause'
+      : 'C64 intro pause'
 
   useLayoutEffect(() => {
     if (!assetsReady) return
@@ -211,13 +167,10 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
     } else if (phase.kind === 'bitmap') {
       const image = phase.path ? images[phase.path] : undefined
       if (image) ctx.drawImage(image, 0, 0, 320, 200)
-    } else if (phase.kind === 'wipe') {
-      const menuImage = images[MENU_SCREEN_PATH]
-      if (menuImage) drawMenuReveal(ctx, menuImage, view.wipeFrame)
     }
 
     renderC64Crt(canvas, crt)
-  }, [assetsReady, images, phase.kind, phase.kind === 'text' ? phase.card : phase.kind === 'bitmap' ? phase.path : '', view.textStep, view.wipeFrame, textOpacity, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [assetsReady, images, phase.kind, phase.kind === 'text' ? phase.card : phase.kind === 'bitmap' ? phase.path : '', view.textStep, textOpacity, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
 
   return (
     <main className="c64IntroShell">

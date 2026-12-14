@@ -825,14 +825,12 @@ export default function App() {
 
   return (
     <div className={`app appGame ${save.settings.graphicsMode === 'c64' ? 'appGameC64' : 'appGameHd'}`}>
-      {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
-          space. Logo chip LEFT (exit to menu), control chips RIGHT
-          (pause / restart / fullscreen / settings) exactly like wozzle.
-          RESULTS sit in the bottom-left info panel. Audio lives ONLY in
-          USTAWIENIA; the D-pad is a SETTING (default off). */}
+      {/* WOZZLE HEADER: fixed transparent controls over the board. In HD the
+          logo exits on the left; in C64 the MENU action sits beside settings.
+          During pause only resume/pause and fullscreen remain active. */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>
+          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
         </div>
         <div className="gtRight">
           <button
@@ -848,9 +846,10 @@ export default function App() {
           >
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
-          <button className="chip" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
+          <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
           <FsButton inline />
-          <button className="chip" onClick={openSettings} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
+          {save.settings.graphicsMode === 'c64' && <button className="chip gtMenuExit" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title="WYJŚCIE DO MENU" aria-label="Wyjście do menu">MENU</button>}
+          <button className="chip" onClick={openSettings} disabled={hudPhase === 'paused'} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
         </div>
       </div>
       <div className="gameSide">

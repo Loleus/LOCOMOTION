@@ -737,6 +737,7 @@ display: inline-block;
   padding: 0;
   font-size: 14px;
 }
+.gtRight .gtMenuExit { width: 36px; min-width: 36px; padding: 0 4px; font-size: 9px; letter-spacing: 0; }
 
 .gtRight .fsInline {
   width: 28px;
@@ -864,6 +865,7 @@ display: inline-block;
     font-size: 12px;
     padding: 0;
   }
+  .gtRight .gtMenuExit { width: 34px; min-width: 34px; font-size: 8px; }
 
   .gtLogo {
     font-size: 14px;
