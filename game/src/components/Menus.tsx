@@ -5,7 +5,7 @@ import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
-import { PASSWORDS, gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
+import { PASSWORDS, gameStartLevel, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -99,13 +99,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
   useEffect(() => {
     wrapRef.current?.scrollTo(0, 0)
   }, [screen])
-
-  // Level options are scoped to the active game bank, never the global 108-row list.
-  const fmtLocalLevel = (localLevel: number) => {
-    const idx = bankLevelStart + localLevel - 1
-    const m = levelMeta(idx)
-    return `${selectedC64Bank}${localLevel} · ${m.time} · ${m.orders} dostaw`
-  }
 
   // code dropdown: close on outside click / Escape (same pattern as levels)
   useEffect(() => {
@@ -233,7 +226,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, setSettings,
             {isGameBank && <select className="bankLevelPicker" value={levelSel} aria-label={`Wybierz poziom banku ${selectedC64Bank}`}
               onChange={(event) => setLevelSel(Number(event.target.value))}>
               {Array.from({ length: maxSelectableLevel }, (_, index) => index + 1).map((local) => (
-                <option key={local} value={local}>{fmtLocalLevel(local)}{local === currentBankProgress.currentLevel ? ' · WZNÓW' : ''}</option>
+                <option key={local} value={local}>{selectedC64Bank}{local}{local === currentBankProgress.currentLevel ? ' · WZNÓW' : ''}</option>
               ))}
             </select>}
           </div>

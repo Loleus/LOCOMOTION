@@ -362,7 +362,7 @@ display: inline-block;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
-.c64ClassicEntryRow { grid-template-columns: 1fr; }
+.c64ClassicEntryRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .wgrid3 {
   display: grid;
