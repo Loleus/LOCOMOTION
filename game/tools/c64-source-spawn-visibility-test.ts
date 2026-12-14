@@ -88,6 +88,7 @@ assert.equal(spawn.call(engine, 0, 1), true)
 const robot = engine.robots[0]
 assert.equal(robot.destLetter, 'B', 'controlled A1 materialization uses the current B destination')
 assert.equal(robot.c64SpritePositioned, false, '$6AE5 has not yet been followed by the next-IRQ $7283 VIC X/Y projection')
+assert.equal(robot.c64SpriteFrame, 0x34, '$6AE5 selects the blank source animation before the first $750E tick')
 assert.equal(robot.c64BodyVisible, false, 'source $34 birth frame hides the locomotive body')
 assert.ok((robot.holdT ?? 0) > 3, 'the body becomes visible while the source train is still held at its station')
 
@@ -105,6 +106,7 @@ assert.equal(painted.length, 0, 'the birth IRQ writes sprite RAM but the port mu
 
 engine.step(0.02)
 assert.equal(robot.c64SpritePositioned, true, 'the next PAL IRQ performs the source $7283 VIC X/Y projection')
+assert.equal(robot.c64SpriteFrame, 0x34, 'position projection does not invent a body frame before $750E')
 assert.equal(robot.c64BodyVisible, false, 'sprite is positioned but still has source blank frame $34')
 painted.length = 0
 render()
@@ -113,6 +115,7 @@ assert.ok(!hasPixel([54, 95, 2, 1]), 'no body pixel is drawn in the blank $34 fr
 
 engine.step(0.02)
 assert.equal(robot.c64BodyVisible, true, 'the body appears on the next source movement tick')
+assert.equal(robot.c64SpriteFrame, 0x20, 'the first $750E path step commits the northbound source bitmap')
 assert.ok((robot.holdT ?? 0) > 3, 'showing the body does not wait out the 80-tick station hold')
 painted.length = 0
 render()

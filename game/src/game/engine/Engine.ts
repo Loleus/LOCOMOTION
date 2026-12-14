@@ -2,6 +2,7 @@
  *  collision/routing helpers live in sibling modules of this directory). */
 import { buildLevel, CELL, levelMeta, type Edge, type LevelGraph, type Vertex } from '../level'
 import { stationHue } from '../render'
+import { c64TrainFrameForCurve, c64TrainFrameForHeading } from '../render/c64Train'
 import { music } from '../audio'
 import { contactPass, approachPass, curveContactPass, adjacentRearEndPass, c64CollisionPass } from './collisions'
 import { takesCurveAt, robotCurvePosition } from '../render/robotPath'
@@ -358,6 +359,7 @@ export class Engine {
         ? {
             c64SpriteX: Math.round(v.px),
             c64SpriteY: Math.round(v.py),
+            c64SpriteFrame: 0x34,
             c64SpritePositioned: false,
             c64SpritePositionedAtFrame: this.sourceVideoFrameCount + 1,
             c64BodyVisible: false,
@@ -793,6 +795,10 @@ export class Engine {
             const sourcePosition = robotCurvePosition(this.level, robot)
             robot.c64SpriteX = Math.round(sourcePosition.x)
             robot.c64SpriteY = Math.round(sourcePosition.y)
+            robot.c64SpriteFrame = sourcePosition.curved
+              ? c64TrainFrameForCurve(sourcePosition.incomingX, sourcePosition.incomingY,
+                  sourcePosition.outgoingX, sourcePosition.outgoingY, sourcePosition.progress)
+              : c64TrainFrameForHeading(sourcePosition.ux, sourcePosition.uy)
           }
           if (robot.c64BodyVisible === false &&
               (robot.c64BodyVisibleAtTick ?? Infinity) <= this.sourceLogicTickCount) {

@@ -4389,3 +4389,11 @@ interpolation. This addresses a visible timing mismatch in the playable C64
 path; it does not claim cycle-exact VIC DMA/fetch emulation. The source-capture,
 engine and full-render regressions pass via `npm run test:c64:spawn-visibility`
 and `npm run test:c64:train-anchor`; `npm run build` stamps this as 50i119.
+
+50i120 (2026-12-08), source `$70` frame selection is now latched with VIC
+coordinates at each divider-gated movement IRQ. The C64 canvas no longer
+re-selects a turn bitmap from the HD interpolated route position between source
+updates; HD interpolation remains unchanged. Engine regressions confirm both
+position and body frame remain fixed between ticks and commit on `$750E`.
+`npm run test:c64:spawn-visibility`, `npm run test:c64:train-anchor`,
+`npm run test:c64:train-turn`, and `npm run build` pass.

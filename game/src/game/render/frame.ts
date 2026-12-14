@@ -452,9 +452,11 @@ export function renderFrame(
     const spriteProjection = c64Mode && r.c64SpriteX !== undefined && r.c64SpriteY !== undefined
       ? projectRobotOnCurve(level, r, r.c64SpriteX, r.c64SpriteY, hdx, hdy)
       : projected
-    const sourceTurnFrame = c64Mode && spriteProjection.curved
-      ? c64TrainFrameForCurve(spriteProjection.incomingX, spriteProjection.incomingY,
-          spriteProjection.outgoingX, spriteProjection.outgoingY, spriteProjection.progress)
+    const sourceTurnFrame = c64Mode
+      ? r.c64SpriteFrame ?? (spriteProjection.curved
+        ? c64TrainFrameForCurve(spriteProjection.incomingX, spriteProjection.incomingY,
+            spriteProjection.outgoingX, spriteProjection.outgoingY, spriteProjection.progress)
+        : undefined)
       : undefined
     x = c64Mode && r.c64SpriteX !== undefined ? r.c64SpriteX : spriteProjection.x
     y = c64Mode && r.c64SpriteY !== undefined ? r.c64SpriteY : spriteProjection.y

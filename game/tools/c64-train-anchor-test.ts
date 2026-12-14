@@ -73,7 +73,7 @@ const topRobot = topEdgeEngine.robots[0]
 topRobot.edge = topEdge; topRobot.from = topStation.vertex; topRobot.to = topOther
 topRobot.t = 0.02; topRobot.rpX = 228; topRobot.rpY = 12; topRobot.bendN = 0
 topRobot.destLetter = 'B'; topRobot.dest = 1; topRobot.c64PaletteIndex = 0
-topRobot.c64SpriteX = 228; topRobot.c64SpriteY = 12
+topRobot.c64SpriteX = 228; topRobot.c64SpriteY = 12; topRobot.c64SpriteFrame = 0x20
 topRobot.c64SpritePositioned = false; topRobot.c64BodyVisible = false; topRobot.holdT = 0
 const fullFrameCanvas: any = createCanvas(320, 200)
 fullFrameCanvas.dataset = {}; fullFrameCanvas.style = {}
