@@ -1,17 +1,28 @@
-# CEL ROBOTA — kontrola działania
+# CEL ROBOTA / ZIEL-ANZEIGE — audyt źródła C64
 
-## Wniosek — rozdzielenie faktu źródłowego od funkcji portu
+## Rozdzielenie dwóch różnych elementów
 
-Nie ma podstaw, by twierdzić, że pulsujący pierścień występuje w oryginalnej grafice C64 albo że oryginał ma przełącznik o nazwie `CEL ROBOTA`. Pierścień to dodatkowy, portowy overlay trenera. Wcześniej opcja była zapisana i przekazywana przez `useGameLoop.ts`, ale renderer `frame.ts` jej nie obsługiwał; dodałem więc ring na podstawie istniejącego komentarza kontraktu `RenderOpts.showTargets`, nie na podstawie źródłowego kadru. To naprawia funkcję zdefiniowaną w porcie, ale **nie jest portem 1:1 z C64**. Nie powinienem był przedstawiać tych rzeczy jako równoważnych.
+Pulsujący pierścień stacji jest dodatkowym overlayem portu, niezależnym od oryginalnego C64. Nie używać go jako dowodu na oryginalną grafikę ani semantykę. Oryginalny cel to literowy glif wpisywany do zarezerwowanej trzeciej kolumny bitmapy sprite'a pociągu. Jest to glif przyczepiony do pociągu, nie pierścień portowy ani kursor.
 
-## Co potwierdza źródłowy C64
+## Opcja edytora i przechowywanie per plansza
 
-Oryginalny `$6AE5` wpisuje literę celu do trzeciej kolumny bitmapy sprite'a pociągu (`$6B63` i dalsze zapisy pod `$0E45,+3*n`). Naturalny ślad urodzenia pokazuje tę literę jeszcze w pustej ramce lokomotywy. Szczegóły pomiaru są w `C64_TRAIN_SPRITE_ANCHOR_AUDIT.md`. To stały glif celu pociągu, nie wskaźnik kursora.
+`ZIEL-ANZEIGE` znajduje się w `EDITOR → PARAMETER`, nie na ekranie głównym. Powtarzalny probe `tools/c64_editor_parameter_probe.py` przechodzi naturalnie do tego ekranu; jego screenshot używa testowego payloadu DATAA, więc nie należy mylić go ze zrzutem historycznej planszy. Kontrolowane kliknięcie pola celu/minusa zmieniło roboczą wartość `$8891` i bajt ustawienia planszy `$7BFF` z 1 na 0. Pole leży pod offsetem `$0F` w rekordzie parametrów o stride `$18` (dziewięć rekordów na bank); `$7BFF` jest ostatnim z ośmiu bajtów wartości zapisanych w nieparzystych offsetach `$01,$03,…,$0F`, nie ostatnim bajtem całego 24-bajtowego stride.
 
-Zbadany oryginalny ekran główny ma pozycje `SPIEL` i `EDITOR`; nie potwierdza ustawienia `CEL ROBOTA`. W naturalnym śladzie gameplayu `$6AE5` wpisuje sześć wierszy litery celu do zarezerwowanej trzeciej kolumny sprite'a pociągu (`$6B63` i dalsze zapisy pod `$0E45,+3*n`). Glif jest widoczny przy narodzinach pociągu przed korpusem; szczegóły i granice pomiaru są w `C64_TRAIN_SPRITE_ANCHOR_AUDIT.md` oraz `C64_MENU_TRANSITION_AUDIT.md`. To dowodzi obecności glifu w zbadanej normalnej ścieżce, nie opcji do jego włączania/wyłączania. Hipotezy użytkownika o wyłączaniu glifu nie potwierdziłem i nie wdrażam jej jako faktu.
+Historyczne dane zostały teraz sprawdzone dla wszystkich 108 plansz: inicjalizator `$6A6A` przekazuje pole rekordu do runtime `$3E`. Powtarzalny audyt to `python3 tools/c64_goal_display_flag_audit.py`. Wynik: 98 plansz ma flagę 1, a 10 flagę 0: 79–81, 88–90, 97–99 i 107. To jest źródłowy dowód, że ustawienie jest zapisane per plansza, nie wyłącznie tymczasowym wyborem ekranu edytora.
 
-## Zmiana i walidacja
+## Efekt w grze — rozstrzygnięcie z kodu i danych
 
-`renderFrame` teraz, gdy `opts.showTargets` jest włączone, rysuje pulsujący pierścień w kolorze robota przy stacji `robot.dest` dla każdego żywego pociągu. Renderowanie jest wspólne dla trybów HD i C64; przy wyłączonej opcji nie dodaje overlayu. Zmiana nie modyfikuje tras, markerów stacji ani pikseli oryginalnego sprite'a.
+Rutyna narodzin `$6AE5` zapisuje literę celu przez `$6B63` do `$0E45,$0E48,$0E4B,$0E4E,$0E51,$0E54`. Późniejsza rutyna `$753A` sprawdza `$3E`: przy 1 przeskakuje nad czyszczeniem; przy 0 `$754D` zeruje co trzeci bajt slotu sprite'a, w tym te sześć bajtów. Chociaż kod CPU nie odczytuje ponownie tego regionu jako bufora trasy, VIC bezpośrednio skanuje te same bajty jako bitmapę sprite'a — wcześniejszy wniosek „brak odczytów, więc brak efektu obrazu” był błędny.
 
-Walidacja: `npm run build`, `npx tsc --noEmit`, `npm run test:trainers`, `npm run test:product`, `npm run test:c64:delivery-raster`, `npm run test:c64:blocked-switch`, `npm run test:spawn-protection`, `npm run test:turbo:engine` oraz `git diff --check` przeszły.
+Kontrolowany ślad oryginalnego 6502 na sąsiednich historycznych poziomach:
+
+| Poziom | Rekord / `$3E` | Po narodzinach | Wynik po aktualizacjach `$750E` |
+|---|---:|---|---|
+| 78 | `1 / 1` | sześć bajtów glifu niezerowych | pozostają po 160 aktualizacjach |
+| 79 | `0 / 0` | te same sześć bajtów glifu niezerowych | wyzerowane przy aktualizacji 81 |
+
+Powtórz: `python3 tools/c64_goal_display_flag_audit.py`. Jest to kontrolowany ślad pamięci kodu 6502, nie cyklo-dokładny capture VIC; pokazuje jednak rzeczywistą różnicę sprite RAM między historycznymi planszami, a nie wniosek z nazwy pola. Zatem hipoteza użytkownika o czasowo wyłączonym literowym glifie celu na wybranych planszach jest potwierdzona.
+
+## Stan implementacji portu
+
+Port zachowuje oddzielne pojęcia: ustawienie `destInfo` steruje literą celu w pociągu, a pierścień portowy (jeśli włączony jako funkcja UI) jest osobnym elementem. Obecny renderer bramkuje glif bezpośrednio wartością `destInfo`, co ukrywa go już przy narodzinach; źródłowy C64 najpierw zapisuje glif, a na planszach z flagą 0 czyści go przy późniejszej rutynie. Nie twierdzę więc, że ta część jest już 1:1. Wymaga przeniesienia źródłowego cyklu czyszczenia w czasie działania gry, zamiast utożsamiać go z natychmiastowym wyłączeniem.

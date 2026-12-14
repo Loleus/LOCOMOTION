@@ -189,16 +189,21 @@ w tej samej komórce w obu modelach.
   w kampanii nie wystepuje ani jeden przypadek, w ktorym HD musialby wybrac
   wyjscie BFS. Regula BFS HD dotyczy tylko 36 planszow edytora, ktore nie
   pochodza z oryginalu.
-- **Wspolczynnik `$3E`** z rekordu poziomu i czyszczenie bufora trasy w
-  `$7540` nie maja ustalonego znaczenia.
-  **Rozstrzygniete 50i30: `$3E` ma dokladnie jedno znaczenie.** W calym
-  osiągalnym kodzie flaga `$3E` jest zapisywana tylko w `$6A6A` (z rekordu
-  poziomu, przez `$19`) i czytana tylko w `$753A`. `$753A` porownuje ja
-  z 1: przy `$3E = 1` `$7540` **nie zeruje** bufora trasy, przy `$3E = 0`
-  zeruje go. W kampanii `$3E = 1` na **98 poziomach**, `$3E = 0` na
-  **10 poziomach** (79-81, 88-90, 97-99, 107). Skoro bufor nie jest
-  nigdzie czytany, `$3E` nie ma wplywu na zachowanie gry w oryginale —
-  jest flaga obrazu albo pozostaloscia wersji programu.
+- **Flaga `$3E` (`ZIEL-ANZEIGE`) i bufor sprite'a celu.** Korekta wcześniejszego
+  wniosku z 50i30: brak odczytów CPU bufora nie oznacza braku efektu obrazu —
+  trzecia kolumna rekordu sprite'a jest bezpośrednio czytana przez VIC.
+  Inicjalizator `$6A6A` kopiuje pole z offsetu `$0F` rekordu o stride `$18`
+  do `$3E`; jedyne odczytanie flagi jest w `$753A`. Przy wartości 0 rutyna
+  `$754D` zeruje co trzeci bajt slotu pociągu, w tym sześć bajtów glifu celu,
+  a przy wartości 1 omija czyszczenie. `$6AE5` wcześniej zapisuje glif do
+  `$0E45,$0E48,$0E4B,$0E4E,$0E51,$0E54` przez `$6B63`.
+  `python3 tools/c64_goal_display_flag_audit.py` sprawdza rekord→`$3E` dla
+  wszystkich **108** poziomów i wykonuje kontrolowany ślad na parach 78/79:
+  na 78 (`$3E=1`) bajty glifu pozostają, a na 79 (`$3E=0`) znikają przy
+  81. wywołaniu `$750E`. W historycznej kampanii opcja jest wyłączona na
+  79–81, 88–90, 97–99 i 107 (10 plansz), a włączona na pozostałych 98.
+  To potwierdza per-planszowy efekt widoczności glifu, nie pierścień portowy.
+  Probe jest śladem instrukcji/memory, nie cyklo-dokładnym rasterem VIC.
 
 ## Zgodnosci HD
 
