@@ -4306,3 +4306,22 @@ compare the port's natural frame selection and Y anchor to the original's
 natural IRQ/VIC capture at the corresponding route/tick, and make the unwanted
 pixels disappear through correct pose/frame behavior—not clipping or masking.
 The original-cause question remains open; no production renderer change.
+
+50i115 (2026-12-08), gameplay raster IRQ timing lead. Per the user's
+correction, the crop investigation is closed and was not resumed. Added
+`tools/c64_gameplay_irq_timing_audit.py` and
+`tools/C64_GAMEPLAY_IRQ_TIMING_AUDIT.md`: from source-initialized level RAM,
+the harness reaches the `$EA` compare, executes the real `$6DC0` handler via
+`$6DBE`, and records writes through a balanced RTI. For level 1/seed 1/control
+0, this handler path spans 13,372 PAL cycles (212.25 lines), with 72 bitmap-
+range writes, 17 screen-RAM writes, 34 VIC writes, and 9 Color RAM writes. It
+writes bitmap RAM before frame wrap and continues screen/color/VIC updates
+after wrap; `$D019` acknowledge and `$D012=$EA` rearm occur around line 133,
+just before RTI at line 134. Repeated level 1/seed 2, level 2/seed 1, and
+level 10/seed 1 traces take 13,362–13,399 cycles. This is a concrete source
+IRQ timing lead, not yet proof of which pixels are visible or the cause of the
+port difference: the scanline CPU omits sprite DMA/badline steals and VIC
+pixel fetch, and the harness does not model the authentic game mainline/display
+setup or render a frame. Next raster work should connect this handler path to
+a natural gameplay runtime and compare VIC-visible output; don't treat the
+controlled trace as a final visual diagnosis.
