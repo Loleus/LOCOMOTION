@@ -135,6 +135,8 @@ export class Engine {
   private sourceSpawnCount: number
   private readonly onSourceSpawn?: (count: number) => void
   private sourceLogicTickCount = 0
+  /** PAL IRQ frames since this Engine began, used for the $6AE5->$7283 handoff. */
+  private sourceVideoFrameCount = 0
   /** Source births occur after the movement path on their PAL frame. */
   private sourceBodyVisibleAtTick = 1
   /** Shorten empty scheduler-only startup waits; source-oracle runs opt out. */
@@ -353,7 +355,12 @@ export class Engine {
       destLetter: this.level.stations[dest].letter,
       c64PaletteIndex: this.sourceSpawnCount,
       ...(c64Destination !== undefined
-        ? { c64BodyVisible: false, c64BodyVisibleAtTick: this.sourceBodyVisibleAtTick }
+        ? {
+            c64SpritePositioned: false,
+            c64SpritePositionedAtFrame: this.sourceVideoFrameCount + 1,
+            c64BodyVisible: false,
+            c64BodyVisibleAtTick: this.sourceBodyVisibleAtTick,
+          }
         : {}),
       home: homeIdx,
       state: 'run',
@@ -648,6 +655,17 @@ export class Engine {
       // PAL frame comes after smooth motion up to this boundary and before
       // collision/cleanup/clock. No processor or sprite coordinates run here.
       for (let i = 0; i < videoFrames; i++) {
+        // $6AE5 enables the slot and writes its blank-frame destination glyph,
+        // but VIC X/Y are not projected until $7283 on the next raster IRQ.
+        // Keep the newborn completely invisible for its birth frame, then
+        // reveal the positioned glyph; body RAM still waits for $750E below.
+        this.sourceVideoFrameCount++
+        for (const robot of this.robots) {
+          if (robot.c64SpritePositioned === false &&
+              (robot.c64SpritePositionedAtFrame ?? Infinity) <= this.sourceVideoFrameCount) {
+            robot.c64SpritePositioned = true
+          }
+        }
         // $6D96 formats counters before $6BAF/$6AB3 and source movement.
         // Smooth HD may already have delivered in this slice; compensate
         // until the next source logic boundary processes that delivery.

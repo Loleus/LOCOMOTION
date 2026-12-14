@@ -73,13 +73,19 @@ const topRobot = topEdgeEngine.robots[0]
 topRobot.edge = topEdge; topRobot.from = topStation.vertex; topRobot.to = topOther
 topRobot.t = 0.02; topRobot.rpX = 228; topRobot.rpY = 12; topRobot.bendN = 0
 topRobot.destLetter = 'B'; topRobot.dest = 1; topRobot.c64PaletteIndex = 0
-topRobot.c64BodyVisible = false; topRobot.holdT = 0
+topRobot.c64SpritePositioned = false; topRobot.c64BodyVisible = false; topRobot.holdT = 0
 const fullFrameCanvas: any = createCanvas(320, 200)
 fullFrameCanvas.dataset = {}; fullFrameCanvas.style = {}
 topEdgeEngine.robots.length = 0
 renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
 const withoutTrain = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data.slice()
 topEdgeEngine.robots.push(topRobot)
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+const beforeVicProjection = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+if (!beforeVicProjection.every((value, index) => value === withoutTrain[index])) {
+  throw new Error('full C64 render must keep a newborn sprite invisible until the next IRQ projects its VIC X/Y')
+}
+topRobot.c64SpritePositioned = true
 renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
 const withTrain = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
 const trainDelta: [number, number][] = []
@@ -95,7 +101,7 @@ if (trainDelta.length !== 24 || Math.min(...trainDelta.map(([x]) => x)) !== 238 
       const i = (y * 320 + x) * 4
       return withTrain[i] !== 255 || withTrain[i + 1] !== 255 || withTrain[i + 2] !== 255
     })) {
-  throw new Error(`full C64 render at A's screen edge must add only the 24 clipped-in B glyph pixels at x=238..243,y=0..5; got ${JSON.stringify(trainDelta)}`)
+  throw new Error(`after VIC projection, full C64 render must add only the 24 clipped-in B glyph pixels at x=238..243,y=0..5; got ${JSON.stringify(trainDelta)}`)
 }
 console.log('Full C64 render at top-edge A station adds exactly 24 destination-glyph pixels at x=238..243,y=0..5; static screen and dynamic layer stay aligned')
 

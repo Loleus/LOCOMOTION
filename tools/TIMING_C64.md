@@ -711,12 +711,19 @@ birth at divider 3 (A3). These are controlled examples, not a claim about
 hardware raster phase for every session.
 
 The Authentic C64 renderer previously drew body and destination glyph on the
-materialization frame. It now renders the source glyph alone until the first
-future logic/movement boundary, then enables the source-authored body while
-the hold continues. HD rendering and collision/active-slot timing are
-unchanged. `npm run test:c64:spawn-visibility` compares actual IRQ cases,
-checks glyph-only birth pixels and the Engine's divider-gated transition,
-and runs the source VIC raster audit; A1 body-vs-VIC parity remains 0 pixels.
+materialization frame. The natural IRQ captures split initialization into two
+visible phases: the birth IRQ writes the glyph into sprite RAM but leaves the
+slot's VIC X/Y at zero, so the full source sprite layer contains no train at
+its station; the next IRQ's `$7283` writes X/Y and exposes exactly 24 pixels of
+the destination glyph at `(118..123, 96..101)`, still with no body. The source
+body then appears on the first future `$750E` movement step (one PAL frame
+later in the controlled A1/A2 traces, two at A3). The port now mirrors these
+stages: hide the whole train through its birth frame, reveal the glyph after
+the next PAL frame, and reveal the source-authored body only on the movement
+tick. HD rendering and collision/active-slot timing are unchanged.
+`npm run test:c64:spawn-visibility` asserts the full source sprite captures,
+port birth-frame invisibility, next-frame glyph placement and divider-gated
+body transition, then runs the source VIC raster audit.
 
 The flashing station letter and the train's destination glyph are different
 things. The flash marks the **departure station** in bitmap RAM. The train's

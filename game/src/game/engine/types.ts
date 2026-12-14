@@ -20,7 +20,10 @@ export interface Robot {
   dest: number // station idx destination
   destLetter: string
   c64PaletteIndex?: number // $6B93 spawn-color sequence for authentic C64 sprites
-  /** $6AE5 starts at blank frame $34; show body after its first future $750E tick. */
+  /** $6AE5 starts at blank frame $34; $7283 positions it on the next PAL IRQ. */
+  c64SpritePositioned?: boolean
+  c64SpritePositionedAtFrame?: number
+  /** Body bytes appear on the first future $750E path step, after positioning. */
   c64BodyVisible?: boolean
   c64BodyVisibleAtTick?: number
   home: number // station idx where spawned

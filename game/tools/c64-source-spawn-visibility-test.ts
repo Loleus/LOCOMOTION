@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
+import { resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { Engine } from '../src/game/engine/Engine'
 import { C64_PALETTE_RGB, drawC64Train } from '../src/game/render/c64Train'
@@ -17,6 +19,33 @@ assert.deepEqual(rows.map(r => [r.level, r.divider, r.birth.animation, r.firstBo
   [2, 2, 0x34, 1, 0x20],
   [3, 3, 0x34, 2, 0x20],
 ])
+
+// Full source IRQ captures expose a separate initialization stage: the
+// materialization IRQ writes the glyph RAM while VIC X/Y are still zero, so
+// there is no train at the station yet. The following IRQ projects X/Y and
+// exposes only the destination glyph; the body remains blank until $750E.
+async function sourceSpritePixels(capture: string): Promise<[number, number][]> {
+  const image = await loadImage(resolve(process.cwd(), `../tools/visuals/c64-game-first-natural-train-${capture}.png`))
+  const canvas = createCanvas(image.width, image.height)
+  const ctx = canvas.getContext('2d')
+  ctx.drawImage(image, 0, 0)
+  const data = ctx.getImageData(0, 0, image.width, image.height).data
+  const pixels: [number, number][] = []
+  for (let y = 0; y < image.height; y++) for (let x = 0; x < image.width; x++) {
+    if (x >= 11 && x <= 17 && y >= 8 && y <= 20) continue // source mouse cursor
+    const offset = (y * image.width + x) * 4
+    if (data[offset + 3] && (data[offset] || data[offset + 1] || data[offset + 2])) pixels.push([x, y])
+  }
+  return pixels
+}
+const birthIrqSpritePixels = await sourceSpritePixels('first-irq-sprites')
+const positionedSpritePixels = await sourceSpritePixels('first-visible-sprites')
+assert.equal(birthIrqSpritePixels.length, 0, 'source birth IRQ shows no sprite at the station before VIC X/Y projection')
+assert.equal(positionedSpritePixels.length, 24, 'next source IRQ exposes only the 24-pixel destination glyph')
+assert.deepEqual([
+  Math.min(...positionedSpritePixels.map(([x]) => x)), Math.max(...positionedSpritePixels.map(([x]) => x)),
+  Math.min(...positionedSpritePixels.map(([, y]) => y)), Math.max(...positionedSpritePixels.map(([, y]) => y)),
+], [118, 123, 96, 101])
 
 // In this controlled original A1 trace, the target changes after the station
 // warning starts. $6AE5 materializes using the then-current global target.
@@ -58,6 +87,7 @@ const spawn = (engine as unknown as {
 assert.equal(spawn.call(engine, 0, 1), true)
 const robot = engine.robots[0]
 assert.equal(robot.destLetter, 'B', 'controlled A1 materialization uses the current B destination')
+assert.equal(robot.c64SpritePositioned, false, '$6AE5 has not yet been followed by the next-IRQ $7283 VIC X/Y projection')
 assert.equal(robot.c64BodyVisible, false, 'source $34 birth frame hides the locomotive body')
 assert.ok((robot.holdT ?? 0) > 3, 'the body becomes visible while the source train is still held at its station')
 
@@ -66,14 +96,21 @@ const ctx = {
   fillStyle: '',
   fillRect(x: number, y: number, w: number, h: number) { painted.push({ color: this.fillStyle, rect: [x, y, w, h] }) },
 } as unknown as CanvasRenderingContext2D
-const render = () => drawC64Train(ctx, robot, 60, 108, 0, -1, true, robot.c64BodyVisible !== false)
+const render = () => drawC64Train(ctx, robot, 60, 108, 0, -1,
+  robot.c64SpritePositioned !== false,
+  robot.c64SpritePositioned !== false && robot.c64BodyVisible !== false)
 const hasPixel = (rect: number[]) => painted.some(p => JSON.stringify(p.rect) === JSON.stringify(rect))
 render()
-assert.ok(hasPixel([70, 96, 2, 1]) && hasPixel([72, 96, 2, 1]), 'the destination-B top row is visible alone in the birth frame')
-assert.ok(!hasPixel([54, 95, 2, 1]), 'no body pixel is drawn in the blank $34 frame')
+assert.equal(painted.length, 0, 'the birth IRQ writes sprite RAM but the port must not place the glyph before VIC X/Y are initialized')
 
 engine.step(0.02)
-assert.equal(robot.c64BodyVisible, false, 'half an A1 logic period is not enough to advance the source frame')
+assert.equal(robot.c64SpritePositioned, true, 'the next PAL IRQ performs the source $7283 VIC X/Y projection')
+assert.equal(robot.c64BodyVisible, false, 'sprite is positioned but still has source blank frame $34')
+painted.length = 0
+render()
+assert.ok(hasPixel([70, 96, 2, 1]) && hasPixel([72, 96, 2, 1]), 'the next-IRQ frame shows only the destination-B glyph')
+assert.ok(!hasPixel([54, 95, 2, 1]), 'no body pixel is drawn in the blank $34 frame')
+
 engine.step(0.02)
 assert.equal(robot.c64BodyVisible, true, 'the body appears on the next source movement tick')
 assert.ok((robot.holdT ?? 0) > 3, 'showing the body does not wait out the 80-tick station hold')
@@ -83,4 +120,4 @@ assert.ok(hasPixel([54, 95, 2, 1]), 'the body appears at the source anchor after
 assert.ok(hasPixel([72, 96, 2, 1]), 'the destination glyph stays in its source lane')
 assert.equal(painted.find(p => JSON.stringify(p.rect) === JSON.stringify([72, 96, 2, 1]))?.color, C64_PALETTE_RGB[1], 'the glyph keeps the source shared-color pixel')
 
-console.log('C64 birth frame $34 shows only its destination glyph; $6AE5 uses the then-current target after warnings; source frame $20 body appears on the next divider-gated movement tick')
+console.log('C64 train init: birth IRQ has no visible sprite before $7283; next PAL IRQ shows only the destination glyph; $20 body waits for the next divider-gated $750E step')

@@ -460,7 +460,10 @@ export function renderFrame(
     const stationPosition = stationRenderPosition(level, x, y, c64Mode)
     x = stationPosition.x
     y = stationPosition.y
-    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len, engine.params.destInfo, r.c64BodyVisible !== false, sourceTurnFrame)
+    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len,
+      engine.params.destInfo && r.c64SpritePositioned !== false,
+      r.c64SpritePositioned !== false && r.c64BodyVisible !== false,
+      sourceTurnFrame)
     else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
   }
 
