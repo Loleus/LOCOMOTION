@@ -1,9 +1,7 @@
 /**
  * Locomotion audio facade — jelly_lifting soundEngine behind the `music` API.
- * NOTHING plays on its own: the audio context opens only when an audio
- * toggle is PRESSED (setSettings in App, inside the click call stack) —
- * iOS keeps the context closed until a real gesture, so the press IS the
- * required unlock. Every page open starts music OFF and fx OFF.
+ * The audio context opens on an explicit audio toggle or the first gesture
+ * after restoring an enabled preference — iOS keeps it closed until gesture.
  */
 import { soundEngine } from './soundEngine'
 

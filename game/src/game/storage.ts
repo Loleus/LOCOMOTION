@@ -164,9 +164,8 @@ export function loadSave(): SaveData {
       players.push(active)
     }
     return {
-      // SESSION AUDIO ALWAYS STARTS OFF: musicOn/sfxOn are session toggles —
-      // only the press itself opens the audio context (iOS keeps it closed
-      // until a gesture), so saved ON values are never restored on page open
+      // Keep user preferences across reloads; audio resumes on the next user
+      // gesture so browsers with autoplay restrictions can unlock the context.
       settings: {
         ...DEFAULTS.settings,
         ...storedSettings,
@@ -176,8 +175,8 @@ export function loadSave(): SaveData {
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),
         crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.7),
-        musicOn: false,
-        sfxOn: false,
+        musicOn: src.settings?.musicOn === true,
+        sfxOn: src.settings?.sfxOn === true,
       },
       maxLevel: Math.max(1, Math.min(MAX_LEVELS, (src as { maxLevel?: number }).maxLevel ?? 1)),
       progress: {

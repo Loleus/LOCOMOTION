@@ -9,7 +9,7 @@ const local = {
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: local })
 
 const defaults = loadSave()
-if (defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
+if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.7 ||
     JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify({
       color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
@@ -23,13 +23,14 @@ store.set('locobots-save-v2', JSON.stringify({
   settings: {
     graphicsMode: 'hd', crtEnabled: false,
     crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35,
+    musicOn: true, sfxOn: true,
     graphicsPalette: 'green', crtColorMode: 'mono',
   },
 }))
 const saved = loadSave().settings
 if (saved.graphicsMode !== 'hd' || saved.crtEnabled ||
     !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35 ||
-    saved.crtColorMode !== 'mono' || 'graphicsPalette' in saved) {
+    saved.crtColorMode !== 'mono' || !saved.musicOn || !saved.sfxOn || 'graphicsPalette' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
 

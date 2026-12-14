@@ -288,7 +288,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     return (
       <button
         key={id}
-        className={`pbtn ${piece === id && armed ? 'on' : ''}`}
+        className={`pbtn ${piece === id && armed ? 'on' : ''} ${id.startsWith('t-') || id === 'cross' ? 'pbtnSwitch' : ''}`}
         title={p.label}
         aria-label={p.label}
         onClick={() => {

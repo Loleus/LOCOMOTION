@@ -92,9 +92,10 @@
   max-height: calc(100vh - 250px); overflow-y: auto;
 }
 .edPalClear { grid-column: span 4; }
-.pbtn { padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
+.pbtn { position: relative; padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
 .pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }
+.pbtnSwitch::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; background: rgba(198, 90, 17, 0.9); box-shadow: 0 0 0 2px rgba(25, 10, 4, 0.85); pointer-events: none; }
 .pbtnErase { font-size: 30px; color: #6d1703; line-height: 62px; width: 64px; height: 64px; text-align: center; display: inline-block; }
 
 /* the "empty slot" left where the palette sat — press to bring it back */

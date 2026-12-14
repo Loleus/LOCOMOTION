@@ -172,6 +172,7 @@ export default function App() {
   const cursorRef = useRef<{ x: number; y: number } | null>(null)
   const hoverRef = useRef(-1)
   const saveRef = useRef(save)
+  const audioPrefsUnlockedRef = useRef(false)
   saveRef.current = save
 
   // Live changes in the pause/settings screen apply to the current run.
@@ -185,6 +186,26 @@ export default function App() {
   useEffect(() => {
     if (engineRef.current) engineRef.current.sfxEnabled = save.settings.sfxOn
   }, [save.settings.sfxOn, screen, run])
+
+  // Persisted audio preferences are restored, but wait for a real gesture to
+  // unlock Web Audio on browsers that block autoplay.
+  useEffect(() => {
+    if (audioPrefsUnlockedRef.current || (!save.settings.musicOn && !save.settings.sfxOn)) return
+    const unlockAudio = () => {
+      if (audioPrefsUnlockedRef.current) return
+      audioPrefsUnlockedRef.current = true
+      window.removeEventListener('pointerdown', unlockAudio)
+      window.removeEventListener('keydown', unlockAudio)
+      if (saveRef.current.settings.musicOn) music.start()
+      else if (saveRef.current.settings.sfxOn) music.unlockSfx()
+    }
+    window.addEventListener('pointerdown', unlockAudio)
+    window.addEventListener('keydown', unlockAudio)
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio)
+      window.removeEventListener('keydown', unlockAudio)
+    }
+  }, [save.settings.musicOn, save.settings.sfxOn])
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -710,12 +731,16 @@ export default function App() {
     // context closed until a real gesture, so the toggle press IS the
     // required unlock; it must run inside this click call stack (both sound
     // UIs — the menu bar and USTAWIENIA — funnel through setSettings).
-    // Nothing plays on its own: every page open starts music OFF + fx OFF.
     if (s.musicOn !== undefined) {
-      if (s.musicOn) music.start()
-      else music.stop()
+      if (s.musicOn) {
+        music.start()
+        audioPrefsUnlockedRef.current = true
+      } else music.stop()
     }
-    if (s.sfxOn === true) music.unlockSfx()
+    if (s.sfxOn === true) {
+      music.unlockSfx()
+      audioPrefsUnlockedRef.current = true
+    }
     setSave((prev) => {
       const next = { ...prev, settings: { ...prev.settings, ...s } }
       persist(next)
