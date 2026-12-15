@@ -3,6 +3,7 @@ import {
   ORIGINAL_GAMEPLAY_SID_EFFECTS,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
+  TRAIN_AMBIENT_OUTPUT_GAIN,
   type SidEffectId,
 } from './sidEffectsData'
 
@@ -12,7 +13,6 @@ const TRAIN_FRAMES_PER_CHUNK = 2
 const TRAIN_CHUNK_SECONDS = TRAIN_FRAMES_PER_CHUNK / TRAIN_LOOP_PLAYBACK_HZ
 const TRAIN_LOOKAHEAD_SECONDS = 0.12
 const TRAIN_SCHEDULER_INTERVAL_MS = 50
-const TRAIN_AMBIENT_GAIN = 5.5
 const SILENT_PSID = (() => {
   // A tiny Locomotion-independent PSID image with inert init/play RTS routines.
   // WebSid needs a running player clock; the original driver writes the SID
@@ -192,7 +192,7 @@ class SidEffectsPlayer {
     const now = context.currentTime
     gain.gain.cancelScheduledValues(now)
     gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(TRAIN_AMBIENT_GAIN, now + 0.045)
+    gain.gain.linearRampToValueAtTime(TRAIN_AMBIENT_OUTPUT_GAIN, now + 0.045)
   }
 
   private fillTrainQueue(): void {

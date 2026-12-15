@@ -6,6 +6,7 @@ import {
   TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
+  TRAIN_AMBIENT_OUTPUT_GAIN,
   SOURCE_EVENT_BY_EFFECT,
   sourceTrainFrequencyHigh,
 } from '../src/game/audio/sidEffectsData'
@@ -22,6 +23,7 @@ const core = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, SID_FRAME_SAMP
 core.selectSubtune(1)
 core.startManual()
 
+const effectRmsAtSharedBus: number[] = []
 for (const id of [1, 2, 3, 4] as const) {
   const writes = ORIGINAL_GAMEPLAY_SID_EFFECTS[id]
   if (!writes.length || writes[0][0] !== 0) throw new Error(`SID SFX ${id} has no frame-zero writes`)
@@ -53,6 +55,7 @@ for (const id of [1, 2, 3, 4] as const) {
     }
   }
   const rms = Math.sqrt(energy / sampleCount)
+  effectRmsAtSharedBus.push(rms * 0.85) // same AudioContext bus gain as the train layer
   if (!(peak > 0.01) || !(rms > 0.001)) {
     throw new Error(`SID SFX ${id} (${SOURCE_EVENT_BY_EFFECT[id]}) rendered silent PCM: peak=${peak}, rms=${rms}`)
   }
@@ -107,3 +110,54 @@ if (!(trainPeak > 0.01) || !(trainRms > 0.001)) {
   throw new Error(`Original train loop rendered silent PCM: peak=${trainPeak}, rms=${trainRms}`)
 }
 console.log(`SID train loop $7F59: ${ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length} steps at ${TRAIN_LOOP_PLAYBACK_HZ} Hz = ${trainLoopSeconds.toFixed(3)}s/cycle, peak ${trainPeak.toFixed(3)}, RMS ${trainRms.toFixed(3)}`)
+
+// VICE gameplay PCM, averaged over stable intervals where the other SID voices
+// had no gate: count 2 -> RMS 0.005386, count 3 -> RMS 0.008078. Render the
+// same source registers through WebSID and the app's master/train gains.
+async function renderTrainCountRms(count: number): Promise<number> {
+  const sid = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
+  sid.selectSubtune(1)
+  sid.startManual()
+  for (let register = 0; register < 25; register++) sid.writeRegister(register, 0)
+  sid.writeRegister(0x17, 0xa1)
+  sid.writeRegister(0x18, 0x5f)
+  sid.writeRegister(0x04, 0x80)
+  sid.writeRegister(0x06, count << 4)
+  sid.writeRegister(0x04, 0x81)
+
+  const samplesPerCycle = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length * trainFrameSamples
+  const measuredCycle = new Float32Array(samplesPerCycle)
+  const frame = new Float32Array(trainFrameSamples)
+  for (let cycle = 0; cycle < 4; cycle++) {
+    for (let step = 0; step < ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length; step++) {
+      const cutoff = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN[step]
+      sid.writeRegister(0x01, sourceTrainFrequencyHigh(cutoff))
+      sid.writeRegister(0x16, cutoff)
+      sid.render(frame)
+      if (cycle === 3) measuredCycle.set(frame, step * trainFrameSamples)
+    }
+  }
+  let energy = 0
+  for (const sample of measuredCycle) {
+    const routed = sample * 0.85 * TRAIN_AMBIENT_OUTPUT_GAIN
+    energy += routed * routed
+  }
+  return Math.sqrt(energy / measuredCycle.length)
+}
+
+const trainCount2Rms = await renderTrainCountRms(2)
+const trainCount3Rms = await renderTrainCountRms(3)
+const viceTrainCount2Rms = 0.0053858
+const viceTrainCount3Rms = 0.0080775
+const withinViceCalibration = (actual: number, expected: number) => Math.abs(actual / expected - 1) <= 0.08
+if (!withinViceCalibration(trainCount2Rms, viceTrainCount2Rms) || !withinViceCalibration(trainCount3Rms, viceTrainCount3Rms)) {
+  throw new Error(`Train loop output is not VICE-level matched: count 2 RMS ${trainCount2Rms}, count 3 RMS ${trainCount3Rms}`)
+}
+if (trainCount3Rms >= Math.min(...effectRmsAtSharedBus)) {
+  throw new Error(`Train loop count-3 RMS ${trainCount3Rms} should remain below the quietest rendered SFX RMS ${Math.min(...effectRmsAtSharedBus)}`)
+}
+const trainPerCountRatio = trainCount3Rms / trainCount2Rms
+if (Math.abs(trainPerCountRatio - 1.5) > 0.05) {
+  throw new Error(`Train reservation-to-level slope should match source $D406 sustain scaling (1.5x from 2 to 3), got ${trainPerCountRatio}x`)
+}
+console.log(`SID train level after app gains: count 2 RMS ${trainCount2Rms.toFixed(5)}, count 3 RMS ${trainCount3Rms.toFixed(5)}; VICE targets ${viceTrainCount2Rms}/${viceTrainCount3Rms}; gain ${TRAIN_AMBIENT_OUTPUT_GAIN}x`)

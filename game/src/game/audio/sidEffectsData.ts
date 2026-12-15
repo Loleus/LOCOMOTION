@@ -76,6 +76,8 @@ export const C64_PAL_CYCLES_PER_FRAME = 312 * 63
 export const TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE = 25
 export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME *
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE
+/** Calibrated against VICE PCM; unlike the effects, WebSID's train path needs a 2x level match. */
+export const TRAIN_AMBIENT_OUTPUT_GAIN = 2
 
 /** `$7DAB/$7DB3`: zero cutoff writes $D401=0, nonzero writes $D401=$FF. */
 export function sourceTrainFrequencyHigh(cutoff: number): number {
