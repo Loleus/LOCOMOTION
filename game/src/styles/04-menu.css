@@ -724,15 +724,15 @@ display: inline-block;
 }
 
 .gameTop {
-  position: absolute;
-  top: 0;
+  position: fixed;
+  top: 10px;
   left: 0;
   right: 0;
   z-index: 11;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px;
+  padding: 0 10px;
   pointer-events: none;
   background: transparent;
 }
@@ -870,7 +870,7 @@ display: inline-block;
   }
 
   .gameTop {
-    padding: 10px;
+    padding: 0 10px;
   }
 
   .gameTop .gtRight {

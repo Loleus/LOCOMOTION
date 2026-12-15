@@ -4669,3 +4669,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i145 (2026-12-08): keep the language switcher visible across every non-game menu flow (home, settings, instructions, scores, editor, C64 intro/menu), rather than only the home card. The source C64 intro now exits immediately on mouse-down or Space; Escape and natural playback completion remain supported. No extra in-game copy added.
 
 50i146 (2026-12-08): honor the logo’s top-left slot by hiding language flags on the editor screen. Keep flags on the other menu-operation screens. Align the right-side controls at 10px from the top/right edge across screens; on short landscape game view keep all control icons in a single horizontal row instead of stacking vertically.
+
+50i147 (2026-12-08): user reports the gameplay controls still render lower than the menu fullscreen button. Cause: `.gameTop` was positioned absolutely inside the game wrapper, whose top offset differs by screen; make it viewport-fixed at the same 10px top line as the menu fullscreen button, with zero vertical padding.
