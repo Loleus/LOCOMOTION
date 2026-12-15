@@ -104,6 +104,10 @@ class MusicEngine {
     this.syncMusicMode()
   }
 
+  setTrainCount(count: number) {
+    sidEffects.setTrainCount(count)
+  }
+
   get isPlaying(): boolean {
     if (!this.audioEnabled) return false
     return this.c64SoundEnabled ? sidMusic.isPlaying() : soundEngine.isMusicPlaying()

@@ -254,6 +254,7 @@ export class Engine {
     this.pendingResult = null
     this.pausedFrom = 'running'
     this.phase = 'running'
+    this.syncTrainSound()
   }
 
   setPhase(p: Phase) {
@@ -264,6 +265,11 @@ export class Engine {
       p = this.pausedFrom === 'resolving' ? 'resolving' : 'running'
     }
     this.phase = p
+    this.syncTrainSound()
+  }
+
+  private syncTrainSound() {
+    music.setTrainCount(this.phase === 'running' ? this.liveCount() : 0)
   }
 
   /** Toggle only the switch in the selected tile. */
@@ -410,6 +416,7 @@ export class Engine {
     let firstSlice = true
     if (left <= 0 || this.phase !== 'running') {
       this.stepSlice(left, firstSlice)
+      this.syncTrainSound()
       this.events.onTick()
       return
     }
@@ -426,6 +433,7 @@ export class Engine {
       left -= slice
       firstSlice = false
     }
+    this.syncTrainSound()
     this.events.onTick()
   }
 

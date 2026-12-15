@@ -1,5 +1,9 @@
 import { WebSid6581Core, type SidProfile } from './webSid6581Core'
-import { ORIGINAL_GAMEPLAY_SID_EFFECTS, type SidEffectId } from './sidEffectsData'
+import {
+  ORIGINAL_GAMEPLAY_SID_EFFECTS,
+  ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
+  type SidEffectId,
+} from './sidEffectsData'
 
 const SID_CLOCK_HZ = 50
 const SID_RELEASE_TAIL_FRAMES = 36
@@ -25,6 +29,9 @@ class SidEffectsPlayer {
   private pageHidden = false
   private pendingEffect: SidEffectId | null = null
   private source: AudioBufferSourceNode | null = null
+  private trainSource: AudioBufferSourceNode | null = null
+  private trainGain: GainNode | null = null
+  private trainCount = 0
 
   private getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null
@@ -36,8 +43,12 @@ class SidEffectsPlayer {
     const gain = context.createGain()
     gain.gain.value = 0.85
     gain.connect(context.destination)
+    const trainGain = context.createGain()
+    trainGain.gain.value = 0
+    trainGain.connect(gain)
     this.context = context
     this.gain = gain
+    this.trainGain = trainGain
     this.loadCore(context.sampleRate)
     return context
   }
@@ -54,6 +65,7 @@ class SidEffectsPlayer {
       core.setProfile(this.profile)
       core.selectSubtune(1)
       core.startManual()
+      if (this.enabled && !this.pageHidden && this.trainCount > 0) this.startTrainLoop()
       if (this.enabled && !this.pageHidden && this.pendingEffect !== null) {
         const effect = this.pendingEffect
         this.pendingEffect = null
@@ -71,6 +83,69 @@ class SidEffectsPlayer {
     try { this.source.stop() } catch { /* already ended */ }
     try { this.source.disconnect() } catch { /* already disconnected */ }
     this.source = null
+  }
+
+  private renderTrainLoop(count: number): Float32Array {
+    const context = this.context!
+    const core = this.core!
+    const samplesPerFrame = Math.max(1, Math.round(context.sampleRate / SID_CLOCK_HZ))
+    const pattern = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN
+    const pcm = new Float32Array(pattern.length * samplesPerFrame)
+
+    for (let register = 0; register < 25; register++) core.writeRegister(register, 0)
+    core.writeRegister(0x17, 0xa1) // original $D417 routing/resonance
+    core.writeRegister(0x18, 0x5f) // original $D418 filter + volume
+    core.writeRegister(0x04, 0x80) // reset the loop voice gate
+    core.writeRegister(0x06, Math.min(15, count) << 4) // $7DD1: reserved count * 16
+    core.writeRegister(0x04, 0x81) // original triangle voice, gate on
+
+    for (let frame = 0; frame < pattern.length; frame++) {
+      const cutoff = pattern[frame]
+      core.writeRegister(0x01, cutoff === 0 ? 0xff : 0x00) // $7DB3 / $7DAB
+      core.writeRegister(0x16, cutoff) // $7DB7
+      const start = frame * samplesPerFrame
+      core.render(pcm.subarray(start, start + samplesPerFrame))
+    }
+    return pcm
+  }
+
+  private stopTrainLoop(): void {
+    const source = this.trainSource
+    if (!source) return
+    const context = this.context
+    const now = context?.currentTime ?? 0
+    const gain = this.trainGain?.gain
+    if (gain && context) {
+      gain.cancelScheduledValues(now)
+      gain.setValueAtTime(gain.value, now)
+      gain.linearRampToValueAtTime(0, now + 0.018)
+    }
+    source.onended = () => { try { source.disconnect() } catch { /* already disconnected */ } }
+    try { source.stop(now + 0.02) } catch { /* already ended */ }
+    this.trainSource = null
+  }
+
+  private startTrainLoop(): void {
+    const context = this.context
+    const core = this.core
+    const gain = this.trainGain
+    if (!context || !core || !gain || context.state !== 'running' || !this.enabled || this.pageHidden || this.trainCount <= 0) return
+
+    this.stopTrainLoop()
+    const pcm = this.renderTrainLoop(this.trainCount)
+    const buffer = context.createBuffer(1, pcm.length, context.sampleRate)
+    buffer.getChannelData(0).set(pcm)
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.loop = true
+    source.connect(gain)
+    this.trainSource = source
+
+    const startAt = context.currentTime + 0.02
+    gain.gain.cancelScheduledValues(context.currentTime)
+    gain.gain.setValueAtTime(0, context.currentTime)
+    gain.gain.linearRampToValueAtTime(3.3, startAt + 0.025)
+    source.start(startAt)
   }
 
   private renderEffect(effect: SidEffectId): Float32Array {
@@ -103,7 +178,14 @@ class SidEffectsPlayer {
   public unlockFromUserGesture(): void {
     if (this.pageHidden) return
     const context = this.getAudioContext()
-    if (context?.state === 'suspended') void context.resume().catch(() => {})
+    if (!context) return
+    if (context.state === 'suspended') {
+      void context.resume().then(() => {
+        if (this.enabled && this.trainCount > 0 && !this.trainSource) this.startTrainLoop()
+      }).catch(() => {})
+    } else if (this.enabled && this.trainCount > 0 && !this.trainSource) {
+      this.startTrainLoop()
+    }
   }
 
   public setEnabled(enabled: boolean): void {
@@ -111,12 +193,33 @@ class SidEffectsPlayer {
     if (!enabled) {
       this.pendingEffect = null
       this.stopSource()
+      this.stopTrainLoop()
+    } else if (this.trainCount > 0 && this.context?.state === 'running' && !this.trainSource) {
+      this.startTrainLoop()
     }
   }
 
   public setProfile(profile: SidProfile): void {
+    if (this.profile === profile) return
     this.profile = profile
     this.core?.setProfile(profile)
+    if (this.trainCount > 0 && this.enabled) {
+      this.stopTrainLoop()
+      this.startTrainLoop()
+    }
+  }
+
+  public setTrainCount(count: number): void {
+    const next = Math.max(0, Math.min(15, Math.floor(count)))
+    if (next === this.trainCount) return
+    this.trainCount = next
+    if (!this.enabled || this.pageHidden) return
+    if (next === 0) {
+      this.stopTrainLoop()
+      return
+    }
+    if (this.core && this.context?.state === 'running') this.startTrainLoop()
+    else if (this.context) this.loadCore(this.context.sampleRate)
   }
 
   public play(effect: SidEffectId): void {
@@ -151,13 +254,20 @@ class SidEffectsPlayer {
     if (hidden) {
       this.pendingEffect = null
       this.stopSource()
+      this.stopTrainLoop()
       this.core?.stop()
       if (this.context?.state === 'running') void this.context.suspend().catch(() => {})
     } else if (this.enabled) {
       const context = this.getAudioContext()
       if (context?.state === 'suspended') {
-        void context.resume().then(() => this.core?.startManual()).catch(() => {})
-      } else this.core?.startManual()
+        void context.resume().then(() => {
+          this.core?.startManual()
+          if (this.trainCount > 0 && !this.trainSource) this.startTrainLoop()
+        }).catch(() => {})
+      } else {
+        this.core?.startManual()
+        if (this.trainCount > 0 && !this.trainSource) this.startTrainLoop()
+      }
     }
   }
 }
