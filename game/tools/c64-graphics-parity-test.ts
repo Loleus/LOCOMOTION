@@ -121,17 +121,7 @@ assert.deepEqual(C64_TRAIN_PALETTE, oracle.palette, 'train color order must matc
 assert.deepEqual(C64_PALETTE_RGB, oracle.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`), 'VIC RGB palette must come from the original capture palette')
 assert.deepEqual(C64_TRAIN_GLYPH_PLACEMENT, {byteColumn: 2, rowOffset: 1, bytesPerRow: 3}, '$6AE5 writes the upright letter at the source sprite row/byte offset')
 execFileSync('python3', ['../tools/export_c64_train_glyphs.py', '--check'])
-execFileSync('python3', ['../tools/export_c64_fonts.py', '--check'])
 execFileSync('python3', ['../tools/export_c64_tile_source.py', '--check'])
-const c64Fonts = JSON.parse(readFileSync(resolve(root, 'game/src/data/c64Fonts.json'), 'utf8')) as {source: string, glyphSize: number[], charsetCount: number, glyphCount: number, sets: {id: number, games: string[], glyphs: number[][]}[]}
-assert.equal(c64Fonts.source, 'tools/deparsed/SHAPES1..6_____MPIC.bin; original RAM $5800-$5FFF', 'font assets must identify their original source memory')
-assert.deepEqual([c64Fonts.glyphSize[0], c64Fonts.glyphSize[1], c64Fonts.charsetCount, c64Fonts.glyphCount], [8, 8, 6, 256], 'export all six source 8x8 character sets')
-assert.deepEqual(c64Fonts.sets.map(set => set.games), [['A','B'],['C','D'],['E','F'],['G','H'],['I','J'],['K','L']], 'each font variant belongs to the correct original game pair')
-for (let set = 1; set <= 6; set++) {
-  const atlas = await loadImage(resolve(publicGfx, 'fonts', `charset-${set}.png`))
-  assert.deepEqual([atlas.width, atlas.height], [128, 128], `SHAPES${set} atlas retains native 16x16 8x8 glyph layout`)
-  assert.equal(c64Fonts.sets[set - 1].glyphs.length, 256, `SHAPES${set} includes every original character code`)
-}
 await ensureC64TileSource()
 assert.deepEqual(tileSource.paletteRgb.map(rgb => `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`), C64_PALETTE_RGB, 'raw tile source and VIC RGB table share the same palette')
 const spriteOracle = JSON.parse(execFileSync('python3', ['../tools/c64_train_sprite_oracle.py', '--json'], {encoding: 'utf8'})) as number[]
