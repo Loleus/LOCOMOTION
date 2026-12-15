@@ -858,6 +858,16 @@ export class Engine {
     }
   }
 
+  /** Fractional progress through the PAL logic interval for smooth rendering.
+   * Source pose/frame updates remain tick-accurate; visual motion can advance
+   * between those updates instead of holding and snapping at 25 Hz. */
+  c64RenderTickFraction(alpha = 0): number {
+    const divider = this.params.tick > 0 ? Math.round(this.params.tick * 100) : 2
+    const ticksPerSecond = 50 / divider
+    const projected = this.clockTickElapsed + Math.max(0, Math.min(1, alpha)) * (TICK_MS / 1000) * ticksPerSecond
+    return projected - Math.floor(projected)
+  }
+
   private sfx(fn: () => void) {
     if (this.sfxEnabled) fn()
   }

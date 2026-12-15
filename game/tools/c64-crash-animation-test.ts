@@ -62,6 +62,17 @@ for (let row = 0; row < 21; row++) for (let column = 0; column < 24; column++) {
   const at = ((26 - 10 + row) * 56 + 28 - 8 + column) * 4
   assert.deepEqual(Array.from(pixels.slice(at, at + 4)), expected ? [...expected.slice(1).match(/.{2}/g)!.map(v => parseInt(v, 16)), 255] : [0, 0, 0, 0], `source VIC frame $21 pixel ${column},${row}`)
 }
+const fractionalCanvas = createCanvas(56, 52), fractionalCtx = fractionalCanvas.getContext('2d')
+sprite.direction = 0x02
+// At 75% of the PAL tick the one-pixel recoil must be projected forward from
+// the current pose, not interpolated against stale `previousX` on a 60 Hz alpha.
+drawC64CrashTrain(fractionalCtx as unknown as CanvasRenderingContext2D, sprite, 0.75)
+const fractionalPixels = fractionalCtx.getImageData(0, 0, 56, 52).data
+for (let y = 0; y < 52; y++) for (let x = 0; x < 56; x++) {
+  const expected = x > 0 ? pixels.slice((y * 56 + x - 1) * 4, (y * 56 + x) * 4) : [0, 0, 0, 0]
+  const actual = fractionalPixels.slice((y * 56 + x) * 4, (y * 56 + x + 1) * 4)
+  assert.deepEqual(Array.from(actual), Array.from(expected), 'fractional PAL recoil advances continuously to the next one-pixel pose')
+}
 const events = {onDeliver(){}, onCrash(){}, onTick(){}, onLevelClear(){}, onGameOver(){}}
 const engine = new Engine(1, 0, events, () => 0.8, {c64CollisionGeometry:true, infiniteTime:true})
 engine.sourceTrafficEnabled = false
@@ -74,7 +85,10 @@ internals.crash(first, second)
 assert.equal(engine.c64CrashSprites.length, 2, 'a real campaign collision queues both source sprites')
 assert.deepEqual(engine.c64CrashSprites.map(sprite => sprite.frame), [0x20, 0x20], 'the immediate collision render begins on corrected source frame $20')
 engine.setPhase('running')
-engine.step(0.04)
+engine.step(0.01)
+assert.ok(Math.abs(engine.c64RenderTickFraction() - 0.25) < 1e-9, 'renderer exposes fractional progress within the 25 Hz PAL logic interval')
+assert.ok(Math.abs(engine.c64RenderTickFraction(1) - (0.25 + 25 / 60)) < 1e-9, 'render alpha projects PAL progress from the 60 Hz simulation step')
+engine.step(0.03)
 assert.deepEqual(engine.c64CrashSprites.map(sprite => sprite.frame), [0x21, 0x21], 'production engine starts source animation on its first logic tick')
 assert.deepEqual(engine.c64CrashSprites.map(sprite => sprite.direction), [0x09, 0x06], 'production collision uses a paired opposite recoil')
 for (let tick = 1; tick < 32; tick++) engine.step(0.04)
