@@ -1,7 +1,7 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Build 50i153 — tempo pętli SID wyliczone z cykli PAL
-`$7D80` wykonuje jeden krok na IRQ ramki PAL. Przy 312 × 63 cyklach i 985,248 cyklach CPU/s daje to 50.12454 Hz; 31 kroków trwa 0.61846 s. Usunięto zgadywane 75 Hz; build ID podniesiono, by wymusić odświeżenie przeglądarki i service workera.
+## Build 50i154 — loop zsynchronizowany z ruchem pociągu
+Oryginalny `$7D80` przesuwa wzorzec raz na PAL IRQ: 50.12454 Hz. Sprawdzony prosty kafel ma 24 kroki ruchu; w turbo to 24 ramki PAL. Tempo portu wyliczone z proporcji 31 kroków SID / 24 kroki kafla wynosi 64.74420 Hz, czyli 0.47881 s na pętlę. To jawna synchronizacja loopu z ruchem, a nie twierdzenie, że oryginalny IRQ zapisuje SID z tą częstotliwością. Build ID odświeża cache.
 
 ## Aktualny silnik kampanii (50i23)
 

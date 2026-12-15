@@ -69,10 +69,18 @@ export const ORIGINAL_TRAIN_LOOP_FILTER_PATTERN = [
   0x40, 0x30, 0x20, 0x10, 0x00, 0x00, 0x00,
 ] as const
 
-/** Source PAL timing: one train-pattern step per 312-line × 63-cycle frame. */
+/** PAL timing and straight-track movement cadence measured from the source. */
 export const C64_PAL_CPU_CYCLES_PER_SECOND = 985_248
 export const C64_PAL_CYCLES_PER_FRAME = 312 * 63
-export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
+export const C64_STRAIGHT_TILE_MOVEMENT_TICKS = 24
+/**
+ * Match the 31-step train loop to one 24-pixel tile at C64 turbo cadence
+ * (one movement tick per PAL frame). This derives the requested pace from the
+ * source train movement, instead of guessing an arbitrary Hz multiplier.
+ */
+export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND /
+  C64_PAL_CYCLES_PER_FRAME * ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length /
+  C64_STRAIGHT_TILE_MOVEMENT_TICKS
 
 export const SOURCE_EVENT_BY_EFFECT: Readonly<Record<SidEffectId, string>> = {
   1: '$7168 collision',

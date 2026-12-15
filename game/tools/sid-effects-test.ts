@@ -3,6 +3,7 @@ import {
   ORIGINAL_GAMEPLAY_SID_EFFECTS,
   C64_PAL_CPU_CYCLES_PER_SECOND,
   C64_PAL_CYCLES_PER_FRAME,
+  C64_STRAIGHT_TILE_MOVEMENT_TICKS,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
   SOURCE_EVENT_BY_EFFECT,
@@ -60,16 +61,17 @@ for (const id of [1, 2, 3, 4] as const) {
 if (ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length !== 31) {
   throw new Error('Original train SID loop should run 31 frames before its $FF terminator')
 }
-const expectedPalRate = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
-if (TRAIN_LOOP_PLAYBACK_HZ !== expectedPalRate) {
-  throw new Error(`Train-loop rate must match one step per C64 PAL frame (${expectedPalRate} Hz), got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
+const expectedLoopRate = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME *
+  ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / C64_STRAIGHT_TILE_MOVEMENT_TICKS
+if (TRAIN_LOOP_PLAYBACK_HZ !== expectedLoopRate) {
+  throw new Error(`Train-loop rate must sync 31 SID steps to ${C64_STRAIGHT_TILE_MOVEMENT_TICKS} turbo tile ticks (${expectedLoopRate} Hz), got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
 }
 const trainFrameSamples = Math.max(1, Math.round(SAMPLE_RATE / TRAIN_LOOP_PLAYBACK_HZ))
-const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length * C64_PAL_CYCLES_PER_FRAME /
+const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_PLAYBACK_HZ
+const expectedTileSeconds = C64_STRAIGHT_TILE_MOVEMENT_TICKS * C64_PAL_CYCLES_PER_FRAME /
   C64_PAL_CPU_CYCLES_PER_SECOND
-const expectedLoopSeconds = 31 * 312 * 63 / 985_248
-if (Math.abs(trainLoopSeconds - expectedLoopSeconds) > 1e-12) {
-  throw new Error(`31 SID writes at PAL cycle timing should complete in ${expectedLoopSeconds} seconds, got ${trainLoopSeconds}`)
+if (Math.abs(trainLoopSeconds - expectedTileSeconds) > 1e-12) {
+  throw new Error(`31-step SID cycle should match the ${C64_STRAIGHT_TILE_MOVEMENT_TICKS}-frame turbo tile (${expectedTileSeconds} seconds), got ${trainLoopSeconds}`)
 }
 const trainCore = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
 trainCore.selectSubtune(1)

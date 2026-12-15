@@ -119,7 +119,7 @@
     "test:trainers": "esbuild tools/trainers-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/trainers-test.mjs && node node_modules/.tmp/trainers-test.mjs",
     "test:bank-scores": "esbuild tools/bank-scores-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/bank-scores-test.mjs && node node_modules/.tmp/bank-scores-test.mjs",
     "test:all": "bash tools/run-all-tests.sh",
-    "test:c64:tile-trace": "esbuild tools/c64-tile-trace-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-tile-trace.mjs && node node_modules/.tmp/c64-tile-trace.mjs",
+    "test:c64:tile-trace": "esbuild tools/c64-tile-trace-test.ts --bundle --platform=node --loader:.sid=file --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-tile-trace.mjs && node node_modules/.tmp/c64-tile-trace.mjs",
     "test:c64:graphics": "esbuild tools/c64-graphics-parity-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-graphics-parity.mjs && node node_modules/.tmp/c64-graphics-parity.mjs",
     "test:c64:train-turn": "esbuild tools/c64-train-turn-animation-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-train-turn-animation.mjs && node node_modules/.tmp/c64-train-turn-animation.mjs",
     "test:c64:crash-animation": "esbuild tools/c64-crash-animation-test.ts --bundle --platform=node --format=esm --external:@napi-rs/canvas --outfile=node_modules/.tmp/c64-crash-animation.mjs && node node_modules/.tmp/c64-crash-animation.mjs",
