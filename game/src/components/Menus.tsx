@@ -273,23 +273,26 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               onClick={() => selectBank(bank)}>{bank}</button>
           ))}
         </div>
-        <div className="wgrid3 audioControlRow menuAudioRow">
-          <button type="button" disabled={!save.settings.audioOn}
-            className={`wbtn menuMusic ${save.settings.audioOn && save.settings.musicOn ? 'on-cyan' : 'muted'}`}
-            aria-pressed={save.settings.audioOn && save.settings.musicOn}
-            aria-label={`${tx('MUZYKA')} ${save.settings.audioOn && save.settings.musicOn ? tx('ON') : tx('OFF')}`}
-            onClick={() => setSettings({ musicOn: !save.settings.musicOn })}>{tx('MUZYKA')}</button>
-          <button type="button"
-            className={`wbtn menuAudioPower ${save.settings.audioOn ? 'on-green' : 'muted'}`}
-            aria-pressed={save.settings.audioOn}
-            onClick={() => setSettings({ audioOn: !save.settings.audioOn })}>
-            {tx('AUDIO')} {save.settings.audioOn ? tx('ON') : tx('OFF')}
-          </button>
-          <button type="button" disabled={!save.settings.audioOn}
-            className={`wbtn menuSfx ${save.settings.audioOn && save.settings.sfxOn ? 'on-cyan' : 'muted'}`}
-            aria-pressed={save.settings.audioOn && save.settings.sfxOn}
-            aria-label={`${tx('FX')} ${save.settings.audioOn && save.settings.sfxOn ? tx('ON') : tx('OFF')}`}
-            onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}>{tx('FX')}</button>
+        <div className="wgroup menuAudioGroup">
+          <div className="wgroupTitle">{tx('AUDIO')}</div>
+          <div className="wgrid3 audioControlRow menuAudioRow">
+            <button type="button" disabled={!save.settings.audioOn}
+              className={`wbtn menuMusic ${save.settings.audioOn && save.settings.musicOn ? 'on-cyan' : 'muted'}`}
+              aria-pressed={save.settings.audioOn && save.settings.musicOn}
+              aria-label={`${tx('MUZYKA')} ${save.settings.audioOn && save.settings.musicOn ? tx('ON') : tx('OFF')}`}
+              onClick={() => setSettings({ musicOn: !save.settings.musicOn })}>{tx('MUZYKA')}</button>
+            <button type="button"
+              className={`wbtn menuAudioPower ${save.settings.audioOn ? 'on-green' : 'muted'}`}
+              aria-pressed={save.settings.audioOn}
+              onClick={() => setSettings({ audioOn: !save.settings.audioOn })}>
+              {tx('AUDIO')} {save.settings.audioOn ? tx('ON') : tx('OFF')}
+            </button>
+            <button type="button" disabled={!save.settings.audioOn}
+              className={`wbtn menuSfx ${save.settings.audioOn && save.settings.sfxOn ? 'on-cyan' : 'muted'}`}
+              aria-pressed={save.settings.audioOn && save.settings.sfxOn}
+              aria-label={`${tx('FX')} ${save.settings.audioOn && save.settings.sfxOn ? tx('ON') : tx('OFF')}`}
+              onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}>{tx('FX')}</button>
+          </div>
         </div>
 
         <div className="wgrid3">
