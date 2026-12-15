@@ -244,9 +244,9 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   }
 }
 
-/** Rasterize source multicolor pixels directly onto the output backing store.
- * World-space motion is quantized only to physical canvas pixels (not the
- * 312x192 source grid), preserving hard palette edges without subpixel AA. */
+/** Composite a cached source sprite at its fractional output position. The
+ * backing-store filter smooths motion below one output pixel; CRT phosphor and
+ * scanlines are applied afterward to the complete frame. */
 function drawPackedByteAtScale(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number,
   trainColor: string, scaleX: number, scaleY: number): void {
   const y0 = Math.round(y * scaleY)
@@ -280,6 +280,13 @@ function cachedC64SpriteRaster(ctx: CanvasRenderingContext2D, frame: readonly nu
       raster = owner.createElement('canvas')
       raster.width = 24
       raster.height = 21
+    } else {
+      try {
+        const CanvasConstructor = ctx.canvas.constructor as unknown as new (width: number, height: number) => HTMLCanvasElement
+        raster = new CanvasConstructor(24, 21)
+      } catch {
+        raster = null
+      }
     }
   }
   if (!raster) return null
@@ -300,14 +307,11 @@ function cachedC64SpriteRaster(ctx: CanvasRenderingContext2D, frame: readonly nu
 
 function drawCachedSpriteAtScale(ctx: CanvasRenderingContext2D, raster: C64SpriteRaster, x: number, y: number,
   scaleX: number, scaleY: number): void {
-  const dx = Math.round(x * scaleX), dy = Math.round(y * scaleY)
-  const dw = Math.max(1, Math.round((x + 24) * scaleX) - dx)
-  const dh = Math.max(1, Math.round((y + 21) * scaleY) - dy)
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.imageSmoothingEnabled = false
+  ctx.imageSmoothingEnabled = true
   ctx.globalAlpha = 1
-  ctx.drawImage(raster, dx, dy, dw, dh)
+  ctx.drawImage(raster, x * scaleX, y * scaleY, 24 * scaleX, 21 * scaleY)
   ctx.restore()
 }
 
