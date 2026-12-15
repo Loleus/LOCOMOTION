@@ -1,7 +1,10 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i166 — game exit is independent of train-audio cleanup
+`leaveGame()` wcześniej wywoływało `music.setTrainCount(0)` synchronicznie przed wyzerowaniem `engineRef` i zmianą ekranu; ścieżka zatrzymania aktywnego train-loop mogła więc przerwać obsługę kliknięcia MENU. Teraz nawigacja oraz odłączenie silnika są wykonywane przed best-effort cleanup audio, którego wyjątek jest przechwytywany. Nie zmieniono plików implementacji audio ani branch. Build i testy type/pointer przechodzą; potwierdzenie kliknięć w przeglądarce nadal wymagane.
+
 ## Build 50i165 — settings screen preserves the active run
-Ustawienia nadal zamrażają symulację przez odmontowanie pętli gry, ale wejście do nich nie zmienia już fazy silnika na `paused`. Wcześniejsze `Engine.setPhase('paused')` wywoływało `syncTrainSound()` i zerowało rezerwację stacji; powrót do gry rozpoczynał ponownie pętlę dźwięku. Przyciski MENU/ustawień pozostają aktywne podczas bieżącej rozgrywki, a faza HUD jest synchronizowana przy starcie poziomu. Nie zmieniono plików implementacji audio ani CSS warstw. Build i testy type/pointer przechodzą; ręczna interakcja w przeglądarce nadal do potwierdzenia.
+Ustawienia nadal zamrażają symulację przez odmontowanie pętli gry, ale wejście do nich nie zmienia już fazy silnika na `paused`. Wcześniejsze `Engine.setPhase('paused')` wywoływało `syncTrainSound()` i zerowało rezerwację stacji; powrót do gry rozpoczynał ponownie pętlę dźwięku. Przyciski MENU/ustawień pozostają aktywne podczas bieżącej rozgrywki, a faza HUD jest synchronizowana przy starcie poziomu. Nie zmieniono plików implementacji audio. Build i testy type/pointer przechodzą.
 
 ## Build 50i164 — gameplay HUD controls
 Build 50i164 identyfikował aktualizację klienta po zmianie UI, aby aplikacja 50i163 odświeżyła cache. HUD synchronizuje fazę przy starcie poziomu; MENU/ustawienia nie są blokowane przez cache HUD. Ręczne kliknięcia w przeglądarce wymagają potwierdzenia.

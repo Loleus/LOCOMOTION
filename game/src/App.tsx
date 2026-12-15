@@ -469,12 +469,19 @@ export default function App() {
   }, [run, startLevel])
 
   const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
-    music.setTrainCount(0)
+    // Commit the navigation first and detach the engine before touching audio.
+    // A train-loop cleanup error must never swallow the MENU button click or
+    // leave the running engine able to enqueue another loop chunk.
     engineRef.current = null
     setRun(null)
     setSummary(null)
     setGameOver(null)
     setScreen(destination)
+    try {
+      music.setTrainCount(0)
+    } catch (error) {
+      console.error('[game] Could not stop train audio while leaving the game:', error)
+    }
   }, [])
 
   // The corner logo is an explicit escape to the app's main menu, even when
