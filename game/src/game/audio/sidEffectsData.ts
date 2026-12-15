@@ -79,6 +79,14 @@ export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CY
 /** Calibrated against VICE PCM; unlike the effects, WebSID's train path needs a 2x level match. */
 export const TRAIN_AMBIENT_OUTPUT_GAIN = 2
 
+/** State-changing writes from `$7D80`: the noise gate stays set during play. */
+export function sourceTrainCountRegisterWrites(count: number): readonly (readonly [register: number, value: number])[] {
+  const reservations = Math.max(0, Math.min(15, Math.floor(count)))
+  return reservations === 0
+    ? [[0x01, 0]]
+    : [[0x06, reservations << 4]]
+}
+
 /** `$7DAB/$7DB3`: zero cutoff writes $D401=0, nonzero writes $D401=$FF. */
 export function sourceTrainFrequencyHigh(cutoff: number): number {
   return cutoff === 0 ? 0x00 : 0xff

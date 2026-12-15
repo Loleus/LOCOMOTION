@@ -38,11 +38,12 @@ class SidEffectsPlayer {
   private enabled = false
   private pageHidden = false
   private pendingEffect: SidEffectId | null = null
-  private source: AudioBufferSourceNode | null = null
+  private effectSources = new Map<AudioBufferSourceNode, GainNode>()
   private trainGain: GainNode | null = null
   private trainSources = new Set<AudioBufferSourceNode>()
   private trainTimer: number | null = null
   private nextTrainChunkTime = 0
+  private trainFadeInPending = false
   private trainCount = 0
 
   private getAudioContext(): AudioContext | null {
@@ -126,6 +127,13 @@ class SidEffectsPlayer {
         const now = context.currentTime
         if (this.nextTrainChunkTime < now - 0.025) this.nextTrainChunkTime = now + 0.02
         const startAt = Math.max(now + 0.005, this.nextTrainChunkTime)
+        if (this.trainFadeInPending && this.trainGain) {
+          const trainGain = this.trainGain.gain
+          trainGain.cancelScheduledValues(startAt)
+          trainGain.setValueAtTime(0, startAt)
+          trainGain.linearRampToValueAtTime(TRAIN_AMBIENT_OUTPUT_GAIN, startAt + 0.045)
+          this.trainFadeInPending = false
+        }
         source.start(startAt)
         this.nextTrainChunkTime = startAt + pcm.length / context.sampleRate
         this.fillTrainQueue()
@@ -144,11 +152,15 @@ class SidEffectsPlayer {
   }
 
   private stopSource(): void {
-    if (!this.source) return
-    this.source.onended = null
-    try { this.source.stop() } catch { /* already ended */ }
-    try { this.source.disconnect() } catch { /* already disconnected */ }
-    this.source = null
+    const context = this.context
+    if (!context || this.effectSources.size === 0) return
+    const now = context.currentTime
+    for (const [source, voiceGain] of this.effectSources) {
+      voiceGain.gain.cancelScheduledValues(now)
+      voiceGain.gain.setValueAtTime(voiceGain.gain.value, now)
+      voiceGain.gain.linearRampToValueAtTime(0, now + 0.008)
+      try { source.stop(now + 0.012) } catch { /* already ended */ }
+    }
   }
 
   private stopTrainLoop(): void {
@@ -161,6 +173,7 @@ class SidEffectsPlayer {
     this.trainGeneration++
     this.trainPendingChunks = 0
     this.nextTrainChunkTime = 0
+    this.trainFadeInPending = false
     const gain = this.trainGain?.gain
     if (gain && context) {
       gain.cancelScheduledValues(now)
@@ -192,7 +205,9 @@ class SidEffectsPlayer {
     const now = context.currentTime
     gain.gain.cancelScheduledValues(now)
     gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(TRAIN_AMBIENT_OUTPUT_GAIN, now + 0.045)
+    // Begin the fade at the first PCM buffer's exact start time, not before
+    // the worker has produced it (which left the first chunk already audible).
+    this.trainFadeInPending = true
   }
 
   private fillTrainQueue(): void {
@@ -304,14 +319,21 @@ class SidEffectsPlayer {
     buffer.getChannelData(0).set(pcm)
     const source = context.createBufferSource()
     source.buffer = buffer
-    source.connect(this.gain!)
-    this.source = source
+    const voiceGain = context.createGain()
+    voiceGain.gain.value = 1
+    voiceGain.connect(this.gain!)
+    source.connect(voiceGain)
+    this.effectSources.set(source, voiceGain)
     source.onended = () => {
-      if (this.source === source) this.source = null
+      this.effectSources.delete(source)
       try { source.disconnect() } catch { /* already disconnected */ }
+      try { voiceGain.disconnect() } catch { /* already disconnected */ }
     }
     // The original mailbox is serviced on the following 50 Hz IRQ tick.
-    source.start(context.currentTime + (1 / SID_CLOCK_HZ) + 0.005)
+    const startAt = context.currentTime + (1 / SID_CLOCK_HZ) + 0.005
+    voiceGain.gain.setValueAtTime(0, startAt)
+    voiceGain.gain.linearRampToValueAtTime(1, startAt + 0.004)
+    source.start(startAt)
   }
 
   public setPageHidden(hidden: boolean): void {

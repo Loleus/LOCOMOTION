@@ -7,6 +7,7 @@ import {
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
   TRAIN_AMBIENT_OUTPUT_GAIN,
+  sourceTrainCountRegisterWrites,
   SOURCE_EVENT_BY_EFFECT,
   sourceTrainFrequencyHigh,
 } from '../src/game/audio/sidEffectsData'
@@ -159,5 +160,9 @@ if (trainCount3Rms >= Math.min(...effectRmsAtSharedBus)) {
 const trainPerCountRatio = trainCount3Rms / trainCount2Rms
 if (Math.abs(trainPerCountRatio - 1.5) > 0.05) {
   throw new Error(`Train reservation-to-level slope should match source $D406 sustain scaling (1.5x from 2 to 3), got ${trainPerCountRatio}x`)
+}
+if (JSON.stringify(sourceTrainCountRegisterWrites(3)) !== JSON.stringify([[0x06, 0x30]]) ||
+    JSON.stringify(sourceTrainCountRegisterWrites(0)) !== JSON.stringify([[0x01, 0]])) {
+  throw new Error('Train-count updates must change D406 or silence D401 without retriggering the D404 noise gate')
 }
 console.log(`SID train level after app gains: count 2 RMS ${trainCount2Rms.toFixed(5)}, count 3 RMS ${trainCount3Rms.toFixed(5)}; VICE targets ${viceTrainCount2Rms}/${viceTrainCount3Rms}; gain ${TRAIN_AMBIENT_OUTPUT_GAIN}x`)

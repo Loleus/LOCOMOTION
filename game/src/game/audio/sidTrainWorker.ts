@@ -1,5 +1,10 @@
 import { WebSid6581Core, type SidProfile } from './webSid6581Core'
-import { ORIGINAL_TRAIN_LOOP_FILTER_PATTERN, TRAIN_LOOP_PLAYBACK_HZ, sourceTrainFrequencyHigh } from './sidEffectsData'
+import {
+  ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
+  TRAIN_LOOP_PLAYBACK_HZ,
+  sourceTrainCountRegisterWrites,
+  sourceTrainFrequencyHigh,
+} from './sidEffectsData'
 
 const FRAMES_PER_CHUNK = 2
 const SILENT_PSID = (() => {
@@ -58,14 +63,12 @@ function applyCount(next: number, sid: WebSid6581Core): void {
   const count = Math.max(0, Math.min(15, Math.floor(next)))
   activeCount = count
   if (count === appliedCount) return
-  if (count === 0) {
-    sid.writeRegister(0x01, 0)
-    appliedCount = 0
-    return
+  // The source keeps $D404=$81 gated while traffic is active. State-changing
+  // writes only silence D401 at zero or update D406 on a count transition;
+  // toggling the gate here retriggered the noise envelope and caused pops.
+  for (const [register, value] of sourceTrainCountRegisterWrites(count)) {
+    sid.writeRegister(register, value)
   }
-  sid.writeRegister(0x04, 0x80)
-  sid.writeRegister(0x06, count << 4) // source $7DD1 stores $7D06 * 16
-  sid.writeRegister(0x04, 0x81)
   appliedCount = count
 }
 
