@@ -65,12 +65,14 @@ for (let row = 0; row < 21; row++) for (let column = 0; column < 24; column++) {
 const crashStartCanvas = createCanvas(112, 104), crashBetweenCanvas = createCanvas(112, 104)
 sprite.direction = 0x02
 drawC64CrashTrainAtScale(crashStartCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, sprite, 2, 2, 0)
-drawC64CrashTrainAtScale(crashBetweenCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, sprite, 2, 2, 0.25)
+drawC64CrashTrainAtScale(crashBetweenCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, sprite, 2, 2, 0.5)
 const crashStartPixels = crashStartCanvas.getContext('2d').getImageData(0, 0, 112, 104).data
 const crashBetweenPixels = crashBetweenCanvas.getContext('2d').getImageData(0, 0, 112, 104).data
-assert.notDeepEqual(crashBetweenPixels, crashStartPixels, 'fractional PAL recoil is rendered between output-pixel positions')
-assert.ok(Array.from({length: crashBetweenPixels.length / 4}, (_, i) => crashBetweenPixels[i * 4 + 3])
-  .some(alpha => alpha > 0 && alpha < 255), 'crash motion interpolates below one output-pixel step')
+for (let y = 0; y < 104; y++) for (let x = 0; x < 112; x++) {
+  const expected = x > 0 ? crashStartPixels.slice((y * 112 + x - 1) * 4, (y * 112 + x) * 4) : [0, 0, 0, 0]
+  const actual = crashBetweenPixels.slice((y * 112 + x) * 4, (y * 112 + x + 1) * 4)
+  assert.deepEqual(Array.from(actual), Array.from(expected), 'fractional PAL recoil moves one crisp output pixel at 2x backing scale')
+}
 const events = {onDeliver(){}, onCrash(){}, onTick(){}, onLevelClear(){}, onGameOver(){}}
 const engine = new Engine(1, 0, events, () => 0.8, {c64CollisionGeometry:true, infiniteTime:true})
 engine.sourceTrafficEnabled = false

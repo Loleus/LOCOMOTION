@@ -199,12 +199,14 @@ const smoothTrainRobot = {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} a
 drawC64TrainAtScale(smoothTrainCanvas.getContext('2d') as unknown as CanvasRenderingContext2D,
   smoothTrainRobot, 24, 24, 2, 2, 1, 0, false, true, 0x2a)
 drawC64TrainAtScale(shiftedTrainCanvas.getContext('2d') as unknown as CanvasRenderingContext2D,
-  smoothTrainRobot, 24.25, 24, 2, 2, 1, 0, false, true, 0x2a)
+  smoothTrainRobot, 24.5, 24, 2, 2, 1, 0, false, true, 0x2a)
 const smoothTrainPixels = smoothTrainCanvas.getContext('2d').getImageData(0, 0, 96, 96).data
 const shiftedTrainPixels = shiftedTrainCanvas.getContext('2d').getImageData(0, 0, 96, 96).data
-assert.notDeepEqual(shiftedTrainPixels, smoothTrainPixels, 'a quarter-source-pixel move changes the raster below one output-pixel step')
-assert.ok(Array.from({length: shiftedTrainPixels.length / 4}, (_, i) => shiftedTrainPixels[i * 4 + 3])
-  .some(alpha => alpha > 0 && alpha < 255), 'sub-output-pixel movement is interpolated rather than snapped to the backing grid')
+for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) {
+  const expected = x > 0 ? smoothTrainPixels.slice((y * 96 + x - 1) * 4, (y * 96 + x) * 4) : [0, 0, 0, 0]
+  const actual = shiftedTrainPixels.slice((y * 96 + x) * 4, (y * 96 + x + 1) * 4)
+  assert.deepEqual(Array.from(actual), Array.from(expected), 'half-source-pixel motion shifts one crisp backing pixel without blended colors')
+}
 assert.ok(hasSourceTrainColor, 'source $71AF/$C875 body uses the C64 train color without interpolation')
 assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some(rgba => rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255 && rgba[3] === 255), 'the $6AE5 goal glyph is rendered separately from the body sprite')
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')
