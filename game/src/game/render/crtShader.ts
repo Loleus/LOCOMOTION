@@ -238,7 +238,6 @@ export class WozzleCrtOverlay {
     host: HTMLElement,
     sourceCanvas: HTMLCanvasElement,
     initialParams: CrtShaderParams,
-    forceCss = false,
   ) {
     this.host = host;
     this.sourceCanvas = sourceCanvas;
@@ -257,7 +256,7 @@ export class WozzleCrtOverlay {
       host.style.position = 'relative';
     }
 
-    if (forceCss || !this.initWebGL()) {
+    if (!this.initWebGL()) {
       this.initCssFallback();
     }
     this.applyVisibility();
@@ -516,7 +515,7 @@ export class WozzleCrtOverlay {
 const crtInstances = new WeakMap<HTMLCanvasElement, { effect: WozzleCrtOverlay; key: string }>()
 
 /** Apply the same CRT pass to an existing C64 source canvas, reusing its GL context. */
-export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams, forceCss = false): void {
+export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams): void {
   const host = canvas.parentElement
   if (!host) return
   const bounds = canvas.getBoundingClientRect()
@@ -525,10 +524,10 @@ export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams,
     c64PixelSize: params.c64PixelSize ?? Math.max(2, (bounds.height || canvas.clientHeight || canvas.height) / 200),
     c64OriginY: params.c64OriginY ?? bounds.top,
   }
-  const key = JSON.stringify([resolved, forceCss])
+  const key = JSON.stringify(resolved)
   let instance = crtInstances.get(canvas)
   if (!instance) {
-    const effect = new WozzleCrtOverlay(host, canvas, resolved, forceCss)
+    const effect = new WozzleCrtOverlay(host, canvas, resolved)
     instance = { effect, key }
     crtInstances.set(canvas, instance)
   } else if (instance.key !== key) {
