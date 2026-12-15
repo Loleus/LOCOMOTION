@@ -1,6 +1,8 @@
 import { WebSid6581Core } from '../src/game/audio/webSid6581Core'
 import {
   ORIGINAL_GAMEPLAY_SID_EFFECTS,
+  C64_PAL_CPU_CYCLES_PER_SECOND,
+  C64_PAL_CYCLES_PER_FRAME,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
   SOURCE_EVENT_BY_EFFECT,
@@ -58,13 +60,16 @@ for (const id of [1, 2, 3, 4] as const) {
 if (ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length !== 31) {
   throw new Error('Original train SID loop should run 31 frames before its $FF terminator')
 }
-if (TRAIN_LOOP_PLAYBACK_HZ !== 75) {
-  throw new Error(`Tuned train-loop playback should use 75 Hz, got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
+const expectedPalRate = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
+if (TRAIN_LOOP_PLAYBACK_HZ !== expectedPalRate) {
+  throw new Error(`Train-loop rate must match one step per C64 PAL frame (${expectedPalRate} Hz), got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
 }
 const trainFrameSamples = Math.max(1, Math.round(SAMPLE_RATE / TRAIN_LOOP_PLAYBACK_HZ))
-const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_PLAYBACK_HZ
-if (Math.abs(trainLoopSeconds - (31 / 75)) > 1e-9) {
-  throw new Error(`31 SID writes at 75 Hz should complete in ${31 / 75} seconds, got ${trainLoopSeconds}`)
+const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length * C64_PAL_CYCLES_PER_FRAME /
+  C64_PAL_CPU_CYCLES_PER_SECOND
+const expectedLoopSeconds = 31 * 312 * 63 / 985_248
+if (Math.abs(trainLoopSeconds - expectedLoopSeconds) > 1e-12) {
+  throw new Error(`31 SID writes at PAL cycle timing should complete in ${expectedLoopSeconds} seconds, got ${trainLoopSeconds}`)
 }
 const trainCore = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
 trainCore.selectSubtune(1)

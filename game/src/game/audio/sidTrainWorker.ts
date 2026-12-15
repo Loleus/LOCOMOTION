@@ -1,7 +1,7 @@
 import { WebSid6581Core, type SidProfile } from './webSid6581Core'
 import { ORIGINAL_TRAIN_LOOP_FILTER_PATTERN, TRAIN_LOOP_PLAYBACK_HZ } from './sidEffectsData'
 
-const FRAMES_PER_CHUNK = 3
+const FRAMES_PER_CHUNK = 2
 const SILENT_PSID = (() => {
   const bytes = new Uint8Array(126)
   bytes.set([0x50, 0x53, 0x49, 0x44, 0x00, 0x02, 0x00, 0x7c, 0x10, 0x00, 0x10, 0x00, 0x10, 0x01, 0x00, 0x01, 0x00, 0x01])

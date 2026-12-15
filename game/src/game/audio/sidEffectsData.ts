@@ -69,8 +69,10 @@ export const ORIGINAL_TRAIN_LOOP_FILTER_PATTERN = [
   0x40, 0x30, 0x20, 0x10, 0x00, 0x00, 0x00,
 ] as const
 
-/** User-tuned playback compromise: faster than source PAL 50 Hz, below the rejected 2x rate. */
-export const TRAIN_LOOP_PLAYBACK_HZ = 75
+/** Source PAL timing: one train-pattern step per 312-line × 63-cycle frame. */
+export const C64_PAL_CPU_CYCLES_PER_SECOND = 985_248
+export const C64_PAL_CYCLES_PER_FRAME = 312 * 63
+export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
 
 export const SOURCE_EVENT_BY_EFFECT: Readonly<Record<SidEffectId, string>> = {
   1: '$7168 collision',

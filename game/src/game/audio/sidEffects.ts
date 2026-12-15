@@ -8,7 +8,7 @@ import {
 
 const SID_CLOCK_HZ = 50
 const SID_RELEASE_TAIL_FRAMES = 36
-const TRAIN_FRAMES_PER_CHUNK = 3
+const TRAIN_FRAMES_PER_CHUNK = 2
 const TRAIN_CHUNK_SECONDS = TRAIN_FRAMES_PER_CHUNK / TRAIN_LOOP_PLAYBACK_HZ
 const TRAIN_LOOKAHEAD_SECONDS = 0.12
 const TRAIN_SCHEDULER_INTERVAL_MS = 50
@@ -89,8 +89,8 @@ class SidEffectsPlayer {
   }
 
   private ensureTrainWorker(sampleRate: number): void {
-    // SID sample generation stays on a worker so the tuned 75 Hz train stream
-    // never competes with the canvas/game loop on the UI thread.
+    // SID sample generation stays on a worker so the source-rate PAL train
+    // stream never competes with the canvas/game loop on the UI thread.
     if (this.trainWorker || typeof Worker === 'undefined') return
     try {
       const worker = new Worker(new URL('./sidTrainWorker.ts', import.meta.url), { type: 'module' })
