@@ -13,7 +13,7 @@ import { pushFallback, resetFallbacks, fallbackCount, fallbackAt, drawJunctionPa
 import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
-import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
+import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64Hud } from './c64Hud'
@@ -124,7 +124,6 @@ export function renderFrame(
   const scale = opts.scale
   const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
   canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
-  canvas.parentElement?.classList.toggle('gameC64ActiveViewport', c64Mode)
   canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
   const outputCtx = canvas.getContext('2d')!
   let ctx = outputCtx
@@ -137,8 +136,8 @@ export function renderFrame(
   // pixels, the CPU/GPU pays for all of them)
   let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-  const renderWidth = c64Mode ? C64_SCREEN_WIDTH : level.widthPx
-  const renderHeight = c64Mode ? C64_SCREEN_HEIGHT : level.heightPx
+  const renderWidth = c64Mode ? C64_ACTIVE_WIDTH : level.widthPx
+  const renderHeight = c64Mode ? C64_ACTIVE_HEIGHT : level.heightPx
   const w = Math.ceil(renderWidth * scale)
   const h = Math.ceil(renderHeight * scale)
   {
@@ -178,9 +177,9 @@ export function renderFrame(
   if (c64Mode) {
     // Draw source-authored pixels on the 312x192 active C64 raster. Drawing
     // these fillRects directly at `scale * dpr` (often fractional) antialiases
-    // edges and creates isolated switch/glyph pixels. Composite this cropped
-    // active layer to the complete output raster with nearest-neighbor, using
-    // the same stretch as the static background.
+    // edges and creates isolated switch/glyph pixels. Composite the matching
+    // active layer to the output with nearest-neighbor, preserving the exact
+    // proportions used by the static background.
     c64Raster = getC64DynamicRaster()
     ctx = c64Raster.getContext('2d')!
     ctx.setTransform(1, 0, 0, 1, 0, 0)

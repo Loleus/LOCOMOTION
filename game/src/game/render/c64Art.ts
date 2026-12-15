@@ -1,9 +1,10 @@
 /** Exact original C64 multicolor bitmap screens and tile sheets extracted
  *  from the game's bitmap, screen RAM and color RAM by tools/extract_tiles.py.
  *  Source captures stay intact at 320x200 for provenance. The browser renderer
- *  crops the original 312x192 active picture (39x24 cells) and scales it into
- *  the full gameplay viewport; the original right/bottom black bands are not
- *  part of the presentation. The 24x24 ROM tile sheets remain separate. */
+ *  crops the original 312x192 active picture (39x24 cells); gameplay fits that
+ *  raster proportionally to the stage, omitting the original right/bottom
+ *  black bands without distorting the image. The 24x24 ROM tile sheets remain
+ *  separate. */
 import { gfxUrl } from './assets'
 import { invalidateStatic } from './state'
 import type { LevelGraph } from '../level'

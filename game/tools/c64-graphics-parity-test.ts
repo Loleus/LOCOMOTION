@@ -59,9 +59,9 @@ borderCtx.fillRect(0, 0, 312, 192)
 borderCtx.fillStyle = '#000000'
 borderCtx.fillRect(312, 0, 8, 200)
 borderCtx.fillRect(0, 192, 320, 8)
-const croppedDisplay = createCanvas(320, 200)
-blitC64Raster(croppedDisplay.getContext('2d') as unknown as CanvasRenderingContext2D, borderFixture as unknown as HTMLCanvasElement, 320, 200, {x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT})
-assert.deepEqual([...croppedDisplay.getContext('2d').getImageData(319, 199, 1, 1).data], [0x55, 0xaa, 0x33, 255], 'the 8px source borders are cropped before the active image is scaled to the complete game viewport')
+const croppedDisplay = createCanvas(C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
+blitC64Raster(croppedDisplay.getContext('2d') as unknown as CanvasRenderingContext2D, borderFixture as unknown as HTMLCanvasElement, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT, {x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT})
+assert.deepEqual([...croppedDisplay.getContext('2d').getImageData(C64_ACTIVE_WIDTH - 1, C64_ACTIVE_HEIGHT - 1, 1, 1).data], [0x55, 0xaa, 0x33, 255], 'the 8px source borders are cropped and the 312x192 picture stays at native proportions')
 const nativeRaster = createCanvas(2, 2), nativeRasterCtx = nativeRaster.getContext('2d')
 const rasterPalette = ['#ff0000', '#00ff00', '#0000ff', '#ffff00']
 for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {

@@ -11,7 +11,7 @@ import {
   TurboGate,
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
+import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
@@ -233,12 +233,12 @@ export default function App() {
       const availW = stage.clientWidth
       const availH = stage.clientHeight
       if (availW < 40 || availH < 40) return // layout not settled yet: keep previous scale
-      // the board must span the full available height (no top/bottom bars):
-      // scale from height, clamped only by width; NO artificial margins - they
-      // used to leave 3-4px background strips ("black frame") around the board
+      // Fit the board proportionally within the available stage. C64's source
+      // border has already been cropped; this preserves its 312x192 aspect and
+      // avoids introducing any letterbox inside the active game raster.
       const c64Screen = saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
-      const fitWidth = c64Screen ? C64_SCREEN_WIDTH : engine.level.widthPx
-      const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
+      const fitWidth = c64Screen ? C64_ACTIVE_WIDTH : engine.level.widthPx
+      const fitHeight = c64Screen ? C64_ACTIVE_HEIGHT : engine.level.heightPx
       const s = Math.max(0.35, Math.min(availH / fitHeight, availW / fitWidth))
       if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
@@ -557,9 +557,9 @@ export default function App() {
     const rect = canvas.getBoundingClientRect()
     const level = engineRef.current?.level
     const c64Active = !!level && saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
-    // Map from the full-viewport stretched canvas back to the cropped native
-    // 39x24-cell C64 picture. Pointer targets stay attached to their source
-    // coordinates despite the independent horizontal/vertical display scale.
+    // The C64 canvas itself is proportionally fitted, so its bounding box has
+    // the same 312x192 aspect as the cropped raster. Map pointer positions
+    // directly back to the active source coordinates.
     const x = c64Active
       ? ((clientX - rect.left) / rect.width) * C64_ACTIVE_WIDTH
       : (clientX - rect.left) / scaleRef.current

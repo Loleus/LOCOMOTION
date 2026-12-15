@@ -12,15 +12,15 @@ import { drawStationDepots } from './depot'
 import { drawStationPlatforms } from './platform'
 import { drawSwitchMarkers } from './switchMarker'
 import { nrmKey, roundRect } from './util'
-import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH } from './c64Art'
+import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH } from './c64Art'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 
 
 export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd' | 'c64' = 'hd'): HTMLCanvasElement {
   const cv = document.createElement('canvas')
   const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
-  const renderWidth = c64Screen ? C64_SCREEN_WIDTH : level.widthPx
-  const renderHeight = c64Screen ? C64_SCREEN_HEIGHT : level.heightPx
+  const renderWidth = c64Screen ? C64_ACTIVE_WIDTH : level.widthPx
+  const renderHeight = c64Screen ? C64_ACTIVE_HEIGHT : level.heightPx
   const backingSize = c64Screen
     ? c64RasterBackingSize(renderWidth, renderHeight, scale)
     : { width: Math.ceil(renderWidth * scale), height: Math.ceil(renderHeight * scale) }
@@ -37,9 +37,9 @@ export function buildStatic(level: LevelGraph, scale: number, graphicsMode: 'hd'
     if (original) {
       ctx.imageSmoothingEnabled = false
       // Keep the archival 320x200 source capture untouched, but omit its
-      // right/bottom border from gameplay. Stretch the 312x192 active image
-      // across the complete 320x200 output raster; the dynamic layer uses the
-      // same crop/map so switches, trains and HUD remain exactly aligned.
+      // right/bottom border from gameplay. Copy the 312x192 active image at
+      // native proportions; fit the completed raster proportionally to the
+      // stage. The dynamic layer uses the same crop so overlays stay aligned.
       blitC64Raster(ctx, original, cv.width, cv.height, {
         x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
       })

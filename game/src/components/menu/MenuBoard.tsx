@@ -3,7 +3,7 @@
  *  started until START. Follows the level SELECT dropdown. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Engine, type EngineEvents } from '../../game/engine'
-import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, renderFrame, waitForC64Board } from '../../game/render'
+import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, renderFrame, waitForC64Board } from '../../game/render'
 import type { CrtShaderParams } from '../../game/render/crtShader'
 
 type Props = { levelIdx1: number; graphicsMode: 'hd' | 'c64'; crt: CrtShaderParams }
@@ -58,8 +58,8 @@ export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
     const availW = Math.max(200, window.innerWidth)
     const availH = Math.max(200, window.innerHeight)
     const c64Screen = graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
-    const fitWidth = c64Screen ? C64_SCREEN_WIDTH : engine.level.widthPx
-    const fitHeight = c64Screen ? C64_SCREEN_HEIGHT : engine.level.heightPx
+    const fitWidth = c64Screen ? C64_ACTIVE_WIDTH : engine.level.widthPx
+    const fitHeight = c64Screen ? C64_ACTIVE_HEIGHT : engine.level.heightPx
     const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
     try {
       renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, graphicsMode, crt })
