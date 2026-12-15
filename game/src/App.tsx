@@ -764,7 +764,7 @@ export default function App() {
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor' || screen === 'intro' || screen === 'c64-menu') {
     return (
       <>
-      <LanguageSwitcher language={save.settings.language} onChange={(language) => setSettings({ language })} />
+      {screen !== 'editor' && <LanguageSwitcher language={save.settings.language} onChange={(language) => setSettings({ language })} />}
       <FsButton />
       <Menus
         screen={screen}

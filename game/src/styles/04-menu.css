@@ -732,7 +732,7 @@ display: inline-block;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px;
+  padding: 10px;
   pointer-events: none;
   background: transparent;
 }
@@ -870,13 +870,13 @@ display: inline-block;
   }
 
   .gameTop {
-    padding: 2px 4px;
+    padding: 10px;
   }
 
-  /* the control chips sit in ONE vertical column under the logo chip */
   .gameTop .gtRight {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 3px;
     align-items: center;
   }
