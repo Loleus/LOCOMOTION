@@ -269,7 +269,13 @@ export class Engine {
   }
 
   private syncTrainSound() {
-    music.setTrainCount(this.phase === 'running' ? this.liveCount() : 0)
+    const activeReservationCount = this.phase !== 'running' ? 0
+      : this.traffic && this.sourceTrafficEnabled
+        // $6C24 reserves a slot when the station warning starts flashing; it
+        // remains occupied through movement and the source crash cleanup.
+        ? this.traffic.spawner.reserved
+        : this.liveCount()
+    music.setTrainCount(activeReservationCount)
   }
 
   /** Toggle only the switch in the selected tile. */

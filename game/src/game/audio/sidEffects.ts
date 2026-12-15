@@ -7,6 +7,10 @@ import {
 
 const SID_CLOCK_HZ = 50
 const SID_RELEASE_TAIL_FRAMES = 36
+const TRAIN_FRAMES_PER_CHUNK = 2
+const TRAIN_LOOKAHEAD_SECONDS = 0.12
+const TRAIN_SCHEDULER_INTERVAL_MS = 30
+const TRAIN_AMBIENT_GAIN = 5.5
 const SILENT_PSID = (() => {
   // A tiny Locomotion-independent PSID image with inert init/play RTS routines.
   // WebSid needs a running player clock; the original driver writes the SID
@@ -24,14 +28,20 @@ class SidEffectsPlayer {
   private gain: GainNode | null = null
   private core: WebSid6581Core | null = null
   private corePromise: Promise<void> | null = null
+  private trainCore: WebSid6581Core | null = null
+  private trainCorePromise: Promise<void> | null = null
   private profile: SidProfile = '6581-r2'
   private enabled = false
   private pageHidden = false
   private pendingEffect: SidEffectId | null = null
   private source: AudioBufferSourceNode | null = null
-  private trainSource: AudioBufferSourceNode | null = null
   private trainGain: GainNode | null = null
+  private trainSources = new Set<AudioBufferSourceNode>()
+  private trainTimer: number | null = null
+  private nextTrainChunkTime = 0
+  private trainFrameIndex = 0
   private trainCount = 0
+  private appliedTrainCount = 0
 
   private getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null
@@ -65,7 +75,6 @@ class SidEffectsPlayer {
       core.setProfile(this.profile)
       core.selectSubtune(1)
       core.startManual()
-      if (this.enabled && !this.pageHidden && this.trainCount > 0) this.startTrainLoop()
       if (this.enabled && !this.pageHidden && this.pendingEffect !== null) {
         const effect = this.pendingEffect
         this.pendingEffect = null
@@ -77,6 +86,25 @@ class SidEffectsPlayer {
     })
   }
 
+  private loadTrainCore(sampleRate: number): void {
+    if (this.trainCore || this.trainCorePromise) return
+    this.trainCorePromise = WebSid6581Core.create(
+      sampleRate,
+      SILENT_PSID,
+      Math.max(1, Math.round(sampleRate / SID_CLOCK_HZ)),
+    ).then((core) => {
+      this.trainCore = core
+      this.trainCorePromise = null
+      core.setProfile(this.profile)
+      core.selectSubtune(1)
+      core.startManual()
+      if (this.enabled && !this.pageHidden && this.trainCount > 0) this.startTrainLoop()
+    }).catch((error: unknown) => {
+      this.trainCorePromise = null
+      console.error('[Locomotion SID] Failed to initialize the original train SID loop:', error)
+    })
+  }
+
   private stopSource(): void {
     if (!this.source) return
     this.source.onended = null
@@ -85,22 +113,24 @@ class SidEffectsPlayer {
     this.source = null
   }
 
-  private renderTrainLoop(count: number): Float32Array {
+  private applyTrainCount(): void {
+    const core = this.trainCore
+    if (!core || this.trainCount <= 0 || this.trainCount === this.appliedTrainCount) return
+    core.writeRegister(0x04, 0x80) // source gates voice 1 off when its level changes
+    core.writeRegister(0x06, Math.min(15, this.trainCount) << 4) // $7DD1: $7D06 * 16
+    core.writeRegister(0x04, 0x81) // source reopens the triangle voice
+    this.appliedTrainCount = this.trainCount
+  }
+
+  private renderTrainChunk(): Float32Array {
     const context = this.context!
-    const core = this.core!
+    const core = this.trainCore!
     const samplesPerFrame = Math.max(1, Math.round(context.sampleRate / SID_CLOCK_HZ))
-    const pattern = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN
-    const pcm = new Float32Array(pattern.length * samplesPerFrame)
+    const pcm = new Float32Array(TRAIN_FRAMES_PER_CHUNK * samplesPerFrame)
 
-    for (let register = 0; register < 25; register++) core.writeRegister(register, 0)
-    core.writeRegister(0x17, 0xa1) // original $D417 routing/resonance
-    core.writeRegister(0x18, 0x5f) // original $D418 filter + volume
-    core.writeRegister(0x04, 0x80) // reset the loop voice gate
-    core.writeRegister(0x06, Math.min(15, count) << 4) // $7DD1: reserved count * 16
-    core.writeRegister(0x04, 0x81) // original triangle voice, gate on
-
-    for (let frame = 0; frame < pattern.length; frame++) {
-      const cutoff = pattern[frame]
+    for (let frame = 0; frame < TRAIN_FRAMES_PER_CHUNK; frame++) {
+      const cutoff = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN[this.trainFrameIndex]
+      this.trainFrameIndex = (this.trainFrameIndex + 1) % ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length
       core.writeRegister(0x01, cutoff === 0 ? 0xff : 0x00) // $7DB3 / $7DAB
       core.writeRegister(0x16, cutoff) // $7DB7
       const start = frame * samplesPerFrame
@@ -110,42 +140,90 @@ class SidEffectsPlayer {
   }
 
   private stopTrainLoop(): void {
-    const source = this.trainSource
-    if (!source) return
     const context = this.context
     const now = context?.currentTime ?? 0
+    if (this.trainTimer !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.trainTimer)
+      this.trainTimer = null
+    }
     const gain = this.trainGain?.gain
     if (gain && context) {
       gain.cancelScheduledValues(now)
       gain.setValueAtTime(gain.value, now)
-      gain.linearRampToValueAtTime(0, now + 0.018)
+      gain.linearRampToValueAtTime(0, now + 0.012)
     }
-    source.onended = () => { try { source.disconnect() } catch { /* already disconnected */ } }
-    try { source.stop(now + 0.02) } catch { /* already ended */ }
-    this.trainSource = null
+    for (const source of this.trainSources) {
+      source.onended = () => { try { source.disconnect() } catch { /* already disconnected */ } }
+      try { source.stop(now + 0.015) } catch { /* already ended */ }
+    }
+    this.trainSources.clear()
+    this.nextTrainChunkTime = 0
+    this.trainFrameIndex = 0
+    this.appliedTrainCount = 0
   }
 
   private startTrainLoop(): void {
     const context = this.context
-    const core = this.core
+    const core = this.trainCore
     const gain = this.trainGain
-    if (!context || !core || !gain || context.state !== 'running' || !this.enabled || this.pageHidden || this.trainCount <= 0) return
+    if (!context || context.state !== 'running' || !this.enabled || this.pageHidden || this.trainCount <= 0) return
+    if (!core) {
+      this.loadTrainCore(context.sampleRate)
+      return
+    }
+    if (this.trainTimer !== null) return
 
-    this.stopTrainLoop()
-    const pcm = this.renderTrainLoop(this.trainCount)
-    const buffer = context.createBuffer(1, pcm.length, context.sampleRate)
-    buffer.getChannelData(0).set(pcm)
-    const source = context.createBufferSource()
-    source.buffer = buffer
-    source.loop = true
-    source.connect(gain)
-    this.trainSource = source
+    for (let register = 0; register < 25; register++) core.writeRegister(register, 0)
+    core.writeRegister(0x17, 0xa1) // original $D417 routing/resonance
+    core.writeRegister(0x18, 0x5f) // original $D418 filter + volume
+    core.writeRegister(0x04, 0x80)
+    core.writeRegister(0x06, Math.min(15, this.trainCount) << 4)
+    core.writeRegister(0x04, 0x81)
+    this.appliedTrainCount = this.trainCount
+    this.trainFrameIndex = 0
+    this.nextTrainChunkTime = context.currentTime + 0.02
+    this.scheduleTrainLoop()
+    this.trainTimer = window.setInterval(() => this.scheduleTrainLoop(), TRAIN_SCHEDULER_INTERVAL_MS)
 
-    const startAt = context.currentTime + 0.02
-    gain.gain.cancelScheduledValues(context.currentTime)
-    gain.gain.setValueAtTime(0, context.currentTime)
-    gain.gain.linearRampToValueAtTime(5.5, startAt + 0.025)
-    source.start(startAt)
+    if (gain) {
+      const now = context.currentTime
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(0, now)
+      gain.gain.linearRampToValueAtTime(TRAIN_AMBIENT_GAIN, now + 0.045)
+    }
+  }
+
+  private scheduleTrainLoop(): void {
+    const context = this.context
+    const gain = this.trainGain
+    if (!context || !gain || !this.trainCore || context.state !== 'running' || !this.enabled || this.pageHidden || this.trainCount <= 0) return
+
+    this.applyTrainCount()
+    const now = context.currentTime
+    if (this.trainSources.size === 0 || this.nextTrainChunkTime < now - 0.025) {
+      this.nextTrainChunkTime = now + 0.02
+    }
+
+    const samplesPerFrame = Math.max(1, Math.round(context.sampleRate / SID_CLOCK_HZ))
+    const duration = (TRAIN_FRAMES_PER_CHUNK * samplesPerFrame) / context.sampleRate
+    let chunks = 0
+    while (this.nextTrainChunkTime < now + TRAIN_LOOKAHEAD_SECONDS && chunks < 4) {
+      chunks++
+      const pcm = this.renderTrainChunk()
+      const buffer = context.createBuffer(1, pcm.length, context.sampleRate)
+      buffer.getChannelData(0).set(pcm)
+      const source = context.createBufferSource()
+      source.buffer = buffer
+      source.connect(gain)
+      this.trainSources.add(source)
+      source.onended = () => {
+        this.trainSources.delete(source)
+        try { source.disconnect() } catch { /* already disconnected */ }
+      }
+      const startAt = Math.max(context.currentTime + 0.005, this.nextTrainChunkTime)
+      source.start(startAt)
+      this.nextTrainChunkTime = startAt + duration
+    }
   }
 
   private renderEffect(effect: SidEffectId): Float32Array {
@@ -181,9 +259,9 @@ class SidEffectsPlayer {
     if (!context) return
     if (context.state === 'suspended') {
       void context.resume().then(() => {
-        if (this.enabled && this.trainCount > 0 && !this.trainSource) this.startTrainLoop()
+        if (this.enabled && this.trainCount > 0 && this.trainTimer === null) this.startTrainLoop()
       }).catch(() => {})
-    } else if (this.enabled && this.trainCount > 0 && !this.trainSource) {
+    } else if (this.enabled && this.trainCount > 0 && this.trainTimer === null) {
       this.startTrainLoop()
     }
   }
@@ -194,7 +272,7 @@ class SidEffectsPlayer {
       this.pendingEffect = null
       this.stopSource()
       this.stopTrainLoop()
-    } else if (this.trainCount > 0 && this.context?.state === 'running' && !this.trainSource) {
+    } else if (this.trainCount > 0 && this.context?.state === 'running' && this.trainTimer === null) {
       this.startTrainLoop()
     }
   }
@@ -203,7 +281,8 @@ class SidEffectsPlayer {
     if (this.profile === profile) return
     this.profile = profile
     this.core?.setProfile(profile)
-    if (this.trainCount > 0 && this.enabled) {
+    this.trainCore?.setProfile(profile)
+    if (this.trainCount > 0 && this.enabled && this.trainCore) {
       this.stopTrainLoop()
       this.startTrainLoop()
     }
@@ -218,8 +297,12 @@ class SidEffectsPlayer {
       this.stopTrainLoop()
       return
     }
-    if (this.core && this.context?.state === 'running') this.startTrainLoop()
-    else if (this.context) this.loadCore(this.context.sampleRate)
+    if (this.trainTimer !== null) {
+      this.applyTrainCount()
+      return
+    }
+    if (this.context?.state === 'running') this.startTrainLoop()
+    else if (this.context) this.loadTrainCore(this.context.sampleRate)
   }
 
   public play(effect: SidEffectId): void {
@@ -256,17 +339,20 @@ class SidEffectsPlayer {
       this.stopSource()
       this.stopTrainLoop()
       this.core?.stop()
+      this.trainCore?.stop()
       if (this.context?.state === 'running') void this.context.suspend().catch(() => {})
     } else if (this.enabled) {
       const context = this.getAudioContext()
       if (context?.state === 'suspended') {
         void context.resume().then(() => {
           this.core?.startManual()
-          if (this.trainCount > 0 && !this.trainSource) this.startTrainLoop()
+          this.trainCore?.startManual()
+          if (this.trainCount > 0 && this.trainTimer === null) this.startTrainLoop()
         }).catch(() => {})
       } else {
         this.core?.startManual()
-        if (this.trainCount > 0 && !this.trainSource) this.startTrainLoop()
+        this.trainCore?.startManual()
+        if (this.trainCount > 0 && this.trainTimer === null) this.startTrainLoop()
       }
     }
   }

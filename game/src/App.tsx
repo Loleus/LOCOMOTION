@@ -464,6 +464,7 @@ export default function App() {
   }, [run, startLevel])
 
   const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
+    music.setTrainCount(0)
     engineRef.current = null
     setRun(null)
     setSummary(null)
