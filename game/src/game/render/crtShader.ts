@@ -232,6 +232,8 @@ export class WozzleCrtOverlay {
   private cssFallbackEl: HTMLDivElement | null = null;
   private lastW = 0;
   private lastH = 0;
+  private lastSourceW = 0;
+  private lastSourceH = 0;
   private destroyed = false;
 
   constructor(
@@ -467,7 +469,15 @@ export class WozzleCrtOverlay {
 
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.sourceCanvas);
+    // Allocate storage only when the game canvas changes size. Re-specifying
+    // the full texture with texImage2D on every frame can stall the browser's
+    // WebGL upload path while the source canvas is being animated.
+    if (srcW !== this.lastSourceW || srcH !== this.lastSourceH) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, srcW, srcH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      this.lastSourceW = srcW;
+      this.lastSourceH = srcH;
+    }
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.sourceCanvas);
 
     // Convert CSS-pixel C64 scanline pitch & vertical origin to canvas backing-store pixels
     const dpr = outH / Math.max(1, this.sourceCanvas.clientHeight || srcH);
@@ -501,6 +511,8 @@ export class WozzleCrtOverlay {
     this.texture = null;
     this.buffer = null;
     this.uniforms = null;
+    this.lastSourceW = 0;
+    this.lastSourceH = 0;
   }
 
   public destroy(): void {
