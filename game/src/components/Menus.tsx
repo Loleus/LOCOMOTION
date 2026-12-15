@@ -54,6 +54,13 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const [editorDraftBank, setEditorDraftBank] = useState(selectedC64Bank >= 'M' ? selectedC64Bank : 'M')
   const editorReturnScreen = useRef<Screen>('menu')
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
+  const crt = {
+    enabled: save.settings.crtEnabled,
+    antialiasing: save.settings.crtAntialiasing,
+    rasterWidth: save.settings.crtRasterWidth,
+    intensity: save.settings.crtIntensity,
+    colorMode: save.settings.crtColorMode,
+  }
 
   // Confirmations expire and cannot survive leaving/reopening settings.
   useEffect(() => {
@@ -475,6 +482,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           for (const b of bs) onSaveBoard({ ...b, bank: editorDraftBank })
         }}
         onResetLevels={() => onResetBankLevels(selectedC64Bank)}
+        crt={crt}
       />
     )
   }

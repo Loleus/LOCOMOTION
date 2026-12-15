@@ -3,6 +3,7 @@
  *  EKSPORT/IMPORT JSON + PRZYWROC ORYGINALNE, draggable palette. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { renderFrame, gfxUrl, ensureTileset, TILE_K, drawJunctionPair, drawStationDepots, drawStationPlatforms } from '../../game/render'
+import { renderC64Crt, type CrtShaderParams } from '../../game/render/crtShader'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../../game/storage'
@@ -88,7 +89,7 @@ function GamePaletteTile({ id }: { id: string }) {
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, onLogoMenu, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels }: {
+export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, onLogoMenu, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels, crt }: {
   initial: CustomBoard | null
   draftBank?: string
   onPlay: (idx: number) => void
@@ -101,6 +102,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
   onDeleteBoard: (nm: string) => void
   onImportBoards: (bs: CustomBoard[]) => void
   onResetLevels: () => void
+  crt: CrtShaderParams
 }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
@@ -209,6 +211,9 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
         ctx.fillText(letters[li] ?? '?', (tx + 0.5) * CELL, (ty + 0.5) * CELL + 3.5)
       }
     })
+    // Match the C64 menus and gameplay: apply CRT after every editor-only
+    // overlay so the grid and station warnings receive the same treatment.
+    renderC64Crt(canvas, crt)
     // the draft follows the window like the game board does
     const onResize = () => setVersion((v) => v + 1)
     window.addEventListener('resize', onResize)
