@@ -144,7 +144,7 @@ class SidEffectsPlayer {
     const startAt = context.currentTime + 0.02
     gain.gain.cancelScheduledValues(context.currentTime)
     gain.gain.setValueAtTime(0, context.currentTime)
-    gain.gain.linearRampToValueAtTime(3.3, startAt + 0.025)
+    gain.gain.linearRampToValueAtTime(5.5, startAt + 0.025)
     source.start(startAt)
   }
 
