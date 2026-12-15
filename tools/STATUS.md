@@ -4675,3 +4675,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i148 (2026-12-08): gameplay controls still sat below the menu fullscreen icon because the flex row vertically centered its 28px buttons against the taller left logo. Keep the left logo and right controls as separate flex groups, but top-align both groups (`align-items:flex-start`) so their top edges share the same 10px row as the menu fullscreen button.
 
 50i149 (2026-12-08): reorder gameplay top-right actions so fullscreen is the final/rightmost button, immediately after settings. The C64 menu-exit button, when present, remains before settings.
+
+50i150 (2026-12-08): unify the menu and gameplay fullscreen control’s box styling after user reports the glyph looks slightly different. Both placements now use the same 28px square, font size, border, colors, radius, hover fill and shadow; viewport-specific layout no longer shrinks the gameplay fullscreen glyph.

@@ -922,6 +922,23 @@ display: inline-block;
   color: #6d1703;
 }
 
+/* Use precisely the same fullscreen glyph box in the menu and the game HUD. */
+.fsCorner,
+.gtRight .fsInline {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #c65a11;
+  border-radius: 6px;
+  background: rgba(255, 227, 191, 0.94);
+  color: #6d1703;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(109, 23, 3, 0.4);
+}
+.fsCorner:hover,
+.gtRight .fsInline:hover { background: #e79041; }
+
 
 /* Original C64 logo artwork used in the menu header. */
 .wsubLink {
