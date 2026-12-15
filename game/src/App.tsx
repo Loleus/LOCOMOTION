@@ -336,6 +336,11 @@ export default function App() {
     engineRef.current = engine
     turboPointerRef.current = null
     setSpeedMultiplier(1)
+    // A new run always begins in the running phase. Keep the HUD's cached
+    // phase in lockstep so a stale pause from a previous screen cannot disable
+    // in-game controls while the engine itself is running.
+    phaseRef.current = 'running'
+    setHudPhase('running')
     engine.sfxEnabled = saveRef.current.settings.sfxOn
     // No invented C64 level-number card: begin the board immediately until a
     // source-faithful intro screen can be ported from original memory/code.
@@ -861,10 +866,10 @@ export default function App() {
     <div className={`app appGame ${save.settings.graphicsMode === 'c64' ? 'appGameC64' : 'appGameHd'}`}>
       {/* WOZZLE HEADER: fixed transparent controls over the board. In HD the
           logo exits on the left; in C64 the MENU action sits beside settings.
-          During pause only resume/pause and fullscreen remain active. */}
+          Exit and settings stay available for the active run. */}
       <div className="gameTop">
         <div className="gtLeft">
-          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title={tx("MENU")} aria-label={tx("MENU")}><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
+          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} title={tx("MENU")} aria-label={tx("MENU")}><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
         </div>
         <div className="gtRight">
           <button
@@ -881,8 +886,8 @@ export default function App() {
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
           <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title={tx("RESTART POZIOMU")} aria-label={tx("RESTART POZIOMU")}>↻</button>
-          {save.settings.graphicsMode === 'c64' && <button className="chip gtMenuExit" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
-          <button className="chip" onClick={openSettings} disabled={hudPhase === 'paused'} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
+          {save.settings.graphicsMode === 'c64' && <button type="button" className="chip gtMenuExit" onClick={backToMainMenu} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
+          <button type="button" className="chip" onClick={openSettings} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
           <FsButton inline />
         </div>
       </div>

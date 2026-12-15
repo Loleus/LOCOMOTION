@@ -737,7 +737,11 @@ display: inline-block;
   background: transparent;
 }
 
-.gameTop button {
+.gameTop button,
+.gameTop .gtLeft,
+.gameTop .gtRight {
+  /* Keep the entire control groups in the hit-test layer above the canvas;
+     clicks in their small gaps must not fall through to gameplay input. */
   pointer-events: auto;
 }
 
