@@ -276,16 +276,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <div className="wbar">
           <button
             className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'} menuMusic`}
+            aria-pressed={save.settings.musicOn}
+            aria-label={`${tx('MUZYKA')} ${save.settings.musicOn ? tx('ON') : tx('OFF')}`}
             onClick={() => setSettings({ musicOn: !save.settings.musicOn })}
           >
-            {tx('MUZYKA')} {save.settings.musicOn ? tx('ON') : tx('OFF')}
+            {tx('MUZYKA')}
           </button>
           <div className="wsep" />
           <button
             className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'} menuSfx`}
+            aria-pressed={save.settings.sfxOn}
+            aria-label={`${tx('FX')} ${save.settings.sfxOn ? tx('ON') : tx('OFF')}`}
             onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}
           >
-            {tx('EFEKTY')} {save.settings.sfxOn ? tx('ON') : tx('OFF')}
+            {tx('FX')}
           </button>
         </div>
 
@@ -319,22 +323,31 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         {tx(label)} {!disabled && save.settings[key] ? tx('ON') : tx('OFF')}
       </button>
     )
+    const audioMode = (key: 'musicOn' | 'sfxOn', label: string) => (
+      <button type="button" disabled={!save.settings.audioOn}
+        className={`wbtn ${save.settings.audioOn && save.settings[key] ? 'on-cyan' : 'muted'}`}
+        aria-pressed={save.settings.audioOn && save.settings[key]}
+        aria-label={`${tx(label)} ${save.settings.audioOn && save.settings[key] ? tx('ON') : tx('OFF')}`}
+        onClick={() => setSettings({ [key]: !save.settings[key] })}>{tx(label)}</button>
+    )
     return card('USTAWIENIA', null, onCloseSettings, (
       <>
         {/* sound controls GROUPED in a titled container (wozzle pattern) */}
         <div className="wgroup">
           <div className="wgroupTitle">{tx("DŹWIĘK")}</div>
           <div className="wgrid3 audioControlRow">
-            {t('musicOn', 'MUZYKA', !save.settings.audioOn)}
+            {audioMode('musicOn', 'MUZYKA')}
             {t('audioOn', 'AUDIO')}
-            {t('sfxOn', 'EFEKTY', !save.settings.audioOn)}
+            {audioMode('sfxOn', 'FX')}
           </div>
           {save.settings.audioOn && <>
             <div className="c64SoundToggleRow">
-              {t('c64SoundOn', 'C64 SOUND')}
+              <button type="button"
+                className={`wbtn ${save.settings.c64SoundOn ? 'on-cyan' : 'muted'}`}
+                aria-pressed={save.settings.c64SoundOn}
+                onClick={() => setSettings({ c64SoundOn: !save.settings.c64SoundOn })}>MOS</button>
             </div>
-            {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS SID model">
-              <div className="wgroupTitle">MOS SID</div>
+            {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS chip model">
               <div className="wgrid3">
                 {([
                   ['6581-r2', '6581 R2'],

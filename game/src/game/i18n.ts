@@ -15,6 +15,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'OTWÓRZ EDYTOR': ['OTWÓRZ EDYTOR', 'OPEN EDITOR'],
   'MUZYKA': ['MUZYKA', 'MUSIC'],
   'EFEKTY': ['EFEKTY', 'SOUND FX'],
+  'FX': ['FX', 'FX'],
   'DŹWIĘK': ['DŹWIĘK', 'AUDIO'],
   'AUDIO': ['AUDIO', 'AUDIO'],
   'C64 SOUND': ['DŹWIĘK C64', 'C64 SOUND'],
