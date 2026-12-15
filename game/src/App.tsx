@@ -483,22 +483,21 @@ export default function App() {
   // Result actions retain the bank flow so players can choose another C64 bank.
   const backToMenu = useCallback(() => leaveGame(run?.bankLetter ? 'c64-menu' : 'menu'), [leaveGame, run?.bankLetter])
 
-  // leaving for USTAWIENIA pauses the engine under the card; coming back
-  // resumes automatically - the user never sees a pause screen
+  // Settings unmounts the game-loop hook, which freezes simulation time while
+  // the settings screen is visible. Keep the engine phase unchanged: pausing it
+  // also drops the station-reservation train loop to zero and restarts that
+  // audio loop when the player returns.
   const settingsFromGame = useRef(false)
   const openSettings = () => {
     const en = engineRef.current
-    // Settings and an unfinished result are both free: no half-finished board
-    // is left burning its countdown behind the card.
     settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'resolving' || en.phase === 'paused')
-    if (en && (en.phase === 'running' || en.phase === 'resolving')) en.setPhase('paused')
+    stopTurbo()
     setScreen('settings')
   }
   const closeSettings = () => {
     if (settingsFromGame.current) {
       settingsFromGame.current = false
       setScreen('game')
-      engineRef.current?.setPhase('running')
     } else {
       setScreen('menu')
     }

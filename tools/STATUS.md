@@ -1,7 +1,10 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i165 — settings screen preserves the active run
+Ustawienia nadal zamrażają symulację przez odmontowanie pętli gry, ale wejście do nich nie zmienia już fazy silnika na `paused`. Wcześniejsze `Engine.setPhase('paused')` wywoływało `syncTrainSound()` i zerowało rezerwację stacji; powrót do gry rozpoczynał ponownie pętlę dźwięku. Przyciski MENU/ustawień pozostają aktywne podczas bieżącej rozgrywki, a faza HUD jest synchronizowana przy starcie poziomu. Nie zmieniono plików implementacji audio ani CSS warstw. Build i testy type/pointer przechodzą; ręczna interakcja w przeglądarce nadal do potwierdzenia.
+
 ## Build 50i164 — gameplay HUD controls
-Przywrócono testowalną identyfikację klienta po zmianie UI, aby aktywna aplikacja z buildem 50i163 wykryła aktualizację. HUD synchronizuje fazę przy starcie poziomu; MENU/ustawienia nie są blokowane przez cache HUD, a obszary grup przycisków pozostają w warstwie hit-testu nad planszą. Zmieniono tylko `game/src/App.tsx` i `game/src/styles/04-menu.css` poza identyfikatorem/status. `npx tsc --noEmit`, `npm run test:pointer` i `git diff --check` przechodzą. Ręczne kliknięcia w przeglądarce nadal wymagają potwierdzenia; bez niego nie deklarować działania.
+Build 50i164 identyfikował aktualizację klienta po zmianie UI, aby aplikacja 50i163 odświeżyła cache. HUD synchronizuje fazę przy starcie poziomu; MENU/ustawienia nie są blokowane przez cache HUD. Ręczne kliknięcia w przeglądarce wymagają potwierdzenia.
 
 ## Build 50i163 — płynne skalowanie gainu count w PCM SID
 Po wyciszeniu klików usuwając retrigger `$D404` wyszło, że WebSID nie aktualizuje aktywnej obwiedni przy zmianie `$D406`; stąd count po turbo nie podgłaśniał loopa. Pętla używa referencyjnej obwiedni jednego pociągu, a worker skaluje każdą porcję PCM gainem `2×reservationCount` (np. 4× dla 2 i 6× dla 3), rampowanym przez 45 ms przy zmianie count. RMS 0.00529/0.00793 jest zgodny z VICE 0.005386/0.008078, a count 2→3 daje 1,5× wzrostu bez przełączania bramki i trzasku. Poprzedni stały gain 5,5× dawał 2,75× nadmiarowego poziomu. Głośność jest teraz skalowana w próbkach worker'a, nie przez AudioParam na głównym wątku, aby każda kolejna porcja dostała nowy count. Test SID sprawdza RMS względem VICE i count ratio. Szczegóły w `tools/C64_SID_AUDIO_AUDIT.md`.
