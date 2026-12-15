@@ -21,6 +21,7 @@ import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, 
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
+import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 import { translate } from './game/i18n'
@@ -763,6 +764,7 @@ export default function App() {
   if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor' || screen === 'intro' || screen === 'c64-menu') {
     return (
       <>
+      <LanguageSwitcher language={save.settings.language} onChange={(language) => setSettings({ language })} />
       <FsButton />
       <Menus
         screen={screen}

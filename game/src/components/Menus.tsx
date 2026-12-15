@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
-import { LanguageSwitcher } from './LanguageSwitcher'
 import { translate } from '../game/i18n'
 import { BoardEditor } from './menu/BoardEditor'
 import { C64IntroPlayer } from './menu/C64IntroPlayer'
@@ -156,7 +155,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   // draft canvas and needs no campaign preview behind it
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
-      {screen === 'menu' && <LanguageSwitcher language={save.settings.language} onChange={(language) => setSettings({ language })} />}
       {showBoard && <MenuBoard
         key={screen === 'settings' && settingsPreviewLevel ? `game-${settingsPreviewLevel}` : `${selectedC64Bank}-${levelSel}`}
         levelIdx1={screen === 'settings' && settingsPreviewLevel ? settingsPreviewLevel : selectedGlobalLevel || 1}

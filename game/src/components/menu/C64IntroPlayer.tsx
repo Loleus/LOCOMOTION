@@ -130,7 +130,10 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onExit()
+      if (event.key === 'Escape' || event.code === 'Space' || event.key === ' ') {
+        event.preventDefault()
+        onExit()
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
@@ -173,7 +176,7 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
   }, [assetsReady, images, phase.kind, phase.kind === 'text' ? phase.card : phase.kind === 'bitmap' ? phase.path : '', view.textStep, textOpacity, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
 
   return (
-    <main className="c64IntroShell">
+    <main className="c64IntroShell" onMouseDown={onExit}>
       <div className="c64IntroRaster" aria-label={label}>
         <canvas ref={rasterCanvasRef} width={320} height={200} aria-hidden="true" />
       </div>

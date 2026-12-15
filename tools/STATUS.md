@@ -4665,3 +4665,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i143 (2026-12-08): changed the English menu label for `INSTRUKCJA` from “HOW TO PLAY” to “INSTRUCTIONS” per user wording; included it in the language dictionary regression test.
 
 50i144 (2026-12-08): corrected the language icons to match the reference in `Loleus/jelly_lifting` exactly: inline SVG flags clipped by circular SVG masks, no green active ring or border; active language uses the reference grayscale state. Replaced the locally-added rectangular flag assets and their bordered styling. Keep the top-left placement and switching behavior. Rebuild and verify.
+
+50i145 (2026-12-08): keep the language switcher visible across every non-game menu flow (home, settings, instructions, scores, editor, C64 intro/menu), rather than only the home card. The source C64 intro now exits immediately on mouse-down or Space; Escape and natural playback completion remain supported. No extra in-game copy added.
