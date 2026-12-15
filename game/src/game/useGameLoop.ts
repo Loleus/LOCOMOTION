@@ -53,17 +53,6 @@ export function useGameLoop(d: GameLoopDeps) {
     let worstGap = 0
     let worstAt = 0
     ;(window as unknown as { locoJank?: () => unknown }).locoJank = () => jankRing.filter((r) => r.t > 0).sort((a, b) => a.t - b.t)
-    // Keep a cheap 2-second rolling sample of every frame, not only severe
-    // (>60ms) stalls. Run `locoPerf()` in DevTools to distinguish dropped RAFs
-    // from an image-space CRT shimmer; the snapshot allocates only on demand.
-    const PERF_N = 120
-    const perfRing: { t: number; gap: number; step: number; draw: number; ticks: number; live: number; mode: string; crt: boolean; robotX: number; robotT: number; spriteX: number }[] = Array.from(
-      { length: PERF_N },
-      () => ({ t: 0, gap: 0, step: 0, draw: 0, ticks: 0, live: 0, mode: '', crt: false, robotX: 0, robotT: 0, spriteX: 0 }),
-    )
-    let perfI = 0
-    ;(window as unknown as { locoPerf?: () => unknown }).locoPerf = () => perfRing
-      .filter((r) => r.t > 0).sort((a, b) => a.t - b.t).map((r) => ({ ...r }))
     const frame = (now: number) => {
       rafRef.current = requestAnimationFrame(frame)
       const engine = engineRef.current
@@ -124,27 +113,6 @@ export function useGameLoop(d: GameLoopDeps) {
       const d0 = performance.now()
       renderFrame(canvas, engine, alpha, o)
       const tDraw = performance.now() - d0
-      const perf = perfRing[perfI]
-      perfI = (perfI + 1) % PERF_N
-      perf.t = now
-      perf.gap = rawMs
-      perf.step = tStep
-      perf.draw = tDraw
-      perf.ticks = tickN
-      perf.live = engine.robots.length
-      perf.mode = canvas.dataset.graphicsMode ?? ''
-      perf.crt = !!o.crt?.enabled
-      perf.robotX = 0
-      perf.robotT = 0
-      perf.spriteX = -1
-      for (let i = 0; i < engine.robots.length; i++) {
-        const robot = engine.robots[i]
-        if (robot.dead) continue
-        perf.robotX = robot.rpX
-        perf.robotT = robot.t
-        perf.spriteX = robot.c64SpriteX ?? -1
-        break
-      }
       if (rawMs > 60) {
         const jr = jankRing[jankI]
         jankI = (jankI + 1) % JANK_N
