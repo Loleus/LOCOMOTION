@@ -195,21 +195,13 @@ export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: stri
 }
 
 /** Draw one original 24x21 VIC collision frame without rotation. $7053
- * changes the sprite bitmap at PAL logic ticks; project its next one-pixel
- * recoil between ticks so the effect doesn't inherit the render loop's 60 Hz
- * alpha (which is out of phase with the source divider). */
-export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, tickFraction = 0) {
+ * changes the sprite bitmap itself while the two trains move in opposite
+ * source-selected diagonal directions. */
+export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, alpha = 1) {
   const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
   if (!frame) return
-  let dx = 0, dy = 0
-  if (sprite.x !== 0 && sprite.x !== 255 && sprite.y !== 0 && sprite.y !== 255) {
-    if (sprite.direction & 0x02) dx++
-    if (sprite.direction & 0x08) dx--
-    if (sprite.direction & 0x04) dy++
-    if (sprite.direction & 0x01) dy--
-  }
-  const x = Math.round(sprite.x + dx * tickFraction) - 8
-  const y = Math.round(sprite.y + dy * tickFraction) - 10
+  const x = Math.round(sprite.previousX + (sprite.x - sprite.previousX) * alpha) - 8
+  const y = Math.round(sprite.previousY + (sprite.y - sprite.previousY) * alpha) - 10
   const trainColor = c64TrainColor(sprite.paletteIndex)
   for (let row = 0; row < 21; row++) {
     for (let column = 0; column < 3; column++) {

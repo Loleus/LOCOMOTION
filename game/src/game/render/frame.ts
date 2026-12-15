@@ -434,9 +434,9 @@ export function renderFrame(
     }
     // Shared arc projection keeps HD drawing and collision geometry aligned.
     const projected = projectRobotOnCurve(level, r, x, y, hdx, hdy)
-    // Keep source-authored C64 bitmaps/turn frames, but use the continuous
-    // graph pose for position interpolation between PAL sprite-register writes.
-    // This avoids 25 Hz positional stepping without inventing train pixels.
+    // Original VIC coordinates are rewritten by the source movement IRQ, not
+    // continuously between ticks. Keep C64 pixels and turn frames on that
+    // source-pixel snapshot; HD remains smoothly interpolated above.
     const spriteProjection = c64Mode && r.c64SpriteX !== undefined && r.c64SpriteY !== undefined
       ? projectRobotOnCurve(level, r, r.c64SpriteX, r.c64SpriteY, hdx, hdy)
       : projected
@@ -446,15 +446,9 @@ export function renderFrame(
             spriteProjection.outgoingX, spriteProjection.outgoingY, spriteProjection.progress)
         : undefined)
       : undefined
-    // Keep the source-authored bitmap frame, but move it along the engine's
-    // interpolated track position between PAL source-pose updates. The source
-    // VIC coordinates advance at the logic divider (often 25 Hz); holding
-    // those samples made otherwise healthy 60 Hz rendering look staccato.
-    const useSmoothC64Position = c64Mode && r.c64SpritePositioned !== false
-    x = useSmoothC64Position ? projected.x : spriteProjection.x
-    y = useSmoothC64Position ? projected.y : spriteProjection.y
-    hdx = useSmoothC64Position ? projected.ux : spriteProjection.ux
-    hdy = useSmoothC64Position ? projected.uy : spriteProjection.uy
+    x = c64Mode && r.c64SpriteX !== undefined ? r.c64SpriteX : spriteProjection.x
+    y = c64Mode && r.c64SpriteY !== undefined ? r.c64SpriteY : spriteProjection.y
+    hdx = spriteProjection.ux; hdy = spriteProjection.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
     const dy = hdy
@@ -473,8 +467,7 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    const crashFraction = engine.c64RenderTickFraction(alpha)
-    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(ctx, sprite, crashFraction)
+    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(ctx, sprite, alpha)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the
