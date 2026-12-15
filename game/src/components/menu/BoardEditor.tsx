@@ -435,9 +435,10 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     // the palette panel floats on the side edge — nothing else
     <div className="edScreen">
       <div className="edStage">
-        <canvas
-          ref={ref}
-          className="edCanvas"
+        <div className="edCanvasCrt">
+          <canvas
+            ref={ref}
+            className="edCanvas"
             onPointerDown={(e) => {
               // machine.js: ONLY an armed selection places a tile; ONE
               // placement consumes it and the palette comes back
@@ -450,6 +451,8 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
               setPalOpen(true) // showEdit()
             }}
           />
+        </div>
+        <button type="button" className="authC64MenuExit" onClick={onLogoMenu} title="Wróć do mojego menu" aria-label="Wyjście do mojego menu">MENU</button>
           {palOpen ? (
             <div
               className="edPal"

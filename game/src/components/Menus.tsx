@@ -432,7 +432,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
     const bankScores = scoresFromC64
       ? save.scoresByBank[selectedC64Bank] ?? []
       : save.ownScoresByBank[selectedC64Bank] ?? []
-    return card(`${scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI'} — BANK ${selectedC64Bank}`, null, () => {
+    return <>
+      {scoresFromC64 && <button type="button" className="authC64MenuExit" onClick={() => { setScoresFromC64(false); setScreen('menu') }} title="Wróć do mojego menu" aria-label="Wyjście do mojego menu">MENU</button>}
+      {card(`${scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI'} — BANK ${selectedC64Bank}`, null, () => {
       const destination: Screen = scoresFromC64 ? 'c64-menu' : 'menu'
       setScoresFromC64(false)
       setScreen(destination)
@@ -454,7 +456,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           </div>
         </div>
       </>
-    ))
+      ))}
+    </>
   }
 
   if (screen === 'editor') {
