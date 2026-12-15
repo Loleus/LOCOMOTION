@@ -477,11 +477,15 @@ export default function App() {
     setSummary(null)
     setGameOver(null)
     setScreen(destination)
-    try {
-      music.setTrainCount(0)
-    } catch (error) {
-      console.error('[game] Could not stop train audio while leaving the game:', error)
-    }
+    // Run audio teardown after this click handler has returned, so a slow or
+    // unsupported WebAudio stop operation cannot delay/abort the screen change.
+    window.setTimeout(() => {
+      try {
+        music.setTrainCount(0)
+      } catch (error) {
+        console.error('[game] Could not stop train audio while leaving the game:', error)
+      }
+    }, 0)
   }, [])
 
   // The corner logo is an explicit escape to the app's main menu, even when
