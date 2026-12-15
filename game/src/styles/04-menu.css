@@ -13,30 +13,38 @@
 
 .languageSwitcher {
   position: fixed;
-  top: max(12px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
   z-index: 45;
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
 }
 .languageFlag {
-  width: 42px;
-  height: 30px;
-  padding: 3px;
-  border: 2px solid rgba(59, 35, 18, .38);
-  border-radius: 8px;
-  background: rgba(255, 210, 151, .9);
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .22), 0 4px 6px -4px rgba(0, 0, 0, .2);
   cursor: pointer;
-  transition: opacity .15s ease, transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  transition: transform .3s ease;
 }
-.languageFlag img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
-.languageFlag.active { opacity: 1; border-color: #22783d; box-shadow: 0 0 0 2px rgba(34, 120, 61, .28); }
-.languageFlag.inactive { opacity: .48; filter: grayscale(.75); }
-.languageFlag:hover { transform: translateY(-1px); }
-.languageFlag:focus-visible { outline: 3px solid #1b65a6; outline-offset: 2px; }
-@media (max-width: 520px) {
-  .languageSwitcher { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 5px; }
-  .languageFlag { width: 36px; height: 26px; }
+.languageFlag:hover { transform: scale(1.1); }
+.languageFlag:active { transform: scale(.95); }
+@media (min-width: 640px) {
+  .languageSwitcher { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 8px; }
+  .languageFlag { width: 40px; height: 40px; }
+}
+@media (max-height: 500px) {
+  .languageSwitcher { gap: 6px; }
+  .languageFlag { width: 28px; height: 28px; }
 }
 
 /* campaign preview behind the menu card: never wider than the viewport */
