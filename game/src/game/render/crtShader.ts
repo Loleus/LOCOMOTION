@@ -524,28 +524,98 @@ export class WozzleCrtOverlay {
   }
 }
 
-const crtInstances = new WeakMap<HTMLCanvasElement, { effect: WozzleCrtOverlay; key: string }>()
+type CachedCrtInstance = {
+  effect: WozzleCrtOverlay
+  enabled: boolean
+  antialiasing: boolean
+  colorMode: 'color' | 'bw' | 'mono'
+  rasterWidth: number
+  intensity: number
+  c64PixelSize: number
+  c64OriginY: number
+  sourceClientWidth: number
+  sourceClientHeight: number
+  viewportWidth: number
+  viewportHeight: number
+}
+const crtInstances = new WeakMap<HTMLCanvasElement, CachedCrtInstance>()
 
 /** Apply the same CRT pass to an existing C64 source canvas, reusing its GL context. */
 export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams): void {
   const host = canvas.parentElement
   if (!host) return
-  const bounds = canvas.getBoundingClientRect()
-  const resolved = {
-    ...params,
-    c64PixelSize: params.c64PixelSize ?? Math.max(2, (bounds.height || canvas.clientHeight || canvas.height) / 200),
-    c64OriginY: params.c64OriginY ?? bounds.top,
-  }
-  const key = JSON.stringify(resolved)
   let instance = crtInstances.get(canvas)
+  const sourceClientWidth = canvas.clientWidth
+  const sourceClientHeight = canvas.clientHeight
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
+  const measureLayout = !instance ||
+    (params.c64PixelSize === undefined && sourceClientHeight !== instance.sourceClientHeight) ||
+    (params.c64OriginY === undefined && (
+      sourceClientWidth !== instance.sourceClientWidth ||
+      sourceClientHeight !== instance.sourceClientHeight ||
+      viewportWidth !== instance.viewportWidth ||
+      viewportHeight !== instance.viewportHeight
+    ))
+  let measuredTop = instance?.c64OriginY ?? 0
+  let measuredPixelSize = instance?.c64PixelSize ?? 0
+  if (measureLayout) {
+    const bounds = canvas.getBoundingClientRect()
+    measuredTop = bounds.top
+    measuredPixelSize = Math.max(2, (bounds.height || sourceClientHeight || canvas.height) / 200)
+  }
+  const c64PixelSize = params.c64PixelSize ?? measuredPixelSize
+  const c64OriginY = params.c64OriginY ?? measuredTop
+  const antialiasing = params.antialiasing ?? false
+  const colorMode = params.colorMode ?? 'color'
   if (!instance) {
+    const resolved = { ...params, antialiasing, colorMode, c64PixelSize, c64OriginY }
     const effect = new WozzleCrtOverlay(host, canvas, resolved)
-    instance = { effect, key }
+    instance = {
+      effect,
+      enabled: params.enabled,
+      antialiasing,
+      colorMode,
+      rasterWidth: params.rasterWidth,
+      intensity: params.intensity,
+      c64PixelSize,
+      c64OriginY,
+      sourceClientWidth,
+      sourceClientHeight,
+      viewportWidth,
+      viewportHeight,
+    }
     crtInstances.set(canvas, instance)
-  } else if (instance.key !== key) {
-    instance.effect.updateParams(resolved)
-    instance.key = key
-    return
+  } else {
+    const changed = instance.enabled !== params.enabled ||
+      instance.antialiasing !== antialiasing ||
+      instance.colorMode !== colorMode ||
+      instance.rasterWidth !== params.rasterWidth ||
+      instance.intensity !== params.intensity ||
+      instance.c64PixelSize !== c64PixelSize ||
+      instance.c64OriginY !== c64OriginY
+    if (changed) {
+      instance.effect.updateParams({
+        enabled: params.enabled,
+        antialiasing,
+        colorMode,
+        rasterWidth: params.rasterWidth,
+        intensity: params.intensity,
+        c64PixelSize,
+        c64OriginY,
+      })
+      instance.enabled = params.enabled
+      instance.antialiasing = antialiasing
+      instance.colorMode = colorMode
+      instance.rasterWidth = params.rasterWidth
+      instance.intensity = params.intensity
+      instance.c64PixelSize = c64PixelSize
+      instance.c64OriginY = c64OriginY
+    }
+    instance.sourceClientWidth = sourceClientWidth
+    instance.sourceClientHeight = sourceClientHeight
+    instance.viewportWidth = viewportWidth
+    instance.viewportHeight = viewportHeight
   }
   instance.effect.render()
 }

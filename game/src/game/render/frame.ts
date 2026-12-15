@@ -451,18 +451,15 @@ export function renderFrame(
     // Keep source-authored C64 bitmap/turn frames, but do not quantize VIC
     // positions to whole board pixels: the interpolated pose can move by a
     // fraction between logic updates, as hardware sprites do on screen.
-    const spriteProjection = c64Mode && r.c64SpriteX !== undefined && r.c64SpriteY !== undefined
-      ? projectRobotOnCurve(level, r, r.c64SpriteX, r.c64SpriteY, hdx, hdy)
-      : projected
     const sourceTurnFrame = c64Mode
-      ? r.c64SpriteFrame ?? (spriteProjection.curved
-        ? c64TrainFrameForCurve(spriteProjection.incomingX, spriteProjection.incomingY,
-            spriteProjection.outgoingX, spriteProjection.outgoingY, spriteProjection.progress)
+      ? r.c64SpriteFrame ?? (projected.curved
+        ? c64TrainFrameForCurve(projected.incomingX, projected.incomingY,
+            projected.outgoingX, projected.outgoingY, projected.progress)
         : undefined)
       : undefined
-    x = c64Mode ? projected.x : spriteProjection.x
-    y = c64Mode ? projected.y : spriteProjection.y
-    hdx = spriteProjection.ux; hdy = spriteProjection.uy
+    x = projected.x
+    y = projected.y
+    hdx = projected.ux; hdy = projected.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
     const dy = hdy
@@ -470,9 +467,11 @@ export function renderFrame(
     // over the first 4px of departure so the web rover does not snap backward.
     // C64 mode skips it below: `$6AE5` keeps sprite coordinates at the exact
     // station anchor, including throughout the initial hold.
-    const stationPosition = stationRenderPosition(level, x, y, c64Mode)
-    x = stationPosition.x
-    y = stationPosition.y
+    if (!c64Mode) {
+      const stationPosition = stationRenderPosition(level, x, y, false)
+      x = stationPosition.x
+      y = stationPosition.y
+    }
     if (c64Mode) {
       const draw = c64TrainDraws[c64TrainDrawCount] ?? (c64TrainDraws[c64TrainDrawCount] = {
         robot: r, x: 0, y: 0, headingX: 1, headingY: 0, showDestination: false, showBody: false,

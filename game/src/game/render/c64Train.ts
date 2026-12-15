@@ -19,6 +19,7 @@ export const C64_TRAIN_RENDER_FRAMES = {
   ...C64_TRAIN_FRAMES,
   ...(trainFrameOverrides.frames as Record<string, readonly number[]>),
 } as Record<string, readonly number[]>
+const C64_TRAIN_RENDER_FRAME_BY_ID = Array.from({length: 256}, (_, id) => C64_TRAIN_RENDER_FRAMES[id.toString(16)])
 export const C64_TRAIN_SPRITE = C64_TRAIN_FRAMES['20']
 export const C64_TRAIN_GLYPHS = trainGlyphData.glyphs as Record<string, readonly number[]>
 export const C64_TRAIN_PALETTE: readonly number[] = trainGlyphData.paletteIndices
@@ -198,7 +199,7 @@ export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: stri
  * changes the sprite bitmap itself while the two trains move in opposite
  * source-selected diagonal directions. */
 export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, alpha = 1) {
-  const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
+  const frame = C64_TRAIN_RENDER_FRAME_BY_ID[sprite.frame]
   if (!frame) return
   const x = Math.round(sprite.previousX + (sprite.x - sprite.previousX) * alpha) - 8
   const y = Math.round(sprite.previousY + (sprite.y - sprite.previousY) * alpha) - 10
@@ -224,7 +225,7 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   }
   const frameId = sourceFrame ?? c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
-  const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)] ?? layout.frame
+  const frame = C64_TRAIN_RENDER_FRAME_BY_ID[frameId] ?? layout.frame
   const left = Math.round(x) - 8
   const top = Math.round(y) - 13
   if (showBody) {
@@ -261,16 +262,16 @@ function drawPackedByteAtScale(ctx: CanvasRenderingContext2D, packed: number, le
 }
 
 type C64SpriteRaster = HTMLCanvasElement | OffscreenCanvas
-const c64SpriteRasterCache = new Map<string, C64SpriteRaster>()
+const c64SpriteRasterCache: (C64SpriteRaster | undefined)[] = []
 function cachedC64SpriteRaster(ctx: CanvasRenderingContext2D, frame: readonly number[], frameId: number,
-  trainColor: string, glyph: readonly number[] | null): C64SpriteRaster | null {
-  const key = `${frameId}:${trainColor}:${frame.length}:${glyph ? glyph.join(',') : ''}`
-  const cached = c64SpriteRasterCache.get(key)
-  if (cached) {
-    c64SpriteRasterCache.delete(key)
-    c64SpriteRasterCache.set(key, cached)
-    return cached
-  }
+  paletteIndex: number, glyphIndex: number, trainColor: string, glyph: readonly number[] | null,
+  showBody: boolean): C64SpriteRaster | null {
+  const safeFrame = Math.max(0, Math.min(63, frameId))
+  const safePalette = ((paletteIndex % 16) + 16) % 16
+  const safeGlyph = Math.max(0, Math.min(12, glyphIndex))
+  const cacheIndex = (((safeFrame * 16 + safePalette) * 13 + safeGlyph) * 2) + (showBody ? 1 : 0)
+  const cached = c64SpriteRasterCache[cacheIndex]
+  if (cached) return cached
   let raster: C64SpriteRaster | null = null
   if (typeof OffscreenCanvas !== 'undefined') raster = new OffscreenCanvas(24, 21)
   else {
@@ -285,7 +286,7 @@ function cachedC64SpriteRaster(ctx: CanvasRenderingContext2D, frame: readonly nu
   const rasterCtx = raster.getContext('2d') as unknown as CanvasRenderingContext2D | null
   if (!rasterCtx) return null
   rasterCtx.clearRect(0, 0, 24, 21)
-  for (let row = 0; row < 21; row++) for (let column = 0; column < 3; column++) {
+  if (showBody) for (let row = 0; row < 21; row++) for (let column = 0; column < 3; column++) {
     drawPackedByte(rasterCtx, frame[row * 3 + column], column * 8, row, trainColor)
   }
   if (glyph) {
@@ -293,8 +294,7 @@ function cachedC64SpriteRaster(ctx: CanvasRenderingContext2D, frame: readonly nu
     const glyphTop = C64_TRAIN_GLYPH_PLACEMENT.rowOffset
     for (let row = 0; row < glyph.length; row++) drawPackedByte(rasterCtx, glyph[row], glyphLeft, glyphTop + row, trainColor)
   }
-  c64SpriteRasterCache.set(key, raster)
-  if (c64SpriteRasterCache.size > 512) c64SpriteRasterCache.delete(c64SpriteRasterCache.keys().next().value!)
+  c64SpriteRasterCache[cacheIndex] = raster
   return raster
 }
 
@@ -322,8 +322,11 @@ export function drawC64TrainAtScale(ctx: CanvasRenderingContext2D, robot: Robot,
   }
   const frameId = sourceFrame ?? c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
-  const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)] ?? layout.frame
-  const sprite = cachedC64SpriteRaster(ctx, showBody ? frame : [], frameId, trainColor, showDestination ? glyph : null)
+  const frame = C64_TRAIN_RENDER_FRAME_BY_ID[frameId] ?? layout.frame
+  const paletteIndex = robot.c64PaletteIndex ?? robot.id - 1
+  const glyphIndex = showDestination ? Math.max(0, Math.min(11, robot.destLetter.charCodeAt(0) - 65)) : 12
+  const sprite = cachedC64SpriteRaster(ctx, frame, frameId, paletteIndex, glyphIndex, trainColor,
+    showDestination ? glyph : null, showBody)
   if (sprite) {
     drawCachedSpriteAtScale(ctx, sprite, x - 8, y - 13, scaleX, scaleY)
     return
@@ -347,7 +350,7 @@ export function drawC64TrainAtScale(ctx: CanvasRenderingContext2D, robot: Robot,
 
 export function drawC64CrashTrainAtScale(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite,
   scaleX: number, scaleY: number, tickFraction: number): void {
-  const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
+  const frame = C64_TRAIN_RENDER_FRAME_BY_ID[sprite.frame]
   if (!frame) return
   let dx = 0, dy = 0
   if (sprite.x !== 0 && sprite.x !== 255 && sprite.y !== 0 && sprite.y !== 255) {
@@ -359,7 +362,7 @@ export function drawC64CrashTrainAtScale(ctx: CanvasRenderingContext2D, sprite: 
   const left = sprite.x + dx * tickFraction - 8
   const top = sprite.y + dy * tickFraction - 10
   const trainColor = c64TrainColor(sprite.paletteIndex)
-  const raster = cachedC64SpriteRaster(ctx, frame, sprite.frame, trainColor, null)
+  const raster = cachedC64SpriteRaster(ctx, frame, sprite.frame, sprite.paletteIndex, 12, trainColor, null, true)
   if (raster) {
     drawCachedSpriteAtScale(ctx, raster, left, top, scaleX, scaleY)
     return
