@@ -8,7 +8,7 @@ import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, C64_TRAIN_GL
 import {c64HudPosition, drawC64Hud} from '../src/game/render/c64Hud'
 import {sourceRobotRingByte} from '../src/game/engine/c64RandomMemory'
 import {blitC64Raster, c64RasterBackingSize} from '../src/game/render/c64Raster'
-import {C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
+import {C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, c64PartnerTile, drawC64SwitchTiles, ensureC64TileSource, isOriginalBoardName} from '../src/game/render/c64Art'
 import c64TileSource from '../src/data/c64TileSource.json'
 import c64HudDigits from '../src/data/c64HudDigits.json'
 import c64HudRasterReference from '../src/data/c64HudRasterReference.json'
@@ -50,7 +50,18 @@ for (const board of BOARDS) {
   assert.equal(new Set(coordinates.map(([x, y]) => `${x},${y}`)).size, 64, `${board.name} hidden source cells are unique`)
   assert.deepEqual(coordinates.filter(([x, y]) => x !== 39 && y !== 24), [], `${board.name} archive contains only clipped border cells`)
 }
-assert.deepEqual([C64_SCREEN_WIDTH, C64_SCREEN_HEIGHT], [320, 200], 'fit, canvas and decoded C64 board share the complete 40x25-cell raster')
+assert.deepEqual([C64_SCREEN_WIDTH, C64_SCREEN_HEIGHT], [320, 200], 'source captures retain the complete 40x25-cell raster')
+assert.deepEqual([C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT], [312, 192], 'gameplay presentation uses only the active 39x24-cell picture')
+const borderFixture = createCanvas(320, 200)
+const borderCtx = borderFixture.getContext('2d')
+borderCtx.fillStyle = '#55aa33'
+borderCtx.fillRect(0, 0, 312, 192)
+borderCtx.fillStyle = '#000000'
+borderCtx.fillRect(312, 0, 8, 200)
+borderCtx.fillRect(0, 192, 320, 8)
+const croppedDisplay = createCanvas(320, 200)
+blitC64Raster(croppedDisplay.getContext('2d') as unknown as CanvasRenderingContext2D, borderFixture as unknown as HTMLCanvasElement, 320, 200, {x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT})
+assert.deepEqual([...croppedDisplay.getContext('2d').getImageData(319, 199, 1, 1).data], [0x55, 0xaa, 0x33, 255], 'the 8px source borders are cropped before the active image is scaled to the complete game viewport')
 const nativeRaster = createCanvas(2, 2), nativeRasterCtx = nativeRaster.getContext('2d')
 const rasterPalette = ['#ff0000', '#00ff00', '#0000ff', '#ffff00']
 for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {

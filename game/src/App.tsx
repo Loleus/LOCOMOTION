@@ -11,7 +11,7 @@ import {
   TurboGate,
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
+import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSaveChecked as loadSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
@@ -555,12 +555,20 @@ export default function App() {
     const canvas = canvasRef.current
     if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
-    const scale = scaleRef.current
-    const x = (clientX - rect.left) / scale
-    const y = (clientY - rect.top) / scale
     const level = engineRef.current?.level
-    // The added C64 side strip is display-only, not clickable track space.
-    if (level && saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name) &&
+    const c64Active = !!level && saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
+    // Map from the full-viewport stretched canvas back to the cropped native
+    // 39x24-cell C64 picture. Pointer targets stay attached to their source
+    // coordinates despite the independent horizontal/vertical display scale.
+    const x = c64Active
+      ? ((clientX - rect.left) / rect.width) * C64_ACTIVE_WIDTH
+      : (clientX - rect.left) / scaleRef.current
+    const y = c64Active
+      ? ((clientY - rect.top) / rect.height) * C64_ACTIVE_HEIGHT
+      : (clientY - rect.top) / scaleRef.current
+    // Only the active C64 picture is interactive; its removed border has no
+    // target area. Non-C64/custom boards retain their original coordinate map.
+    if (level && c64Active &&
       (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
     return { x, y }
   }, [])

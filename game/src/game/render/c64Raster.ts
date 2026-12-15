@@ -25,10 +25,15 @@ export function blitC64Raster(
   source: CanvasImageSource,
   width: number,
   height: number,
+  sourceRect?: { x: number; y: number; width: number; height: number },
 ): void {
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.imageSmoothingEnabled = false
-  ctx.drawImage(source, 0, 0, width, height)
+  if (sourceRect) {
+    ctx.drawImage(source, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height, 0, 0, width, height)
+  } else {
+    ctx.drawImage(source, 0, 0, width, height)
+  }
   ctx.restore()
 }

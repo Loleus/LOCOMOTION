@@ -13,7 +13,7 @@ import { pushFallback, resetFallbacks, fallbackCount, fallbackAt, drawJunctionPa
 import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
-import { c64BoardImage, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
+import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, C64_SCREEN_HEIGHT, C64_SCREEN_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64Hud } from './c64Hud'
@@ -24,8 +24,8 @@ let c64DynamicRaster: HTMLCanvasElement | null = null
 function getC64DynamicRaster(): HTMLCanvasElement {
   if (!c64DynamicRaster) {
     c64DynamicRaster = document.createElement('canvas')
-    c64DynamicRaster.width = C64_SCREEN_WIDTH
-    c64DynamicRaster.height = C64_SCREEN_HEIGHT
+    c64DynamicRaster.width = C64_ACTIVE_WIDTH
+    c64DynamicRaster.height = C64_ACTIVE_HEIGHT
   }
   return c64DynamicRaster
 }
@@ -124,6 +124,7 @@ export function renderFrame(
   const scale = opts.scale
   const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
   canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
+  canvas.parentElement?.classList.toggle('gameC64ActiveViewport', c64Mode)
   canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
   const outputCtx = canvas.getContext('2d')!
   let ctx = outputCtx
@@ -175,15 +176,15 @@ export function renderFrame(
 
   let c64Raster: HTMLCanvasElement | null = null
   if (c64Mode) {
-    // Keep source-authored pixels on a native 320x200 grid. Drawing these
-    // fillRects directly at `scale * dpr` (often fractional) antialiases their
-    // edges against the captured board and creates isolated switch/glyph
-    // pixels. Composite the complete dynamic layer with nearest-neighbor at
-    // the end of the frame instead.
+    // Draw source-authored pixels on the 312x192 active C64 raster. Drawing
+    // these fillRects directly at `scale * dpr` (often fractional) antialiases
+    // edges and creates isolated switch/glyph pixels. Composite this cropped
+    // active layer to the complete output raster with nearest-neighbor, using
+    // the same stretch as the static background.
     c64Raster = getC64DynamicRaster()
     ctx = c64Raster.getContext('2d')!
     ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, C64_SCREEN_WIDTH, C64_SCREEN_HEIGHT)
+    ctx.clearRect(0, 0, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
   } else {
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0)
   }
@@ -517,7 +518,9 @@ export function renderFrame(
   }
 
   if (c64Mode && c64Raster) {
-    blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height)
+    blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height, {
+      x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
+    })
   }
   if (opts.crt) renderC64Crt(canvas, opts.crt)
 }

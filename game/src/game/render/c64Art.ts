@@ -1,14 +1,17 @@
 /** Exact original C64 multicolor bitmap screens and tile sheets extracted
  *  from the game's bitmap, screen RAM and color RAM by tools/extract_tiles.py.
- *  A gameplay board uses the complete 320x200 raster: the 312x192 active
- *  picture (240x192 playfield plus 72px title panel) and the original black
- *  right/bottom bands. The 24x24 ROM tile sheets remain separate. */
+ *  Source captures stay intact at 320x200 for provenance. The browser renderer
+ *  crops the original 312x192 active picture (39x24 cells) and scales it into
+ *  the full gameplay viewport; the original right/bottom black bands are not
+ *  part of the presentation. The 24x24 ROM tile sheets remain separate. */
 import { gfxUrl } from './assets'
 import { invalidateStatic } from './state'
 import type { LevelGraph } from '../level'
 
 export const C64_SCREEN_WIDTH = 40 * 8
 export const C64_SCREEN_HEIGHT = 25 * 8
+export const C64_ACTIVE_WIDTH = 39 * 8
+export const C64_ACTIVE_HEIGHT = 24 * 8
 
 type SourceSwitchPaletteAsset = { tile: number; partner: number; cellColorsB64: string }
 type SourceSwitchPalette = { tile: number; partner: number; cellColors: Uint8Array }
