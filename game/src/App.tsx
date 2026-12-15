@@ -859,9 +859,9 @@ export default function App() {
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
           <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title={tx("RESTART POZIOMU")} aria-label={tx("RESTART POZIOMU")}>↻</button>
-          <FsButton inline />
           {save.settings.graphicsMode === 'c64' && <button className="chip gtMenuExit" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
           <button className="chip" onClick={openSettings} disabled={hudPhase === 'paused'} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
+          <FsButton inline />
         </div>
       </div>
       <div className="gameSide">
