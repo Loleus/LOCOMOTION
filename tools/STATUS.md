@@ -1,7 +1,7 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Build 50i160 — płynne skalowanie gainu count przy pętli SID
-Po wyciszeniu klików usuwając retrigger `$D404` wyszło, że WebSID nie aktualizuje aktywnej obwiedni przy zmianie `$D406`; stąd count po turbo nie podgłaśniał loopa. Pętla używa teraz referencyjnej obwiedni jednego pociągu, a WebAudio stosuje płynny gain `2×reservationCount` (np. 4× dla 2 i 6× dla 3), z kalibracją do RMS VICE: 0.00530/0.00796 względem źródłowych 0.005386/0.008078. Zachowuje to 1,5× przyrostu count 2→3 bez przełączania bramki i trzasku. Poprzedni stały gain 5,5× powodował 2,75× nadmiarowego poziomu. Gain count jest rampowany przez 45 ms przy zmianie, bez restartu loopa; wejście efektów i ich wyciszenie 4/8 ms pozostają. Test SID sprawdza RMS względem VICE i count ratio. Szczegóły w `tools/C64_SID_AUDIO_AUDIT.md`.
+## Build 50i163 — płynne skalowanie gainu count w PCM SID
+Po wyciszeniu klików usuwając retrigger `$D404` wyszło, że WebSID nie aktualizuje aktywnej obwiedni przy zmianie `$D406`; stąd count po turbo nie podgłaśniał loopa. Pętla używa referencyjnej obwiedni jednego pociągu, a worker skaluje każdą porcję PCM gainem `2×reservationCount` (np. 4× dla 2 i 6× dla 3), rampowanym przez 45 ms przy zmianie count. RMS 0.00529/0.00793 jest zgodny z VICE 0.005386/0.008078, a count 2→3 daje 1,5× wzrostu bez przełączania bramki i trzasku. Poprzedni stały gain 5,5× dawał 2,75× nadmiarowego poziomu. Głośność jest teraz skalowana w próbkach worker'a, nie przez AudioParam na głównym wątku, aby każda kolejna porcja dostała nowy count. Test SID sprawdza RMS względem VICE i count ratio. Szczegóły w `tools/C64_SID_AUDIO_AUDIT.md`.
 
 ## Aktualny silnik kampanii (50i23)
 

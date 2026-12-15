@@ -2,7 +2,10 @@ import { WebSid6581Core, type SidProfile } from './webSid6581Core'
 import {
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
+  applyTrainPcmGain,
+  setTrainPcmGainTarget,
   sourceTrainFrequencyHigh,
+  type TrainPcmGainState,
 } from './sidEffectsData'
 
 const FRAMES_PER_CHUNK = 2
@@ -31,6 +34,7 @@ let corePromise: Promise<WebSid6581Core> | null = null
 let profile: SidProfile = '6581-r2'
 let activeCount = 0
 let appliedCount = 0
+const outputGain: TrainPcmGainState = { current: 0, target: 0, remainingSamples: 0 }
 let patternIndex = 0
 let sampleRate = 44_100
 
@@ -66,8 +70,9 @@ function applyCount(next: number, sid: WebSid6581Core): void {
   if (count === appliedCount) return
   // The source keeps $D404=$81 gated while traffic is active. Its live $D406
   // sustain changes do not update WebSID's already-running ADSR envelope, so
-  // reservation gain is applied smoothly in the WebAudio layer instead.
+  // reservation level is applied as a smoothed gain to each PCM chunk instead.
   if (count === 0) sid.writeRegister(0x01, 0) // source silence when $7D06 is zero
+  setTrainPcmGainTarget(outputGain, count, sampleRate, appliedCount === 0 && count > 0)
   appliedCount = count
 }
 
@@ -86,6 +91,7 @@ async function renderChunk(generation: number): Promise<void> {
     const start = frame * samplesPerFrame
     sid.render(pcm.subarray(start, start + samplesPerFrame))
   }
+  applyTrainPcmGain(pcm, outputGain)
   scope.postMessage({ type: 'chunk', generation, pcm: pcm.buffer }, [pcm.buffer])
 }
 

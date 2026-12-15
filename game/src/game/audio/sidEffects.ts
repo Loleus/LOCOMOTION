@@ -3,8 +3,6 @@ import {
   ORIGINAL_GAMEPLAY_SID_EFFECTS,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
-  TRAIN_AMBIENT_GAIN_PER_RESERVATION,
-  trainAmbientGainForCount,
   type SidEffectId,
 } from './sidEffectsData'
 
@@ -132,7 +130,7 @@ class SidEffectsPlayer {
           const trainGain = this.trainGain.gain
           trainGain.cancelScheduledValues(startAt)
           trainGain.setValueAtTime(0, startAt)
-          trainGain.linearRampToValueAtTime(trainAmbientGainForCount(this.trainCount), startAt + 0.045)
+          trainGain.linearRampToValueAtTime(1, startAt + 0.045)
           this.trainFadeInPending = false
         }
         source.start(startAt)
@@ -162,15 +160,6 @@ class SidEffectsPlayer {
       voiceGain.gain.linearRampToValueAtTime(0, now + 0.008)
       try { source.stop(now + 0.012) } catch { /* already ended */ }
     }
-  }
-
-  private rampTrainGain(target: number, duration = 0.045): void {
-    const context = this.context
-    const param = this.trainGain?.gain
-    if (!context || !param) return
-    const now = context.currentTime
-    param.cancelAndHoldAtTime(now)
-    param.linearRampToValueAtTime(target, now + duration)
   }
 
   private stopTrainLoop(): void {
@@ -309,9 +298,6 @@ class SidEffectsPlayer {
       return
     }
     this.trainWorker?.postMessage({ type: 'count', count: next })
-    if (this.trainTimer !== null && !this.trainFadeInPending) {
-      this.rampTrainGain(trainAmbientGainForCount(next))
-    }
     if (this.trainTimer === null && this.context?.state === 'running') this.startTrainLoop()
   }
 

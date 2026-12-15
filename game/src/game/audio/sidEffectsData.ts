@@ -83,6 +83,35 @@ export function trainAmbientGainForCount(count: number): number {
   return Math.max(0, Math.min(15, Math.floor(count))) * TRAIN_AMBIENT_GAIN_PER_RESERVATION
 }
 
+export interface TrainPcmGainState {
+  current: number
+  target: number
+  remainingSamples: number
+}
+
+export function setTrainPcmGainTarget(state: TrainPcmGainState, count: number, sampleRate: number, starting = false): void {
+  state.target = trainAmbientGainForCount(count)
+  if (count <= 0) {
+    state.current = 0
+    state.remainingSamples = 0
+  } else if (starting) {
+    state.current = state.target
+    state.remainingSamples = 0
+  } else {
+    state.remainingSamples = Math.max(1, Math.round(sampleRate * 0.045))
+  }
+}
+
+export function applyTrainPcmGain(samples: Float32Array, state: TrainPcmGainState): void {
+  for (let i = 0; i < samples.length; i++) {
+    if (state.remainingSamples > 0) {
+      state.current += (state.target - state.current) / state.remainingSamples
+      state.remainingSamples--
+    }
+    samples[i] *= state.current
+  }
+}
+
 /** `$7DAB/$7DB3`: zero cutoff writes $D401=0, nonzero writes $D401=$FF. */
 export function sourceTrainFrequencyHigh(cutoff: number): number {
   return cutoff === 0 ? 0x00 : 0xff

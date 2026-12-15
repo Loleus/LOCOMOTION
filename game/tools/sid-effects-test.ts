@@ -8,6 +8,8 @@ import {
   TRAIN_LOOP_PLAYBACK_HZ,
   TRAIN_AMBIENT_GAIN_PER_RESERVATION,
   trainAmbientGainForCount,
+  setTrainPcmGainTarget,
+  applyTrainPcmGain,
   SOURCE_EVENT_BY_EFFECT,
   sourceTrainFrequencyHigh,
 } from '../src/game/audio/sidEffectsData'
@@ -138,9 +140,12 @@ async function renderTrainCountRms(count: number): Promise<number> {
       if (cycle === 3) measuredCycle.set(frame, step * trainFrameSamples)
     }
   }
+  const gainState = { current: 0, target: 0, remainingSamples: 0 }
+  setTrainPcmGainTarget(gainState, count, SAMPLE_RATE, true)
+  applyTrainPcmGain(measuredCycle, gainState)
   let energy = 0
   for (const sample of measuredCycle) {
-    const routed = sample * 0.85 * trainAmbientGainForCount(count)
+    const routed = sample * 0.85
     energy += routed * routed
   }
   return Math.sqrt(energy / measuredCycle.length)
@@ -164,5 +169,14 @@ if (Math.abs(trainPerCountRatio - 1.5) > 0.05) {
 if (TRAIN_AMBIENT_GAIN_PER_RESERVATION !== 2 || trainAmbientGainForCount(0) !== 0 ||
     trainAmbientGainForCount(2) !== 4 || trainAmbientGainForCount(3) !== 6) {
   throw new Error('Train reservation changes must map to the VICE-calibrated smooth output gains')
+}
+const transitionGain = { current: 0, target: 0, remainingSamples: 0 }
+setTrainPcmGainTarget(transitionGain, 2, SAMPLE_RATE, true)
+setTrainPcmGainTarget(transitionGain, 3, SAMPLE_RATE)
+const transitionSamples = new Float32Array(Math.round(SAMPLE_RATE * 0.045)).fill(1)
+applyTrainPcmGain(transitionSamples, transitionGain)
+if (!(transitionSamples[0] > 4 && transitionSamples[0] < 4.01) ||
+    Math.abs(transitionSamples[transitionSamples.length - 1] - 6) > 1e-5) {
+  throw new Error('Live count 2→3 must produce a smooth 1.5x PCM gain increase over 45 ms')
 }
 console.log(`SID train level after app gains: count 2 RMS ${trainCount2Rms.toFixed(5)}, count 3 RMS ${trainCount3Rms.toFixed(5)}; VICE targets ${viceTrainCount2Rms}/${viceTrainCount3Rms}; per-reservation gain ${TRAIN_AMBIENT_GAIN_PER_RESERVATION}x`)
