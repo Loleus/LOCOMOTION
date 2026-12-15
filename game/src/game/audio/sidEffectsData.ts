@@ -69,10 +69,13 @@ export const ORIGINAL_TRAIN_LOOP_FILTER_PATTERN = [
   0x40, 0x30, 0x20, 0x10, 0x00, 0x00, 0x00,
 ] as const
 
-/** Source PAL timing: the original driver advances once per raster frame. */
+/** VICE-measured PAL timing for the original train SID loop. */
 export const C64_PAL_CPU_CYCLES_PER_SECOND = 985_248
 export const C64_PAL_CYCLES_PER_FRAME = 312 * 63
-export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
+/** The 31-entry source index wraps every 25 VICE PAL frames in gameplay. */
+export const TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE = 25
+export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME *
+  ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE
 
 /** `$7DAB/$7DB3`: zero cutoff writes $D401=0, nonzero writes $D401=$FF. */
 export function sourceTrainFrequencyHigh(cutoff: number): number {

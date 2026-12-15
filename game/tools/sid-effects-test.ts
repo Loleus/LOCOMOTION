@@ -3,6 +3,7 @@ import {
   ORIGINAL_GAMEPLAY_SID_EFFECTS,
   C64_PAL_CPU_CYCLES_PER_SECOND,
   C64_PAL_CYCLES_PER_FRAME,
+  TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
   SOURCE_EVENT_BY_EFFECT,
@@ -59,18 +60,20 @@ for (const id of [1, 2, 3, 4] as const) {
 }
 
 if (ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length !== 31) {
-  throw new Error('Original train SID loop should run 31 frames before its $FF terminator')
+  throw new Error('Original train SID loop should contain 31 pattern steps before its $FF terminator')
 }
-const expectedSourceRate = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
+const palFramesPerSecond = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
+const expectedSourceRate = palFramesPerSecond * ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length /
+  TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE
 if (TRAIN_LOOP_PLAYBACK_HZ !== expectedSourceRate) {
-  throw new Error(`Train-loop playback must use one step per source PAL frame (${expectedSourceRate} Hz), got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
+  throw new Error(`VICE-measured train-loop rate should be ${expectedSourceRate} Hz, got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
 }
 const trainFrameSamples = Math.max(1, Math.round(SAMPLE_RATE / TRAIN_LOOP_PLAYBACK_HZ))
 const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_PLAYBACK_HZ
-const expectedLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length * C64_PAL_CYCLES_PER_FRAME /
+const expectedLoopSeconds = TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE * C64_PAL_CYCLES_PER_FRAME /
   C64_PAL_CPU_CYCLES_PER_SECOND
 if (Math.abs(trainLoopSeconds - expectedLoopSeconds) > 1e-12) {
-  throw new Error(`31-step source SID cycle should complete in ${expectedLoopSeconds} seconds, got ${trainLoopSeconds}`)
+  throw new Error(`31-step VICE SID cycle should complete in ${expectedLoopSeconds} seconds, got ${trainLoopSeconds}`)
 }
 const trainCore = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
 trainCore.selectSubtune(1)
@@ -103,4 +106,4 @@ const trainRms = Math.sqrt(trainEnergy / trainSamples)
 if (!(trainPeak > 0.01) || !(trainRms > 0.001)) {
   throw new Error(`Original train loop rendered silent PCM: peak=${trainPeak}, rms=${trainRms}`)
 }
-console.log(`SID train loop $7F59: ${ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length} frames at ${TRAIN_LOOP_PLAYBACK_HZ} Hz = ${trainLoopSeconds.toFixed(3)}s/cycle, peak ${trainPeak.toFixed(3)}, RMS ${trainRms.toFixed(3)}`)
+console.log(`SID train loop $7F59: ${ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length} steps at ${TRAIN_LOOP_PLAYBACK_HZ} Hz = ${trainLoopSeconds.toFixed(3)}s/cycle, peak ${trainPeak.toFixed(3)}, RMS ${trainRms.toFixed(3)}`)

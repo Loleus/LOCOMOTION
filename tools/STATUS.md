@@ -1,7 +1,7 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
-## Build 50i155 — wycofanie niepotwierdzonego tempa SID
-Oryginalny `$7D80` przesuwa wzorzec raz na PAL IRQ: 50.12454 Hz, a 31 kroków trwa 0.61846 s. Wcześniejsza synchronizacja jednej pętli z kaflem turbo (64.74420 Hz) była niepotwierdzonym założeniem i została usunięta. Odtwarzanie przeglądarkowe nadal jest syntezą zapisów SID, nie nagraniem PCM oryginału; wymaga porównania z dźwiękiem z VICE. Build ID odświeża cache.
+## Build 50i156 — tempo pętli SID zmierzone w VICE
+W bezpośrednim przebiegu oryginalnego `[I]` w emulatorze VICE x64 libretro 160 pełnych cykli wzorca SID pociągu powtarzało się co dokładnie 25 klatek PAL (159 odstępów bez odchyłki); VICE raportował 50.1245422363 kl./s. Zatem 31 kroków / (25 / PAL) = 62.154432373 kroków/s, a pętla trwa 0.498757672083 s. Stała w porcie wylicza to z dokładnego zegara PAL (`985248 / (312 × 63) × 31 / 25 = 62.154432234 Hz`); rozbieżność ok. 0.00000022 Hz wynika wyłącznie z precyzji raportowanej częstości klatek rdzenia. Port używał 50.12454 kroków/s (0.61846 s), czyli był dokładnie 24% za wolny. Tempo w kodzie i regresji zmieniono na zmierzoną średnią pętlę 31/25; to nie jest synchronizacja z ruchem kafla ani twierdzenie o cyklo-dokładnym rozkładzie zapisów SID wewnątrz każdej klatki. Szczegóły i granice pomiaru: `tools/C64_SID_AUDIO_AUDIT.md`.
 
 ## Aktualny silnik kampanii (50i23)
 
