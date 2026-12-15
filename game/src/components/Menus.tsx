@@ -342,14 +342,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
             {audioMode('sfxOn', 'FX')}
           </div>
           {save.settings.audioOn && <>
-            <div className="c64SoundToggleRow">
-              <button type="button"
-                className={`wbtn ${save.settings.c64SoundOn ? 'on-cyan' : 'muted'}`}
-                aria-pressed={save.settings.c64SoundOn}
-                onClick={() => setSettings({ c64SoundOn: !save.settings.c64SoundOn })}>
-                {tx('C64 SOUND')} {save.settings.c64SoundOn ? tx('ON') : tx('OFF')}
-              </button>
-            </div>
+            <label className="crtSettingToggle">
+              <span>{tx('C64 SOUND')}</span>
+              <input type="checkbox" checked={save.settings.c64SoundOn}
+                onChange={(e) => setSettings({ c64SoundOn: e.target.checked })} />
+            </label>
             {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS chip model">
               <div className="wgrid3">
                 {([

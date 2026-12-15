@@ -404,11 +404,6 @@ display: inline-block;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
-.c64SoundToggleRow {
-  display: flex;
-  justify-content: center;
-}
-.c64SoundToggleRow .wbtn { width: min(100%, 320px); }
 
 .bankSelectGrid {
   display: grid;
