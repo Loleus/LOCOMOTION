@@ -4,6 +4,7 @@ import { loadSave, persist } from '../src/game/storage'
 const cases: [Parameters<typeof translate>[0], string, string][] = [
   ['pl', 'USTAWIENIA', 'USTAWIENIA'],
   ['en', 'USTAWIENIA', 'SETTINGS'],
+  ['en', 'INSTRUKCJA', 'INSTRUCTIONS'],
   ['pl', 'CRT RASTER SHADER', 'EFEKT CRT'],
   ['en', 'CRT RASTER SHADER', 'CRT SCANLINES'],
   ['en', 'Progres banku A wyzerowany.', 'Bank A progress reset.'],
