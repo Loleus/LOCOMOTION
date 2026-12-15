@@ -4682,3 +4682,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i150 (2026-12-08): unify the menu and gameplay fullscreen control’s box styling after user reports the glyph looks slightly different. Both placements now use the same 28px square, font size, border, colors, radius, hover fill and shadow; viewport-specific layout no longer shrinks the gameplay fullscreen glyph.
 
 50i151 (2026-12-08): shorten the Polish board-editor settings toggle from “PARAMETRY PLANSZY” to “PARAMETRY”; retain its English label and section description.
+
+50i155 (2026-12-08): szybka weryfikacja kodu źródłowego SID pociągu znalazła i poprawiła konkretny błąd odwzorowania: w `$7DA5-$7DB7` wpis tabeli równy 0 prowadzi do `$D401=0`, a wpis niezerowy do `$D401=$FF`; port miał tę polaryzację odwróconą. Worker i test SID korzystają teraz z tej samej funkcji mapującej, a test przechodzi. Nadal brak bezpośredniego odsłuchu oryginalnego gameplayu/filmu i porównania percepcyjnego; nie ogłaszać zgodności. Build i trace ruchu przechodzą; ostrzeżenie Vite o chunku >500 kB pozostaje.

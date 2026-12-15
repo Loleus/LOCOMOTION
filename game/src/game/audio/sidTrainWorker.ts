@@ -1,5 +1,5 @@
 import { WebSid6581Core, type SidProfile } from './webSid6581Core'
-import { ORIGINAL_TRAIN_LOOP_FILTER_PATTERN, TRAIN_LOOP_PLAYBACK_HZ } from './sidEffectsData'
+import { ORIGINAL_TRAIN_LOOP_FILTER_PATTERN, TRAIN_LOOP_PLAYBACK_HZ, sourceTrainFrequencyHigh } from './sidEffectsData'
 
 const FRAMES_PER_CHUNK = 2
 const SILENT_PSID = (() => {
@@ -79,7 +79,7 @@ async function renderChunk(generation: number): Promise<void> {
   for (let frame = 0; frame < FRAMES_PER_CHUNK; frame++) {
     const cutoff = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN[patternIndex]
     patternIndex = (patternIndex + 1) % ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length
-    sid.writeRegister(0x01, cutoff === 0 ? 0xff : 0x00) // original $D401 pattern
+    sid.writeRegister(0x01, sourceTrainFrequencyHigh(cutoff)) // source $7DAB/$7DB3: zero -> $00, nonzero -> $FF
     sid.writeRegister(0x16, cutoff) // original $D416 filter cutoff
     const start = frame * samplesPerFrame
     sid.render(pcm.subarray(start, start + samplesPerFrame))

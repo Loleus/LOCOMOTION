@@ -74,6 +74,11 @@ export const C64_PAL_CPU_CYCLES_PER_SECOND = 985_248
 export const C64_PAL_CYCLES_PER_FRAME = 312 * 63
 export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME
 
+/** `$7DAB/$7DB3`: zero cutoff writes $D401=0, nonzero writes $D401=$FF. */
+export function sourceTrainFrequencyHigh(cutoff: number): number {
+  return cutoff === 0 ? 0x00 : 0xff
+}
+
 export const SOURCE_EVENT_BY_EFFECT: Readonly<Record<SidEffectId, string>> = {
   1: '$7168 collision',
   2: '$7578 correct delivery',

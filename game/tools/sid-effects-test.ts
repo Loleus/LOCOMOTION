@@ -6,6 +6,7 @@ import {
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
   SOURCE_EVENT_BY_EFFECT,
+  sourceTrainFrequencyHigh,
 } from '../src/game/audio/sidEffectsData'
 
 const SAMPLE_RATE = 44_100
@@ -85,7 +86,11 @@ let trainPeak = 0
 let trainEnergy = 0
 let trainSamples = 0
 for (const cutoff of ORIGINAL_TRAIN_LOOP_FILTER_PATTERN) {
-  trainCore.writeRegister(0x01, cutoff === 0 ? 0xff : 0x00)
+  const expectedFrequencyHigh = cutoff === 0 ? 0x00 : 0xff
+  if (sourceTrainFrequencyHigh(cutoff) !== expectedFrequencyHigh) {
+    throw new Error(`Train-loop source frequency mapping mismatch for cutoff $${cutoff.toString(16)}`)
+  }
+  trainCore.writeRegister(0x01, sourceTrainFrequencyHigh(cutoff))
   trainCore.writeRegister(0x16, cutoff)
   trainCore.render(trainFrame)
   for (const sample of trainFrame) {
