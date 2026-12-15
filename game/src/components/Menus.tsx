@@ -273,24 +273,23 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               onClick={() => selectBank(bank)}>{bank}</button>
           ))}
         </div>
-        <div className="wbar">
-          <button
-            className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'} menuMusic`}
-            aria-pressed={save.settings.musicOn}
-            aria-label={`${tx('MUZYKA')} ${save.settings.musicOn ? tx('ON') : tx('OFF')}`}
-            onClick={() => setSettings({ musicOn: !save.settings.musicOn })}
-          >
-            {tx('MUZYKA')}
+        <div className="wgrid3 audioControlRow menuAudioRow">
+          <button type="button" disabled={!save.settings.audioOn}
+            className={`wbtn menuMusic ${save.settings.audioOn && save.settings.musicOn ? 'on-cyan' : 'muted'}`}
+            aria-pressed={save.settings.audioOn && save.settings.musicOn}
+            aria-label={`${tx('MUZYKA')} ${save.settings.audioOn && save.settings.musicOn ? tx('ON') : tx('OFF')}`}
+            onClick={() => setSettings({ musicOn: !save.settings.musicOn })}>{tx('MUZYKA')}</button>
+          <button type="button"
+            className={`wbtn menuAudioPower ${save.settings.audioOn ? 'on-green' : 'muted'}`}
+            aria-pressed={save.settings.audioOn}
+            onClick={() => setSettings({ audioOn: !save.settings.audioOn })}>
+            {tx('AUDIO')} {save.settings.audioOn ? tx('ON') : tx('OFF')}
           </button>
-          <div className="wsep" />
-          <button
-            className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'} menuSfx`}
-            aria-pressed={save.settings.sfxOn}
-            aria-label={`${tx('FX')} ${save.settings.sfxOn ? tx('ON') : tx('OFF')}`}
-            onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}
-          >
-            {tx('FX')}
-          </button>
+          <button type="button" disabled={!save.settings.audioOn}
+            className={`wbtn menuSfx ${save.settings.audioOn && save.settings.sfxOn ? 'on-cyan' : 'muted'}`}
+            aria-pressed={save.settings.audioOn && save.settings.sfxOn}
+            aria-label={`${tx('FX')} ${save.settings.audioOn && save.settings.sfxOn ? tx('ON') : tx('OFF')}`}
+            onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}>{tx('FX')}</button>
         </div>
 
         <div className="wgrid3">
@@ -345,14 +344,16 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               <button type="button"
                 className={`wbtn ${save.settings.c64SoundOn ? 'on-cyan' : 'muted'}`}
                 aria-pressed={save.settings.c64SoundOn}
-                onClick={() => setSettings({ c64SoundOn: !save.settings.c64SoundOn })}>MOS</button>
+                onClick={() => setSettings({ c64SoundOn: !save.settings.c64SoundOn })}>
+                {tx('C64 SOUND')} {save.settings.c64SoundOn ? tx('ON') : tx('OFF')}
+              </button>
             </div>
             {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS chip model">
               <div className="wgrid3">
                 {([
-                  ['6581-r2', '6581 R2'],
-                  ['6581-r4', '6581 R4'],
-                  ['8580', '8580'],
+                  ['6581-r2', 'MOS 6581 R2'],
+                  ['6581-r4', 'MOS 6581 R4'],
+                  ['8580', 'MOS 8580'],
                 ] as const).map(([sidProfile, label]) => (
                   <button key={sidProfile} type="button"
                     className={`wbtn ${save.settings.sidProfile === sidProfile ? 'on-cyan' : 'muted'}`}
