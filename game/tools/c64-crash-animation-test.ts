@@ -4,7 +4,7 @@ import {createCanvas} from '@napi-rs/canvas'
 import {createC64CrashSprite, setC64CrashDirections, tickC64CrashSprite} from '../src/game/engine/c64CrashAnimation'
 import {Engine} from '../src/game/engine/Engine'
 import type {Robot} from '../src/game/engine/types'
-import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, c64TrainColor, drawC64CrashTrain} from '../src/game/render/c64Train'
+import {C64_PALETTE_RGB, C64_TRAIN_FRAMES, C64_TRAIN_RENDER_FRAMES, c64TrainColor, drawC64CrashTrain, drawC64CrashTrainAtScale} from '../src/game/render/c64Train'
 
 type Trace = {tick:number;frame:number[];x:number[];y:number[];directions:number[];states:number[]}
 type Case = {randomLowBits:number;directions:number[];trace:Trace[]}
@@ -62,12 +62,17 @@ for (let row = 0; row < 21; row++) for (let column = 0; column < 24; column++) {
   const at = ((26 - 10 + row) * 56 + 28 - 8 + column) * 4
   assert.deepEqual(Array.from(pixels.slice(at, at + 4)), expected ? [...expected.slice(1).match(/.{2}/g)!.map(v => parseInt(v, 16)), 255] : [0, 0, 0, 0], `source VIC frame $21 pixel ${column},${row}`)
 }
-const subpixelCrashCanvas = createCanvas(56, 52)
+const crashStartCanvas = createCanvas(112, 104), crashBetweenCanvas = createCanvas(112, 104)
 sprite.direction = 0x02
-drawC64CrashTrain(subpixelCrashCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, sprite, 0.5)
-const subpixelCrashPixels = subpixelCrashCanvas.getContext('2d').getImageData(0, 0, 56, 52).data
-assert.ok(Array.from({length: subpixelCrashPixels.length / 4}, (_, i) => subpixelCrashPixels[i * 4 + 3])
-  .some(alpha => alpha > 0 && alpha < 255), 'crash sprites interpolate between PAL pixels instead of rounding each frame')
+drawC64CrashTrainAtScale(crashStartCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, sprite, 2, 2, 0)
+drawC64CrashTrainAtScale(crashBetweenCanvas.getContext('2d') as unknown as CanvasRenderingContext2D, sprite, 2, 2, 0.5)
+const crashStartPixels = crashStartCanvas.getContext('2d').getImageData(0, 0, 112, 104).data
+const crashBetweenPixels = crashBetweenCanvas.getContext('2d').getImageData(0, 0, 112, 104).data
+for (let y = 0; y < 104; y++) for (let x = 0; x < 112; x++) {
+  const expected = x > 0 ? crashStartPixels.slice((y * 112 + x - 1) * 4, (y * 112 + x) * 4) : [0, 0, 0, 0]
+  const actual = crashBetweenPixels.slice((y * 112 + x) * 4, (y * 112 + x + 1) * 4)
+  assert.deepEqual(Array.from(actual), Array.from(expected), 'fractional PAL recoil moves one crisp output pixel at 2x backing scale')
+}
 const events = {onDeliver(){}, onCrash(){}, onTick(){}, onLevelClear(){}, onGameOver(){}}
 const engine = new Engine(1, 0, events, () => 0.8, {c64CollisionGeometry:true, infiniteTime:true})
 engine.sourceTrafficEnabled = false

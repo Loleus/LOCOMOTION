@@ -14,7 +14,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
+import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrainAtScale, drawC64StationMarker, drawC64TrainAtScale } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
@@ -29,6 +29,19 @@ function getC64DynamicRaster(): HTMLCanvasElement {
   }
   return c64DynamicRaster
 }
+
+type C64TrainDraw = {
+  robot: Robot
+  x: number
+  y: number
+  headingX: number
+  headingY: number
+  showDestination: boolean
+  showBody: boolean
+  sourceFrame?: number
+}
+const c64TrainDraws: C64TrainDraw[] = []
+let c64TrainDrawCount = 0
 
 const stationAxesCache = new Map<number, { x: number; y: number; ux: number; uy: number }[]>()
 function stationAxes(level: LevelGraph) {
@@ -123,6 +136,7 @@ export function renderFrame(
   const level = engine.level
   const scale = opts.scale
   const c64Mode = opts.graphicsMode === 'c64' && isOriginalBoardName(level.name) && !!c64BoardImage(level.name)
+  c64TrainDrawCount = 0
   canvas.dataset.graphicsMode = c64Mode ? 'c64' : 'hd'
   canvas.style.imageRendering = c64Mode ? 'pixelated' : 'auto'
   const outputCtx = canvas.getContext('2d')!
@@ -459,16 +473,20 @@ export function renderFrame(
     const stationPosition = stationRenderPosition(level, x, y, c64Mode)
     x = stationPosition.x
     y = stationPosition.y
-    if (c64Mode) drawC64Train(ctx, r, x, y, dx / len, dy / len,
-      c64DestinationGlyphVisible(engine.params.destInfo, r.c64DestinationGlyphTicks) && r.c64SpritePositioned !== false,
-      r.c64SpritePositioned !== false && r.c64BodyVisible !== false,
-      sourceTurnFrame)
-    else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
-  }
-
-  if (c64Mode) {
-    const crashFraction = engine.c64RenderTickFraction(alpha)
-    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(ctx, sprite, crashFraction)
+    if (c64Mode) {
+      const draw = c64TrainDraws[c64TrainDrawCount] ?? (c64TrainDraws[c64TrainDrawCount] = {
+        robot: r, x: 0, y: 0, headingX: 1, headingY: 0, showDestination: false, showBody: false,
+      })
+      draw.robot = r
+      draw.x = x
+      draw.y = y
+      draw.headingX = dx / len
+      draw.headingY = dy / len
+      draw.showDestination = c64DestinationGlyphVisible(engine.params.destInfo, r.c64DestinationGlyphTicks) && r.c64SpritePositioned !== false
+      draw.showBody = r.c64SpritePositioned !== false && r.c64BodyVisible !== false
+      draw.sourceFrame = sourceTurnFrame
+      c64TrainDrawCount++
+    } else drawRobot(ctx, r, x, y, dx / len, dy / len, alpha, flashTime, engine.params.destInfo)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the
@@ -521,6 +539,17 @@ export function renderFrame(
     blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height, {
       x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
     })
+    const scaleX = canvas.width / C64_ACTIVE_WIDTH
+    const scaleY = canvas.height / C64_ACTIVE_HEIGHT
+    for (let i = 0; i < c64TrainDrawCount; i++) {
+      const draw = c64TrainDraws[i]
+      drawC64TrainAtScale(outputCtx, draw.robot, draw.x, draw.y, scaleX, scaleY,
+        draw.headingX, draw.headingY, draw.showDestination, draw.showBody, draw.sourceFrame)
+    }
+    const crashFraction = engine.c64RenderTickFraction(alpha)
+    for (const sprite of engine.c64CrashSprites) {
+      drawC64CrashTrainAtScale(outputCtx, sprite, scaleX, scaleY, crashFraction)
+    }
   }
   if (opts.crt) renderC64Crt(canvas, opts.crt)
 }

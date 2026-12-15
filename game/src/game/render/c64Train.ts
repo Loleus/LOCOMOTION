@@ -197,18 +197,11 @@ export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: stri
 /** Draw one original 24x21 VIC collision frame without rotation. $7053
  * changes the sprite bitmap itself while the two trains move in opposite
  * source-selected diagonal directions. */
-export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, tickFraction = 0) {
+export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, alpha = 1) {
   const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
   if (!frame) return
-  let dx = 0, dy = 0
-  if (sprite.x !== 0 && sprite.x !== 255 && sprite.y !== 0 && sprite.y !== 255) {
-    if (sprite.direction & 0x02) dx++
-    if (sprite.direction & 0x08) dx--
-    if (sprite.direction & 0x04) dy++
-    if (sprite.direction & 0x01) dy--
-  }
-  const x = sprite.x + dx * tickFraction - 8
-  const y = sprite.y + dy * tickFraction - 10
+  const x = Math.round(sprite.previousX + (sprite.x - sprite.previousX) * alpha) - 8
+  const y = Math.round(sprite.previousY + (sprite.y - sprite.previousY) * alpha) - 10
   const trainColor = c64TrainColor(sprite.paletteIndex)
   for (let row = 0; row < 21; row++) {
     for (let column = 0; column < 3; column++) {
@@ -232,12 +225,8 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   const frameId = sourceFrame ?? c64TrainFrameForHeading(headingX, headingY)
   const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
   const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)] ?? layout.frame
-  // $6AE5's A1 spawn coordinates and the VIC visible-window origin place the
-  // native sprite at route-point (-8,-13). The 24x21 source frames are already
-  // authored around that fixed anchor; re-centering each opaque bbox moves the
-  // reserved glyph byte vertically (notably by 2.5px in frame $20).
-  const left = x - 8
-  const top = y - 13
+  const left = Math.round(x) - 8
+  const top = Math.round(y) - 13
   if (showBody) {
     for (let row = 0; row < 21; row++) {
       for (let column = 0; column < 3; column++) {
@@ -246,13 +235,79 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
     }
   }
   if (showDestination) {
-    // The goal glyph is byte three of the same hardware sprite. Apply the
-    // frame's centering offset to it too; a fixed `$20` anchor leaves a
-    // detached glyph/ghost tile when a differently bounded turn frame is used.
     const glyphLeft = left + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
     const glyphTop = top + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
     for (let row = 0; row < glyph.length; row++) {
       drawPackedByte(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor)
     }
   }
+}
+
+/** Rasterize source multicolor pixels directly onto the output backing store.
+ * World-space motion is quantized only to physical canvas pixels (not the
+ * 312x192 source grid), preserving hard palette edges without subpixel AA. */
+function drawPackedByteAtScale(ctx: CanvasRenderingContext2D, packed: number, left: number, y: number,
+  trainColor: string, scaleX: number, scaleY: number): void {
+  const y0 = Math.round(y * scaleY)
+  const y1 = Math.max(y0 + 1, Math.round((y + 1) * scaleY))
+  for (let pair = 0; pair < 4; pair++) {
+    const colorCode = (packed >> (6 - pair * 2)) & 3
+    if (colorCode === 0) continue
+    const x0 = Math.round((left + pair * 2) * scaleX)
+    const x1 = Math.max(x0 + 1, Math.round((left + (pair + 1) * 2) * scaleX))
+    ctx.fillStyle = colorCode === 1 ? SOURCE_SHARED_1 : colorCode === 2 ? trainColor : SOURCE_SHARED_2
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0)
+  }
+}
+
+export function drawC64TrainAtScale(ctx: CanvasRenderingContext2D, robot: Robot, x: number, y: number,
+  scaleX: number, scaleY: number, headingX = 1, headingY = 0, showDestination = true,
+  showBody = true, sourceFrame?: number): void {
+  const glyph = C64_TRAIN_GLYPHS[robot.destLetter] ?? C64_TRAIN_GLYPHS.A
+  const trainColor = c64TrainColor(robot.c64PaletteIndex ?? robot.id - 1)
+  if (Math.abs(headingX) + Math.abs(headingY) < 1e-8) {
+    headingX = Math.cos(robot.angle ?? Math.PI / 2)
+    headingY = Math.sin(robot.angle ?? Math.PI / 2)
+  }
+  const frameId = sourceFrame ?? c64TrainFrameForHeading(headingX, headingY)
+  const layout = SOURCE_FRAME_ORIENTATIONS.find(candidate => candidate.id === frameId) ?? SOURCE_FRAME_ORIENTATIONS[0]
+  const frame = C64_TRAIN_RENDER_FRAMES[frameId.toString(16)] ?? layout.frame
+  const left = x - 8, top = y - 13
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalAlpha = 1
+  if (showBody) for (let row = 0; row < 21; row++) for (let column = 0; column < 3; column++) {
+    drawPackedByteAtScale(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor, scaleX, scaleY)
+  }
+  if (showDestination) {
+    const glyphLeft = left + C64_TRAIN_GLYPH_PLACEMENT.byteColumn * 8
+    const glyphTop = top + C64_TRAIN_GLYPH_PLACEMENT.rowOffset
+    for (let row = 0; row < glyph.length; row++) {
+      drawPackedByteAtScale(ctx, glyph[row], glyphLeft, glyphTop + row, trainColor, scaleX, scaleY)
+    }
+  }
+  ctx.restore()
+}
+
+export function drawC64CrashTrainAtScale(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite,
+  scaleX: number, scaleY: number, tickFraction: number): void {
+  const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
+  if (!frame) return
+  let dx = 0, dy = 0
+  if (sprite.x !== 0 && sprite.x !== 255 && sprite.y !== 0 && sprite.y !== 255) {
+    if (sprite.direction & 0x02) dx++
+    if (sprite.direction & 0x08) dx--
+    if (sprite.direction & 0x04) dy++
+    if (sprite.direction & 0x01) dy--
+  }
+  const left = sprite.x + dx * tickFraction - 8
+  const top = sprite.y + dy * tickFraction - 10
+  const trainColor = c64TrainColor(sprite.paletteIndex)
+  ctx.save()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.globalAlpha = 1
+  for (let row = 0; row < 21; row++) for (let column = 0; column < 3; column++) {
+    drawPackedByteAtScale(ctx, frame[row * 3 + column], left + column * 8, top + row, trainColor, scaleX, scaleY)
+  }
+  ctx.restore()
 }
