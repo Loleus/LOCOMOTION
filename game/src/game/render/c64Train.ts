@@ -197,11 +197,18 @@ export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: stri
 /** Draw one original 24x21 VIC collision frame without rotation. $7053
  * changes the sprite bitmap itself while the two trains move in opposite
  * source-selected diagonal directions. */
-export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, alpha = 1) {
+export function drawC64CrashTrain(ctx: CanvasRenderingContext2D, sprite: C64CrashSprite, tickFraction = 0) {
   const frame = C64_TRAIN_RENDER_FRAMES[sprite.frame.toString(16).padStart(2, '0')]
   if (!frame) return
-  const x = Math.round(sprite.previousX + (sprite.x - sprite.previousX) * alpha) - 8
-  const y = Math.round(sprite.previousY + (sprite.y - sprite.previousY) * alpha) - 10
+  let dx = 0, dy = 0
+  if (sprite.x !== 0 && sprite.x !== 255 && sprite.y !== 0 && sprite.y !== 255) {
+    if (sprite.direction & 0x02) dx++
+    if (sprite.direction & 0x08) dx--
+    if (sprite.direction & 0x04) dy++
+    if (sprite.direction & 0x01) dy--
+  }
+  const x = sprite.x + dx * tickFraction - 8
+  const y = sprite.y + dy * tickFraction - 10
   const trainColor = c64TrainColor(sprite.paletteIndex)
   for (let row = 0; row < 21; row++) {
     for (let column = 0; column < 3; column++) {
@@ -229,8 +236,8 @@ export function drawC64Train(ctx: CanvasRenderingContext2D, robot: Robot, x: num
   // native sprite at route-point (-8,-13). The 24x21 source frames are already
   // authored around that fixed anchor; re-centering each opaque bbox moves the
   // reserved glyph byte vertically (notably by 2.5px in frame $20).
-  const left = Math.round(x) - 8
-  const top = Math.round(y) - 13
+  const left = x - 8
+  const top = y - 13
   if (showBody) {
     for (let row = 0; row < 21; row++) {
       for (let column = 0; column < 3; column++) {

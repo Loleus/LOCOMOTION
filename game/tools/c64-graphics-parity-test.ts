@@ -194,6 +194,12 @@ for (let i = 0; i < trainPixels.length; i += 4) {
     break
   }
 }
+const subpixelTrainCanvas = createCanvas(48, 48)
+drawC64Train(subpixelTrainCanvas.getContext('2d') as unknown as CanvasRenderingContext2D,
+  {id: 1, c64PaletteIndex: 5, dest: 0, destLetter: 'A'} as never, 24.5, 24, 1, 0, false, true, 0x2a)
+const subpixelTrainPixels = subpixelTrainCanvas.getContext('2d').getImageData(0, 0, 48, 48).data
+assert.ok(Array.from({length: subpixelTrainPixels.length / 4}, (_, i) => subpixelTrainPixels[i * 4 + 3])
+  .some(alpha => alpha > 0 && alpha < 255), 'C64 source sprites retain fractional sub-pixel positions between simulation frames')
 assert.ok(hasSourceTrainColor, 'source $71AF/$C875 body uses the C64 train color without interpolation')
 assert.ok(Array.from({length: trainPixels.length / 4}, (_, i) => Array.from(trainPixels.slice(i * 4, i * 4 + 4))).some(rgba => rgba[0] === 255 && rgba[1] === 255 && rgba[2] === 255 && rgba[3] === 255), 'the $6AE5 goal glyph is rendered separately from the body sprite')
 const verticalCanvas = createCanvas(48, 48), verticalCtx = verticalCanvas.getContext('2d')

@@ -434,9 +434,9 @@ export function renderFrame(
     }
     // Shared arc projection keeps HD drawing and collision geometry aligned.
     const projected = projectRobotOnCurve(level, r, x, y, hdx, hdy)
-    // Original VIC coordinates are rewritten by the source movement IRQ, not
-    // continuously between ticks. Keep C64 pixels and turn frames on that
-    // source-pixel snapshot; HD remains smoothly interpolated above.
+    // Keep source-authored C64 bitmap/turn frames, but do not quantize VIC
+    // positions to whole board pixels: the interpolated pose can move by a
+    // fraction between logic updates, as hardware sprites do on screen.
     const spriteProjection = c64Mode && r.c64SpriteX !== undefined && r.c64SpriteY !== undefined
       ? projectRobotOnCurve(level, r, r.c64SpriteX, r.c64SpriteY, hdx, hdy)
       : projected
@@ -446,8 +446,8 @@ export function renderFrame(
             spriteProjection.outgoingX, spriteProjection.outgoingY, spriteProjection.progress)
         : undefined)
       : undefined
-    x = c64Mode && r.c64SpriteX !== undefined ? r.c64SpriteX : spriteProjection.x
-    y = c64Mode && r.c64SpriteY !== undefined ? r.c64SpriteY : spriteProjection.y
+    x = c64Mode ? projected.x : spriteProjection.x
+    y = c64Mode ? projected.y : spriteProjection.y
     hdx = spriteProjection.ux; hdy = spriteProjection.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
@@ -467,7 +467,8 @@ export function renderFrame(
   }
 
   if (c64Mode) {
-    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(ctx, sprite, alpha)
+    const crashFraction = engine.c64RenderTickFraction(alpha)
+    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(ctx, sprite, crashFraction)
   }
 
   // sparks — NO per-frame strings: base fillStyle baked at spawn, the
