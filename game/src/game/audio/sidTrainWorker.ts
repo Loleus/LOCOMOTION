@@ -2,7 +2,6 @@ import { WebSid6581Core, type SidProfile } from './webSid6581Core'
 import {
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
-  sourceTrainCountRegisterWrites,
   sourceTrainFrequencyHigh,
 } from './sidEffectsData'
 
@@ -51,7 +50,9 @@ async function ensureCore(): Promise<WebSid6581Core> {
       created.writeRegister(0x17, 0xa1)
       created.writeRegister(0x18, 0x5f)
       created.writeRegister(0x04, 0x80)
-      created.writeRegister(0x06, 0)
+      // WebSID latches the sustain envelope at gate-on; use a one-reservation
+      // reference and apply live source-count scaling in the WebAudio gain.
+      created.writeRegister(0x06, 0x10)
       created.writeRegister(0x04, 0x81)
       return created
     }).finally(() => { corePromise = null })
@@ -63,12 +64,10 @@ function applyCount(next: number, sid: WebSid6581Core): void {
   const count = Math.max(0, Math.min(15, Math.floor(next)))
   activeCount = count
   if (count === appliedCount) return
-  // The source keeps $D404=$81 gated while traffic is active. State-changing
-  // writes only silence D401 at zero or update D406 on a count transition;
-  // toggling the gate here retriggered the noise envelope and caused pops.
-  for (const [register, value] of sourceTrainCountRegisterWrites(count)) {
-    sid.writeRegister(register, value)
-  }
+  // The source keeps $D404=$81 gated while traffic is active. Its live $D406
+  // sustain changes do not update WebSID's already-running ADSR envelope, so
+  // reservation gain is applied smoothly in the WebAudio layer instead.
+  if (count === 0) sid.writeRegister(0x01, 0) // source silence when $7D06 is zero
   appliedCount = count
 }
 

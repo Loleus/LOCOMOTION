@@ -6,8 +6,8 @@ import {
   TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
-  TRAIN_AMBIENT_OUTPUT_GAIN,
-  sourceTrainCountRegisterWrites,
+  TRAIN_AMBIENT_GAIN_PER_RESERVATION,
+  trainAmbientGainForCount,
   SOURCE_EVENT_BY_EFFECT,
   sourceTrainFrequencyHigh,
 } from '../src/game/audio/sidEffectsData'
@@ -123,7 +123,7 @@ async function renderTrainCountRms(count: number): Promise<number> {
   sid.writeRegister(0x17, 0xa1)
   sid.writeRegister(0x18, 0x5f)
   sid.writeRegister(0x04, 0x80)
-  sid.writeRegister(0x06, count << 4)
+  sid.writeRegister(0x06, 0x10) // fixed one-reservation reference envelope
   sid.writeRegister(0x04, 0x81)
 
   const samplesPerCycle = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length * trainFrameSamples
@@ -140,7 +140,7 @@ async function renderTrainCountRms(count: number): Promise<number> {
   }
   let energy = 0
   for (const sample of measuredCycle) {
-    const routed = sample * 0.85 * TRAIN_AMBIENT_OUTPUT_GAIN
+    const routed = sample * 0.85 * trainAmbientGainForCount(count)
     energy += routed * routed
   }
   return Math.sqrt(energy / measuredCycle.length)
@@ -161,8 +161,8 @@ const trainPerCountRatio = trainCount3Rms / trainCount2Rms
 if (Math.abs(trainPerCountRatio - 1.5) > 0.05) {
   throw new Error(`Train reservation-to-level slope should match source $D406 sustain scaling (1.5x from 2 to 3), got ${trainPerCountRatio}x`)
 }
-if (JSON.stringify(sourceTrainCountRegisterWrites(3)) !== JSON.stringify([[0x06, 0x30]]) ||
-    JSON.stringify(sourceTrainCountRegisterWrites(0)) !== JSON.stringify([[0x01, 0]])) {
-  throw new Error('Train-count updates must change D406 or silence D401 without retriggering the D404 noise gate')
+if (TRAIN_AMBIENT_GAIN_PER_RESERVATION !== 2 || trainAmbientGainForCount(0) !== 0 ||
+    trainAmbientGainForCount(2) !== 4 || trainAmbientGainForCount(3) !== 6) {
+  throw new Error('Train reservation changes must map to the VICE-calibrated smooth output gains')
 }
-console.log(`SID train level after app gains: count 2 RMS ${trainCount2Rms.toFixed(5)}, count 3 RMS ${trainCount3Rms.toFixed(5)}; VICE targets ${viceTrainCount2Rms}/${viceTrainCount3Rms}; gain ${TRAIN_AMBIENT_OUTPUT_GAIN}x`)
+console.log(`SID train level after app gains: count 2 RMS ${trainCount2Rms.toFixed(5)}, count 3 RMS ${trainCount3Rms.toFixed(5)}; VICE targets ${viceTrainCount2Rms}/${viceTrainCount3Rms}; per-reservation gain ${TRAIN_AMBIENT_GAIN_PER_RESERVATION}x`)
