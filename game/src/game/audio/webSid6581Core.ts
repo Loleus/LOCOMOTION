@@ -53,6 +53,7 @@ interface WebSidExports {
   _emu_set_stereo_level: (level: number) => void;
   _emu_set_reverb: (level: number) => void;
   _emu_enable_voice: (sidIdx: number, voiceIdx: number, on: number) => number;
+  _emu_set_sid_register: (sidIdx: number, register: number, value: number) => number;
   _emu_teardown: () => void;
   _malloc: (size: number) => number;
   _free: (ptr: number) => void;
@@ -117,7 +118,11 @@ export class WebSid6581Core {
     this.startFadeSamples = Math.max(1, Math.round(this.sampleRate * 0.015));
   }
 
-  public static async create(sampleRate: number, sidBinary: Uint8Array): Promise<WebSid6581Core> {
+  public static async create(
+    sampleRate: number,
+    sidBinary: Uint8Array,
+    procBufferSize = 1024,
+  ): Promise<WebSid6581Core> {
     const sr = sampleRate > 8000 ? Math.round(sampleRate) : 44100;
     const memory = new WebAssembly.Memory({
       initial: TOTAL_MEMORY / 65536,
@@ -187,7 +192,7 @@ export class WebSid6581Core {
     heapU8.set(nameBytes, namePtr);
     heapU8.set(sidBinary, dataPtr);
 
-    const rc = exports._emu_load_file(namePtr, dataPtr, sidBinary.length, sr, 1024, 0, 0, 0, 0, 0);
+    const rc = exports._emu_load_file(namePtr, dataPtr, sidBinary.length, sr, Math.max(1, Math.round(procBufferSize)), 0, 0, 0, 0, 0);
     exports._free(namePtr);
     exports._free(dataPtr);
     if (rc !== 0) {
@@ -249,6 +254,17 @@ export class WebSid6581Core {
 
   public setVoiceEnabled(voiceIdx: number, enabled: boolean): void {
     this.exports._emu_enable_voice(0, voiceIdx, enabled ? 1 : 0);
+  }
+
+  public writeRegister(register: number, value: number): void {
+    this.exports._emu_set_sid_register(0, register & 0x1f, value & 0xff);
+  }
+
+  public startManual(): void {
+    this.pending = new Float32Array(0);
+    this.pendingPos = 0;
+    this.sampleCounter = 0;
+    this.playing = true;
   }
 
   public render(out: Float32Array): void {

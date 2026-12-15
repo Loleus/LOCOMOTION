@@ -1,31 +1,40 @@
 /** Audio facade for the legacy WebAudio path and the original MOS SID option. */
 import { soundEngine } from './soundEngine'
 import { sidMusic, type SidProfile } from './audio/sidMusic'
+import { sidEffects } from './audio/sidEffects'
+import type { SidEffectId } from './audio/sidEffectsData'
 
 class MusicEngine {
   private audioEnabled = false
   private c64SoundEnabled = true
   private musicEnabled = false
+  private sfxEnabled = false
 
   private syncMusicMode() {
     if (!this.audioEnabled) {
       sidMusic.stop()
+      sidEffects.setEnabled(false)
+      soundEngine.setSfxEnabled(false)
       soundEngine.setMusicEnabled(false)
       soundEngine.stopMusic()
       return
     }
 
     if (this.c64SoundEnabled) {
-      if (this.musicEnabled) soundEngine.setSfxEnabled(false)
+      soundEngine.setSfxEnabled(false)
       soundEngine.setMusicEnabled(false)
       soundEngine.stopMusic()
+      const playEffects = this.sfxEnabled && !this.musicEnabled
+      sidEffects.setEnabled(playEffects)
+      if (playEffects) sidEffects.unlockFromUserGesture()
       if (this.musicEnabled) sidMusic.start()
       else sidMusic.stop()
       return
     }
 
     sidMusic.stop()
-    if (this.musicEnabled) soundEngine.setSfxEnabled(false)
+    sidEffects.setEnabled(false)
+    soundEngine.setSfxEnabled(this.sfxEnabled && !this.musicEnabled)
     soundEngine.setMusicEnabled(this.musicEnabled)
     if (this.musicEnabled) {
       soundEngine.setMuted(false)
@@ -40,6 +49,7 @@ class MusicEngine {
     this.audioEnabled = enabled
     if (!enabled) {
       sidMusic.stop()
+      sidEffects.setEnabled(false)
       soundEngine.setSfxEnabled(false)
       soundEngine.setMusicEnabled(false)
       soundEngine.setMuted(true)
@@ -51,11 +61,13 @@ class MusicEngine {
     soundEngine.setMuted(false)
     if (this.c64SoundEnabled) sidMusic.unlockFromUserGesture()
     else soundEngine.resume(true)
+    if (this.c64SoundEnabled && this.sfxEnabled) sidEffects.unlockFromUserGesture()
     this.syncMusicMode()
   }
 
   start() {
     this.musicEnabled = true
+    this.sfxEnabled = false
     if (!this.audioEnabled) this.setAudioEnabled(true)
     else this.syncMusicMode()
   }
@@ -73,18 +85,23 @@ class MusicEngine {
 
   setSidProfile(profile: SidProfile) {
     sidMusic.setProfile(profile)
+    sidEffects.setProfile(profile)
   }
 
-  // The current effects path remains available when selected.
+  // Enable the selected effect path in the same user-gesture stack.
   unlockSfx() {
     if (!this.audioEnabled) this.setAudioEnabled(true)
+    this.musicEnabled = false
+    this.sfxEnabled = true
     soundEngine.setMuted(false)
-    soundEngine.setSfxEnabled(true)
-    soundEngine.resume(true)
+    if (this.c64SoundEnabled) sidEffects.unlockFromUserGesture()
+    else soundEngine.resume(true)
+    this.syncMusicMode()
   }
 
   setSfxEnabled(enabled: boolean) {
-    soundEngine.setSfxEnabled(this.audioEnabled && enabled)
+    this.sfxEnabled = enabled
+    this.syncMusicMode()
   }
 
   get isPlaying(): boolean {
@@ -92,30 +109,43 @@ class MusicEngine {
     return this.c64SoundEnabled ? sidMusic.isPlaying() : soundEngine.isMusicPlaying()
   }
 
+  private playGameplayEffect(effect: SidEffectId, legacy: () => void) {
+    if (!this.audioEnabled || !this.sfxEnabled || this.musicEnabled) return
+    if (this.c64SoundEnabled) sidEffects.play(effect)
+    else legacy()
+  }
+
   crash() {
-    soundEngine.playBonk()
+    this.playGameplayEffect(1, () => soundEngine.playBonk())
   }
 
   deliver(extra = false) {
-    if (extra) soundEngine.playCheckpoint()
-    else soundEngine.playCoin()
+    this.playGameplayEffect(2, () => {
+      if (extra) soundEngine.playCheckpoint()
+      else soundEngine.playCoin()
+    })
   }
 
   spawn() {
-    soundEngine.playBallBounce()
+    this.playGameplayEffect(4, () => soundEngine.playBallBounce())
   }
 
   toggleJunction() {
-    soundEngine.playLand(0.7)
-    soundEngine.playLever(0.35)
+    this.playGameplayEffect(3, () => {
+      soundEngine.playLand(0.7)
+      soundEngine.playLever(0.35)
+    })
   }
 
+  // The audited gameplay driver only has IDs 1–4. Keep these unported cues
+  // on the legacy path only; do not substitute unrelated or authored sounds
+  // for the C64 selection until their original source routine is traced.
   win() {
-    soundEngine.playWin()
+    if (!this.c64SoundEnabled && this.audioEnabled && this.sfxEnabled) soundEngine.playWin()
   }
 
   gameOver() {
-    soundEngine.playGameOver()
+    if (!this.c64SoundEnabled && this.audioEnabled && this.sfxEnabled) soundEngine.playGameOver()
   }
 }
 
@@ -124,14 +154,17 @@ if (typeof document !== 'undefined') {
     const hidden = document.visibilityState === 'hidden'
     soundEngine.setPageHidden(hidden)
     sidMusic.setPageHidden(hidden)
+    sidEffects.setPageHidden(hidden)
   })
   window.addEventListener('pagehide', () => {
     soundEngine.setPageHidden(true)
     sidMusic.setPageHidden(true)
+    sidEffects.setPageHidden(true)
   })
   window.addEventListener('pageshow', () => {
     soundEngine.setPageHidden(false)
     sidMusic.setPageHidden(false)
+    sidEffects.setPageHidden(false)
   })
 }
 

@@ -63,8 +63,24 @@ Confirmed direction: game events, the reserved train count, the level speed, and
 
 The FLT music player runs before screen/menu work inside the raster IRQ; its cycle cost can affect raster phase. The gameplay player also runs before the scheduler and movement code. Neither trace is cycle-exact hardware output, so the sound routine's exact effect on raster-visible timing is not fully quantified. No sound code should be labelled garbage: both paths have active register-write routines, structured state/data, and deliberate call sites.
 
+## Port of the original gameplay SFX to WebSID
+
+The four `$7D07` request IDs are now rendered through the existing embedded WebSid MOS core, not through the legacy procedural SFX and not through Wozzle audio. `game/src/game/audio/sidEffectsData.ts` holds the direct register-write sequences observed in the original `$7E5F` instrument player. For sequence capture, the source A1 level is initialized through `$6909`, one mailbox ID is placed in `$7D07`, and the normal IRQ/audio driver is run; source event call-sites and dispatch order are independently exercised by the scenarios above. The register streams preserve the original two-lane voice-2/voice-3 writes and omit the separate voice-1 train loop.
+
+| Mailbox ID | Original event/source | Instrument pair | SID ticks | Captured writes |
+|---:|---|---:|---:|---:|
+| 1 | collision `$7168` | 1/2 | 5 | 24 |
+| 2 | correct delivery `$7578` | 3/4 | 5 | 22 |
+| 3 | switch changed `$719A` | 5/0 | 9 | 21 |
+| 4 | train materialized `$6B6D` | 6/7 | 19 | 68 |
+
+The browser renderer feeds these writes to the same WebSid core at 50 Hz, using the selected MOS profile and original gameplay driver's SID routing/volume startup values (`$D417=$A1`, `$D418=$5F`), then renders a 36-tick release tail after the driver stops writing so the SID envelope can decay naturally. A minimal inert PSID clock lets the core render the direct writes without starting another tune. `game/tools/sid-effects-test.ts` renders all four streams to PCM and asserts that they are non-silent; the last run reported peaks of 0.331, 0.120, 0.100, and 0.115 respectively. This is a signal-generation test, not a listening test on a physical/browser SID or cycle-exact comparison against a C64.
+
+`audio.ts` now routes collision, delivery, junction, and spawn to IDs 1, 2, 3, and 4 when `C64 SOUND` and FX are selected. In the legacy mode, the existing `soundEngine` effects remain available. Music and FX are gated mutually exclusively; toggling the C64 chip does not enable both. The gameplay driver's audited mailbox contains no distinct win/game-over IDs. Those two cues remain available only in legacy mode and are deliberately silent in C64 mode until their original source path is traced; no unrelated or Wozzle sound has been substituted.
+
 ## Scope still open
 
-- No browser SID emulator, WebAudio port, or sound assets have been added, per current scope.
-- The separate music path specifically used between game boards has not yet been traced end-to-end; do not infer it from the FLT menu player or the `$7Dxx` gameplay driver.
+- Trace the original win/game-over/result-screen audio paths and identify whether there are additional Locomotion SID cues to port; do not infer them from the FLT intro/menu player or the `$7Dxx` gameplay driver.
+- The separate music path specifically used between game boards has not yet been traced end-to-end.
+- Perform a listening check in the browser for each generated SFX and the music/FX exclusion when the preview is available; current automated verification checks generated PCM levels and settings behavior.
 - Full boot variants beyond the audited post-depack FLT path, plus cycle-exact SID/VIC output, remain outside this pass.
