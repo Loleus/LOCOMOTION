@@ -497,7 +497,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
       {/* the ops are SEPARATE from the palette: own bar, bottom-left */}
       <div className="edOps">
         <input className="winput edOpsName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label={tx("Nazwa planu")} />
-        <button className={`wbtn ${paramsOpen ? 'on-green' : ''}`} aria-expanded={paramsOpen} onClick={() => setParamsOpen((open) => !open)}>{tx("PARAMETRY PLANSZY")}</button>
+        <button className={`wbtn ${paramsOpen ? 'on-green' : ''}`} aria-expanded={paramsOpen} onClick={() => setParamsOpen((open) => !open)}>{tx("PARAMETRY")}</button>
         {paramsOpen && (
           <section className="edParams" aria-label={tx("PARAMETRY PLANSZY")}>
             <label>{tx("DOSTAWY")}<input type="number" min={1} max={99} value={params.orders} onChange={(e) => setParams((p) => ({ ...p, orders: Number(e.target.value) }))} /></label>

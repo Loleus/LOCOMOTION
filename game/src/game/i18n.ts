@@ -113,6 +113,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'Stacje muszą trafiać na tory (co najmniej 2).': ['Stacje muszą trafiać na tory (co najmniej 2).', 'Stations must connect to tracks (at least 2).'],
   'Któraś stacja jest odcięta od reszty torów.': ['Któraś stacja jest odcięta od reszty torów.', 'One of the stations is disconnected from the track network.'],
   'Nazwa planu': ['Nazwa planu', 'Board name'],
+  'PARAMETRY': ['PARAMETRY', 'SETTINGS'],
   'PARAMETRY PLANSZY': ['PARAMETRY PLANSZY', 'BOARD SETTINGS'],
   'CZAS / DOSTAWĘ (s)': ['CZAS / DOSTAWĘ (s)', 'TIME PER DELIVERY (s)'],
   'DOZWOLONE KOLIZJE': ['DOZWOLONE KOLIZJE', 'ALLOWED CRASHES'],
