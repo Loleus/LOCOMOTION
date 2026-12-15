@@ -6,7 +6,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'ON': ['WŁ.', 'ON'],
   'OFF': ['WYŁ.', 'OFF'],
   'USTAWIENIA': ['USTAWIENIA', 'SETTINGS'],
-  'INSTRUKCJA': ['INSTRUKCJA', 'INSTRUCTIONS'],
+  'INSTRUKCJA': ['ZASADY', 'RULES'],
   'WYNIKI': ['WYNIKI', 'SCORES'],
   'INTRO C64': ['INTRO C64', 'C64 INTRO'],
   'MENU C64': ['MENU C64', 'C64 MENU'],

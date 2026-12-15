@@ -274,7 +274,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           ))}
         </div>
         <div className="wgroup menuAudioGroup">
-          <div className="wgroupTitle">{tx('AUDIO')}</div>
           <div className="wgrid3 audioControlRow menuAudioRow">
             <button type="button" disabled={!save.settings.audioOn}
               className={`wbtn menuMusic ${save.settings.audioOn && save.settings.musicOn ? 'on-cyan' : 'muted'}`}

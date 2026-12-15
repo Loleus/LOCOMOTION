@@ -4,7 +4,8 @@ import { loadSave, persist } from '../src/game/storage'
 const cases: [Parameters<typeof translate>[0], string, string][] = [
   ['pl', 'USTAWIENIA', 'USTAWIENIA'],
   ['en', 'USTAWIENIA', 'SETTINGS'],
-  ['en', 'INSTRUKCJA', 'INSTRUCTIONS'],
+  ['en', 'INSTRUKCJA', 'RULES'],
+  ['pl', 'INSTRUKCJA', 'ZASADY'],
   ['pl', 'PARAMETRY', 'PARAMETRY'],
   ['en', 'PARAMETRY', 'SETTINGS'],
   ['pl', 'CRT RASTER SHADER', 'EFEKT CRT'],
