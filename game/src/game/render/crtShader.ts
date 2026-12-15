@@ -456,9 +456,18 @@ export class WozzleCrtOverlay {
 
     // Resolve the physical mask at display resolution, including the 320x200
     // intro canvas; stretching a native-resolution mask makes giant grid cells.
-    const displayScale = Math.min(2, window.devicePixelRatio || 1);
-    const outW = Math.max(1, Math.round((this.sourceCanvas.clientWidth || srcW) * displayScale));
-    const outH = Math.max(1, Math.round((this.sourceCanvas.clientHeight || srcH) * displayScale));
+    // Keep the full-screen fragment workload bounded: the shader does several
+    // samples/effects per output pixel, and rendering at 2x DPR over a 4K-sized
+    // viewport can miss the compositor deadline even when JS/rAF timings look
+    // perfect. The source is already a raster; antialiasing keeps this adaptive
+    // output scale from turning its edges into hard nearest-neighbour steps.
+    const cssW = this.sourceCanvas.clientWidth || srcW;
+    const cssH = this.sourceCanvas.clientHeight || srcH;
+    const deviceScale = Math.min(2, window.devicePixelRatio || 1);
+    const pixelBudgetScale = Math.sqrt(1_500_000 / Math.max(1, cssW * cssH));
+    const displayScale = Math.min(deviceScale, pixelBudgetScale);
+    const outW = Math.max(1, Math.round(cssW * displayScale));
+    const outH = Math.max(1, Math.round(cssH * displayScale));
     if (outW !== this.lastW || outH !== this.lastH) {
       this.glCanvas.width = outW;
       this.glCanvas.height = outH;
