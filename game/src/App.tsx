@@ -199,7 +199,7 @@ export default function App() {
   // Persisted audio preferences are restored, but wait for a real gesture to
   // unlock Web Audio on browsers that block autoplay.
   useEffect(() => {
-    if (audioPrefsUnlockedRef.current || (!save.settings.musicOn && !save.settings.sfxOn)) return
+    if (audioPrefsUnlockedRef.current || !save.settings.audioOn || (!save.settings.musicOn && !save.settings.sfxOn)) return
     const unlockAudio = () => {
       if (audioPrefsUnlockedRef.current) return
       audioPrefsUnlockedRef.current = true
@@ -214,7 +214,7 @@ export default function App() {
       window.removeEventListener('pointerdown', unlockAudio)
       window.removeEventListener('keydown', unlockAudio)
     }
-  }, [save.settings.musicOn, save.settings.sfxOn])
+  }, [save.settings.audioOn, save.settings.musicOn, save.settings.sfxOn])
 
   const showToast = useCallback((msg: string) => {
     setToast(translate(saveRef.current.settings.language, msg))
@@ -747,12 +747,18 @@ export default function App() {
     // Music and effects are mutually exclusive. Keep the clicked option ON
     // and atomically turn the other mode OFF before saving or starting audio.
     const patch = { ...s }
-    if (patch.musicOn === true) patch.sfxOn = false
-    if (patch.sfxOn === true) patch.musicOn = false
+    if (patch.musicOn === true) { patch.sfxOn = false; patch.audioOn = true }
+    if (patch.sfxOn === true) { patch.musicOn = false; patch.audioOn = true }
 
+    // AUDIO ON is the master browser permission switch and must be handled in
+    // the same click stack to satisfy Safari/iOS autoplay restrictions.
+    if (patch.audioOn !== undefined) {
+      music.setAudioEnabled(patch.audioOn)
+      if (patch.audioOn && patch.musicOn === undefined && saveRef.current.settings.musicOn) music.start()
+      if (patch.audioOn && saveRef.current.settings.sfxOn && patch.sfxOn !== true) music.unlockSfx()
+    }
     if (patch.c64SoundOn !== undefined) music.setC64SoundEnabled(patch.c64SoundOn)
 
-    // THE AUDIO PRESS — unlock in the gesture call stack for Safari/iOS.
     if (patch.musicOn !== undefined) {
       if (patch.musicOn) {
         music.start()

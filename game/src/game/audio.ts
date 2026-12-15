@@ -1,13 +1,22 @@
-/** Audio facade for the selectable legacy WebAudio and original MOS SID music paths. */
+/** Audio facade for the legacy WebAudio path and the original MOS SID option. */
 import { soundEngine } from './soundEngine'
 import { sidMusic, type SidProfile } from './audio/sidMusic'
 
 class MusicEngine {
-  private c64SoundEnabled = false
+  private audioEnabled = false
+  private c64SoundEnabled = true
   private musicEnabled = false
 
   private syncMusicMode() {
+    if (!this.audioEnabled) {
+      sidMusic.stop()
+      soundEngine.setMusicEnabled(false)
+      soundEngine.stopMusic()
+      return
+    }
+
     if (this.c64SoundEnabled) {
+      if (this.musicEnabled) soundEngine.setSfxEnabled(false)
       soundEngine.setMusicEnabled(false)
       soundEngine.stopMusic()
       if (this.musicEnabled) sidMusic.start()
@@ -16,6 +25,7 @@ class MusicEngine {
     }
 
     sidMusic.stop()
+    if (this.musicEnabled) soundEngine.setSfxEnabled(false)
     soundEngine.setMusicEnabled(this.musicEnabled)
     if (this.musicEnabled) {
       soundEngine.setMuted(false)
@@ -26,10 +36,28 @@ class MusicEngine {
     }
   }
 
+  setAudioEnabled(enabled: boolean) {
+    this.audioEnabled = enabled
+    if (!enabled) {
+      sidMusic.stop()
+      soundEngine.setSfxEnabled(false)
+      soundEngine.setMusicEnabled(false)
+      soundEngine.setMuted(true)
+      soundEngine.stopMusic()
+      return
+    }
+
+    // This must be invoked from the AUDIO ON gesture on Safari/iOS.
+    soundEngine.setMuted(false)
+    if (this.c64SoundEnabled) sidMusic.unlockFromUserGesture()
+    else soundEngine.resume(true)
+    this.syncMusicMode()
+  }
+
   start() {
     this.musicEnabled = true
-    if (this.c64SoundEnabled) soundEngine.setSfxEnabled(false)
-    this.syncMusicMode()
+    if (!this.audioEnabled) this.setAudioEnabled(true)
+    else this.syncMusicMode()
   }
 
   stop() {
@@ -47,18 +75,20 @@ class MusicEngine {
     sidMusic.setProfile(profile)
   }
 
-  // The existing effects engine remains available as the non-SID audio path.
+  // The current effects path remains available when selected.
   unlockSfx() {
+    if (!this.audioEnabled) this.setAudioEnabled(true)
     soundEngine.setMuted(false)
     soundEngine.setSfxEnabled(true)
     soundEngine.resume(true)
   }
 
   setSfxEnabled(enabled: boolean) {
-    soundEngine.setSfxEnabled(enabled)
+    soundEngine.setSfxEnabled(this.audioEnabled && enabled)
   }
 
   get isPlaying(): boolean {
+    if (!this.audioEnabled) return false
     return this.c64SoundEnabled ? sidMusic.isPlaying() : soundEngine.isMusicPlaying()
   }
 

@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: l
 const defaults = loadSave()
 if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.7 ||
-    defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
+    defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
     JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify({
       color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
       bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
@@ -31,15 +31,21 @@ store.set('locobots-save-v2', JSON.stringify({
 const saved = loadSave().settings
 if (saved.graphicsMode !== 'hd' || saved.crtEnabled ||
     !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35 ||
-    saved.crtColorMode !== 'mono' || !saved.musicOn || saved.sfxOn || !saved.c64SoundOn ||
+    saved.crtColorMode !== 'mono' || !saved.musicOn || saved.sfxOn || !saved.audioOn || !saved.c64SoundOn ||
     saved.sidProfile !== '8580' || 'graphicsPalette' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
+}
+
+store.set('locobots-save-v2', JSON.stringify({ settings: { audioOn: false, musicOn: true, sfxOn: false } }))
+const audioOff = loadSave().settings
+if (audioOff.audioOn || !audioOff.musicOn || audioOff.sfxOn) {
+  throw new Error(`Audio master OFF should preserve selected sound mode without enabling playback: ${JSON.stringify(audioOff)}`)
 }
 
 store.set('locobots-save-v2', JSON.stringify({ settings: { crtRasterWidth: 99, crtIntensity: -2, crtColorMode: 'weird', graphicsPalette: 'green', sidProfile: 'bad', c64SoundOn: 'yes' } }))
 const clamped = loadSave().settings
 if (clamped.crtRasterWidth !== 2.5 || clamped.crtIntensity !== 0 ||
-    clamped.crtColorMode !== 'color' || clamped.c64SoundOn || clamped.sidProfile !== '6581-r2' ||
+    clamped.crtColorMode !== 'color' || clamped.audioOn || !clamped.c64SoundOn || clamped.sidProfile !== '6581-r2' ||
     'graphicsPalette' in clamped) {
   throw new Error(`Invalid CRT values were not sanitized: ${JSON.stringify(clamped)}`)
 }

@@ -324,28 +324,31 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         {/* sound controls GROUPED in a titled container (wozzle pattern) */}
         <div className="wgroup">
           <div className="wgroupTitle">{tx("DŹWIĘK")}</div>
-          <div className="wgrid2">
-            {t('c64SoundOn', 'C64 SOUND')}
+          <div className="wgrid3 audioControlRow">
+            {t('musicOn', 'MUZYKA', !save.settings.audioOn)}
+            {t('audioOn', 'AUDIO')}
+            {t('sfxOn', 'EFEKTY', !save.settings.audioOn)}
           </div>
-          <div className="wgrid2">
-            {t('musicOn', 'MUZYKA')}
-            {t('sfxOn', 'EFEKTY')}
-          </div>
-          {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS SID model">
-            <div className="wgroupTitle">MOS SID</div>
-            <div className="wgrid3">
-              {([
-                ['6581-r2', '6581 R2'],
-                ['6581-r4', '6581 R4'],
-                ['8580', '8580'],
-              ] as const).map(([sidProfile, label]) => (
-                <button key={sidProfile} type="button"
-                  className={`wbtn ${save.settings.sidProfile === sidProfile ? 'on-cyan' : 'muted'}`}
-                  aria-pressed={save.settings.sidProfile === sidProfile}
-                  onClick={() => setSettings({ sidProfile })}>{label}</button>
-              ))}
+          {save.settings.audioOn && <>
+            <div className="c64SoundToggleRow">
+              {t('c64SoundOn', 'C64 SOUND')}
             </div>
-          </div>}
+            {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS SID model">
+              <div className="wgroupTitle">MOS SID</div>
+              <div className="wgrid3">
+                {([
+                  ['6581-r2', '6581 R2'],
+                  ['6581-r4', '6581 R4'],
+                  ['8580', '8580'],
+                ] as const).map(([sidProfile, label]) => (
+                  <button key={sidProfile} type="button"
+                    className={`wbtn ${save.settings.sidProfile === sidProfile ? 'on-cyan' : 'muted'}`}
+                    aria-pressed={save.settings.sidProfile === sidProfile}
+                    onClick={() => setSettings({ sidProfile })}>{label}</button>
+                ))}
+              </div>
+            </div>}
+          </>}
         </div>
         <div className="wgroup graphicsSettingsGroup">
           <div className="wgroupTitle">{tx("GRAFIKA")}</div>

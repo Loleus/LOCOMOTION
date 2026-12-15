@@ -120,6 +120,12 @@ class SidMusicPlayer {
     this.timer = window.setInterval(() => this.schedule(), SCHEDULER_INTERVAL_MS)
   }
 
+  public unlockFromUserGesture(): void {
+    if (this.pageHidden) return
+    const context = this.createContext()
+    if (context?.state === 'suspended') void context.resume().catch(() => {})
+  }
+
   public start(): void {
     this.enabled = true
     if (this.pageHidden) return

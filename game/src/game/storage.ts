@@ -2,6 +2,7 @@ export interface Settings {
   language: 'pl' | 'en'
   musicOn: boolean
   sfxOn: boolean
+  audioOn: boolean
   c64SoundOn: boolean
   sidProfile: '6581-r2' | '6581-r4' | '8580'
   showFps: boolean
@@ -107,7 +108,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, c64SoundOn: false, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -183,7 +184,10 @@ export function loadSave(): SaveData {
         // migration so the two audio modes are never active together.
         musicOn: src.settings?.musicOn === true,
         sfxOn: src.settings?.musicOn === true ? false : src.settings?.sfxOn === true,
-        c64SoundOn: src.settings?.c64SoundOn === true,
+        audioOn: src.settings?.audioOn === undefined
+          ? src.settings?.musicOn === true || src.settings?.sfxOn === true
+          : src.settings.audioOn === true,
+        c64SoundOn: src.settings?.c64SoundOn !== false,
         sidProfile: src.settings?.sidProfile === '6581-r4' || src.settings?.sidProfile === '8580'
           ? src.settings.sidProfile : '6581-r2',
       },
