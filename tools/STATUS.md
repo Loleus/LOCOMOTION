@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i152 — korekta tempa pętli SID
+Oryginalny driver przesuwa wzorzec przy 50 Hz (31 kroków = 0,62 s). Po opinii z odsłuchu tempo przeglądarkowe ustawiono na 75 Hz (1,5x): szybciej niż poprzednia wersja, ale poniżej odrzuconych 100 Hz. Build ID podniesiono, aby przeglądarka i service worker pobrały nowy kod.
+
 ## Aktualny silnik kampanii (50i23)
 
 Zwrotnica jest wybierana tylko w obrebie swojego kafla; poza nim dziala

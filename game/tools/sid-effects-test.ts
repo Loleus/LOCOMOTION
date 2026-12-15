@@ -58,13 +58,13 @@ for (const id of [1, 2, 3, 4] as const) {
 if (ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length !== 31) {
   throw new Error('Original train SID loop should run 31 frames before its $FF terminator')
 }
-if (TRAIN_LOOP_PLAYBACK_HZ !== 50) {
-  throw new Error(`Original train loop should advance once per PAL IRQ (50 Hz), got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
+if (TRAIN_LOOP_PLAYBACK_HZ !== 75) {
+  throw new Error(`Tuned train-loop playback should use 75 Hz, got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
 }
 const trainFrameSamples = Math.max(1, Math.round(SAMPLE_RATE / TRAIN_LOOP_PLAYBACK_HZ))
 const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_PLAYBACK_HZ
-if (Math.abs(trainLoopSeconds - 0.62) > 1e-9) {
-  throw new Error(`31 SID writes at 50 Hz should complete in 0.62 seconds, got ${trainLoopSeconds}`)
+if (Math.abs(trainLoopSeconds - (31 / 75)) > 1e-9) {
+  throw new Error(`31 SID writes at 75 Hz should complete in ${31 / 75} seconds, got ${trainLoopSeconds}`)
 }
 const trainCore = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
 trainCore.selectSubtune(1)

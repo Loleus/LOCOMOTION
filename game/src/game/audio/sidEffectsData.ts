@@ -69,8 +69,8 @@ export const ORIGINAL_TRAIN_LOOP_FILTER_PATTERN = [
   0x40, 0x30, 0x20, 0x10, 0x00, 0x00, 0x00,
 ] as const
 
-/** Original driver advances the train pattern once per PAL IRQ: 50 Hz. */
-export const TRAIN_LOOP_PLAYBACK_HZ = 50
+/** User-tuned playback compromise: faster than source PAL 50 Hz, below the rejected 2x rate. */
+export const TRAIN_LOOP_PLAYBACK_HZ = 75
 
 export const SOURCE_EVENT_BY_EFFECT: Readonly<Record<SidEffectId, string>> = {
   1: '$7168 collision',
