@@ -2,6 +2,7 @@ import { WebSid6581Core } from '../src/game/audio/webSid6581Core'
 import {
   ORIGINAL_GAMEPLAY_SID_EFFECTS,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
+  TRAIN_LOOP_PLAYBACK_HZ,
   SOURCE_EVENT_BY_EFFECT,
 } from '../src/game/audio/sidEffectsData'
 
@@ -57,20 +58,31 @@ for (const id of [1, 2, 3, 4] as const) {
 if (ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length !== 31) {
   throw new Error('Original train SID loop should run 31 frames before its $FF terminator')
 }
-for (let register = 0; register < 25; register++) core.writeRegister(register, 0)
-core.writeRegister(0x17, 0xa1)
-core.writeRegister(0x18, 0x5f)
-core.writeRegister(0x04, 0x80)
-core.writeRegister(0x06, 0x10)
-core.writeRegister(0x04, 0x81)
-const trainFrame = new Float32Array(SID_FRAME_SAMPLES)
+if (TRAIN_LOOP_PLAYBACK_HZ !== 50) {
+  throw new Error(`Original train loop should advance once per PAL IRQ (50 Hz), got ${TRAIN_LOOP_PLAYBACK_HZ} Hz`)
+}
+const trainFrameSamples = Math.max(1, Math.round(SAMPLE_RATE / TRAIN_LOOP_PLAYBACK_HZ))
+const trainLoopSeconds = ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_PLAYBACK_HZ
+if (Math.abs(trainLoopSeconds - 0.62) > 1e-9) {
+  throw new Error(`31 SID writes at 50 Hz should complete in 0.62 seconds, got ${trainLoopSeconds}`)
+}
+const trainCore = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
+trainCore.selectSubtune(1)
+trainCore.startManual()
+for (let register = 0; register < 25; register++) trainCore.writeRegister(register, 0)
+trainCore.writeRegister(0x17, 0xa1)
+trainCore.writeRegister(0x18, 0x5f)
+trainCore.writeRegister(0x04, 0x80)
+trainCore.writeRegister(0x06, 0x10)
+trainCore.writeRegister(0x04, 0x81)
+const trainFrame = new Float32Array(trainFrameSamples)
 let trainPeak = 0
 let trainEnergy = 0
 let trainSamples = 0
 for (const cutoff of ORIGINAL_TRAIN_LOOP_FILTER_PATTERN) {
-  core.writeRegister(0x01, cutoff === 0 ? 0xff : 0x00)
-  core.writeRegister(0x16, cutoff)
-  core.render(trainFrame)
+  trainCore.writeRegister(0x01, cutoff === 0 ? 0xff : 0x00)
+  trainCore.writeRegister(0x16, cutoff)
+  trainCore.render(trainFrame)
   for (const sample of trainFrame) {
     trainPeak = Math.max(trainPeak, Math.abs(sample))
     trainEnergy += sample * sample
@@ -81,4 +93,4 @@ const trainRms = Math.sqrt(trainEnergy / trainSamples)
 if (!(trainPeak > 0.01) || !(trainRms > 0.001)) {
   throw new Error(`Original train loop rendered silent PCM: peak=${trainPeak}, rms=${trainRms}`)
 }
-console.log(`SID train loop $7F59: ${ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length} frames per cycle, peak ${trainPeak.toFixed(3)}, RMS ${trainRms.toFixed(3)}`)
+console.log(`SID train loop $7F59: ${ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length} frames at ${TRAIN_LOOP_PLAYBACK_HZ} Hz = ${trainLoopSeconds.toFixed(3)}s/cycle, peak ${trainPeak.toFixed(3)}, RMS ${trainRms.toFixed(3)}`)

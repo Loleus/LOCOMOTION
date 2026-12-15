@@ -117,6 +117,27 @@ if (!betweenSourceIrqs.every((value, index) => value === withTrain[index])) {
 }
 topRobot.t = 0.02
 
+// At a fractional output scale, the committed VIC pose must still be stable
+// while smooth gameplay interpolation advances between source IRQ writes.
+// This specifically guards against per-sprite endpoint rounding, which made
+// the train and its destination glyph alternate in apparent width by a pixel.
+const fractionalScaleCanvas: any = createCanvas(1, 1)
+fractionalScaleCanvas.dataset = {}; fractionalScaleCanvas.style = {}
+topRobot.c64SpritePositioned = true
+topRobot.c64BodyVisible = true
+renderFrame(fractionalScaleCanvas, topEdgeEngine, 0, { scale: 1.25, graphicsMode: 'c64' })
+const fractionalSourcePose = fractionalScaleCanvas.getContext('2d').getImageData(
+  0, 0, fractionalScaleCanvas.width, fractionalScaleCanvas.height).data.slice()
+topRobot.t = 0.5
+renderFrame(fractionalScaleCanvas, topEdgeEngine, 1, { scale: 1.25, graphicsMode: 'c64' })
+const fractionalInterpolatedPose = fractionalScaleCanvas.getContext('2d').getImageData(
+  0, 0, fractionalScaleCanvas.width, fractionalScaleCanvas.height).data
+if (!fractionalInterpolatedPose.every((value, index) => value === fractionalSourcePose[index])) {
+  throw new Error('fractional-scale C64 train/glyph must keep its exact width and position between source IRQ writes')
+}
+console.log('Fractional-scale C64 train and glyph remain pixel-identical while smooth interpolation advances between source IRQ writes')
+topRobot.t = 0.02
+
 // Next source-visible frame: the body origin is still y=-1, so row 0 must be
 // clipped while the glyph remains on-screen. Compare every final pixel against
 // an independently drawn native sprite over the same static full-screen frame.

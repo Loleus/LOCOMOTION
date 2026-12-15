@@ -62,11 +62,15 @@ export const ORIGINAL_GAMEPLAY_SID_EFFECTS: Readonly<Record<SidEffectId, readonl
 
 /** `$7F59` entries 1–31; entry 32 is `$FF`, the driver's loop terminator. */
 export const ORIGINAL_TRAIN_LOOP_FILTER_PATTERN = [
+
   0x70, 0x60, 0x40, 0x28, 0x00, 0x00, 0x00, 0x00,
   0x40, 0x30, 0x20, 0x10, 0x00, 0x00, 0x00, 0x00,
   0xc0, 0xb0, 0xa0, 0x90, 0x80, 0x90, 0x00, 0x00,
   0x40, 0x30, 0x20, 0x10, 0x00, 0x00, 0x00,
 ] as const
+
+/** Original driver advances the train pattern once per PAL IRQ: 50 Hz. */
+export const TRAIN_LOOP_PLAYBACK_HZ = 50
 
 export const SOURCE_EVENT_BY_EFFECT: Readonly<Record<SidEffectId, string>> = {
   1: '$7168 collision',
