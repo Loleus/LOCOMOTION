@@ -2,7 +2,7 @@
  *  workbench - draft auto-persisted, GRAJ = auto-save, plan library +
  *  EKSPORT/IMPORT JSON + PRZYWROC ORYGINALNE, draggable palette. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { renderFrame, gfxUrl } from '../../game/render'
+import { renderFrame, gfxUrl, ensureTileset, TILE_K, drawJunctionPair, drawStationDepots, drawStationPlatforms } from '../../game/render'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../../game/storage'
@@ -21,9 +21,68 @@ function loadPalPos(): { x: number; y: number } | null {
 
 const NOOP_EVENTS: EngineEvents = { onDeliver: () => {}, onCrash: () => {}, onLevelClear: () => {}, onGameOver: () => {}, onTick: () => {} }
 
-// palette icons = the PHYSICAL tile FILES (gfx/tiles/tile-*.png, rendered by
-// tools/export_assets.ts with the game's own bake code) — plain <img> tags,
-// exactly the art the board shows
+const GAME_TILE_INDEX: Record<string, number> = {
+  ew: 0, ns: 1, ne: 2, se: 3, sw: 4, nw: 5,
+  'st-e': 7, 'st-w': 7, 'st-n': 8, 'st-s': 8,
+}
+const PALETTE_GRAPH_CACHE = new Map<string, LevelGraph>()
+
+function palettePieceGraph(id: string): LevelGraph | null {
+  const cached = PALETTE_GRAPH_CACHE.get(id)
+  if (cached) return cached
+  const piece = EDITOR_PIECES.find((p) => p.id === id)
+  if (!piece) return null
+  const graph = buildGraph(30000 + EDITOR_PIECES.indexOf(piece), customRaw({
+    name: 'U:palette', edges: iconEdges(piece.mask),
+    stations: piece.station ? [[1, 1]] : [], w: 3, h: 3,
+  }))
+  PALETTE_GRAPH_CACHE.set(id, graph)
+  return graph
+}
+
+/** Draws palette previews directly from the gameplay tileset and renderers.
+ *  No palette-only PNGs: straight/corner/station pieces sample the same 13-tile
+ *  game atlas; switches call the same junction-pair renderer as live gameplay. */
+function GamePaletteTile({ id }: { id: string }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  useEffect(() => {
+    const canvas = canvasRef.current
+    const piece = EDITOR_PIECES.find((p) => p.id === id)
+    if (!canvas || !piece) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    canvas.width = canvas.height = 24 * TILE_K
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    const graph = palettePieceGraph(id)
+    const atlas = ensureTileset()
+    const gameTile = GAME_TILE_INDEX[id]
+    if (gameTile !== undefined) {
+      ctx.drawImage(atlas, gameTile * 24 * TILE_K, 0, 24 * TILE_K, 24 * TILE_K, 0, 0, canvas.width, canvas.height)
+      if (piece.station && graph) {
+        ctx.save()
+        ctx.setTransform(TILE_K, 0, 0, TILE_K, -24 * TILE_K, -24 * TILE_K)
+        drawStationDepots(ctx, graph)
+        drawStationPlatforms(ctx, graph)
+        ctx.restore()
+      }
+      return
+    }
+    const junction = graph?.junctions.find((j) => j.vertex.deg >= 3)
+    if (!junction) return
+    ctx.save()
+    // Graph uses a 3x3 frame with its piece at (1,1); crop that exact game
+    // cell while keeping the renderer's native 24-unit tile geometry.
+    ctx.setTransform(TILE_K, 0, 0, TILE_K, -24 * TILE_K, -24 * TILE_K)
+    drawJunctionPair(ctx, junction, junction.pairings[0])
+    ctx.restore()
+  }, [id])
+
+  return (
+    <span className="pbtnArt" style={{ backgroundImage: `url(${gfxUrl('gfx/ground-A.jpg')})` }} aria-hidden="true">
+      <canvas ref={canvasRef} width={24 * TILE_K} height={24 * TILE_K} />
+    </span>
+  )
+}
 
 /** PLAN EDITOR: drag between adjacent tiles to carve track (the REVOLVE
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
@@ -282,13 +341,18 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     { title: 'ZWROTNICA CZTEROKIERUNKOWA', ids: ['cross'] },
     { title: 'STACJE', ids: ['st-n', 'st-e', 'st-s', 'st-w'] },
   ]
+  const paletteScale = Math.min(
+    Math.max(200, window.innerWidth) / (EDITOR_W * CELL),
+    Math.max(200, window.innerHeight) / (EDITOR_H * CELL),
+  )
+  const paletteTilePx = Math.max(1, Math.round(CELL * paletteScale))
   const palBtn = (id: string) => {
     const p = EDITOR_PIECES.find((x) => x.id === id)
     if (!p) return null
     return (
       <button
         key={id}
-        className={`pbtn ${piece === id && armed ? 'on' : ''} ${id.startsWith('t-') || id === 'cross' ? 'pbtnSwitch' : ''}`}
+        className={`pbtn ${piece === id && armed ? 'on' : ''}`}
         title={p.label}
         aria-label={p.label}
         onClick={() => {
@@ -297,31 +361,11 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
           setPalOpen(false) // revolve place(): pick → the palette steps aside
         }}
       >
-        <img src={gfxUrl(`gfx/tiles/${PIECE_IMG[id]}.png`)} alt={p.label} draggable={false} />
+        <GamePaletteTile id={id} />
       </button>
     )
   }
 
-  // piece id -> BAKED ICON FILE (real tile art composited over the game
-  // ground, tools/export_assets.ts) — the palette shows EXACTLY how the
-  // piece looks on the board, like the original editor's object tiles
-  const PIECE_IMG: Record<string, string> = {
-    ns: 'tile-i-ns',
-    ew: 'tile-i-ew',
-    ne: 'tile-i-ne',
-    nw: 'tile-i-wn',
-    se: 'tile-i-es',
-    sw: 'tile-i-sw',
-    't-nes': 'tile-i-t-nes',
-    't-new': 'tile-i-t-new',
-    't-nsw': 'tile-i-t-nsw',
-    't-esw': 'tile-i-t-esw',
-    cross: 'tile-i-cross',
-    'st-n': 'tile-i-st-n',
-    'st-e': 'tile-i-st-e',
-    'st-s': 'tile-i-st-s',
-    'st-w': 'tile-i-st-w',
-  }
   // ===== draggable palette window: the player decides where it shows =====
   const palRef = useRef<HTMLDivElement | null>(null)
   const [palPos, setPalPos] = useState<{ x: number; y: number } | null>(() => loadPalPos())
@@ -402,7 +446,11 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
             }}
           />
           {palOpen ? (
-            <div className="edPal" ref={palRef}>
+            <div
+              className="edPal"
+              ref={palRef}
+              style={{ gridTemplateColumns: `repeat(4, ${paletteTilePx}px)`, gridAutoRows: `${paletteTilePx}px` }}
+            >
               {/* drag grip: the player parks the palette wherever they want */}
               <div
                 className="edPalHead"

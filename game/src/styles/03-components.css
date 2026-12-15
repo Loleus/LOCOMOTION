@@ -80,10 +80,8 @@
   display: flex; align-items: center; justify-content: center;
 }
 
-/* the palette = a side strip (the original #edt panel): flat grid of REAL
- * object tiles (baked piece-on-ground files) + the essentials at the bottom */
-/* the palette = BIG tiles ONLY (icons); pick one and it disappears */
-/* the palette = a VERTICAL strip on the left edge: 4 tiles per row */
+/* the palette uses full game-cell previews; each canvas draws from the same
+ * in-game tileset/switch renderer and scales to the board's current cell size. */
 .edPal {
   position: absolute; top: 52px; left: 12px; bottom: auto; z-index: 6;
   display: grid; grid-template-columns: repeat(4, 64px); grid-auto-rows: 64px; gap: 6px;
@@ -92,11 +90,11 @@
   max-height: calc(100vh - 250px); overflow-y: auto;
 }
 .edPalClear { grid-column: span 4; }
-.pbtn { position: relative; padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
+.pbtn { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; line-height: 0; }
 .pbtn.on { outline: 2px solid var(--accent); outline-offset: 1px; }
-.pbtn img { width: 64px; height: 64px; display: block; border-radius: 3px; }
-.pbtnSwitch::after { content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 3px solid #fff; border-radius: 50%; background: rgba(198, 90, 17, 0.9); box-shadow: 0 0 0 2px rgba(25, 10, 4, 0.85); pointer-events: none; }
-.pbtnErase { font-size: 30px; color: #6d1703; line-height: 62px; width: 64px; height: 64px; text-align: center; display: inline-block; }
+.pbtnArt { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 3px; background-size: 100% 100%; background-position: center; }
+.pbtnArt canvas { width: 100%; height: 100%; display: block; }
+.pbtnErase { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #6d1703; font-size: clamp(22px, 3vw, 40px); line-height: 1; }
 
 /* the "empty slot" left where the palette sat — press to bring it back */
 .edSlot {

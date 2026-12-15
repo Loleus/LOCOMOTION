@@ -9,8 +9,7 @@ import { fileReady, ASSETS } from './assets'
 import { TILE_K } from './tiles'
 import { buildStatic } from './staticLayer'
 import { nrmKey } from './util'
-import { pushFallback, resetFallbacks, fallbackCount, fallbackAt, drawYMerged } from './yatlas'
-import type { Pt } from './util'
+import { pushFallback, resetFallbacks, fallbackCount, fallbackAt, drawJunctionPair } from './yatlas'
 import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
@@ -320,28 +319,18 @@ export function renderFrame(
   for (let fi = 0; fi < fallbackCount(); fi++) {
     const { j, pair } = fallbackAt(fi)
     const v = j.vertex
-    const ea = v.edges[pair[0]]
-    const eb = v.edges[pair[1]]
-    if (!ea || !eb) continue
-    const fa = ea.a === v ? ea.b : ea.a
-    const fb = eb.a === v ? eb.b : eb.a
-    const outU = (q: typeof fa): Pt => {
-      const dx = q.px - v.px
-      const dy = q.py - v.py
-      const l = Math.hypot(dx, dy) || 1
-      return { x: dx / l, y: dy / l }
-    }
-    const closed = v.edges.filter((_, i) => i !== pair[0] && i !== pair[1])
-    const arm = (e: typeof ea | undefined) => e ? outU(e.a === v ? e.b : e.a) : undefined
-    const stemIdx = v.deg === 3 ? j.pairings[0].find(i => j.pairings[1].includes(i)) : undefined
-    const stem = stemIdx === undefined ? undefined : arm(v.edges[stemIdx])
-    drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]), stem)
+    drawJunctionPair(ctx, j, pair)
     if (v.deg === 2) {
       // A small red/green signal alongside the sleepers makes both states
       // readable in HD; it does not affect the C64 route logic or marker.
-      const d = outU(fa)
+      const edge = v.edges[pair[0]]
+      if (!edge) continue
+      const arm = edge.a === v ? edge.b : edge.a
+      const dx = arm.px - v.px
+      const dy = arm.py - v.py
+      const length = Math.hypot(dx, dy) || 1
       ctx.beginPath()
-      ctx.arc(v.px - d.y * 7, v.py + d.x * 7, 2, 0, Math.PI * 2)
+      ctx.arc(v.px - dy / length * 7, v.py + dx / length * 7, 2, 0, Math.PI * 2)
       ctx.fillStyle = j.pairings[j.state][0] < 0 ? '#d92822' : '#39a852'
       ctx.fill()
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.7; ctx.stroke()

@@ -84,6 +84,29 @@ export function drawYMerged(ctx: CanvasRenderingContext2D, cx: number, cy: numbe
     }
   }
 }
+
+/** Shared route renderer used by gameplay and the editor's live tile previews.
+ *  It preserves the selected pair, alternate ghost route and common stem. */
+export function drawJunctionPair(ctx: CanvasRenderingContext2D, j: Junction, pair: readonly [number, number]) {
+  const v = j.vertex
+  const ea = v.edges[pair[0]]
+  const eb = v.edges[pair[1]]
+  if (!ea || !eb) return
+  const fa = ea.a === v ? ea.b : ea.a
+  const fb = eb.a === v ? eb.b : eb.a
+  const outU = (q: typeof fa): Pt => {
+    const dx = q.px - v.px
+    const dy = q.py - v.py
+    const l = Math.hypot(dx, dy) || 1
+    return { x: dx / l, y: dy / l }
+  }
+  const closed = v.edges.filter((_, i) => i !== pair[0] && i !== pair[1])
+  const arm = (e: typeof ea | undefined) => e ? outU(e.a === v ? e.b : e.a) : undefined
+  const stemIdx = v.deg === 3 ? j.pairings[0].find(i => j.pairings[1].includes(i)) : undefined
+  const stem = stemIdx === undefined ? undefined : arm(v.edges[stemIdx])
+  drawYMerged(ctx, v.px, v.py, outU(fa), outU(fb), arm(closed[0]), arm(closed[1]), stem)
+}
+
 // per-junction cached geometry (arm keys + Y class) — computed once
 export const JGEO = new Map<Junction, { arms: string[]; cls: number | undefined; distinct: boolean }>()
 // Reused draw entries: up to 80 tile centres per board.
