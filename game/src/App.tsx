@@ -190,6 +190,12 @@ export default function App() {
     if (engineRef.current) engineRef.current.sfxEnabled = save.settings.sfxOn
   }, [save.settings.sfxOn, screen, run])
 
+  // Apply the saved SID chip model before audio is unlocked.
+  useEffect(() => {
+    music.setSidProfile(save.settings.sidProfile)
+    music.setC64SoundEnabled(save.settings.c64SoundOn)
+  }, [save.settings.sidProfile, save.settings.c64SoundOn])
+
   // Persisted audio preferences are restored, but wait for a real gesture to
   // unlock Web Audio on browsers that block autoplay.
   useEffect(() => {
@@ -738,22 +744,31 @@ export default function App() {
   }, [])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
-    // THE AUDIO PRESS — the only opener of the audio context. iOS keeps the
-    // context closed until a real gesture, so the toggle press IS the
-    // required unlock; it must run inside this click call stack (both sound
-    // UIs — the menu bar and USTAWIENIA — funnel through setSettings).
-    if (s.musicOn !== undefined) {
-      if (s.musicOn) {
+    // Music and effects are mutually exclusive. Keep the clicked option ON
+    // and atomically turn the other mode OFF before saving or starting audio.
+    const patch = { ...s }
+    if (patch.musicOn === true) patch.sfxOn = false
+    if (patch.sfxOn === true) patch.musicOn = false
+
+    if (patch.c64SoundOn !== undefined) music.setC64SoundEnabled(patch.c64SoundOn)
+
+    // THE AUDIO PRESS — unlock in the gesture call stack for Safari/iOS.
+    if (patch.musicOn !== undefined) {
+      if (patch.musicOn) {
         music.start()
         audioPrefsUnlockedRef.current = true
       } else music.stop()
     }
-    if (s.sfxOn === true) {
+    if (patch.sfxOn === true) {
+      music.stop()
       music.unlockSfx()
       audioPrefsUnlockedRef.current = true
+    } else if (patch.sfxOn === false) {
+      music.setSfxEnabled(false)
     }
+    if (patch.sidProfile) music.setSidProfile(patch.sidProfile)
     setSave((prev) => {
-      const next = { ...prev, settings: { ...prev.settings, ...s } }
+      const next = { ...prev, settings: { ...prev.settings, ...patch } }
       persist(next)
       return next
     })

@@ -1,6 +1,10 @@
 # SID-audio source audit — gameplay driver vs Fairlight intro/menu
 
-This is an **inspection only**. No SID sound has been added to the port. The trace confirms that the sound code and data are intentional, and that some gameplay state explicitly drives the audio. It does not yet identify the separate inter-board track or synthesize the SID waveform.
+This audit combines source tracing with the first SID playback port. The supplied `Locomotion.sid` is now bundled and rendered by the MOS 6581/8580 WebSid core adapted from the playback approach in `Loleus/wozzle-c64`; no Wozzle music or Wozzle effects are reused. The original game's gameplay audio remains a separate `$7Dxx` driver and is not yet reproduced by that PSID player. The traces below establish which source routines write SID registers; they do not by themselves constitute an audible comparison against a C64.
+
+## Supplied `Locomotion.sid` file
+
+The file supplied from the user's Google Drive folder is a 5,544-byte PSID v2 image: title **Locomotion**, author **Zsolt Szabó**, release **1992 Kingsoft**, `songs=1`, `startSong=1`. This confirms that the supplied file contains one subtune, not distinct victory, loss, or high-score songs. The app can play that subtune through the embedded WebSid core when the `C64 SOUND` option is on; the previous Locomotion audio path remains available when it is off. In Settings, enabling `C64 SOUND` reveals the 6581-R2 (default), 6581-R4, and 8580 chip selector. The file's SID metadata does not establish that the original game has no other music in its executable; the separate FLT intro/menu player and gameplay driver described below are still distinct sources to audit.
 
 ## Gameplay `$7D00` driver
 

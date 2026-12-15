@@ -16,6 +16,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'MUZYKA': ['MUZYKA', 'MUSIC'],
   'EFEKTY': ['EFEKTY', 'SOUND FX'],
   'DŹWIĘK': ['DŹWIĘK', 'AUDIO'],
+  'C64 SOUND': ['DŹWIĘK C64', 'C64 SOUND'],
   'GRAFIKA': ['GRAFIKA', 'GRAPHICS'],
   'C64 AUTHENTIC': ['AUTENTYCZNE C64', 'AUTHENTIC C64'],
   'HD': ['HD', 'HD'],

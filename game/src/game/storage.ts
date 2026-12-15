@@ -2,6 +2,8 @@ export interface Settings {
   language: 'pl' | 'en'
   musicOn: boolean
   sfxOn: boolean
+  c64SoundOn: boolean
+  sidProfile: '6581-r2' | '6581-r4' | '8580'
   showFps: boolean
   showDpad: boolean
   trainerTime: boolean // TRAINER: timer frozen
@@ -105,7 +107,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, c64SoundOn: false, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -177,8 +179,13 @@ export function loadSave(): SaveData {
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),
         crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.7),
+        // A saved profile can contain both legacy toggles. Prefer music on
+        // migration so the two audio modes are never active together.
         musicOn: src.settings?.musicOn === true,
-        sfxOn: src.settings?.sfxOn === true,
+        sfxOn: src.settings?.musicOn === true ? false : src.settings?.sfxOn === true,
+        c64SoundOn: src.settings?.c64SoundOn === true,
+        sidProfile: src.settings?.sidProfile === '6581-r4' || src.settings?.sidProfile === '8580'
+          ? src.settings.sidProfile : '6581-r2',
       },
       maxLevel: Math.max(1, Math.min(MAX_LEVELS, (src as { maxLevel?: number }).maxLevel ?? 1)),
       progress: {

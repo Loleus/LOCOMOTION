@@ -1,32 +1,65 @@
-/**
- * Locomotion audio facade — jelly_lifting soundEngine behind the `music` API.
- * The audio context opens on an explicit audio toggle or the first gesture
- * after restoring an enabled preference — iOS keeps it closed until gesture.
- */
+/** Audio facade for the selectable legacy WebAudio and original MOS SID music paths. */
 import { soundEngine } from './soundEngine'
+import { sidMusic, type SidProfile } from './audio/sidMusic'
 
 class MusicEngine {
-  // MUZYKA pressed ON: open the context in-gesture + start the one menu loop
+  private c64SoundEnabled = false
+  private musicEnabled = false
+
+  private syncMusicMode() {
+    if (this.c64SoundEnabled) {
+      soundEngine.setMusicEnabled(false)
+      soundEngine.stopMusic()
+      if (this.musicEnabled) sidMusic.start()
+      else sidMusic.stop()
+      return
+    }
+
+    sidMusic.stop()
+    soundEngine.setMusicEnabled(this.musicEnabled)
+    if (this.musicEnabled) {
+      soundEngine.setMuted(false)
+      soundEngine.resume(true)
+      soundEngine.playMusic('menu')
+    } else {
+      soundEngine.stopMusic()
+    }
+  }
+
   start() {
-    soundEngine.setMuted(false)
-    soundEngine.resume(true)
-    soundEngine.playMusic('menu')
+    this.musicEnabled = true
+    if (this.c64SoundEnabled) soundEngine.setSfxEnabled(false)
+    this.syncMusicMode()
   }
 
-  // MUZYKA pressed OFF: music only — the sfx bus and master stay open,
-  // EFEKTY keep working
   stop() {
-    soundEngine.stopMusic()
+    this.musicEnabled = false
+    this.syncMusicMode()
   }
 
-  // EFEKTY pressed ON: open the context so the first fx sounds immediately
+  setC64SoundEnabled(enabled: boolean) {
+    if (this.c64SoundEnabled === enabled) return
+    this.c64SoundEnabled = enabled
+    this.syncMusicMode()
+  }
+
+  setSidProfile(profile: SidProfile) {
+    sidMusic.setProfile(profile)
+  }
+
+  // The existing effects engine remains available as the non-SID audio path.
   unlockSfx() {
     soundEngine.setMuted(false)
+    soundEngine.setSfxEnabled(true)
     soundEngine.resume(true)
+  }
+
+  setSfxEnabled(enabled: boolean) {
+    soundEngine.setSfxEnabled(enabled)
   }
 
   get isPlaying(): boolean {
-    return soundEngine.isMusicPlaying()
+    return this.c64SoundEnabled ? sidMusic.isPlaying() : soundEngine.isMusicPlaying()
   }
 
   crash() {
@@ -56,15 +89,20 @@ class MusicEngine {
   }
 }
 
-// tab lifecycle mirrors the jelly App wiring: hidden pauses the music bus,
-// returning resumes it — continuity of what the user already enabled by a
-// press; a stalled context rebuilds on the next audio press
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    soundEngine.setPageHidden(document.visibilityState === 'hidden')
+    const hidden = document.visibilityState === 'hidden'
+    soundEngine.setPageHidden(hidden)
+    sidMusic.setPageHidden(hidden)
   })
-  window.addEventListener('pagehide', () => soundEngine.setPageHidden(true))
-  window.addEventListener('pageshow', () => soundEngine.setPageHidden(false))
+  window.addEventListener('pagehide', () => {
+    soundEngine.setPageHidden(true)
+    sidMusic.setPageHidden(true)
+  })
+  window.addEventListener('pageshow', () => {
+    soundEngine.setPageHidden(false)
+    sidMusic.setPageHidden(false)
+  })
 }
 
 export const music = new MusicEngine()
