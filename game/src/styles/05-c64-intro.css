@@ -122,7 +122,6 @@
   letter-spacing: .06em;
 }
 .crtSettingToggle { margin: 0; padding: 0; }
-.graphicsSettingsGroup > .crtSettingToggle { margin-top: 8px; }
 .crtSettingToggle input { accent-color: #c65a11; width: 17px; height: 17px; }
 .crtSettingsPanel {
   display: grid;
