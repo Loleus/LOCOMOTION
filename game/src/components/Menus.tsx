@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
+import { LanguageSwitcher } from './LanguageSwitcher'
+import { translate } from '../game/i18n'
 import { BoardEditor } from './menu/BoardEditor'
 import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
@@ -54,6 +56,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const [editorDraftBank, setEditorDraftBank] = useState(selectedC64Bank >= 'M' ? selectedC64Bank : 'M')
   const editorReturnScreen = useRef<Screen>('menu')
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
+  const tx = (phrase: string) => translate(save.settings.language, phrase)
   const crt = {
     enabled: save.settings.crtEnabled,
     antialiasing: save.settings.crtAntialiasing,
@@ -82,7 +85,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
   const formatLevelOption = (localLevel: number) => {
     const meta = levelMeta(bankLevelStart + localLevel - 1)
-    return `${selectedC64Bank}${localLevel} · ${meta.time} · ${meta.orders} dostaw`
+    return `${selectedC64Bank}${localLevel} · ${meta.time} · ${meta.orders} ${tx('DOSTAWY').toLocaleLowerCase(save.settings.language === 'pl' ? 'pl-PL' : 'en-US')}`
   }
 
   useEffect(() => {
@@ -139,7 +142,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       return
     }
     if (levelSel > maxSelectableLevel) {
-      showToast(`DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}`)
+      showToast(save.settings.language === 'pl' ? `DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}` : `AVAILABLE LEVELS IN BANK ${selectedC64Bank}: 1–${maxSelectableLevel}`)
       return
     }
     onStartBankLevel(selectedC64Bank, levelSel)
@@ -153,6 +156,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   // draft canvas and needs no campaign preview behind it
   const card = (title: ReactNode, sub: ReactNode, close: (() => void) | null, inner: ReactNode, showBoard = true, titleFullWidth = false) => (
     <div className="wwrap" ref={wrapRef}>
+      {screen === 'menu' && <LanguageSwitcher language={save.settings.language} onChange={(language) => setSettings({ language })} />}
       {showBoard && <MenuBoard
         key={screen === 'settings' && settingsPreviewLevel ? `game-${settingsPreviewLevel}` : `${selectedC64Bank}-${levelSel}`}
         levelIdx1={screen === 'settings' && settingsPreviewLevel ? settingsPreviewLevel : selectedGlobalLevel || 1}
@@ -162,18 +166,18 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       <div className="wcard">
         {titleFullWidth ? (
           <div className="wmainTitle">
-            <div className="wtitle">{title}</div>
+            <div className="wtitle">{typeof title === 'string' ? tx(title) : title}</div>
             {sub ? <div className="wsub">{sub}</div> : null}
           </div>
         ) : (
           <div className="whead">
             <div>
-              <div className="wtitle">{title}</div>
+              <div className="wtitle">{typeof title === 'string' ? tx(title) : title}</div>
               {sub ? <div className="wsub">{sub}</div> : null}
             </div>
             {close && (
               <div className="wheadBtns">
-                <button className="wbtn small muted" onClick={close} aria-label="Zamknij">✕</button>
+                <button className="wbtn small muted" onClick={close} aria-label={tx('Zamknij')}>✕</button>
               </div>
             )}
           </div>
@@ -214,14 +218,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
     const trainer = save.settings.trainerTime
     return card(
       <img className="menuTitleLogo" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" />,
-      <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">Ported by LUKAMI (c)2026</a>, null, (
+      <a className="wsubLink" href="https://loleus.github.io/" target="_blank" rel="noreferrer">{tx('Ported by LUKAMI (c)2026')}</a>, null, (
       <>
         <div className="playerProgressRow">
           <div className="playerRosterRow">
             <div className="playerNameControl">
               <input className="winput playerRosterInput" list="saved-player-list" value={playerDraft} maxLength={12}
-                disabled={!!save.activeBankLock} placeholder="PLAYER" aria-label="Wybierz lub wpisz nick gracza"
-                title={save.activeBankLock ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : 'Wpisz nowy nick albo wybierz zapisany z listy'}
+                disabled={!!save.activeBankLock} placeholder={tx('PLAYER NAME')} aria-label={tx('Wybierz lub wpisz nick gracza')}
+                title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wpisz nowy nick albo wybierz zapisany z listy')}
                 onChange={(event) => {
                   const value = event.target.value.slice(0, 12)
                   setPlayerDraft(value)
@@ -234,20 +238,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               <datalist id="saved-player-list">
                 {save.players.map((player) => <option key={player.name} value={player.name} />)}
               </datalist>
-              {isGameBank && <span className="playerBankScore" aria-label="Wynik gracza">{currentBankProgress.score}</span>}
+              {isGameBank && <span className="playerBankScore" aria-label={save.settings.language === 'pl' ? 'Wynik gracza' : 'Player score'}>{currentBankProgress.score}</span>}
             </div>
-            <button type="button" className="playerAddIcon" aria-label="Dodaj lub wybierz gracza"
-              title="Dodaj wpisany nick do listy" disabled={!normalizePlayerName(playerDraft) || !!save.activeBankLock}
+            <button type="button" className="playerAddIcon" aria-label={tx('Dodaj lub wybierz gracza')}
+              title={tx('Dodaj wpisany nick do listy')} disabled={!normalizePlayerName(playerDraft) || !!save.activeBankLock}
               onClick={() => onAddPlayer(playerDraft)}>+</button>
           </div>
           <div className="bankProgressPicker">
             {isGameBank && <div className="wsel menuSel bankLevelSelect" ref={levelDropRef}>
               <button type="button" aria-haspopup="listbox" aria-expanded={levelDropOpen}
-                aria-label={`Poziom banku ${selectedC64Bank}: ${selectedC64Bank}${levelSel}`}
+                aria-label={`${tx('Poziom banku')} ${selectedC64Bank}: ${selectedC64Bank}${levelSel}`}
                 className={`wselBtn ${levelDropOpen ? 'open' : ''}`} onClick={() => setLevelDropOpen((open) => !open)}>
                 <span>{formatLevelOption(levelSel)}</span><span aria-hidden="true">{levelDropOpen ? '▲' : '▼'}</span>
               </button>
-              {levelDropOpen && <div className="wlist" role="listbox" aria-label={`Poziomy banku ${selectedC64Bank}`}>
+              {levelDropOpen && <div className="wlist" role="listbox" aria-label={`${tx('Poziomy banku')} ${selectedC64Bank}`}>
                 {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
                   const locked = local > maxSelectableLevel
                   const selected = local === levelSel
@@ -263,11 +267,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           </div>
         </div>
 
-        <div className="bankSelectGrid" role="group" aria-label="Wybór banku A–X">
+        <div className="bankSelectGrid" role="group" aria-label={tx('Wybór banku A–X')}>
           {'ABCDEFGHIJKLMNOPQRSTUVWX'.split('').map((bank, index) => (
             <button key={bank} type="button"
               className={`bankSelectButton ${selectedC64Bank === bank ? 'selected' : ''} ${index >= 12 ? 'editorBank' : 'gameBank'}`}
-              aria-pressed={selectedC64Bank === bank} aria-label={`${index < 12 ? 'Gra' : 'Edytor'} bank ${bank}`}
+              aria-pressed={selectedC64Bank === bank} aria-label={`${tx(index < 12 ? 'Gra' : 'Edytor')} bank ${bank}`}
               onClick={() => selectBank(bank)}>{bank}</button>
           ))}
         </div>
@@ -276,36 +280,36 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
             className={`wbtn ${save.settings.musicOn ? 'on-cyan' : 'muted'} menuMusic`}
             onClick={() => setSettings({ musicOn: !save.settings.musicOn })}
           >
-            MUZYKA {save.settings.musicOn ? 'ON' : 'OFF'}
+            {tx('MUZYKA')} {save.settings.musicOn ? tx('ON') : tx('OFF')}
           </button>
           <div className="wsep" />
           <button
             className={`wbtn ${save.settings.sfxOn ? 'on-green' : 'muted'} menuSfx`}
             onClick={() => setSettings({ sfxOn: !save.settings.sfxOn })}
           >
-            EFEKTY {save.settings.sfxOn ? 'ON' : 'OFF'}
+            {tx('EFEKTY')} {save.settings.sfxOn ? tx('ON') : tx('OFF')}
           </button>
         </div>
 
         <div className="wgrid3">
-          <button className="wbtn" onClick={() => setScreen('settings')}>USTAWIENIA</button>
-          <button className="wbtn" onClick={() => setScreen('help')}>INSTRUKCJA</button>
-          <button className="wbtn" onClick={() => { setScoresFromC64(false); setScreen('scores') }}>WYNIKI</button>
+          <button className="wbtn" onClick={() => setScreen('settings')}>{tx('USTAWIENIA')}</button>
+          <button className="wbtn" onClick={() => setScreen('help')}>{tx('INSTRUKCJA')}</button>
+          <button className="wbtn" onClick={() => { setScoresFromC64(false); setScreen('scores') }}>{tx('WYNIKI')}</button>
         </div>
 
         <div className="wgrid2 c64ClassicEntryRow">
-          <button className="wbtn" onClick={() => setScreen('intro')}>INTRO C64</button>
-          <button className="wbtn" onClick={() => setScreen('c64-menu')}>ORIGINAL MENU C64</button>
+          <button className="wbtn" onClick={() => setScreen('intro')}>{tx('INTRO C64')}</button>
+          <button className="wbtn" onClick={() => setScreen('c64-menu')}>{tx('MENU C64')}</button>
         </div>
 
         {trainer && (
           <div className="wbanner">
-            TRAINER: NIESKOŃCZONY CZAS
+            {save.settings.language === 'pl' ? 'TRENER: NIESKOŃCZONY CZAS' : 'TRAINER: INFINITE TIME'}
           </div>
         )}
 
         <button className="wbtn big" onClick={start}>
-          {isGameBank ? 'START' : 'OTWÓRZ EDYTOR'}
+          {isGameBank ? tx('START') : tx('OTWÓRZ EDYTOR')}
         </button>
       </>
     ), isGameBank, true)
@@ -314,47 +318,47 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   if (screen === 'settings') {
     const t = (key: keyof Settings, label: string, disabled = false) => (
       <button disabled={disabled} className={`wbtn ${!disabled && save.settings[key] ? 'on-green' : 'muted'}`} onClick={() => setSettings({ [key]: !save.settings[key] })}>
-        {label} {!disabled && save.settings[key] ? 'ON' : 'OFF'}
+        {tx(label)} {!disabled && save.settings[key] ? tx('ON') : tx('OFF')}
       </button>
     )
     return card('USTAWIENIA', null, onCloseSettings, (
       <>
         {/* sound controls GROUPED in a titled container (wozzle pattern) */}
         <div className="wgroup">
-          <div className="wgroupTitle">DŹWIĘK</div>
+          <div className="wgroupTitle">{tx("DŹWIĘK")}</div>
           <div className="wgrid2">
             {t('musicOn', 'MUZYKA')}
             {t('sfxOn', 'EFEKTY')}
           </div>
         </div>
         <div className="wgroup graphicsSettingsGroup">
-          <div className="wgroupTitle">GRAFIKA</div>
+          <div className="wgroupTitle">{tx("GRAFIKA")}</div>
           <div className="wgrid2">
             <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64', crtEnabled: true })}>
-              C64 AUTHENTIC {save.settings.graphicsMode === 'c64' ? 'ON' : ''}
+              {tx('C64 AUTHENTIC')} {save.settings.graphicsMode === 'c64' ? tx('ON') : ''}
             </button>
             <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd', crtEnabled: false })}>
-              HD {save.settings.graphicsMode === 'hd' ? 'ON' : ''}
+              {tx('HD')} {save.settings.graphicsMode === 'hd' ? tx('ON') : ''}
             </button>
           </div>
           <label className="crtSettingToggle">
-            <span>CRT RASTER SHADER</span>
+            <span>{tx('CRT RASTER SHADER')}</span>
             <input type="checkbox" checked={save.settings.crtEnabled} onChange={(e) => setSettings({ crtEnabled: e.target.checked })} />
           </label>
           {save.settings.crtEnabled && <div className="crtSettingsPanel">
             <label className="crtSettingToggle">
-              <span>ANTIALIASING</span>
+              <span>{tx('ANTIALIASING')}</span>
               <input type="checkbox" checked={save.settings.crtAntialiasing} onChange={(e) => setSettings({ crtAntialiasing: e.target.checked })} />
             </label>
             <label className="crtRangeSetting">
-              <span>RASTER WIDTH <b>{save.settings.crtRasterWidth.toFixed(1)}×</b></span>
+              <span>{tx('RASTER WIDTH')} <b>{save.settings.crtRasterWidth.toFixed(1)}×</b></span>
               <input type="range" min="0.5" max="2.5" step="0.1" value={save.settings.crtRasterWidth} onChange={(e) => setSettings({ crtRasterWidth: Number(e.target.value) })} />
             </label>
             <label className="crtRangeSetting">
-              <span>CRT INTENSITY <b>{Math.round(save.settings.crtIntensity * 100)}%</b></span>
+              <span>{tx('CRT INTENSITY')} <b>{Math.round(save.settings.crtIntensity * 100)}%</b></span>
               <input type="range" min="0" max="1" step="0.05" value={save.settings.crtIntensity} onChange={(e) => setSettings({ crtIntensity: Number(e.target.value) })} />
             </label>
-            <div className="wgrid3 crtColorModes" role="group" aria-label="CRT display color">
+            <div className="wgrid3 crtColorModes" role="group" aria-label={tx('DISPLAY COLOR')}>
               {(['color', 'bw', 'mono'] as const).map((mode) => (
                 <button
                   key={mode}
@@ -363,7 +367,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                   className={`wbtn ${save.settings.crtColorMode === mode ? 'on-green' : 'muted'}`}
                   onClick={() => setSettings({ crtColorMode: mode, ...CRT_MODE_DEFAULTS[mode] })}
                 >
-                  {mode === 'bw' ? 'B/W' : mode === 'mono' ? 'GREEN' : 'COLOR'}
+                  {tx(mode === 'bw' ? 'B/W' : mode === 'mono' ? 'GREEN' : 'COLOR')}
                 </button>
               ))}
             </div>
@@ -374,24 +378,24 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           <button disabled={settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME}
             className={`wbtn ${save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'muted' : 'on-green'}`}
             onClick={() => setSettings({ trainerNoCollisions: !save.settings.trainerNoCollisions })}>
-            KOLIZJE {save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? 'OFF' : 'ON'}
+            {tx('KOLIZJE')} {save.settings.trainerNoCollisions && !(settingsScoredRun && !ALLOW_DISABLE_COLLISIONS_IN_SCORED_GAME) ? tx('OFF') : tx('ON')}
           </button>
         </div>
         <div className="wgrid2">
           {t('showFps', 'FPS')}
           {t('showDpad', 'DPAD')}
         </div>
-        <button className="wbtn settingsEditorButton" onClick={() => openEditorForBank(selectedEditorBank)}>EDYTOR BANKU {selectedEditorBank}</button>
+        <button className="wbtn settingsEditorButton" onClick={() => openEditorForBank(selectedEditorBank)}>{tx('EDYTOR BANKU')} {selectedEditorBank}</button>
         {/* the plan library lives ONLY in the editor — no duplicate here */}
         <div className="wgrid2">
-          <button className="wbtn" onClick={() => onUnlockBank(selectedC64Bank)} disabled={!isGameBank}>ODBLOKUJ BANK {selectedC64Bank}</button>
+          <button className="wbtn" onClick={() => onUnlockBank(selectedC64Bank)} disabled={!isGameBank}>{tx('ODBLOKUJ BANK')} {selectedC64Bank}</button>
           <button className={`wbtn ${confirmProgress ? 'on-cyan' : ''}`}
             onClick={() => {
               if (confirmProgress) { setConfirmProgress(false); onResetBankProgress(selectedC64Bank) }
               else { setConfirmLevels(false); setConfirmProgress(true) }
             }}
-            aria-label={confirmProgress ? 'Potwierdź reset progresu' : 'Reset progresu'}
-          >{confirmProgress ? 'POTWIERDŹ RESET' : `RESET PROGRESU ${selectedC64Bank}`}</button>
+            aria-label={confirmProgress ? tx('Potwierdź reset progresu') : `${tx('RESET PROGRESU')} ${selectedC64Bank}`}
+          >{confirmProgress ? tx('POTWIERDŹ RESET') : `${tx('RESET PROGRESU')} ${selectedC64Bank}`}</button>
         </div>
         <button
           className={`wbtn ${confirmLevels ? 'on-cyan' : 'muted'}`}
@@ -405,7 +409,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
             }
           }}
         >
-          {confirmLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : `RESET LEVELI ${selectedC64Bank}`}
+          {confirmLevels ? tx('NA PEWNO? KLIKNIJ ZNOWU') : `${tx('RESET LEVELI')} ${selectedC64Bank}`}
         </button>
         <div className="buildStamp">BUILD {BUILD_ID}</div>
       </>
@@ -416,13 +420,13 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
     return card('INSTRUKCJA', null, () => setScreen('menu'), (
       <>
         <ul className="whelp">
-          <li>Robot wjeżdża sam — doprowadź go do stacji z <b>jego literą</b>.</li>
-          <li>Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.</li>
-          <li>Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.</li>
-          <li>Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.</li>
-          <li>Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.</li>
-          <li>Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.</li>
-          <li>Dostarcz wymagane roboty, zanim CZAS się skończy.</li>
+          <li>{tx('Robot wjeżdża sam — doprowadź go do stacji z jego literą.')}</li>
+          <li>{tx('Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.')}</li>
+          <li>{tx('Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.')}</li>
+          <li>{tx('Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.')}</li>
+          <li>{tx('Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.')}</li>
+          <li>{tx('Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.')}</li>
+          <li>{tx('Dostarcz wymagane roboty, zanim CZAS się skończy.')}</li>
         </ul>
       </>
     ))
@@ -433,8 +437,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       ? save.scoresByBank[selectedC64Bank] ?? []
       : save.ownScoresByBank[selectedC64Bank] ?? []
     return <>
-      {scoresFromC64 && <button type="button" className="authC64MenuExit" onClick={() => { setScoresFromC64(false); setScreen('menu') }} title="Wróć do mojego menu" aria-label="Wyjście do mojego menu">MENU</button>}
-      {card(`${scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI'} — BANK ${selectedC64Bank}`, null, () => {
+      {scoresFromC64 && <button type="button" className="authC64MenuExit" onClick={() => { setScoresFromC64(false); setScreen('menu') }} title={tx('Wróć do mojego menu')} aria-label={tx('Wyjście do mojego menu')}>{tx('MENU')}</button>}
+      {card(`${tx(scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI')} — ${save.settings.language === 'pl' ? 'BANK' : 'BANK'} ${selectedC64Bank}`, null, () => {
       const destination: Screen = scoresFromC64 ? 'c64-menu' : 'menu'
       setScoresFromC64(false)
       setScreen(destination)
@@ -486,6 +490,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         }}
         onResetLevels={() => onResetBankLevels(selectedC64Bank)}
         crt={crt}
+        language={save.settings.language}
       />
     )
   }

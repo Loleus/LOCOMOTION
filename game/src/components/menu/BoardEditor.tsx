@@ -8,6 +8,7 @@ import { Engine, type EngineEvents } from '../../game/engine'
 import { CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../../game/level'
 import { loadEditorDraft, saveEditorDraft, clearEditorDraft } from '../../game/storage'
 import { DEFAULT_CUSTOM_PARAMS, type CustomBoard, type CustomBoardParams } from '../../game/storage'
+import { translate, type Language } from '../../game/i18n'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../../game/customBoard'
 
 function loadPalPos(): { x: number; y: number } | null {
@@ -89,7 +90,7 @@ function GamePaletteTile({ id }: { id: string }) {
  *  generator model: a connection opens on BOTH tiles), place stations A-D,
  *  then PLAY the board. The preview runs the REAL renderer with a
  *  never-stepped fake engine, so the tiles look exactly like in the game. */
-export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, onLogoMenu, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels, crt }: {
+export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, onLogoMenu, showToast, boards, onPlayCustom, onDeleteBoard, onImportBoards, onResetLevels, crt, language = 'pl' }: {
   initial: CustomBoard | null
   draftBank?: string
   onPlay: (idx: number) => void
@@ -103,7 +104,9 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
   onImportBoards: (bs: CustomBoard[]) => void
   onResetLevels: () => void
   crt: CrtShaderParams
+  language?: Language
 }) {
+  const tx = (phrase: string) => translate(language, phrase)
   const ref = useRef<HTMLCanvasElement | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
   // the editor is a WORKBENCH that never forgets: explicit EDYTUJ loads that
@@ -250,7 +253,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
       if (p.station) {
         if (has) return prev
         if (prev.length >= EDITOR_MAX_STATIONS) {
-          showToast('Maksymalnie 6 stacji (A–F).')
+          showToast(tx('Maksymalnie 6 stacji (A–F).'))
           return prev
         }
         return [...prev, t]
@@ -311,7 +314,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     a.download = 'locobots-plany.json'
     a.click()
     URL.revokeObjectURL(url)
-    showToast(`Wyeksportowano ${boards.length} plan(ów) do JSON.`)
+    showToast(language === 'pl' ? `Wyeksportowano ${boards.length} plan(ów) do JSON.` : `Exported ${boards.length} board(s) to JSON.`)
   }
   const importJson = (file: File) => {
     const rd = new FileReader()
@@ -330,9 +333,9 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
         }
         if (!valid.length) throw new Error('empty')
         onImportBoards(valid)
-        showToast(`Zaimportowano ${valid.length} plan(ów).`)
+        showToast(language === 'pl' ? `Zaimportowano ${valid.length} plan(ów).` : `Imported ${valid.length} board(s).`)
       } catch {
-        showToast('Błędny plik JSON — planów nie zmieniono.')
+        showToast(tx('Błędny plik JSON — planów nie zmieniono.'))
       }
     }
     rd.readAsText(file)
@@ -340,11 +343,11 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
 
   // PALETTE: the original's piece list — groups + the eraser
   const groups: { title: string; ids: string[] }[] = [
-    { title: 'TOR', ids: ['ns', 'ew'] },
-    { title: 'ŁUKI', ids: ['ne', 'nw', 'se', 'sw'] },
-    { title: 'ZWROTNICE', ids: ['t-nes', 't-new', 't-nsw', 't-esw'] },
-    { title: 'ZWROTNICA CZTEROKIERUNKOWA', ids: ['cross'] },
-    { title: 'STACJE', ids: ['st-n', 'st-e', 'st-s', 'st-w'] },
+    { title: tx('TOR'), ids: ['ns', 'ew'] },
+    { title: tx('ŁUKI'), ids: ['ne', 'nw', 'se', 'sw'] },
+    { title: tx('ZWROTNICE'), ids: ['t-nes', 't-new', 't-nsw', 't-esw'] },
+    { title: tx('ZWROTNICA CZTEROKIERUNKOWA'), ids: ['cross'] },
+    { title: tx('STACJE'), ids: ['st-n', 'st-e', 'st-s', 'st-w'] },
   ]
   const paletteScale = Math.min(
     Math.max(200, window.innerWidth) / (EDITOR_W * CELL),
@@ -358,8 +361,8 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
       <button
         key={id}
         className={`pbtn ${piece === id && armed ? 'on' : ''}`}
-        title={p.label}
-        aria-label={p.label}
+        title={tx(p.label)}
+        aria-label={tx(p.label)}
         onClick={() => {
           setPiece(id)
           setArmed(true) // one placement armed (machine.js createTile flow)
@@ -452,7 +455,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
             }}
           />
         </div>
-        <button type="button" className="authC64MenuExit" onClick={onLogoMenu} title="Wróć do mojego menu" aria-label="Wyjście do mojego menu">MENU</button>
+        <button type="button" className="authC64MenuExit" onClick={onLogoMenu} title={tx('Wróć do mojego menu')} aria-label={tx('Wyjście do mojego menu')}>MENU</button>
           {palOpen ? (
             <div
               className="edPal"
@@ -462,20 +465,20 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
               {/* drag grip: the player parks the palette wherever they want */}
               <div
                 className="edPalHead"
-                title="Przeciągnij — paleta zostaje tam, gdzie ją postawisz"
+                title={tx("Przeciągnij — paleta zostaje tam, gdzie ją postawisz")}
                 onPointerDown={onPalDown}
                 onPointerMove={onPalMove}
                 onPointerUp={onPalUp}
                 onPointerCancel={onPalUp}
               >
                 <span className="edPalGrip">⋮⋮</span>
-                <span className="edPalTitle">PALETA</span>
+                <span className="edPalTitle">{tx("PALETA")}</span>
               </div>
               {groups.flatMap((g) => g.ids).map((id) => palBtn(id))}
               <button
                 className={`pbtn ${piece === PIECE_ERASE && armed ? 'on' : ''}`}
-                title="GUMKA — wymaż kafel (też prawy przycisk myszy)"
-                aria-label="Gumka"
+                title={language === 'pl' ? "GUMKA — wymaż kafel (też prawy przycisk myszy)" : "ERASER — remove tile (right-click also works)"}
+                aria-label={tx("GUMKA")}
                 onClick={() => {
                   setPiece(PIECE_ERASE)
                   setArmed(true)
@@ -488,28 +491,28 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
           ) : (
             // the "empty slot" where the palette sat — press it to bring the
             // palette back (nothing auto-reopens while painting)
-            <button className="edSlot" onClick={() => setPalOpen(true)} title="POKAŻ paletę kafli" aria-label="Pokaż paletę kafli" />
+            <button className="edSlot" onClick={() => setPalOpen(true)} title={tx("POKAŻ paletę kafli")} aria-label={tx("Pokaż paletę kafli")} />
           )}
       </div>
       {/* the ops are SEPARATE from the palette: own bar, bottom-left */}
       <div className="edOps">
-        <input className="winput edOpsName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label="Nazwa planu" />
-        <button className={`wbtn ${paramsOpen ? 'on-green' : ''}`} aria-expanded={paramsOpen} onClick={() => setParamsOpen((open) => !open)}>PARAMETRY PLANSZY</button>
+        <input className="winput edOpsName" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} aria-label={tx("Nazwa planu")} />
+        <button className={`wbtn ${paramsOpen ? 'on-green' : ''}`} aria-expanded={paramsOpen} onClick={() => setParamsOpen((open) => !open)}>{tx("PARAMETRY PLANSZY")}</button>
         {paramsOpen && (
-          <section className="edParams" aria-label="Parametry planszy">
-            <label>DOSTAWY<input type="number" min={1} max={99} value={params.orders} onChange={(e) => setParams((p) => ({ ...p, orders: Number(e.target.value) }))} /></label>
-            <label>CZAS / DOSTAWĘ (s)<input type="number" min={1} max={999} value={params.timePerOrder} onChange={(e) => setParams((p) => ({ ...p, timePerOrder: Number(e.target.value) }))} /></label>
-            <label>DOZWOLONE KOLIZJE<input type="number" min={0} max={99} value={params.crashes} onChange={(e) => setParams((p) => ({ ...p, crashes: Number(e.target.value) }))} /></label>
-            <label>MAKS. POCIĄGÓW<input type="number" min={1} max={12} value={params.maxRobots} onChange={(e) => setParams((p) => ({ ...p, maxRobots: Number(e.target.value) }))} /></label>
-            <label>GĘSTOŚĆ RUCHU<select value={params.density} onChange={(e) => setParams((p) => ({ ...p, density: e.target.value as CustomBoardParams['density'] }))}><option value="low">NISKA</option><option value="medium">ŚREDNIA</option><option value="high">WYSOKA</option></select></label>
-            <label>PRĘDKOŚĆ<select value={params.speed} onChange={(e) => setParams((p) => ({ ...p, speed: e.target.value as CustomBoardParams['speed'] }))}><option value="slow">NISKA</option><option value="normal">NORMALNA</option><option value="fast">BARDZO WYSOKA</option></select></label>
-            <label className="edParamsCheck"><input type="checkbox" checked={params.destInfo} onChange={(e) => setParams((p) => ({ ...p, destInfo: e.target.checked }))} /> INFORMACJA O CELU</label>
+          <section className="edParams" aria-label={tx("PARAMETRY PLANSZY")}>
+            <label>{tx("DOSTAWY")}<input type="number" min={1} max={99} value={params.orders} onChange={(e) => setParams((p) => ({ ...p, orders: Number(e.target.value) }))} /></label>
+            <label>{tx("CZAS / DOSTAWĘ (s)")}<input type="number" min={1} max={999} value={params.timePerOrder} onChange={(e) => setParams((p) => ({ ...p, timePerOrder: Number(e.target.value) }))} /></label>
+            <label>{tx("DOZWOLONE KOLIZJE")}<input type="number" min={0} max={99} value={params.crashes} onChange={(e) => setParams((p) => ({ ...p, crashes: Number(e.target.value) }))} /></label>
+            <label>{tx("MAKS. POCIĄGÓW")}<input type="number" min={1} max={12} value={params.maxRobots} onChange={(e) => setParams((p) => ({ ...p, maxRobots: Number(e.target.value) }))} /></label>
+            <label>{tx("GĘSTOŚĆ RUCHU")}<select value={params.density} onChange={(e) => setParams((p) => ({ ...p, density: e.target.value as CustomBoardParams['density'] }))}><option value="low">{tx("NISKA")}</option><option value="medium">{tx("ŚREDNIA")}</option><option value="high">{tx("WYSOKA")}</option></select></label>
+            <label>{tx("PRĘDKOŚĆ")}<select value={params.speed} onChange={(e) => setParams((p) => ({ ...p, speed: e.target.value as CustomBoardParams['speed'] }))}><option value="slow">{tx("NISKA")}</option><option value="normal">{tx("NORMALNA")}</option><option value="fast">{tx("BARDZO WYSOKA")}</option></select></label>
+            <label className="edParamsCheck"><input type="checkbox" checked={params.destInfo} onChange={(e) => setParams((p) => ({ ...p, destInfo: e.target.checked }))} /> {tx("INFORMACJA O CELU")}</label>
           </section>
         )}
-        <button className="wbtn" onClick={save}>ZAPISZ</button>
-        <button className="wbtn on-green" onClick={play}>GRAJ</button>
-        <button className="wbtn small muted" onClick={clear}>WYCZYŚĆ</button>
-        {error && <p className="wnote edOpsErr">{error}</p>}
+        <button className="wbtn" onClick={save}>{tx("ZAPISZ")}</button>
+        <button className="wbtn on-green" onClick={play}>{tx("GRAJ")}</button>
+        <button className="wbtn small muted" onClick={clear}>{tx("WYCZYŚĆ")}</button>
+        {error && <p className="wnote edOpsErr">{tx(error)}</p>}
         {/* plan library + JSON transfer + originals — ALL inside this window */}
         {boards.length > 0 && (
           <div className="edPlans">
@@ -517,7 +520,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
               <div key={b.name} className="planItem">
                 <span className="planName">{b.name.slice(2)}</span>
                 <div className="planBtns">
-                  <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>GRAJ</button>
+                  <button className="wbtn small on-green" onClick={() => onPlayCustom(b)}>{tx("GRAJ")}</button>
                   <button
                     className="wbtn small"
                     onClick={() => {
@@ -527,19 +530,19 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
                       setParams({ ...DEFAULT_CUSTOM_PARAMS, ...b.params })
                       setName(b.name.slice(2))
                       setVersion((v) => v + 1)
-                      showToast(`${b.name.slice(2)} wczytany do edycji.`)
+                      showToast(language === 'pl' ? `${b.name.slice(2)} wczytany do edycji.` : `${b.name.slice(2)} loaded for editing.`)
                     }}
                   >
-                    EDYTUJ
+                    {tx('EDYTUJ')}
                   </button>
-                  <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>KASUJ</button>
+                  <button className="wbtn small muted" onClick={() => onDeleteBoard(b.name)}>{tx("KASUJ")}</button>
                 </div>
               </div>
             ))}
           </div>
         )}
-        <button className="wbtn small" onClick={exportJson}>EKSPORT JSON</button>
-        <button className="wbtn small" onClick={() => fileRef.current?.click()}>IMPORT JSON</button>
+        <button className="wbtn small" onClick={exportJson}>{tx("EKSPORT JSON")}</button>
+        <button className="wbtn small" onClick={() => fileRef.current?.click()}>{tx("IMPORT JSON")}</button>
         <input
           ref={fileRef}
           type="file"
@@ -558,11 +561,11 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
             if (confirmResetLevels) {
               setConfirmResetLevels(false)
               onResetLevels()
-              showToast('Dodatkowe odblokowania zresetowane — postęp gracza zostaje.')
+              showToast(tx('Dodatkowe odblokowania zresetowane — postęp gracza zostaje.'))
             } else setConfirmResetLevels(true)
           }}
         >
-          {confirmResetLevels ? 'NA PEWNO? KLIKNIJ ZNOWU' : 'PRZYWRÓĆ ORYGINALNE'}
+          {confirmResetLevels ? tx('NA PEWNO? KLIKNIJ ZNOWU') : tx('PRZYWRÓĆ ORYGINALNE')}
         </button>
       </div>
       {/* Original title artwork returns to the main menu. */}

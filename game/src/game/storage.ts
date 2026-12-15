@@ -1,4 +1,5 @@
 export interface Settings {
+  language: 'pl' | 'en'
   musicOn: boolean
   sfxOn: boolean
   showFps: boolean
@@ -104,7 +105,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -169,6 +170,7 @@ export function loadSave(): SaveData {
       settings: {
         ...DEFAULTS.settings,
         ...storedSettings,
+        language: src.settings?.language === 'en' ? 'en' : 'pl',
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
         crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
         crtEnabled: src.settings?.crtEnabled !== false,

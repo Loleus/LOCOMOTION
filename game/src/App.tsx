@@ -23,6 +23,7 @@ import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
+import { translate } from './game/i18n'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor' | 'intro' | 'c64-menu'
 
@@ -174,6 +175,7 @@ export default function App() {
   const saveRef = useRef(save)
   const audioPrefsUnlockedRef = useRef(false)
   saveRef.current = save
+  const tx = (phrase: string) => translate(save.settings.language, phrase)
 
   // Live changes in the pause/settings screen apply to the current run.
   useEffect(() => {
@@ -208,7 +210,7 @@ export default function App() {
   }, [save.settings.musicOn, save.settings.sfxOn])
 
   const showToast = useCallback((msg: string) => {
-    setToast(msg)
+    setToast(translate(saveRef.current.settings.language, msg))
     window.setTimeout(() => setToast(null), 1600)
   }, [])
 
@@ -838,7 +840,7 @@ export default function App() {
           During pause only resume/pause and fullscreen remain active. */}
       <div className="gameTop">
         <div className="gtLeft">
-          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title="MENU" aria-label="Menu"><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
+          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title={tx("MENU")} aria-label={tx("MENU")}><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
         </div>
         <div className="gtRight">
           <button
@@ -849,28 +851,28 @@ export default function App() {
               if (en.phase === 'paused') en.setPhase('running')
               else if (en.phase === 'running' || en.phase === 'resolving') en.setPhase('paused')
             }}
-            title={hudPhase === 'paused' ? 'START' : 'PAUZA'}
-            aria-label={hudPhase === 'paused' ? 'Start' : 'Pauza'}
+            title={hudPhase === 'paused' ? tx('START') : tx('PAUZA')}
+            aria-label={hudPhase === 'paused' ? tx('START') : tx('PAUZA')}
           >
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
-          <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
+          <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title={tx("RESTART POZIOMU")} aria-label={tx("RESTART POZIOMU")}>↻</button>
           <FsButton inline />
-          {save.settings.graphicsMode === 'c64' && <button className="chip gtMenuExit" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title="WYJŚCIE DO MENU" aria-label="Wyjście do menu">MENU</button>}
-          <button className="chip" onClick={openSettings} disabled={hudPhase === 'paused'} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
+          {save.settings.graphicsMode === 'c64' && <button className="chip gtMenuExit" onClick={backToMainMenu} disabled={hudPhase === 'paused'} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
+          <button className="chip" onClick={openSettings} disabled={hudPhase === 'paused'} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
         </div>
       </div>
       <div className="gameSide">
-        {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
-        <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
-        <span className="stat">CZAS <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engineRef.current?.timeLeft ?? 0)))}</b></span>
-        <span className="stat" title="Pozostała pula kolizji">KOLIZJE <b ref={kolRef}>0</b></span>
-        <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
-        <span className="stat">BOTY <b ref={botsRef}>0</b></span>
-        <span className="stat" title="Punkty naliczane za turbo">BONUS TURBO <b ref={turboRef}>0</b></span>
-        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title="Przytrzymaj, aby przyspieszyć">{speedMultiplier === 1 ? 'TURBO · TRZYMAJ' : `TURBO ${speedMultiplier}×`}</button>
+        {run && <span className="stat">{tx("Poziom:")} <b>{run.levelIdx1 > LEVEL_COUNT ? tx('WŁASNY') : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
+        <span className="stat">{tx("WYNIK")} <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
+        <span className="stat">{tx("CZAS")} <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engineRef.current?.timeLeft ?? 0)))}</b></span>
+        <span className="stat" title={tx("Pozostała pula kolizji")}>{tx("KOLIZJE")} <b ref={kolRef}>0</b></span>
+        <span className="stat">{tx("DOSTAWY")} <b ref={delRef}>0/1</b></span>
+        <span className="stat">{tx("BOTY")} <b ref={botsRef}>0</b></span>
+        <span className="stat" title={tx("Punkty naliczane za turbo")}>{tx("BONUS TURBO")} <b ref={turboRef}>0</b></span>
+        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title={tx("Przytrzymaj, aby przyspieszyć")}>{speedMultiplier === 1 ? tx('TURBO · TRZYMAJ') : `TURBO ${speedMultiplier}×`}</button>
         {save.settings.showFps && (
-          <span className="stat" title="najgorsza klatka w ostatnich 60 s">
+          <span className="stat" title={tx("najgorsza klatka w ostatnich 60 s")}>
             <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms
           </span>
         )}
@@ -892,56 +894,56 @@ export default function App() {
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
           )}
           {hudPhase === 'paused' && (
-            <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
+            <div className="overlay"><div className="panelbox bigmsg"><h1>{tx("PAUZA")}</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>{tx("WRÓĆ DO GRY")}</button></div></div>
           )}
           {summary && hudPhase === 'levelclear' && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>POZIOM ZALICZONY!</h1>
+                <h1>{tx("POZIOM ZALICZONY!")}</h1>
                 {run?.scoring ? <>
                   <div className="score">{summary.level}</div>
-                  <LevelScoreBreakdown summary={summary} />
-                </> : <p>Trening — bez punktów i zmiany postępu kampanii.</p>}
+                  <LevelScoreBreakdown summary={summary} language={save.settings.language} />
+                </> : <p>{tx("Trening — bez punktów i zmiany postępu kampanii.")}</p>}
                 <p>
                 {run?.bankLetter
                   ? run.levelIdx1 % LEVELS_PER_GAME === 0
-                    ? `BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY`
-                    : `Następny poziom w banku ${run.bankLetter}: ${levelName(run.levelIdx1 + 1)}`
-                  : run && !run.scoring ? `Powrót do kampanii: ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
+                    ? (save.settings.language === 'pl' ? `BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY` : `BANK ${run.bankLetter} COMPLETE — SCORE WILL BE SAVED`)
+                    : `${tx('Następny poziom w banku')} ${run.bankLetter}: ${levelName(run.levelIdx1 + 1)}`
+                  : run && !run.scoring ? `${tx('Powrót do kampanii:')} ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
                     ? run.levelIdx1 % 9 === 0
-                      ? `Hasło do gry ${gameLetterOf(run.levelIdx1 + 1)}: ${PASSWORDS[run.levelIdx1 / 9 - 1]}`
-                      : `Następny poziom: ${levelName(run.levelIdx1 + 1)}`
-                    : 'KAMPANIA UKOŃCZONA!'}
+                      ? `${tx('Hasło do gry')} ${gameLetterOf(run.levelIdx1 + 1)}: ${PASSWORDS[run.levelIdx1 / 9 - 1]}`
+                      : `${tx('Następny poziom:')} ${levelName(run.levelIdx1 + 1)}`
+                    : tx('KAMPANIA UKOŃCZONA!')}
               </p>
                 {run && (run.bankLetter || !run.scoring || run.levelIdx1 < LEVEL_COUNT)
-                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? 'ZAKOŃCZ BANK →' : 'DALEJ →'}</button>
-                  : <button className="primary" onClick={backToMenu}>DO MENU</button>}
-                {' '}<button onClick={retryLevel}>POWTÓRZ</button>
+                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? tx('ZAKOŃCZ BANK →') : tx('DALEJ →')}</button>
+                  : <button className="primary" onClick={backToMenu}>{tx("DO MENU")}</button>}
+                {' '}<button onClick={retryLevel}>{tx("POWTÓRZ")}</button>
               </div>
             </div>
           )}
           {gameOver && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>{gameOver.bankLetter && gameOver.win ? `BANK ${gameOver.bankLetter} UKOŃCZONY!` : gameOver.win ? 'KAMPANIA UKOŃCZONA!' : gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
+                <h1>{gameOver.bankLetter && gameOver.win ? `BANK ${gameOver.bankLetter} ${save.settings.language === 'pl' ? 'UKOŃCZONY!' : 'COMPLETE!'}` : gameOver.win ? tx('KAMPANIA UKOŃCZONA!') : gameOver.newHigh ? tx('NOWY REKORD!') : tx('KONIEC GRY')}</h1>
                 <div className="score">{gameOver.score}</div>
                 <p>{gameOver.bankLetter
-                  ? gameOver.win ? `Ukończono bank ${gameOver.bankLetter}.` : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'
-                  : gameOver.win ? 'Kampania ukończona — 108/108!' : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'}</p>
+                  ? gameOver.win ? `${tx('Bank ukończony.').replace('Bank', `Bank ${gameOver.bankLetter}`)}` : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
+                  : gameOver.win ? tx('Kampania ukończona — 108/108!') : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')}</p>
                 {gameOver.scoredRun ? (
-                  <p>{gameOver.bankLetter ? `Bank ${gameOver.bankLetter} —` : 'Zapisano na liście:'} <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
+                  <p>{gameOver.bankLetter ? `Bank ${gameOver.bankLetter} —` : tx('Zapisano na liście:')} <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
                 ) : (
-                  <p>Trening — bez listy wyników.</p>
+                  <p>{tx("Trening — bez listy wyników.")}</p>
                 )}
                 {gameOver.scoredRun ? (
                   <>
-                    <button className="primary" onClick={restartRun}>{gameOver.bankLetter ? `KONTYNUUJ BANK ${gameOver.bankLetter}` : 'OD NOWA'}</button>
-                    {' '}<button onClick={backToMenu}>{gameOver.bankLetter ? 'WYBÓR BANKU' : 'MENU'}</button>
+                    <button className="primary" onClick={restartRun}>{gameOver.bankLetter ? `${tx('KONTYNUUJ BANK')} ${gameOver.bankLetter}` : tx('OD NOWA')}</button>
+                    {' '}<button onClick={backToMenu}>{gameOver.bankLetter ? tx('WYBÓR BANKU') : 'MENU'}</button>
                   </>
                 ) : (
                   <>
-                    <button className="primary" onClick={retryLevel}>JESZCZE RAZ</button>
-                    {' '}<button onClick={backToMenu}>MENU</button>
+                    <button className="primary" onClick={retryLevel}>{tx('JESZCZE RAZ')}</button>
+                    {' '}<button onClick={backToMenu}>{tx('MENU')}</button>
                   </>
                 )}
               </div>

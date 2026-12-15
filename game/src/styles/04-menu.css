@@ -11,6 +11,34 @@
   overflow-y: auto;
 }
 
+.languageSwitcher {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 45;
+  display: flex;
+  gap: 8px;
+}
+.languageFlag {
+  width: 42px;
+  height: 30px;
+  padding: 3px;
+  border: 2px solid rgba(59, 35, 18, .38);
+  border-radius: 8px;
+  background: rgba(255, 210, 151, .9);
+  cursor: pointer;
+  transition: opacity .15s ease, transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.languageFlag img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+.languageFlag.active { opacity: 1; border-color: #22783d; box-shadow: 0 0 0 2px rgba(34, 120, 61, .28); }
+.languageFlag.inactive { opacity: .48; filter: grayscale(.75); }
+.languageFlag:hover { transform: translateY(-1px); }
+.languageFlag:focus-visible { outline: 3px solid #1b65a6; outline-offset: 2px; }
+@media (max-width: 520px) {
+  .languageSwitcher { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 5px; }
+  .languageFlag { width: 36px; height: 26px; }
+}
+
 /* campaign preview behind the menu card: never wider than the viewport */
 .menuBoard {
   max-width: 100%;
