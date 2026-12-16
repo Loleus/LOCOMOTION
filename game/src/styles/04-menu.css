@@ -107,7 +107,7 @@
   }
 
   .wbtn {
-    font-size: 12.5px;
+    font-size: 15px;
     padding: 2px 7px;
     letter-spacing: 0.04em;
     min-width: 0;
@@ -169,7 +169,7 @@
   }
 
   .wbtn {
-    font-size: 11.5px;
+    font-size: 15px;
   }
 
   .menuSel .wselBtn {
@@ -338,7 +338,7 @@ display: inline-block;
   border-radius: 8px;
   padding: 3px 10px;
   font-weight: 800;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.2;
   letter-spacing: 0.07em;
   cursor: pointer;
@@ -442,7 +442,7 @@ display: inline-block;
 
 .wgroupTitle {
   text-align: center;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: #ccc;
