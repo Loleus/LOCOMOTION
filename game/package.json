@@ -136,11 +136,20 @@
     "@napi-rs/canvas": "^1.2.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^6.3.1",
     "archiver": "^8.0.0",
-    "esbuild": "^0.21.5",
+    "esbuild": "^0.28.2",
     "typescript": "^5.6.3",
-    "vite": "^5.4.11",
+    "vite": "^8.4.4",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "overrides": {
+    "readdir-glob": "^4.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   }
 }
