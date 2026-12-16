@@ -1,8 +1,8 @@
 /** Pointer routing for the board canvas.
  *
- * The C64 uses the left mouse button for the track switches and the right
- * button for the momentary turbo. Nothing else: the right button must never
- * change a switch, the left button must never accelerate.
+ * The C64 uses fire to toggle a switch when pressed on it and to hold turbo
+ * everywhere else. On mouse, left click follows that rule; right click remains
+ * an alternate turbo-only control.
  *
  * Chromium reports `pointerdown` only when the FIRST mouse button goes down
  * (the pointer events of a mouse describe the whole button set, not a single
@@ -19,9 +19,9 @@ export function resolvePointerAction(pointerType: string, button: number): Point
   return 'none'
 }
 
-/** Action of a mouse button: left changes the switches, right is the turbo. */
+/** Left mouse follows C64 fire: switch on a junction, turbo elsewhere; right is turbo-only. */
 export function resolveMouseAction(button: number): PointerAction {
-  if (button === 0) return 'switch'
+  if (button === 0) return 'switch-or-turbo'
   if (button === 2) return 'turbo'
   return 'none'
 }
@@ -36,8 +36,8 @@ export type PointerEffect = 'toggle-switch' | 'turbo'
 
 /** Effects of a press for a given action and whether it hit a switch.
  *
- * The right mouse button yields turbo and nothing else, so a switch is never
- * toggled by it; the left button yields the switch and never turbo. */
+ * Right mouse yields turbo regardless of position. Left mouse chooses between
+ * toggling a switch and turbo based on the board tile under the pointer. */
 export function pointerEffects(action: PointerAction, onSwitch: boolean): PointerEffect[] {
   switch (action) {
     case 'switch':

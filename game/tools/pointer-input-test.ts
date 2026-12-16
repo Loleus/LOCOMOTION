@@ -8,10 +8,9 @@ import {
   TurboGate,
 } from '../src/game/engine/pointerInput'
 
-// The C64 board uses the LEFT mouse button for the switches and the RIGHT
-// button for the momentary turbo. Nothing else: the right button must never
-// change a switch, the left button must never accelerate.
-assert.equal(resolveMouseAction(0), 'switch')
+// Left fire toggles switches or holds turbo away from them; right mouse is
+// an alternate turbo-only control.
+assert.equal(resolveMouseAction(0), 'switch-or-turbo')
 assert.equal(resolveMouseAction(2), 'turbo')
 assert.equal(resolveMouseAction(1), 'none')
 
@@ -24,7 +23,9 @@ assert.equal(resolvePointerAction('touch', 2), 'none')
 assert.equal(resolvePointerAction('mouse', 0), 'none')
 assert.equal(resolvePointerAction('mouse', 2), 'none')
 
-// Left button: toggles a switch under the pointer, and never starts turbo.
+// Left fire: toggles a switch under the pointer; away from a switch it holds turbo.
+assert.deepEqual(boardPointerEffects(resolveMouseAction(0), true), ['toggle-switch'])
+assert.deepEqual(boardPointerEffects(resolveMouseAction(0), false), ['turbo'])
 assert.deepEqual(pointerEffects('switch', true), ['toggle-switch'])
 assert.deepEqual(pointerEffects('switch', false), [])
 
@@ -65,4 +66,4 @@ assert.equal(gate.isGated, true, 'a switch change closes the gate')
 gate.turboPressed()
 assert.equal(gate.isGated, false, 'a fresh press opens the gate again')
 
-console.log('Pointer routing: left button switches only, right button turbo only')
+console.log('Pointer routing: left fire switches or turbo; right button turbo only')

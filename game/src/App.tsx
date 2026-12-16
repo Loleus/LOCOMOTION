@@ -153,6 +153,7 @@ export default function App() {
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
+  const turboLeftMouseRef = useRef(false)
   // The original turbo gate ($37): a switch change closes it.
   const turboGateRef = useRef(new TurboGate())
   const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
@@ -620,6 +621,7 @@ export default function App() {
   const stopTurbo = useCallback(() => {
     turboPointerRef.current = null
     turboMouseRef.current = false
+    turboLeftMouseRef.current = false
     if (engineRef.current) engineRef.current.speedMultiplier = 1
     setSpeedMultiplier(1)
   }, [])
@@ -669,42 +671,40 @@ export default function App() {
   const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
     if (turboPointerRef.current !== e.pointerId) return
     turboPointerRef.current = null
-    applyTurbo(turboMouseRef.current)
+    applyTurbo(turboMouseRef.current || turboLeftMouseRef.current)
   }, [applyTurbo])
 
-  // The right mouse button is turbo and nothing else. It is held down, so
-  // the release is watched on the window: the pointer may be released
-  // outside the board.
-  const beginMouseTurbo = useCallback(() => {
+  // Mouse turbo can be held with the right button anywhere, or with left
+  // fire away from a switch. Track each button separately so releasing one
+  // while the other is still down does not cancel turbo.
+  const beginMouseTurbo = useCallback((button: 0 | 2) => {
     const engine = engineRef.current
-    if (!engine || engine.phase !== 'running' || turboMouseRef.current) return
+    const alreadyHeld = button === 0 ? turboLeftMouseRef.current : turboMouseRef.current
+    if (!engine || engine.phase !== 'running' || alreadyHeld) return
     // A fresh press opens the original turbo gate ($37 = $FF).
     turboGateRef.current.turboPressed()
-    turboMouseRef.current = true
+    if (button === 0) turboLeftMouseRef.current = true
+    else turboMouseRef.current = true
     applyTurbo(true)
   }, [applyTurbo])
 
-  const endMouseTurbo = useCallback(() => {
-    if (!turboMouseRef.current) return
-    turboMouseRef.current = false
-    applyTurbo(turboPointerRef.current !== null)
+  const syncMouseTurbo = useCallback((buttons: number) => {
+    if (turboLeftMouseRef.current && !(buttons & 1)) turboLeftMouseRef.current = false
+    if (turboMouseRef.current && !(buttons & 2)) turboMouseRef.current = false
+    applyTurbo(turboLeftMouseRef.current || turboMouseRef.current || turboPointerRef.current !== null)
   }, [applyTurbo])
 
   useEffect(() => {
-    // The right button is held down, so the release may happen outside the
-    // board. The button mask of any mouse event tells whether it is still
-    // pressed, which also repairs the state after a release outside the
-    // window (the browser delivers no mouseup in that case).
-    const stillHeld = (e: MouseEvent) => (e.buttons & 2) !== 0
-    const onUp = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
-    const onMove = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
-    window.addEventListener('mouseup', onUp)
-    window.addEventListener('mousemove', onMove)
+    // Check the button mask on releases and movement: this also repairs state
+    // if release occurs outside the board or browser window.
+    const sync = (e: MouseEvent) => { if (!isTouchGeneratedMouse(e)) syncMouseTurbo(e.buttons) }
+    window.addEventListener('mouseup', sync)
+    window.addEventListener('mousemove', sync)
     return () => {
-      window.removeEventListener('mouseup', onUp)
-      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', sync)
+      window.removeEventListener('mousemove', sync)
     }
-  }, [endMouseTurbo])
+  }, [syncMouseTurbo])
 
   // Touch and pen: a switch toggles on tap, holding anywhere else is turbo.
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -728,8 +728,8 @@ export default function App() {
     })
   }, [pointerToBoard, beginTurbo, toggleSwitchAt])
 
-  // The mouse: the left button changes the switches, the right button is
-  // the held turbo. One event per button, so both work at the same time.
+  // Left fire toggles a switch, or holds turbo away from switches; right
+  // mouse remains a turbo-only hold anywhere on the board.
   const onMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
@@ -741,14 +741,14 @@ export default function App() {
     if (!p) return
     e.preventDefault()
     if (action === 'turbo') {
-      beginMouseTurbo()
+      beginMouseTurbo(2)
       return
     }
     cursorRef.current = p
     const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
-      startTurbo: () => beginMouseTurbo(),
+      startTurbo: () => beginMouseTurbo(0),
     })
   }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt])
 

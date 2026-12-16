@@ -343,7 +343,7 @@ display: inline-block;
   gap: 6px;
   border: 2px solid #c65a11;
   background: var(--panel);
-  color: #6d1703;
+  color: var(--dim);
   border-radius: 8px;
   padding: 3px 10px;
   font-weight: 800;
@@ -365,8 +365,15 @@ display: inline-block;
 
 .wbtn.big {
   padding: 4px 10px;
+  background: var(--panel2);
+  color: var(--panel);
   font-size: 21px;
   letter-spacing: 0.09em;
+}
+
+.wbtn.big:hover {
+  background: var(--accent);
+  color: var(--panel2);
 }
 
 .wbtn.small {

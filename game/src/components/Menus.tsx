@@ -540,7 +540,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <ul className="whelp">
           <li>{tx('Robot wjeżdża sam — doprowadź go do stacji z jego literą.')}</li>
           <li>{tx('Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.')}</li>
-          <li>{tx('Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.')}</li>
+          <li>{tx('Lewy przycisk myszy zmienia zwrotnice, a przytrzymany poza zwrotnicą włącza turbo. Prawy przycisk włącza turbo niezależnie od miejsca; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.')}</li>
           <li>{tx('Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.')}</li>
           <li>{tx('Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.')}</li>
           <li>{tx('Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.')}</li>
