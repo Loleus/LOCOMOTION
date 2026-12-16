@@ -632,7 +632,7 @@ display: inline-block;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #6d1703;
+  color: var(--panel);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
