@@ -1,71 +1,80 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
+import { c64TurboMultiplier } from './game/engine/Engine'
+import { junctionAtTile } from './game/engine/routing'
+import {
+  resolvePointerAction,
+  resolveMouseAction,
+  isTouchGeneratedMouse,
+  boardPointerEffects,
+  applyPointerEffects,
+  TurboGate,
+} from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
-import { invalidateStatic, preloadTileFiles } from './game/render'
+import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSaveChecked as loadSave, persist, submitScore, recordLevelBest, resetProgress, resetLevels, type SaveData, type Settings } from './game/storage'
-import { LEVEL_COUNT, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
+import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
+import { isCampaignLevel, advanceCampaign } from './game/campaign'
+import { effectiveTrainers } from './game/trainers'
+import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
+import { LanguageSwitcher } from './components/LanguageSwitcher'
+import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
+import { translate } from './game/i18n'
 
-type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor'
+type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor' | 'intro' | 'c64-menu'
 
 interface RunState {
   levelIdx1: number
   score: number
   /** score at level start (retry resets the board to this) */
   startScore: number
-  /** false = replay of a cleared level: no campaign scoring, level-best only */
+  /** false = practice outside the campaign frontier; no campaign scoring */
   scoring: boolean
+  /** Set only for original C64 SPIEL → bank-selection runs. */
+  bankLetter?: string
+  /** Browser-menu bank progression is separate from the original C64 selector. */
+  ownBank?: boolean
+  /** Nick is captured at bank entry and cannot change for the run. */
+  playerName: string
 }
 
-// physical tile/robot FILES start loading immediately — the progress drives
-// the REVOLVE-style loading bar; when done the WHOLE loading screen hides
-// (spinner + bar + the LUKAMI credit — the credit lives ONLY on the loading
-// screen, never over the menu/board where its link would eat taps)
+// Keep the boot cover until the loader credit and all game assets have shown
+// for one complete paint; reveal the application as a single frame.
 function hideLoadingScreen() {
-  // the WHOLE boot layer (backdrop + spinner + bar + credit) disappears in
-  // one paint — the spinner can never linger over rendered content
   const b = document.getElementById('boot')
   if (b) b.style.display = 'none'
-  // a cached index.html without the #boot wrapper still carries the loose
-  // chrome — hide it too
   const sp = document.getElementById('loading-spinner')
   if (sp) sp.style.display = 'none'
   const lb = document.getElementById('loadbar')
   if (lb) lb.style.display = 'none'
-  const c = document.getElementById('credits')
-  if (c) { c.style.visibility = 'hidden'; c.style.pointerEvents = 'none' }
 }
-// BOOT SEQUENCE: the LUKAMI credit appears FIRST — as soon as its Yarin font
-// has loaded (the lukami-shown event from main.tsx) — and only THEN do the
-// asset preloads start: the tile/robot files and all 12 generated ground tiles
-// under the ONE loading bar (15 files total). The boot screen hides only
-// after the assets are complete AND the credit has held its minimum time.
 let tilePct = 0
 let groundPct = 0
+let c64Pct = 0
 let fontPct = 0
 let revealed = false
-let logoShownAt = 0
 let preloadsStarted = false
+let creditShown = false
+let creditShownAt = 0
+let revealTimer = 0
 const applyBootPct = () => {
-  const pct = (tilePct + groundPct + fontPct) / 3
+  const pct = (tilePct + groundPct + c64Pct + fontPct) / 4
   const bar = document.getElementById('loadbar-fill')
   if (bar) bar.style.width = `${Math.round(pct * 100)}%`
-  if (pct >= 1 && logoShownAt > 0 && !revealed) {
+  if (pct >= 1 && creditShown && !revealed) {
+    const hold = Math.max(0, 400 - (performance.now() - creditShownAt))
+    if (hold > 0) {
+      if (!revealTimer) revealTimer = window.setTimeout(() => { revealTimer = 0; applyBootPct() }, hold)
+      return
+    }
     revealed = true
-    platform.loadingFinished() // portal builds: the loading screen is done
-    // reveal one frame later: the last asset's arrival dispatched resize, so
-    // the atomic preview redraw has painted before the chrome hides
-    requestAnimationFrame(() => {
-      // the credit HOLDS: at least 400 ms visible, measured from its own
-      // appearance — never a one-frame flash
-      const wait = Math.max(0, 400 - (performance.now() - logoShownAt))
-      window.setTimeout(hideLoadingScreen, wait)
-    })
+    platform.loadingFinished()
+    requestAnimationFrame(hideLoadingScreen)
   }
 }
 const startPreloads = () => {
@@ -75,6 +84,10 @@ const startPreloads = () => {
   })
   void preloadGrounds((pct) => {
     groundPct = pct
+    applyBootPct()
+  })
+  void preloadC64Art((pct) => {
+    c64Pct = pct
     applyBootPct()
   })
   // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
@@ -97,22 +110,24 @@ const startPreloads = () => {
     })
   }
 }
-const onLogoShown = () => {
-  if (!logoShownAt) logoShownAt = performance.now()
+const onLoaderCreditShown = () => {
+  if (creditShown) return
+  creditShown = true
+  creditShownAt = performance.now()
   if (!preloadsStarted) {
     preloadsStarted = true
     startPreloads()
   }
   applyBootPct()
 }
-window.addEventListener('lukami-shown', onLogoShown)
-// insurance if the flag was set before this listener attached
-if ((window as unknown as { __lukamiShown?: boolean }).__lukamiShown) onLogoShown()
+window.addEventListener('lukami-shown', onLoaderCreditShown, { once: true })
+if (document.documentElement.dataset.lukamiShown === '1') onLoaderCreditShown()
 // failsafe: even if a file stalls, the loading chrome is gone after 6s
 setTimeout(hideLoadingScreen, 6000)
 
 export default function App() {
-  const [save, setSave] = useState<SaveData>(() => loadSave())
+  const [save, setSave] = useState<SaveData>(() => loadSessionSave())
+  const [selectedC64Bank, setSelectedC64Bank] = useState(save.selectedBank)
   const [screen, setScreen] = useState<Screen>('menu')
 
   const [run, setRun] = useState<RunState | null>(null)
@@ -123,6 +138,7 @@ export default function App() {
   // robot spawns.
   const [hudPhase, setHudPhase] = useState<Phase>('ready')
   const scoreRef = useRef<HTMLSpanElement | null>(null)
+  const turboRef = useRef<HTMLSpanElement | null>(null)
   const timeRef = useRef<HTMLSpanElement | null>(null)
   const delRef = useRef<HTMLSpanElement | null>(null)
   const botsRef = useRef<HTMLSpanElement | null>(null)
@@ -131,9 +147,14 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, showTargets: false })
-  const [summary, setSummary] = useState<{ timeBonus: number; orderPoints: number; crashPenalty: number; extraPoints: number; total: number } | null>(null)
-  const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string } | null>(null)
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7, colorMode: 'color' as const } })
+  const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
+  const turboPointerRef = useRef<number | null>(null)
+  const turboMouseRef = useRef(false)
+  // The original turbo gate ($37): a switch change closes it.
+  const turboGateRef = useRef(new TurboGate())
+  const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
+  const [gameOver, setGameOver] = useState<{ score: number; newHigh: boolean; win?: boolean; scoredRun: boolean; savedNick: string; bankLetter?: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   // contextual board hints (A1 only): fire ON the board at the spot they
   // concern, when the situation actually happens; each shows once
@@ -141,6 +162,11 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
+  // $6C0F/$6C10 are not cleared by C64 level initialization. Keep this
+  // small gameplay state across retries, next levels and returning to menu.
+  const trafficWarningMemory = useRef({ phase: 2, lastStation: 0 })
+  // The C64 $6B93-$6B9F robot-value/color ring survives level transitions.
+  const sourceSpawnCount = useRef(0)
   const rafRef = useRef(0)
   const lastFrameRef = useRef(0)
   const fpsRef = useRef({ frames: 0, last: 0, value: 0 })
@@ -148,15 +174,52 @@ export default function App() {
   const cursorRef = useRef<{ x: number; y: number } | null>(null)
   const hoverRef = useRef(-1)
   const saveRef = useRef(save)
+  const audioPrefsUnlockedRef = useRef(false)
   saveRef.current = save
+  const tx = (phrase: string) => translate(save.settings.language, phrase)
+
+  // Live changes in the pause/settings screen apply to the current run.
+  useEffect(() => {
+    if (!engineRef.current || !run) return
+    const t = effectiveTrainers(save.settings, run.scoring)
+    engineRef.current.setTrainers(t.infiniteTime, t.collisionsEnabled)
+  }, [save.settings, run])
 
   // the engine owns game sfx: mirror the EFEKTY setting into the active engine
   useEffect(() => {
     if (engineRef.current) engineRef.current.sfxEnabled = save.settings.sfxOn
   }, [save.settings.sfxOn, screen, run])
 
+  // Apply the saved SID chip model before audio is unlocked.
+  useEffect(() => {
+    try { music.setSidProfile(save.settings.sidProfile) }
+    catch (error) { console.error('[settings] Could not apply SID profile:', error) }
+    try { music.setC64SoundEnabled(save.settings.c64SoundOn) }
+    catch (error) { console.error('[settings] Could not apply selected sound output:', error) }
+  }, [save.settings.sidProfile, save.settings.c64SoundOn])
+
+  // Persisted audio preferences are restored, but wait for a real gesture to
+  // unlock Web Audio on browsers that block autoplay.
+  useEffect(() => {
+    if (audioPrefsUnlockedRef.current || !save.settings.audioOn || (!save.settings.musicOn && !save.settings.sfxOn)) return
+    const unlockAudio = () => {
+      if (audioPrefsUnlockedRef.current) return
+      audioPrefsUnlockedRef.current = true
+      window.removeEventListener('pointerdown', unlockAudio)
+      window.removeEventListener('keydown', unlockAudio)
+      if (saveRef.current.settings.musicOn) music.start()
+      else if (saveRef.current.settings.sfxOn) music.unlockSfx()
+    }
+    window.addEventListener('pointerdown', unlockAudio)
+    window.addEventListener('keydown', unlockAudio)
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio)
+      window.removeEventListener('keydown', unlockAudio)
+    }
+  }, [save.settings.audioOn, save.settings.musicOn, save.settings.sfxOn])
+
   const showToast = useCallback((msg: string) => {
-    setToast(msg)
+    setToast(translate(saveRef.current.settings.language, msg))
     window.setTimeout(() => setToast(null), 1600)
   }, [])
 
@@ -181,10 +244,13 @@ export default function App() {
       const availW = stage.clientWidth
       const availH = stage.clientHeight
       if (availW < 40 || availH < 40) return // layout not settled yet: keep previous scale
-      // the board must span the full available height (no top/bottom bars):
-      // scale from height, clamped only by width; NO artificial margins - they
-      // used to leave 3-4px background strips ("black frame") around the board
-      const s = Math.max(0.35, Math.min(availH / engine.level.heightPx, availW / engine.level.widthPx))
+      // Fit the board proportionally within the available stage. C64's source
+      // border has already been cropped; this preserves its 312x192 aspect and
+      // avoids introducing any letterbox inside the active game raster.
+      const c64Screen = saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+      const fitWidth = c64Screen ? C64_ACTIVE_WIDTH : engine.level.widthPx
+      const fitHeight = c64Screen ? C64_ACTIVE_HEIGHT : engine.level.heightPx
+      const s = Math.max(0.35, Math.min(availH / fitHeight, availW / fitWidth))
       if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
     // ResizeObserver = exactly ONE settled fit (no 60ms second pass -> no
@@ -199,61 +265,87 @@ export default function App() {
       ro.disconnect()
       window.removeEventListener('resize', fit)
     }
-  }, [screen, run?.levelIdx1])
+  }, [screen, run?.levelIdx1, save.settings.graphicsMode])
 
   const makeEvents = useCallback((runState: RunState): EngineEvents => ({
+    onResultPending: () => setSummary(null), // keep the finishing animation unobscured
     onDeliver: () => {}, // sfx live in the engine (single source, sfxEnabled)
     onCrash: () => {},
     onLevelClear: (s) => {
-      setSummary(s)
-      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, engineRef.current?.score ?? 0)
-      if (runState.scoring) {
-        // campaign frontier advances: remember progress (level + carried score)
-        const nextLevel = runState.levelIdx1 + 1
-        if (nextLevel > newSave.maxLevel && nextLevel <= LEVEL_COUNT) newSave.maxLevel = nextLevel
-        newSave.progress = {
-          level: Math.min(nextLevel, LEVEL_COUNT),
-          score: engineRef.current?.score ?? 0,
-        }
+      const finished = engineRef.current!
+      setSummary({ ...s, remainingTime: Math.floor(finished.timeLeft), remainingCrashes: finished.crashesLeft })
+      let newSave = { ...saveRef.current }
+      if (runState.bankLetter) {
+        const bankStart = gameStartLevel(runState.bankLetter.charCodeAt(0) - 65)
+        const localLevel = runState.levelIdx1 - bankStart + 1
+        newSave = recordBankProgress(newSave, runState.bankLetter, localLevel, engineRef.current?.score ?? 0)
+      } else if (runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
+        newSave = recordLevelBest(newSave, runState.levelIdx1, engineRef.current?.score ?? 0)
+        newSave = advanceCampaign(newSave, runState.levelIdx1, engineRef.current?.score ?? 0, LEVEL_COUNT)
       }
       setSave(newSave)
       persist(newSave)
       engineRef.current!.setPhase('levelclear')
     },
     onGameOver: (score) => {
-      let newSave = recordLevelBest({ ...saveRef.current }, runState.levelIdx1, score)
+      let newSave = { ...saveRef.current }
+      if (runState.scoring && !runState.bankLetter) newSave = recordLevelBest(newSave, runState.levelIdx1, score)
       let scoredRun = false
       let savedNick = ''
-      if (runState.scoring) {
-        // the nick comes from the menu field — the score is saved AUTOMATICALLY
-        newSave = submitScore(newSave, score, runState.levelIdx1, newSave.playerName)
-        savedNick = (newSave.playerName.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+      let isHigh = false
+      if (runState.bankLetter) {
+        const bankStart = gameStartLevel(runState.bankLetter.charCodeAt(0) - 65)
+        const localLevel = runState.levelIdx1 - bankStart + 1
+        newSave = checkpointBankProgress(newSave, runState.bankLetter, localLevel, score)
+        savedNick = runState.playerName
+        const priorTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+        const previous = priorTable[runState.bankLetter]?.find((entry) => entry.name === savedNick)?.score ?? 0
+        if (runState.ownBank) newSave = submitOwnBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, runState.playerName)
+        else newSave = submitBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, runState.playerName)
+        const updatedTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+        isHigh = score > previous && (updatedTable[runState.bankLetter]?.some((entry) => entry.name === savedNick && entry.score === score) ?? false)
+        scoredRun = score > 0
+      } else if (runState.scoring) {
+        // The ordinary campaign keeps its existing global leaderboard.
+        newSave = submitScore(newSave, score, runState.levelIdx1, runState.playerName)
+        savedNick = runState.playerName
         scoredRun = true
-        // the run is OVER: zero state (a loss must COST the run — no retrying
-        // the level with the carried points)
         newSave = resetProgress()
+        const top = newSave.scores[0]
+        isHigh = scoredRun && !!top && top.name === savedNick && top.score === score
       } else {
         persist(newSave)
       }
       setSave(newSave)
-      const top = newSave.scores[0]
-      const isHigh = scoredRun && !!top && top.name === savedNick && top.score === score
-      setGameOver({ score, newHigh: isHigh, scoredRun, savedNick })
+      setGameOver({ score, newHigh: isHigh, scoredRun, savedNick, bankLetter: runState.bankLetter })
     },
     onTick: () => {},
   }), [])
 
-  const startLevel = useCallback((levelIdx1: number, score: number) => {
-    // campaign scoring only on the frontier level (progress.level); replays of
-    // cleared levels are training runs — per-level best ranking only
-    const scoring = levelIdx1 <= LEVEL_COUNT && levelIdx1 >= saveRef.current.progress.level // custom (U:) boards never touch campaign scoring
-    const runState: RunState = { levelIdx1, score, startScore: score, scoring }
+  const startLevel = useCallback((levelIdx1: number, score: number, bankLetter?: string, ownBank = false) => {
+    // A bank run is scored independently and its captured player nick remains
+    // fixed for every level in this run.
+    const scoring = bankLetter ? true : isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
+    const runState: RunState = { levelIdx1, score, startScore: score, scoring, bankLetter, ownBank, playerName: saveRef.current.playerName }
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
-      infiniteTime: saveRef.current.settings.trainerTime,
+      ...effectiveTrainers(saveRef.current.settings, scoring),
+      trafficWarningMemory: trafficWarningMemory.current,
+      c64CollisionGeometry: true,
+      sourceSpawnCount: sourceSpawnCount.current,
+      onSourceSpawn: (count) => { sourceSpawnCount.current = count },
       scoring,
     })
     engineRef.current = engine
+    turboPointerRef.current = null
+    setSpeedMultiplier(1)
+    // A new run always begins in the running phase. Keep the HUD's cached
+    // phase in lockstep so a stale pause from a previous screen cannot disable
+    // in-game controls while the engine itself is running.
+    phaseRef.current = 'running'
+    setHudPhase('running')
     engine.sfxEnabled = saveRef.current.settings.sfxOn
+    // No invented C64 level-number card: begin the board immediately until a
+    // source-faithful intro screen can be ported from original memory/code.
     engine.setPhase('running')
     setSummary(null)
     setGameOver(null)
@@ -263,21 +355,94 @@ export default function App() {
     invalidateStatic()
   }, [makeEvents])
 
+  const startC64Bank = useCallback((bank: string) => {
+    const bankIndex = bank.charCodeAt(0) - 65
+    if (bankIndex < 0 || bankIndex >= 12) {
+      showToast(`BANK ${bank} NIE JEST DOSTĘPNY W ZAINSTALOWANYCH DANYCH`)
+      return
+    }
+    setSelectedC64Bank(bank)
+    const savedBank = saveRef.current.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+    const localLevel = Math.max(1, Math.min(9, savedBank.currentLevel ?? 1))
+    const score = Math.max(0, savedBank.score)
+    const lockedSave = lockBankPlayer({ ...saveRef.current }, bank)
+    const nextSave = checkpointBankProgress(lockedSave, bank, localLevel, score)
+    saveRef.current = nextSave
+    setSave(nextSave)
+    // Resume this player's bank checkpoint; every bank has its own level and
+    // carried score, independent from every other player and bank.
+    startLevel(gameStartLevel(bankIndex) + localLevel - 1, score, bank)
+  }, [showToast, startLevel])
+
+  const startOwnBankLevel = useCallback((bank: string, localLevel: number) => {
+    const bankIndex = bank.charCodeAt(0) - 65
+    if (bankIndex < 0 || bankIndex >= 12 || localLevel < 1 || localLevel > 9) return
+    const savedBank = saveRef.current.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+    const maxPlayableLevel = saveRef.current.bankUnlocked[bank] ? 9 : Math.max(1, Math.min(9, savedBank.furthestLevel + 1))
+    if (localLevel > maxPlayableLevel) {
+      showToast(`DOSTĘPNE POZIOMY BANKU ${bank}: 1–${maxPlayableLevel}`)
+      return
+    }
+    setSelectedC64Bank(bank)
+    const resumeSavedRun = localLevel === (savedBank.currentLevel ?? 1)
+    const score = resumeSavedRun ? savedBank.score : 0
+    const lockedSave = lockBankPlayer({ ...saveRef.current, selectedBank: bank }, bank)
+    const nextSave = checkpointBankProgress(lockedSave, bank, localLevel, score)
+    saveRef.current = nextSave
+    persist(nextSave)
+    setSave(nextSave)
+    startLevel(gameStartLevel(bankIndex) + localLevel - 1, score, bank, true)
+  }, [showToast, startLevel])
+
+  const selectMenuBank = useCallback((bank: string) => {
+    setSelectedC64Bank(bank)
+    const nextSave = { ...saveRef.current, selectedBank: bank }
+    saveRef.current = nextSave
+    setSave(nextSave)
+    persist(nextSave)
+  }, [])
+
   const nextLevel = useCallback(() => {
     if (!run) return
-    // replay of a cleared level: DALEJ resumes the campaign at the frontier
+    // Any practice level: DALEJ resumes the campaign at the frontier
     if (!run.scoring) {
       const p = saveRef.current.progress
       startLevel(p.level, p.score)
       return
     }
     const nxt = run.levelIdx1 + 1
+    if (run.bankLetter) {
+      const bankIndex = run.bankLetter.charCodeAt(0) - 65
+      const bankEnd = (bankIndex + 1) * LEVELS_PER_GAME
+      if (run.levelIdx1 >= bankEnd) {
+        const score = engineRef.current?.score ?? run.score
+        const nick = run.playerName
+        const priorTable = run.ownBank ? saveRef.current.ownScoresByBank : saveRef.current.scoresByBank
+        const prior = priorTable[run.bankLetter]?.find((entry) => entry.name === nick)?.score ?? 0
+        const baseSave = { ...saveRef.current }
+        let newSave = run.ownBank
+          ? submitOwnBankScore(baseSave, run.bankLetter, score, run.levelIdx1, run.playerName)
+          : submitBankScore(baseSave, run.bankLetter, score, run.levelIdx1, run.playerName)
+        const updatedTable = run.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+        newSave = completeBankProgress(newSave, run.bankLetter)
+        saveRef.current = newSave
+        setSave(newSave)
+        setSummary(null)
+        setGameOver({
+          score, newHigh: score > prior && (updatedTable[run.bankLetter]?.some((entry) => entry.name === nick && entry.score === score) ?? false),
+          win: true, scoredRun: score > 0, savedNick: nick, bankLetter: run.bankLetter,
+        })
+        return
+      }
+      startLevel(nxt, engineRef.current?.score ?? run.score, run.bankLetter, run.ownBank)
+      return
+    }
     if (nxt > LEVEL_COUNT) {
       // campaign complete — the run ends here: the score is saved with the
       // menu nick and the campaign goes back to the zero state (A1/0)
       const score = engineRef.current?.score ?? run.score
-      let newSave = submitScore({ ...saveRef.current }, score, run.levelIdx1, saveRef.current.playerName)
-      const savedNick = (newSave.playerName.trim() || 'GRACZ').toUpperCase().slice(0, 12)
+      let newSave = submitScore({ ...saveRef.current }, score, run.levelIdx1, run.playerName)
+      const savedNick = run.playerName
       newSave = resetProgress()
       setSave(newSave)
       setGameOver({ score, newHigh: true, win: true, scoredRun: true, savedNick })
@@ -289,37 +454,63 @@ export default function App() {
   const retryLevel = useCallback(() => {
     if (!run) return
     // reset gry = fresh board; score rewinds to the level-start value
-    startLevel(run.levelIdx1, run.startScore)
+    startLevel(run.levelIdx1, run.startScore, run.bankLetter, run.ownBank)
   }, [run, startLevel])
 
   const restartRun = useCallback(() => {
+    // Bank retries preserve this player's bank-local checkpoint and carried score.
+    if (run?.bankLetter) {
+      const bankStart = gameStartLevel(run.bankLetter.charCodeAt(0) - 65)
+      const saved = saveRef.current.bankProgress[run.bankLetter] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+      startLevel(bankStart + saved.currentLevel - 1, saved.score, run.bankLetter, run.ownBank)
+      return
+    }
     // a finished (lost/won) scoring run is DEAD: the fresh run starts at
     // A1 with the ZERO state (progress was reset at game over)
     startLevel(1, 0)
-  }, [startLevel])
+  }, [run, startLevel])
 
-  const backToMenu = useCallback(() => {
+  const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
+    // Commit the navigation first and detach the engine before touching audio.
+    // A train-loop cleanup error must never swallow the MENU button click or
+    // leave the running engine able to enqueue another loop chunk.
     engineRef.current = null
     setRun(null)
     setSummary(null)
     setGameOver(null)
-    setScreen('menu')
+    setScreen(destination)
+    // Run audio teardown after this click handler has returned, so a slow or
+    // unsupported WebAudio stop operation cannot delay/abort the screen change.
+    window.setTimeout(() => {
+      try {
+        music.setTrainCount(0)
+      } catch (error) {
+        console.error('[game] Could not stop train audio while leaving the game:', error)
+      }
+    }, 0)
   }, [])
 
-  // leaving for USTAWIENIA pauses the engine under the card; coming back
-  // resumes automatically - the user never sees a pause screen
+  // The corner logo is an explicit escape to the app's main menu, even when
+  // this run was launched from the original C64 bank selector.
+  const backToMainMenu = useCallback(() => leaveGame('menu'), [leaveGame])
+  // Result actions retain the bank flow so players can choose another C64 bank.
+  const backToMenu = useCallback(() => leaveGame(run?.bankLetter ? 'c64-menu' : 'menu'), [leaveGame, run?.bankLetter])
+
+  // Settings unmounts the game-loop hook, which freezes simulation time while
+  // the settings screen is visible. Keep the engine phase unchanged: pausing it
+  // also drops the station-reservation train loop to zero and restarts that
+  // audio loop when the player returns.
   const settingsFromGame = useRef(false)
   const openSettings = () => {
     const en = engineRef.current
-    settingsFromGame.current = !!en && en.phase === 'running'
-    if (en && en.phase === 'running') en.setPhase('paused')
+    settingsFromGame.current = !!en && (en.phase === 'running' || en.phase === 'resolving' || en.phase === 'paused')
+    stopTurbo()
     setScreen('settings')
   }
   const closeSettings = () => {
     if (settingsFromGame.current) {
       settingsFromGame.current = false
       setScreen('game')
-      engineRef.current?.setPhase('running')
     } else {
       setScreen('menu')
     }
@@ -328,7 +519,7 @@ export default function App() {
   // ===== main loop: fixed 60Hz logic + interpolated render (in
   // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
   // keeps zero state dependencies =====
-  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
+  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
   // seen; Chrome suspends rAF in occluded/hidden pages — without this the
@@ -340,7 +531,7 @@ export default function App() {
       const en = engineRef.current
       if (!en) return
       if (document.hidden) {
-        if (en.phase === 'running') {
+        if (en.phase === 'running' || en.phase === 'resolving') {
           en.setPhase('paused')
           visPausedRef.current = true
         }
@@ -367,7 +558,7 @@ export default function App() {
         return
       }
       if (e.key === 'p' || e.key === 'P') {
-        if (engine.phase === 'running') engine.setPhase('paused')
+        if (engine.phase === 'running' || engine.phase === 'resolving') engine.setPhase('paused')
         else if (engine.phase === 'paused') engine.setPhase('running')
         return
       }
@@ -380,7 +571,7 @@ export default function App() {
           y: Math.max(0, Math.min(engine.level.heightPx, c.y + move[1])),
         }
         // snap to nearest junction for hover
-        hoverRef.current = nearestJunction(engine, cursorRef.current.x, cursorRef.current.y)
+        hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -391,29 +582,165 @@ export default function App() {
     const canvas = canvasRef.current
     if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
-    const scale = scaleRef.current
-    return {
-      x: (clientX - rect.left) / scale,
-      y: (clientY - rect.top) / scale,
-    }
+    const level = engineRef.current?.level
+    const c64Active = !!level && saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(level.name)
+    // The C64 canvas itself is proportionally fitted, so its bounding box has
+    // the same 312x192 aspect as the cropped raster. Map pointer positions
+    // directly back to the active source coordinates.
+    const x = c64Active
+      ? ((clientX - rect.left) / rect.width) * C64_ACTIVE_WIDTH
+      : (clientX - rect.left) / scaleRef.current
+    const y = c64Active
+      ? ((clientY - rect.top) / rect.height) * C64_ACTIVE_HEIGHT
+      : (clientY - rect.top) / scaleRef.current
+    // Only the active C64 picture is interactive; its removed border has no
+    // target area. Non-C64/custom boards retain their original coordinate map.
+    if (level && c64Active &&
+      (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
+    return { x, y }
   }, [])
 
+  const stopTurbo = useCallback(() => {
+    turboPointerRef.current = null
+    turboMouseRef.current = false
+    if (engineRef.current) engineRef.current.speedMultiplier = 1
+    setSpeedMultiplier(1)
+  }, [])
+
+  useEffect(() => {
+    if (hudPhase !== 'running') stopTurbo()
+  }, [hudPhase, stopTurbo])
+
+  useEffect(() => {
+    const cancel = () => stopTurbo()
+    const onVisibility = () => { if (document.hidden) cancel() }
+    window.addEventListener('blur', cancel)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { window.removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', onVisibility) }
+  }, [stopTurbo])
+
+  const applyTurbo = useCallback((active: boolean) => {
+    const engine = engineRef.current
+    if (!engine) return
+    engine.speedMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
+    setSpeedMultiplier(engine.speedMultiplier)
+  }, [])
+
+  // Original $717E: with the cursor over a switch tile the press toggles the
+  // switch and clears the turbo gate ($37 = 0). The turbo decision at $6DF5
+  // needs the held fire AND $37 = $FF, so changing a switch releases the
+  // turbo and the turbo needs a fresh press afterwards.
+  const toggleSwitchAt = useCallback((x: number, y: number) => {
+    const engine = engineRef.current
+    if (!engine) return
+    if (!engine.toggleAt(x, y)) return
+    hoverRef.current = junctionAtTile(engine.level, x, y)
+    turboGateRef.current.switchChanged()
+    stopTurbo()
+  }, [stopTurbo])
+
+  const beginTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running' || turboPointerRef.current !== null) return
+    // A fresh press opens the original turbo gate ($37 = $FF).
+    turboGateRef.current.turboPressed()
+    turboPointerRef.current = e.pointerId
+    e.currentTarget.setPointerCapture(e.pointerId)
+    applyTurbo(true)
+  }, [applyTurbo])
+
+  const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    if (turboPointerRef.current !== e.pointerId) return
+    turboPointerRef.current = null
+    applyTurbo(turboMouseRef.current)
+  }, [applyTurbo])
+
+  // The right mouse button is turbo and nothing else. It is held down, so
+  // the release is watched on the window: the pointer may be released
+  // outside the board.
+  const beginMouseTurbo = useCallback(() => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running' || turboMouseRef.current) return
+    // A fresh press opens the original turbo gate ($37 = $FF).
+    turboGateRef.current.turboPressed()
+    turboMouseRef.current = true
+    applyTurbo(true)
+  }, [applyTurbo])
+
+  const endMouseTurbo = useCallback(() => {
+    if (!turboMouseRef.current) return
+    turboMouseRef.current = false
+    applyTurbo(turboPointerRef.current !== null)
+  }, [applyTurbo])
+
+  useEffect(() => {
+    // The right button is held down, so the release may happen outside the
+    // board. The button mask of any mouse event tells whether it is still
+    // pressed, which also repairs the state after a release outside the
+    // window (the browser delivers no mouseup in that case).
+    const stillHeld = (e: MouseEvent) => (e.buttons & 2) !== 0
+    const onUp = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
+    const onMove = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
+    window.addEventListener('mouseup', onUp)
+    window.addEventListener('mousemove', onMove)
+    return () => {
+      window.removeEventListener('mouseup', onUp)
+      window.removeEventListener('mousemove', onMove)
+    }
+  }, [endMouseTurbo])
+
+  // Touch and pen: a switch toggles on tap, holding anywhere else is turbo.
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
+    // The mouse is handled by the mouse events: a mouse reports pointerdown
+    // only for the FIRST button that goes down, so the second button would
+    // never be seen here.
+    if (e.pointerType === 'mouse') return
+    const action = resolvePointerAction(e.pointerType, e.button)
+    if (action === 'none') return
+    e.preventDefault()
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
-    const toggled = engine.toggleAt(p.x, p.y)
-    if (toggled) hoverRef.current = nearestJunction(engine, p.x, p.y)
-  }, [pointerToBoard])
+    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    applyPointerEffects(boardPointerEffects(action, onSwitch), {
+      toggleSwitch: () => toggleSwitchAt(p.x, p.y),
+      // touch: holding away from a switch is turbo
+      startTurbo: () => beginTurbo(e),
+    })
+  }, [pointerToBoard, beginTurbo, toggleSwitchAt])
+
+  // The mouse: the left button changes the switches, the right button is
+  // the held turbo. One event per button, so both work at the same time.
+  const onMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    const engine = engineRef.current
+    if (!engine || engine.phase !== 'running') return
+    // Touch produces compatibility mouse events; those are already handled.
+    if (isTouchGeneratedMouse(e.nativeEvent)) return
+    const action = resolveMouseAction(e.button)
+    if (action === 'none') return
+    const p = pointerToBoard(e.clientX, e.clientY)
+    if (!p) return
+    e.preventDefault()
+    if (action === 'turbo') {
+      beginMouseTurbo()
+      return
+    }
+    cursorRef.current = p
+    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    applyPointerEffects(boardPointerEffects(action, onSwitch), {
+      toggleSwitch: () => toggleSwitchAt(p.x, p.y),
+      startTurbo: () => beginMouseTurbo(),
+    })
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
-    hoverRef.current = nearestJunction(engine, p.x, p.y)
+    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
     if (e.pointerType === 'mouse') cursorRef.current = p
   }, [pointerToBoard])
 
@@ -425,7 +752,7 @@ export default function App() {
       x: Math.max(0, Math.min(engine.level.widthPx, c.x + dx * 24)),
       y: Math.max(0, Math.min(engine.level.heightPx, c.y + dy * 24)),
     }
-    hoverRef.current = nearestJunction(engine, cursorRef.current.x, cursorRef.current.y)
+    hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
   }, [])
 
   const dpadToggle = useCallback(() => {
@@ -435,52 +762,105 @@ export default function App() {
   }, [])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
-    // THE AUDIO PRESS — the only opener of the audio context. iOS keeps the
-    // context closed until a real gesture, so the toggle press IS the
-    // required unlock; it must run inside this click call stack (both sound
-    // UIs — the menu bar and USTAWIENIA — funnel through setSettings).
-    // Nothing plays on its own: every page open starts music OFF + fx OFF.
-    if (s.musicOn !== undefined) {
-      if (s.musicOn) music.start()
-      else music.stop()
+    // Music and effects are mutually exclusive. Keep the clicked option ON
+    // and atomically turn the other mode OFF.
+    const patch = { ...s }
+    const togglingMasterAudio = patch.audioOn !== undefined
+    if (patch.musicOn === true) patch.sfxOn = false
+    if (patch.sfxOn === true) patch.musicOn = false
+    // AUDIO is a separate master switch. Turning it on must not revive a
+    // previously selected channel; MUSIC or FX requires its own click.
+    if (togglingMasterAudio) {
+      patch.musicOn = false
+      patch.sfxOn = false
     }
-    if (s.sfxOn === true) music.unlockSfx()
-    setSave((prev) => {
-      const next = { ...prev, settings: { ...prev.settings, ...s } }
-      persist(next)
-      return next
-    })
+
+    // Commit the controlled checkbox/settings state before calling WebAudio.
+    // A browser audio error must not leave the C64 SOUND checkbox stuck ON
+    // after its internal output mode has already switched.
+    const next = { ...saveRef.current, settings: { ...saveRef.current.settings, ...patch } }
+    saveRef.current = next
+    setSave(next)
+    try { persist(next) } catch (error) { console.error('[settings] Could not persist preferences:', error) }
+
+    const applyAudio = (action: () => void) => {
+      try { action() } catch (error) { console.error('[settings] Audio mode change failed:', error) }
+    }
+    // AUDIO ON is the master browser permission switch and must be handled in
+    // the same click stack to satisfy Safari/iOS autoplay restrictions.
+    if (patch.audioOn !== undefined) {
+      applyAudio(() => music.setAudioEnabled(patch.audioOn!))
+    }
+    if (patch.c64SoundOn !== undefined) {
+      applyAudio(() => music.setC64SoundEnabled(patch.c64SoundOn!))
+      // Treat persisted mode toggles as the source of truth when crossing
+      // between SID and HD output; reassert the selected mode on the new path.
+      if (next.settings.audioOn && next.settings.musicOn) applyAudio(() => music.start())
+      else if (next.settings.audioOn && next.settings.sfxOn) applyAudio(() => music.unlockSfx())
+    }
+
+    if (patch.musicOn !== undefined) {
+      if (patch.musicOn) {
+        applyAudio(() => music.start())
+        audioPrefsUnlockedRef.current = true
+      } else applyAudio(() => music.stop())
+    }
+    if (patch.sfxOn === true) {
+      applyAudio(() => music.stop())
+      applyAudio(() => music.unlockSfx())
+      audioPrefsUnlockedRef.current = true
+    } else if (patch.sfxOn === false) {
+      applyAudio(() => music.setSfxEnabled(false))
+    }
+    if (patch.sidProfile) applyAudio(() => music.setSidProfile(patch.sidProfile!))
   }, [])
 
   // level info lives in the SIDE panel, not on the board
 
-  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor') {
+  if (screen === 'menu' || screen === 'scores' || screen === 'settings' || screen === 'help' || screen === 'editor' || screen === 'intro' || screen === 'c64-menu') {
     return (
       <>
+      {screen !== 'editor' && <LanguageSwitcher language={save.settings.language} onChange={(language) => setSettings({ language })} />}
       <FsButton />
       <Menus
         screen={screen}
         setScreen={setScreen}
         save={save}
+        settingsScoredRun={settingsFromGame.current && !!run?.scoring}
+        settingsPreviewLevel={settingsFromGame.current ? run?.levelIdx1 : undefined}
         setSettings={setSettings}
-        onPlayerName={(n) => {
+        onSelectPlayer={(name) => {
           setSave((prev) => {
-            const next = { ...prev, playerName: n.slice(0, 12) }
-            persist(next)
+            const next = selectPlayer({ ...prev }, name)
+            saveRef.current = next
+            return next
+          })
+        }}
+        onAddPlayer={(name) => {
+          setSave((prev) => {
+            const next = addPlayer({ ...prev }, name)
+            saveRef.current = next
             return next
           })
         }}
         onStart={(lvl) => startLevel(lvl, 0)}
-        onContinue={() => startLevel(save.progress.level, save.progress.score)}
-        onResetProgress={() => {
-          if (window.confirm('Wyzerować punkty i pozycję kampanii? Odblokowane levele i wyniki zostają.')) {
-            setSave(resetProgress())
-            showToast('Progres wyzerowany — odblokowane levele zostają.')
-          }
+        onStartBankLevel={startOwnBankLevel}
+        onStartC64Bank={startC64Bank}
+        selectedC64Bank={selectedC64Bank}
+        onC64BankChange={selectMenuBank}
+        bankProgress={save.bankProgress}
+        bankUnlocked={save.bankUnlocked}
+        onResetBankProgress={(bank) => {
+          setSave((prev) => resetBankProgress({ ...prev }, bank))
+          showToast(`Progres banku ${bank} wyzerowany.`)
         }}
-        onResetLevels={() => {
-          setSave(resetLevels())
-          showToast('Zresetowano poziomy odblokowane poza postępem gracza.')
+        onResetBankLevels={(bank) => {
+          setSave((prev) => resetBankLevels({ ...prev }, bank))
+          showToast(`Poziomy banku ${bank} zablokowane.`)
+        }}
+        onUnlockBank={(bank) => {
+          setSave((prev) => unlockBankLevels({ ...prev }, bank))
+          showToast(`Poziomy banku ${bank} odblokowane.`)
         }}
         onSaveBoard={(b) => {
           setSave((prev) => {
@@ -489,9 +869,9 @@ export default function App() {
             return next
           })
         }}
-        onDeleteBoard={(nm) => {
+        onDeleteBoard={(nm, bank) => {
           setSave((prev) => {
-            const next = { ...prev, customBoards: prev.customBoards.filter((x) => x.name !== nm) }
+            const next = { ...prev, customBoards: prev.customBoards.filter((x) => !(x.name === nm && (x.bank ?? 'M') === bank)) }
             persist(next)
             return next
           })
@@ -504,14 +884,6 @@ export default function App() {
             return next
           })
         }}
-        onUnlockAll={() => {
-          setSave((prev) => {
-            const next = { ...prev, maxLevel: LEVEL_COUNT }
-            persist(next)
-            return next
-          })
-          showToast('Wszystkie poziomy odblokowane.')
-        }}
         showToast={showToast}
         onCloseSettings={closeSettings}
       />
@@ -520,102 +892,116 @@ export default function App() {
   }
 
   return (
-    <div className="app appGame">
-      {/* WOZZLE HEADER: FIXED + TRANSPARENT over the board - takes NO layout
-          space. Logo chip LEFT (exit to menu), control chips RIGHT
-          (pause / restart / fullscreen / settings) exactly like wozzle.
-          RESULTS sit in the bottom-left info panel. Audio lives ONLY in
-          USTAWIENIA; the D-pad is a SETTING (default off). */}
+    <div className={`app appGame ${save.settings.graphicsMode === 'c64' ? 'appGameC64' : 'appGameHd'}`}>
+      {/* WOZZLE HEADER: fixed transparent controls over the board. In HD the
+          logo exits on the left; in C64 the MENU action sits beside settings.
+          Exit and settings stay available for the active run. */}
       <div className="gameTop">
         <div className="gtLeft">
-          <button type="button" className="logoChip gtLogo" onClick={backToMenu} title="MENU" aria-label="Menu"><span className="wlogo">LOCOBOTS</span></button>
+          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} title={tx("MENU")} aria-label={tx("MENU")}><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
         </div>
         <div className="gtRight">
           <button
             className="chip"
-            onClick={() => { const en = engineRef.current; if (en) en.phase === 'paused' ? en.setPhase('running') : en.setPhase('paused') }}
-            title={hudPhase === 'paused' ? 'START' : 'PAUZA'}
-            aria-label={hudPhase === 'paused' ? 'Start' : 'Pauza'}
+            onClick={() => {
+              const en = engineRef.current
+              if (!en) return
+              if (en.phase === 'paused') en.setPhase('running')
+              else if (en.phase === 'running' || en.phase === 'resolving') en.setPhase('paused')
+            }}
+            title={hudPhase === 'paused' ? tx('START') : tx('PAUZA')}
+            aria-label={hudPhase === 'paused' ? tx('START') : tx('PAUZA')}
           >
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
-          <button className="chip" onClick={retryLevel} title="RESTART POZIOMU" aria-label="Restart poziomu">↻</button>
+          <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title={tx("RESTART POZIOMU")} aria-label={tx("RESTART POZIOMU")}>↻</button>
+          {save.settings.graphicsMode === 'c64' && <button type="button" className="chip gtMenuExit" onClick={backToMainMenu} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
+          <button type="button" className="chip" onClick={openSettings} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
           <FsButton inline />
-          <button className="chip" onClick={openSettings} title="USTAWIENIA" aria-label="Ustawienia">⚙</button>
         </div>
       </div>
       <div className="gameSide">
-        {run && <span className="stat">Poziom: <b>{run.levelIdx1 > LEVEL_COUNT ? 'WŁASNY' : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
-        <span className="stat">WYNIK <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
-        <span className="stat">CZAS <b ref={timeRef} className={save.settings.trainerTime ? 'statTimeInf' : ''}>{save.settings.trainerTime ? '∞' : '0:00'}</b></span>
-        <span className="stat">KOLIZJE <b ref={kolRef}>0</b></span>
-        <span className="stat">DOSTAWY <b ref={delRef}>0/1</b></span>
-        <span className="stat">BOTY <b ref={botsRef}>0</b></span>
+        {run && <span className="stat">{tx("Poziom:")} <b>{run.levelIdx1 > LEVEL_COUNT ? tx('WŁASNY') : `${gameLetterOf(run.levelIdx1)} ${String(run.levelIdx1).padStart(3, '0')}/${LEVEL_COUNT}`}</b></span>}
+        <span className="stat">{tx("WYNIK")} <b ref={scoreRef} className={run && !run.scoring ? 'statTrain' : ''}>0</b></span>
+        <span className="stat">{tx("CZAS")} <b ref={timeRef} className={run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? 'statTimeInf' : ''}>{run && effectiveTrainers(save.settings, run.scoring).infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engineRef.current?.timeLeft ?? 0)))}</b></span>
+        <span className="stat" title={tx("Pozostała pula kolizji")}>{tx("KOLIZJE")} <b ref={kolRef}>0</b></span>
+        <span className="stat">{tx("DOSTAWY")} <b ref={delRef}>0/1</b></span>
+        <span className="stat">{tx("BOTY")} <b ref={botsRef}>0</b></span>
+        <span className="stat" title={tx("Punkty naliczane za turbo")}>{tx("BONUS TURBO")} <b ref={turboRef}>0</b></span>
+        <button className="speedControl" onPointerDown={beginTurbo} onPointerUp={endTurbo} onPointerCancel={endTurbo} onLostPointerCapture={endTurbo} onContextMenu={(e) => e.preventDefault()} title={tx("Przytrzymaj, aby przyspieszyć")}>{speedMultiplier === 1 ? tx('TURBO · TRZYMAJ') : `TURBO ${speedMultiplier}×`}</button>
         {save.settings.showFps && (
-          <span className="stat" title="najgorsza klatka w ostatnich 60 s">
+          <span className="stat" title={tx("najgorsza klatka w ostatnich 60 s")}>
             <b ref={fpsRefEl}>0</b> FPS · <b ref={jankRef}>0</b> ms
           </span>
         )}
       </div>
       <div className="stage" ref={stageRef}>
+          <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
             ref={canvasRef}
             onPointerDown={onPointerDown}
+            onMouseDown={onMouseDown}
             onPointerMove={onPointerMove}
-
+            onPointerUp={endTurbo}
+            onPointerCancel={endTurbo}
+            onLostPointerCapture={endTurbo}
+            onContextMenu={(e) => e.preventDefault()}
           />
+          </div>
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
           )}
           {hudPhase === 'paused' && (
-            <div className="overlay"><div className="panelbox bigmsg"><h1>PAUZA</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>WRÓĆ DO GRY</button></div></div>
+            <div className="overlay"><div className="panelbox bigmsg"><h1>{tx("PAUZA")}</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>{tx("WRÓĆ DO GRY")}</button></div></div>
           )}
           {summary && hudPhase === 'levelclear' && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>POZIOM ZALICZONY!</h1>
-                <div className="score">{summary.total}</div>
+                <h1>{tx("POZIOM ZALICZONY!")}</h1>
+                {run?.scoring ? <>
+                  <div className="score">{summary.level}</div>
+                  <LevelScoreBreakdown summary={summary} language={save.settings.language} />
+                </> : <p>{tx("Trening — bez punktów i zmiany postępu kampanii.")}</p>}
                 <p>
-                  Punkty za dostawy: {summary.orderPoints}<br />
-                  Punkty EXTRA: {summary.extraPoints}<br />
-                  Bonus czasowy: {summary.timeBonus}<br />
-                  Kara za zderzenia: {summary.crashPenalty > 0 ? `−${summary.crashPenalty}` : '0'}<br />
-                  {run?.scoring ? 'Bonus za poziom: +500' : 'NO SCORING'}
-                </p>
-                <p>
-                {run && run.levelIdx1 < LEVEL_COUNT
-                  ? run.levelIdx1 % 9 === 0
-                    ? `Hasło do gry ${gameLetterOf(run.levelIdx1 + 1)}: ${PASSWORDS[run.levelIdx1 / 9 - 1]}`
-                    : `Następny poziom: ${levelName(run.levelIdx1 + 1)}`
-                  : 'KAMPANIA UKOŃCZONA!'}
+                {run?.bankLetter
+                  ? run.levelIdx1 % LEVELS_PER_GAME === 0
+                    ? (save.settings.language === 'pl' ? `BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY` : `BANK ${run.bankLetter} COMPLETE — SCORE WILL BE SAVED`)
+                    : `${tx('Następny poziom w banku')} ${run.bankLetter}: ${levelName(run.levelIdx1 + 1)}`
+                  : run && !run.scoring ? `${tx('Powrót do kampanii:')} ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
+                    ? run.levelIdx1 % 9 === 0
+                      ? `${tx('Hasło do gry')} ${gameLetterOf(run.levelIdx1 + 1)}: ${PASSWORDS[run.levelIdx1 / 9 - 1]}`
+                      : `${tx('Następny poziom:')} ${levelName(run.levelIdx1 + 1)}`
+                    : tx('KAMPANIA UKOŃCZONA!')}
               </p>
-                {run && run.levelIdx1 < LEVEL_COUNT
-                  ? <button className="primary" onClick={nextLevel}>DALEJ →</button>
-                  : <button className="primary" onClick={backToMenu}>DO MENU</button>}
-                {' '}<button onClick={retryLevel}>POWTÓRZ</button>
+                {run && (run.bankLetter || !run.scoring || run.levelIdx1 < LEVEL_COUNT)
+                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? tx('ZAKOŃCZ BANK →') : tx('DALEJ →')}</button>
+                  : <button className="primary" onClick={backToMenu}>{tx("DO MENU")}</button>}
+                {' '}<button onClick={retryLevel}>{tx("POWTÓRZ")}</button>
               </div>
             </div>
           )}
           {gameOver && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>{gameOver.win ? 'KAMPANIA UKOŃCZONA!' : gameOver.newHigh ? 'NOWY REKORD!' : 'KONIEC GRY'}</h1>
+                <h1>{gameOver.bankLetter && gameOver.win ? `BANK ${gameOver.bankLetter} ${save.settings.language === 'pl' ? 'UKOŃCZONY!' : 'COMPLETE!'}` : gameOver.win ? tx('KAMPANIA UKOŃCZONA!') : gameOver.newHigh ? tx('NOWY REKORD!') : tx('KONIEC GRY')}</h1>
                 <div className="score">{gameOver.score}</div>
-                <p>{gameOver.win ? 'Kampania ukończona — 108/108!' : engineRef.current?.overCause === 'crashes' ? 'Licznik kolizji spadł do zera.' : 'Czas minął.'}</p>
+                <p>{gameOver.bankLetter
+                  ? gameOver.win ? `${tx('Bank ukończony.').replace('Bank', `Bank ${gameOver.bankLetter}`)}` : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
+                  : gameOver.win ? tx('Kampania ukończona — 108/108!') : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')}</p>
                 {gameOver.scoredRun ? (
-                  <p>Zapisano na liście: <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
+                  <p>{gameOver.bankLetter ? `Bank ${gameOver.bankLetter} —` : tx('Zapisano na liście:')} <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
                 ) : (
-                  <p>Trening — bez listy wyników.</p>
+                  <p>{tx("Trening — bez listy wyników.")}</p>
                 )}
                 {gameOver.scoredRun ? (
                   <>
-                    <button className="primary" onClick={restartRun}>OD NOWA</button>
-                    {' '}<button onClick={backToMenu}>MENU</button>
+                    <button className="primary" onClick={restartRun}>{gameOver.bankLetter ? `${tx('KONTYNUUJ BANK')} ${gameOver.bankLetter}` : tx('OD NOWA')}</button>
+                    {' '}<button onClick={backToMenu}>{gameOver.bankLetter ? tx('WYBÓR BANKU') : 'MENU'}</button>
                   </>
                 ) : (
                   <>
-                    <button className="primary" onClick={retryLevel}>JESZCZE RAZ</button>
-                    {' '}<button onClick={backToMenu}>MENU</button>
+                    <button className="primary" onClick={retryLevel}>{tx('JESZCZE RAZ')}</button>
+                    {' '}<button onClick={backToMenu}>{tx('MENU')}</button>
                   </>
                 )}
               </div>
@@ -625,19 +1011,4 @@ export default function App() {
         </div>
     </div>
   )
-}
-
-function nearestJunction(engine: Engine, x: number, y: number): number {
-  let best = -1
-  let bestD = 40 * 40
-  for (const j of engine.level.junctions) {
-    const dx = j.vertex.px - x
-    const dy = j.vertex.py - y
-    const d = dx * dx + dy * dy
-    if (d < bestD) {
-      bestD = d
-      best = j.idx
-    }
-  }
-  return best
 }

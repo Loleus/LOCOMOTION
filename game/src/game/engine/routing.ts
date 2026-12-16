@@ -1,7 +1,7 @@
 /** PATH ROUTING helpers — pure graph functions split out of Engine (verbatim
  *  bodies): BFS distance maps for destination-seeking robots and the 4-way
  *  crossing exit choice. No engine state — fully testable in isolation. */
-import type { Edge, LevelGraph, Vertex } from '../level'
+import { CELL, type Edge, type LevelGraph, type Vertex } from '../level'
 
 /** BFS distances over the undirected graph, seeded at the destination station */
 export function bfsDistances(level: LevelGraph, dest: number): Map<Vertex, number> {
@@ -54,19 +54,10 @@ export function chooseCrossingExit(v: Vertex, from: Vertex, entryEdge: Edge, dma
   return best ?? v.edges.find((e) => e !== entryEdge) ?? null
 }
 
-/** nearest junction to a pixel position within `radius` (verbatim scan from
- *  Engine.toggleAt) — returns the junction idx or -1 */
-export function nearestJunction(level: { junctions: { idx: number; vertex: { px: number; py: number } }[] }, px: number, py: number, radius: number): number {
-  let best = -1
-  let bestD = radius * radius
-  for (const j of level.junctions) {
-    const dx = j.vertex.px - px
-    const dy = j.vertex.py - py
-    const d = dx * dx + dy * dy
-    if (d < bestD) {
-      bestD = d
-      best = j.idx
-    }
-  }
-  return best
+/** A switch owns exactly its board tile; adjacent tiles never select it. */
+export function junctionAtTile(level: { junctions: { idx: number; vertex: { px: number; py: number } }[] }, px: number, py: number): number {
+  if (px < 0 || py < 0) return -1
+  const x = Math.floor(px / CELL), y = Math.floor(py / CELL)
+  const j = level.junctions.find(j => Math.floor(j.vertex.px / CELL) === x && Math.floor(j.vertex.py / CELL) === y)
+  return j?.idx ?? -1
 }

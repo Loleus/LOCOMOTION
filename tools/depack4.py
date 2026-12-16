@@ -9,14 +9,14 @@ Model derived from driver $CF60-$CF9F + installer $CFA0-$CFC3:
 - Stream read via LDA ($FF,X) with X=$FF == pointer at $FE/$FF, decremented per byte.
 """
 import sys
-sys.path.insert(0, '/home/user/LOCOMOTION/tools')
+from pathlib import Path
 from emu6502 import CPU
 
-GAME = '/home/user/LOCOMOTION/tools/unpacked_game.bin'
+GAME = Path(__file__).resolve().parent / 'unpacked_game.bin'
 
 def run(prg_path, verbose=True):
-    game = open(GAME, 'rb').read()
-    prg = open(prg_path, 'rb').read()
+    game = GAME.read_bytes()
+    prg = Path(prg_path).read_bytes()
     load = prg[0] | prg[1] << 8
     payload = prg[2:]
     end = load + len(payload)
@@ -45,8 +45,11 @@ def run(prg_path, verbose=True):
     exhausted = [False]
     steps = [0]
 
-    def ret(): 
-        lo = cpu.pop(); hi = cpu.pop(); cpu.PC = (hi << 8) | lo
+    def ret():
+        # 6502 JSR pushes the address of the last operand byte. A hooked
+        # KERNAL routine must return like RTS, i.e. increment that address.
+        lo = cpu.pop(); hi = cpu.pop()
+        cpu.PC = (((hi << 8) | lo) + 1) & 0xFFFF
 
     try:
         while steps[0] < 30_000_000:
@@ -58,7 +61,7 @@ def run(prg_path, verbose=True):
                 ret(); continue
             if pc in (0xFFBA, 0xFFBD, 0xFFC0, 0xFFC9, 0xFFCF, 0xFFD2):
                 ret(); continue
-            if pc == 0xCFC3:            # final RTS of installer
+            if pc == 0xCFC2:            # depacker returned; installer restores its template
                 return cpu, payload, load, end, below, steps[0], True, exhausted[0]
             fe = cpu.mem[0xFE] | cpu.mem[0xFF] << 8
             if fe == 0x3FFC and not exhausted[0] and steps[0] > 1000:

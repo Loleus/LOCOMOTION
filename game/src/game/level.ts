@@ -1,4 +1,5 @@
 import rawData from '../data/levels.json'
+import type { CustomBoardParams } from './storage'
 
 /** A track board (BRETT 1-3 of a game) — the network layout.
  *  W/H are in TILE units (10x8, CELL px per tile); `tiles` = the original
@@ -23,14 +24,18 @@ export interface RawLevelMeta {
   name: string
   board: string
   orders: number
-  time: number
+  time: number // countdown cycles, not wall-clock seconds
   traffic: number
+  /** Exact original $3D scheduler reload; absent for custom boards. */
+  spawnInterval?: number
   maxRobots: number
   speed: number
   /** C64 UNFALL-ZAEHLER (w3, $6C1A): tolerated collisions this level; 0 = game over */
   crashes?: number
   /** C64 game-tick seconds — paces the station announcement blink */
   tick?: number
+  /** Custom editor option: show each train's destination marker. */
+  destInfo?: boolean
 }
 
 export const CELL = 24 // px per board tile (a 3x3-char C64 tile, native 24x24 px)
@@ -65,7 +70,7 @@ export interface Station {
 export interface Junction {
   idx: number
   vertex: Vertex
-  state: 0 | 1 | 2 // 3-way switch: which branch is closed
+  state: number // index of the currently connected pair of arms
   pairings: [number, number][]
 }
 
@@ -87,6 +92,25 @@ export interface LevelGraph {
 }
 
 const keyOf = (kx: number, ky: number) => kx + ',' + ky
+
+/**
+ * C64 tile IDs 01–12 toggle in pairs ($6D10). These are the two
+ * connected ports in the ORIGINAL initial tile and its alternate state.
+ * N/E/S/W correspond to the port mask at $9A21. A four-arm switch
+ * connects opposite arms only; a three-arm switch has one common stem.
+ *
+ * The keys are the DECIMAL values of the original tile codes, so $01 is 1
+ * and $12 is 18. The values are the arms the original's tile scripts
+ * connect; `game/tools/c64-route-parity-test.ts` checks every entry
+ * against the wiring the ROM tile table produces.
+ */
+export const TILE_PAIRS: Record<number, [string, string]> = {
+  1: ['E', 'W'], 2: ['N', 'S'],
+  3: ['N', 'S'], 4: ['E', 'S'], 5: ['N', 'S'], 6: ['S', 'W'],
+  7: ['N', 'S'], 8: ['N', 'E'], 9: ['N', 'S'], 10: ['N', 'W'],
+  11: ['E', 'W'], 12: ['S', 'W'], 13: ['E', 'W'], 14: ['N', 'W'],
+  15: ['E', 'W'], 16: ['E', 'S'], 17: ['E', 'W'], 18: ['N', 'E'],
+}
 
 export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
   const vertexMap = new Map<string, Vertex>()
@@ -130,22 +154,43 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
     v.crossing = v.deg >= 4
   }
 
-    // switchable junctions: exactly degree 3 — a 3-way switch has THREE
-    // states (any one of the branches can be the closed one)
-    const junctions: Junction[] = []
-    for (const [jx, jy] of raw.junctions) {
-      const [kx, ky] = [polyKey(jx), polyKey(jy)]
-      const v = vertexMap.get(keyOf(kx, ky))
-      if (!v || v.deg !== 3) continue
-      const pairings: [number, number][] = []
-      for (let out = 0; out < 3; out++) {
-        const pair: number[] = []
-        for (let i = 0; i < 3; i++) if (i !== out) pair.push(i)
-        pairings.push([pair[0], pair[1]])
-      }
-      junctions.push({ idx: junctions.length, vertex: v, state: 0, pairings: [pairings[0], pairings[1], pairings[2]] })
-      v.junctionIdx = junctions.length - 1
+  const junctions: Junction[] = []
+  for (const v of vertices) {
+    const named = raw.junctions.some(([x, y]) => polyKey(x) === v.kx && polyKey(y) === v.ky)
+    // $6D10 also toggles straight stop signals 25↔26 and 27↔28.
+    // Unlike a Y switch, these have two arms and a fully closed state.
+    const tile = raw.tiles[Math.floor(v.ky / 2)]?.[Math.floor(v.kx / 2)]
+    const signal = v.deg === 2 && tile >= 25 && tile <= 28
+    if (!(signal || v.deg === 4 || (v.deg === 3 && named))) continue
+    const directions: string[] = v.edges.map((e) => {
+      const o = e.a === v ? e.b : e.a
+      const dx = o.px - v.px, dy = o.py - v.py
+      return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : (dy > 0 ? 'S' : 'N')
+    })
+    const pair = (a: string, b: string): [number, number] => [directions.indexOf(a), directions.indexOf(b)]
+    const initial = TILE_PAIRS[tile]
+    const alternate = TILE_PAIRS[tile % 2 === 1 ? tile + 1 : tile - 1]
+    let pairings: [number, number][]
+    if (signal) {
+      // $C979: 25/27 have null pointers in both directions; 26/28
+      // permit the straight path. -1 denotes no open route, not an edge.
+      const closed: [number, number] = [-1, -1], open: [number, number] = [0, 1]
+      pairings = tile === 25 || tile === 27 ? [closed, open] : [open, closed]
+    } else if (initial && alternate && [...initial, ...alternate].every((d) => directions.includes(d))) {
+      pairings = [pair(...initial), pair(...alternate)]
+    } else if (v.deg === 4) {
+      pairings = [pair('E', 'W'), pair('N', 'S')]
+    } else {
+      // Editor boards have no original tile ID; choose a stable stem on the
+      // straight axis, with two branches, rather than allowing every pair.
+      const stem = directions.includes('N') && directions.includes('S') ? 'N' : 'W'
+      const branches = directions.filter((d) => d !== stem)
+      pairings = [pair(stem, branches[0]), pair(stem, branches[1])]
     }
+    junctions.push({ idx: junctions.length, vertex: v, state: 0, pairings })
+    v.junctionIdx = junctions.length - 1
+    v.crossing = false
+  }
 
   // stations: snap exported node coords to nearest existing vertex
   // (BEFORE junctions: a station tile wins its cell — a switch must never
@@ -187,7 +232,10 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
   const switchTiles: Junction[] = []
   for (const v of vertices) if (v.junctionIdx >= 0) v.junctionIdx = -1
   for (const j of junctions) {
-    if (j.vertex.stationIdx >= 0) continue
+    if (j.vertex.stationIdx >= 0) {
+      j.vertex.crossing = j.vertex.deg >= 4
+      continue
+    }
     j.idx = switchTiles.length
     j.vertex.junctionIdx = switchTiles.length
     switchTiles.push(j)
@@ -211,7 +259,8 @@ export function buildGraph(idx: number, raw: RawLevel): LevelGraph {
 
 const DATA = rawData as unknown as { boards: RawLevel[]; levels: RawLevelMeta[] }
 export const BOARDS = DATA.boards // 36 boards (12 games x BRETT 1-3)
-export const RAW_LEVELS = DATA.levels // 108 levels (12 games x 9)
+// Campaign limits are the original C64 20 + orders × time-per-order.
+export const RAW_LEVELS = DATA.levels
 export const LEVEL_COUNT = RAW_LEVELS.length
 export const LEVELS_PER_GAME = 9
 
@@ -224,8 +273,27 @@ const graphCache = new Map<number, LevelGraph>()
  *  Returns the 1-based level index to play. Names are namespaced 'U:' so
  *  they can never collide with the campaign (A1..L3). Updating a name
  *  invalidates its cached graph. */
-export function registerCustomLevel(raw: RawLevel): number {
-  const meta: RawLevelMeta = { name: raw.name, board: raw.name, orders: 1, time: 150, traffic: 0.5, maxRobots: 6, speed: 0.6, tick: 0.5 }
+export function registerCustomLevel(raw: RawLevel, customParams?: CustomBoardParams): number {
+  const densityValue = customParams?.density
+  const density: CustomBoardParams['density'] = densityValue === 'low' || densityValue === 'medium' || densityValue === 'high' ? densityValue : 'high'
+  const speedValue = customParams?.speed
+  const speed: CustomBoardParams['speed'] = speedValue === 'slow' || speedValue === 'normal' || speedValue === 'fast' ? speedValue : 'normal'
+  const intParam = (value: number | undefined, fallback: number, min: number, max: number) =>
+    Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value!))) : fallback
+  const orders = intParam(customParams?.orders, 1, 1, 99)
+  const timePerOrder = intParam(customParams?.timePerOrder, 130, 1, 999)
+  const meta: RawLevelMeta = {
+    name: raw.name,
+    board: raw.name,
+    orders,
+    time: customParams ? 20 + orders * timePerOrder : 150,
+    traffic: customParams ? ({ low: 4, medium: 2, high: 0.5 } as const)[density] : 0.5,
+    maxRobots: intParam(customParams?.maxRobots, 6, 1, 12),
+    speed: customParams ? ({ slow: 0.35, normal: 0.6, fast: 0.9 } as const)[speed] : 0.6,
+    crashes: intParam(customParams?.crashes, 6, 0, 99),
+    tick: 0.02,
+    destInfo: typeof customParams?.destInfo === 'boolean' ? customParams.destInfo : true,
+  }
   const existingBoard = boardIdxByName.get(raw.name)
   if (existingBoard !== undefined) {
     BOARDS[existingBoard] = raw

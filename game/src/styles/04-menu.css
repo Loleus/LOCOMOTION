@@ -11,6 +11,42 @@
   overflow-y: auto;
 }
 
+.languageSwitcher {
+  position: fixed;
+  top: max(6px, env(safe-area-inset-top));
+  left: max(6px, env(safe-area-inset-left));
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.languageFlag {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .22), 0 4px 6px -4px rgba(0, 0, 0, .2);
+  cursor: pointer;
+  transition: transform .3s ease;
+}
+.languageFlag:hover { transform: scale(1.1); }
+.languageFlag:active { transform: scale(.95); }
+@media (min-width: 640px) {
+  .languageSwitcher { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 8px; }
+  .languageFlag { width: 40px; height: 40px; }
+}
+@media (max-height: 500px) {
+  .languageSwitcher { gap: 6px; }
+  .languageFlag { width: 28px; height: 28px; }
+}
+
 /* campaign preview behind the menu card: never wider than the viewport */
 .menuBoard {
   max-width: 100%;
@@ -23,7 +59,7 @@
   width: 100%;
   max-width: 520px;
   border: 2px solid #c65a11;
-  background: #ffd297;
+  background: #444;
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -58,8 +94,12 @@
     --logoSize: clamp(30px, 8.5vw, 46px);
   }
 
-  .whead.wheadCenter {
-    margin-bottom: 14px;
+  .menuHomeCard .wsub {
+    margin-top: 3px;
+  }
+
+  .menuHomeCard .whead {
+    margin-bottom: -1px;
   }
 
   .logoGap {
@@ -90,9 +130,11 @@
     gap: 4px;
   }
 
-  .menuTopRow {
-    height: 26px;
-  }
+  .playerProgressRow { gap: 4px; height: 23px; }
+  .playerProgressRow .playerRosterInput { font-size: 11px; padding: 1px 34px 1px 4px; }
+  .playerBankScore { right: 5px; max-width: 28px; font-size: 11px; }
+  .playerProgressRow .playerAddIcon { width: 30px; min-width: 30px; font-size: 18px; }
+  .playerProgressRow .bankLevelSelect .wselBtn { padding: 0 5px; font-size: 11px; }
 
   .scoreboard-row {
     font-size: 13px;
@@ -122,8 +164,8 @@
     --logoSize: clamp(24px, 6.5vw, 34px);
   }
 
-  .whead.wheadCenter {
-    margin-bottom: 10px;
+  .menuHomeCard .wsub {
+    margin-top: 2px;
   }
 
   .logoGap {
@@ -138,13 +180,8 @@
     font-size: 13px;
   }
 
-  .nickInput,
   .menuSel .wselBtn {
     font-size: 10.5px;
-  }
-
-  .menuTopRow {
-    height: 22px;
   }
 
   .wbar .wbtn {
@@ -162,12 +199,35 @@
   gap: 10px;
 }
 
+/* The C64 wordmark is part of the menu body, not the compact header row. */
+.wmainTitle {
+  width: 100%;
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+.wmainTitle .wsub {
+  text-align: center;
+}
+
 .wtitle {
   font-size: 26px;
   font-weight: 900;
   letter-spacing: 0.12em;
-  color: #6d1703;
+  color: #ccc;
   line-height: 1.1;
+}
+
+.menuTitleLogo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 245 / 45;
+  margin-inline: auto;
+  background: #444;
+  image-rendering: pixelated;
+  object-fit: contain;
 }
 
 
@@ -188,8 +248,7 @@
 
 
 
-/* the LOCOBOTS LOGO: Palette Mosaic, centered, full modal width, metal-RED
- * chrome text (the revolve START gradient rotated to red shades) */
+/* Legacy wordmark styling retained for older saved screenshots. */
 .wlogo {
   font-family: 'Palette Mosaic', 'Chelsea Market', cursive;
   font-weight: 400;
@@ -229,6 +288,7 @@
   margin-top: 16px;
 }
 
+
 /* the menu logo frame, USER-TUNED against the game chip at 300% zoom:
  * thick edge (0.09em), tight to the glyphs (pad 0.16/0.26em, radius 0.2em),
  * card-cream fill + hard black drop-shadow rims AROUND THE FRAME.
@@ -265,22 +325,6 @@ display: inline-block;
 .logoChip .wlogo {
   width: auto;
   font-size: 1em;
-}
-
-/* the menu head is CENTERED: logo + the LUKAMI credit under it */
-.whead.wheadCenter {
-  justify-content: center;
-  text-align: center;
-}
-
-/* wozzle spacing: the logo block is pulled AWAY from the menu items by
- * EMPTY VERTICAL SPACE (margin, not a line, not a separate panel) */
-.whead.wheadCenter {
-  margin-bottom: 26px;
-}
-
-.whead.wheadCenter>div {
-  width: 100%;
 }
 
 .wheadBtns {
@@ -355,7 +399,6 @@ display: inline-block;
 
 .wbtn.muted {
   border-color: rgba(109, 23, 3, 0.35);
-  background: transparent;
   color: #63405c;
 }
 
@@ -364,6 +407,7 @@ display: inline-block;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
+.c64ClassicEntryRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .wgrid3 {
   display: grid;
@@ -371,6 +415,34 @@ display: inline-block;
   gap: 8px;
 }
 
+.bankSelectGrid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+.bankSelectButton {
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #5c463b;
+  border-radius: 0;
+  background: #e79041;
+  color: #6d1703;
+  box-shadow: 1px 1px 0 #30252b;
+  font: 700 12px/1 'Chelsea Market', Arial, sans-serif;
+  cursor: pointer;
+}
+.bankSelectButton.editorBank { background: #ffe3bf; }
+.bankSelectButton.selected {
+  background: #c65a11;
+  border-color: #6d1703;
+  color: #ffd297;
+  box-shadow: inset 0 0 0 1px #efb06a;
+}
+.bankSelectButton:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 /* titled settings group (wozzle pattern): a bordered container with a small
  * centered header so toggles NEVER float unexplained */
 .wgroup {
@@ -388,7 +460,14 @@ display: inline-block;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
+  color: #ccc;
+}
+
+.wgroupHint {
   color: #63405c;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: center;
 }
 
 /* the audio row: the LEAST important controls — small text, tight box */
@@ -581,7 +660,7 @@ display: inline-block;
   position: fixed;
   top: 10px;
   right: 10px;
-  z-index: 100;
+  z-index: 1100;
   width: 28px;
   height: 28px;
   display: inline-flex;
@@ -655,15 +734,15 @@ display: inline-block;
 }
 
 .gameTop {
-  position: absolute;
-  top: 0;
+  position: fixed;
+  top: 10px;
   left: 0;
   right: 0;
-  z-index: 9;
+  z-index: 11;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 6px 8px;
+  padding: 0 10px;
   pointer-events: none;
   background: transparent;
 }
@@ -695,7 +774,7 @@ display: inline-block;
 
 .gtRight {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
 }
 
@@ -704,6 +783,7 @@ display: inline-block;
   padding: 0;
   font-size: 14px;
 }
+.gtRight .gtMenuExit { width: 36px; min-width: 36px; padding: 0 4px; font-size: 9px; letter-spacing: 0; }
 
 .gtRight .fsInline {
   width: 28px;
@@ -732,20 +812,34 @@ display: inline-block;
 
 
 
-/* The HUD/editor logo uses the EXACT same complete frame as the menu logo:
- * cream edge, brown fill and hard dark shadow come from .logoChip; the
- * chrome lettering and its rim shadow come from the inner .wlogo. Only the
- * overall scale is smaller for the in-game corner button. */
+/* Keep the recovered menu wordmark itself in the HUD/editor corner: no
+ * inherited cream tile, brown fill, gray image matte or raised button frame. */
 .gtLogo {
   font-size: 17px;
   line-height: 1;
   cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .gtLogo .wlogo {
   width: auto;
   font-size: 1em;
 }
+.gtLogo.logoChip { padding: 0; line-height: 0; border: 0; background: transparent; box-shadow: none; }
+.brandChipImage {
+  display: block;
+  width: min(245px, calc(100vw - 150px));
+  height: auto;
+  object-fit: contain;
+  background: transparent;
+  /* Smooth downsampling preserves the 1px strokes in the 245×45 source logo. */
+  image-rendering: auto;
+}
+.appGameC64 .gameSide { display: none; }
 
 .gameSide {
   position: absolute;
@@ -786,20 +880,22 @@ display: inline-block;
   }
 
   .gameTop {
-    padding: 2px 4px;
+    padding: 0 10px;
   }
 
-  /* the control chips sit in ONE vertical column under the logo chip */
   .gameTop .gtRight {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 3px;
-    align-items: center;
+    align-items: flex-start;
   }
 
   .gameTop .gtLeft {
     align-self: flex-start;
   }
+
+  .brandChipImage { width: min(200px, calc(100vw - 140px)); height: auto; }
 
   .chip {
     height: 22px;
@@ -815,6 +911,7 @@ display: inline-block;
     font-size: 12px;
     padding: 0;
   }
+  .gtRight .gtMenuExit { width: 34px; min-width: 34px; font-size: 8px; }
 
   .gtLogo {
     font-size: 14px;
@@ -835,12 +932,38 @@ display: inline-block;
   color: #6d1703;
 }
 
+/* Use precisely the same fullscreen glyph box in the menu and the game HUD. */
+.fsCorner,
+.gtRight .fsInline {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #c65a11;
+  border-radius: 6px;
+  background: rgba(255, 227, 191, 0.94);
+  color: #6d1703;
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(109, 23, 3, 0.4);
+}
+.fsCorner:hover,
+.gtRight .fsInline:hover { background: #e79041; }
 
-/* credit link under the logo (©2026 LUKAMI) */
+
+/* Original C64 logo artwork used in the menu header. */
 .wsubLink {
   color: #c65a11;
   text-decoration: none;
   letter-spacing: 1px;
+}
+
+/* The credit hugs the logo; leave a little more room before the menu controls. */
+.menuHomeCard .wsub {
+  margin-top: 4px;
+}
+
+.menuHomeCard .whead {
+  margin-bottom: -2px;
 }
 
 .wsubLink:hover {

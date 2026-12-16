@@ -1,5 +1,77 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i173 — update build tooling and clear npm audit
+Vite/esbuild/@vitejs/plugin-react podniesiono do wersji kompatybilnych z Vite 8; archiver pozostaje na v8, a override `readdir-glob` v4 usuwa podatne wersje glob/minimatch z jego łańcucha zależności. `npm audit` zgłasza 0 podatności. Dodano zatwierdzenie skryptu instalacyjnego dokładnego `esbuild@0.28.2` w `allowScripts`, aby npm 11/12 nie blokował postinstallu i nie emitował ostrzeżenia. Wymagany Node: `^20.19.0 || >=22.12.0` (wymaganie Vite 8). Build, pakowanie PWA, testy ustawień/SID/języka/pointera i audyt przechodzą. Główny bundle JS to 516 kB przed gzipem i 184 kB po gzipie; limit informacyjnego ostrzeżenia Vite ustawiono na 550 kB, więc build nie emituje warningu dla akceptowalnego rozmiaru.
+
+## Build 50i172 — menu typography and credit spacing
+Kolory `.wtitle`, `.wgroupTitle`, `.crtSettingToggle`, `.crtRangeSetting` oraz `.buildStamp` ustawiono na `#ccc`. Credit pod logo menu ma identyczny tekst po polsku i angielsku: `Ported by LUKAMI (c)2026`. Zmniejszono odstęp logo–credit bardziej niż credit–kontrolki menu, z ciaśniejszym dopasowaniem na małych ekranach.
+
+## Build 50i171 — master AUDIO does not auto-enable MUSIC/FX
+AUDIO ON jest osobnym przełącznikiem master: aktywuje wyjście, ale nie uruchamia muzyki ani efektów. MUSIC i FX pozostają wyłączone po kliknięciu AUDIO ON i wymagają osobnego wyboru; kliknięcie kanału nie włącza już automatycznie mastera. Nowa sesja zeruje wyłącznie w pamięci `audioOn`, `musicOn` i `sfxOn`, bez zmiany zapisanych preferencji do czasu zapisu kolejnej zmiany. Weryfikację stanu nowej sesji rozszerzono w teście ustawień.
+
+## Build 50i170 — isolate SID music from train-FX teardown
+Zgłoszony objaw dotyczy SID: po graniu w MUZYKA, przełączeniu na FX i powrocie do MUZYKA odtwarzanie milkło; osobno użytkownik wskazał, że problem występuje po wyjściu do menu/ustawień, gdy aktywny jest loop gry. W ścieżce SID przełączenie na muzykę najpierw wyłącza `sidEffects`; ta funkcja zatrzymuje również workerowy train-loop, a wyjątek z WebAudio mógł przerwać `syncMusicMode()` przed `sidMusic.start()`. Dodano fallback dla `cancelAndHoldAtTime` i izolację błędu synchronizacji efektów, tak aby nie blokował startu muzyki. Test odtwarzania rdzenia WebSID wykazał dźwięk zarówno przy pierwszym starcie, jak i po `stop()`/ponownym `selectSubtune()`, więc sam restart rdzenia SID nie reprodukuje ciszy. To wskazuje na błąd kolejności/wyjątku przy sprzątaniu FX, ale bez testu odsłuchowego w przeglądarce nie potwierdza, że wskazany wyjątek był źródłem konkretnego zgłoszenia. Weryfikacja odsłuchem pozostaje wymagana.
+
+## Build 50i169 — settings order and session audio default
+Grafika jest pierwszą grupą ustawień; selektor C64/Robot HD nie pokazuje już dopisku ON. Przyciski profilu MOS korzystają z tych samych kompaktowych wymiarów co presety COLOR/B/W/GREEN. `loadSessionSave()` wymusza master AUDIO OFF przy każdym świeżym starcie, zachowując wybrane tryby muzyki/FX. Zmiany MUZYKA/FX są synchronizowane z aktywnym wyjściem SID/HD. Test ustawień sprawdza audio-off dla nowej sesji i zachowanie zapisanych pozostałych preferencji.
+
+## Build 50i168 — C64 SOUND checkbox commits independently of audio backend
+Zmiana C64/HD audio wcześniej wywoływała backend przed zapisaniem controlled checkbox; wyjątek WebAudio mógł zatrzymać zapis stanu po częściowym przełączeniu wewnętrznego outputu. Preferencja jest teraz zapisywana najpierw, przejście backendu jest best-effort, a synchronizacja po renderze ponawia wybrany tryb. Przy wyłączeniu C64 SOUND ponownie wymuszany jest zapisany tryb muzyki lub FX na ścieżce HD. Nie zmieniono SID loop/PCM ani danych dźwiękowych. Build i istniejące testy ustawień/pointer przechodzą; odsłuch HD w przeglądarce do potwierdzenia.
+
+## Build 50i167 — game exit is independent of train-audio cleanup
+`leaveGame()` wcześniej wywoływało `music.setTrainCount(0)` synchronicznie przed wyzerowaniem `engineRef` i zmianą ekranu; ścieżka zatrzymania aktywnego train-loop mogła więc przerwać obsługę kliknięcia MENU. Teraz ekran i engine są odłączane synchronicznie, a cleanup audio jest kolejkowany do następnego taska i przechwytywany, jeśli rzuci wyjątek. Nie zmieniono plików implementacji audio ani branch. Build i testy type/pointer przechodzą; potwierdzenie kliknięć w przeglądarce nadal wymagane.
+
+## Build 50i165 — settings screen preserves the active run
+Ustawienia nadal zamrażają symulację przez odmontowanie pętli gry, ale wejście do nich nie zmienia już fazy silnika na `paused`. Wcześniejsze `Engine.setPhase('paused')` wywoływało `syncTrainSound()` i zerowało rezerwację stacji; powrót do gry rozpoczynał ponownie pętlę dźwięku. Przyciski MENU/ustawień pozostają aktywne podczas bieżącej rozgrywki, a faza HUD jest synchronizowana przy starcie poziomu. Nie zmieniono plików implementacji audio. Build i testy type/pointer przechodzą.
+
+## Build 50i164 — gameplay HUD controls
+Build 50i164 identyfikował aktualizację klienta po zmianie UI, aby aplikacja 50i163 odświeżyła cache. HUD synchronizuje fazę przy starcie poziomu; MENU/ustawienia nie są blokowane przez cache HUD. Ręczne kliknięcia w przeglądarce wymagają potwierdzenia.
+
+## Build 50i163 — płynne skalowanie gainu count w PCM SID
+Po wyciszeniu klików usuwając retrigger `$D404` wyszło, że WebSID nie aktualizuje aktywnej obwiedni przy zmianie `$D406`; stąd count po turbo nie podgłaśniał loopa. Pętla używa referencyjnej obwiedni jednego pociągu, a worker skaluje każdą porcję PCM gainem `2×reservationCount` (np. 4× dla 2 i 6× dla 3), rampowanym przez 45 ms przy zmianie count. RMS 0.00529/0.00793 jest zgodny z VICE 0.005386/0.008078, a count 2→3 daje 1,5× wzrostu bez przełączania bramki i trzasku. Poprzedni stały gain 5,5× dawał 2,75× nadmiarowego poziomu. Głośność jest teraz skalowana w próbkach worker'a, nie przez AudioParam na głównym wątku, aby każda kolejna porcja dostała nowy count. Test SID sprawdza RMS względem VICE i count ratio. Szczegóły w `tools/C64_SID_AUDIO_AUDIT.md`.
+
+## Aktualny silnik kampanii (50i23)
+
+Zwrotnica jest wybierana tylko w obrebie swojego kafla; poza nim dziala
+przytrzymywane turbo C64. Dodatkowy tryb z Amigi zostal usuniety. Oryginal C64 pozwala na trase do stacji startowej i zgodnie z decyzja
+uzytkownika remake znowu ja zachowuje. Plynne ruszanie uwzglednia reszte
+czasu po zakonczeniu postoju; nie emuluje ruchu sprite'ow. Szczegoly i ograniczenia: `tools/TIMING_C64.md`,
+sekcja 50i23. Wersja POPRAWNA: `tools/WERSJA_POPRAWNA.md`.
+
+Liczniki poczatkowe stacji pochodza teraz z probek oryginalnego $6A76;
+pozniejsze losowanie i prawdziwy rozklad rastra nie sa emulowane. Oryginalny
+kod dopuszcza jednoczesne ostrzezenia wielu stacji. Sprawdzono 575 kierunkow
+i postojow wyjazdu z rzeczywistych stacji; caly ruch nie jest jeszcze dowiedziony.
+
+Pusta plansza na starcie i po ostatniej dostawie jest skracana przez
+pominiecie pustych prob generatora: kolejne ostrzezenie do 2 sekund symulacji,
+bez zmiany licznika, fazy celu lub losowania poza pominietym czasem.
+Przeniesiono arytmetyke $71F1 i wybrane zywe pola planisty. Start uwzglednia
+9. bit rastra przy umownym wyborze linii PAL; nie modeluje rozkladu fazy ani
+pelnej zywej pamieci. Testy i ograniczenia: `tools/C64_RASTER_MEMORY_AUDIT.md`.
+
+Bajt kontrolny seeda jest w oryginale zawsze zerowy: $8591 zeruje $D011
+przed kazdym wywolaniem $6800, wiec dziewiaty bit rastra nigdy nie trafia do
+$71F1 (oracle `tools/c64_control_byte_oracle.py`). Produkcja HD uzywa wiec
+bajtu kontrolnego 0, a niezalezny bajt testowy pozostaje wstrzyknywalny.
+Sciezka wskaźnika $71F1 w obszarze $6800-$6BFF zawiera tylko dwa adresy
+zmienne ($68DE/$68DF = 0) oraz pierscien wartosci robota $6B93-$6B9F, ktory
+$6AE5 obraca przy kazdej materializacji; HD czyta go juz zywo.
+Oryginalny kod dopuszcza rowniez kolejne trasy A→A; czestotliwosc w prawdziwej
+grze pozostaje nieustalona. W podsumowaniu wynikow osobno pokazane sa pozostale
+liczniki i odpowiadajace im punkty: czas ×2 oraz pula kolizji ×10 ($9B14).
+
+Sterowanie mysza: lewy przycisk zmienia wylacznie zwrotnice, prawy wylacznie
+przytrzymane turbo (niczego wiecej nie robi). Chromium raportuje pointerdown
+tylko dla pierwszego nacisnietego przycisku, wiec mysz obsluguje zdarzenia
+mousedown/mouseup (jedno na przycisk), a dotyk i rysik zostaja na pointer
+events. Mapowanie jest czysta funkcja w game/src/game/engine/pointerInput.ts.
+Zmiana zwrotnicy rozlacza turbo, dokladnie jak oryginal: $717E przy nacisnie-
+ciu na zwrotnicy zeruje bramke $37, a $6DF5 wymaga $53 i $37, wiec turbo
+wymaga ponownego nacisniecia prawego przycisku.
+
+Ponizszy zapis jest historyczny i moze zawierac nieaktualne blokery.
+
 ## Gra: dane v12 = ROADMAP STEP 1 ZAKOŃCZONY (SMOKE OK 108/108)
 **tools/build_c64_boards.py v2 — EXACT grafy + parametry z oryginalnych danych,
 zero heurystyk.** Zasada: graf planszy = chunk 80B (kafle) + tabela masek portów
@@ -86,11 +158,13 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     (ustawia $AE/$AF=end, inject payload). SHAPES1 → 4096/4096 bajtów $5000-
     $5FFF + $4000-$4FFF == obraz gry (depack odtwarza oryginalną pamięć!).
     Wyjście pisane W DÓŁ od $5FFF (FC/FD przepatchowane ze strumienia).
-18. **SHAPES1-6 = 6 charsetów** (1 na 2 gry: A/B,C/D,E/F,G/H,I/J,K/L).
-    SHAPES1 ≈ obraz gry (dump był z charsetem 1). Glify szyn: $5000-$57FF
-    (pionowe segmenty toru, przejazdy, krzywe), font+symbole $5800+.
-    Regeneracja: python3 tools/depack4.py (zapis tools/deparsed/*.bin),
-    render: python3 tools/render_charset.py 5000 200 out.png.
+18. **SHAPES1-6 to sześć zestawów grafiki** (po jednym na parę gier:
+    A/B,C/D,E/F,G/H,I/J,K/L), nie sześć zweryfikowanych fontów tekstowych.
+    `$5000-$57FF` zawiera glify/kafelki grafiki torów; wcześniejszy opis
+    `$5800-$5FFF` jako alfabet był błędnym założeniem i został wycofany.
+    Ten zakres ma tylko 24 niepuste wpisy `$E8-$FF` w każdym z sześciu
+    zrzutów, bez liter. `tools/render_charset.py` jest diagnostycznym
+    podglądem surowych bajtów i nie dowodzi, że zakres jest fontem.
 19. **DATAx zdepakowane → struktura** (reg. $7B00-$7CFE): $78DD string
     "SHAPES*    MPIC" (loader); $78E5-$7944 remap-glify stacji (grupy po 3,
     8 grup = 8 stacji/Brett, $22=blank); $7B00-$7BEF = 3 kafle × 80B
@@ -3660,3 +3734,980 @@ Stare dane pikselowe (v3 board_graph, skel, screen captures) = superseded.
     Zapis progresu nie byl zmieniany (zgłoszenie bylo falszywym alarmem;
     localStorage dzialal, przegladarka/sw dokonywaly aktualizacji). Build OK.
     BUILD_ID '50h60'.
+
+50h61. User: usunac background z .stage; sprawdzic bonus +500; uzyc
+    dzwiekow z jelly_lifting: zwrotnica = land/zeskek, spawn = bounce enemy,
+    dostawa pakunku = checkpoint, porazka = wod/gameOver, wygrana = win.
+    FIX: .stage nie ma juz wlasnego background. +500 nie byl bezpiecznikiem:
+    byl dodawany ZAWSZE po kazdym poziomie kampanii (nigdy w treningu), a
+    minusa zapobiegal clamp score = max(0, score-50) przy kolizji. Usunieto
+    +500 z Engine.levelClear() i z podsumowania. Repozytorium jelly_lifting
+    nie zawiera plikow MP3 — efekty sa proceduralne w soundEngine.ts, wiec
+    skopiowano dokladne receptury land, ballNear, checkpoint, gameOver i win
+    (wraz z wariantami offline/fallback). Engine: spawn gra bounce, zwrotnica
+    gra land(0.7), bonusowa dostawa gra checkpoint, zwykla monete, levelClear
+    gra win, gameOver gra dzwiek wody. TEST: engine assertions (score 1000 ->
+    1050 bez +500, summary 600, mapowanie SFX), browser: stage background
+    transparent, audio nodes startuja, zero page errors. Build OK.
+    BUILD_ID '50h61'.
+
+50h62. User: przy zwrotnicy ma grac land razem ze starym lever,
+    ale lever cisniej. FIX: MusicEngine.toggleJunction() wywoluje
+    playLand(0.7) + playLever(0.35). soundEngine.playLever(gain=1) przyjmuje
+    poziom glosnosci i stosuje go zarówno do wypalki, jak i fallbacku live,
+    wiec stara zwrotnica slyc sie bedzie jako cichsza warstwa pod land.
+    Build OK. BUILD_ID '50h62'.
+
+50h63. User: po wygranej/porazce poczekac na koniec animacji i dzwiekow,
+    zeby plansza nie zakrywal pulsowania stacji. FIX: Engine ma faze
+    'resolving' (2.8 s): po ostatniej dostawie/kolizji/uplywie czasu zatrzymuje
+    symulacje, ale dalej odgrywa puls stacji, unoszenie punktow, iskry i tlumienie
+    dzwiekow. Dopiero potem gra win/gameOver i wysyla summary/onGameOver; App
+    pokazuje wtedy panel. Pauza i ukryta karta wstrzymuja odliczanie, a wznowienie
+    wraca do 'resolving'; przycisk restart anuluje oczekujacy wynik. Bez zmian
+    punktacji/progresu. TEST: engine (opoznienie summary/stingu, score +50,
+    pause/restart), Playwright (panel ukryty podczas animacji, stacja zmienia
+    kolory, po 2.8 s win/gameOver dokladnie raz), tsc + Vite build OK.
+    BUILD_ID '50h63'.
+
+50h64. Skrocono oczekiwanie na wynik z 2.8 do 1.2 s, aby zakonczenie nie
+    sprawialo wrazenia zawieszenia. Dlugi puls stacji moze nadal trwac pod
+    panelem; dzwieki nie sa dodatkowo wyciszane. Poprawiono tez zakonczenie
+    po kolizji w treningu i pauzowanie fazy wyniku w ustawieniach.
+    Testy silnika i przegladarki: wygrana, porazka treningowa, pauza i punktacja.
+    BUILD_ID '50h64'.
+
+50h65. Tempo i turbo: zapis nagrania Amiga (91cdYQ2IyAs) potwierdza
+    przytrzymanie prawego przycisku oraz dwukrotne przyspieszenie zegara.
+    Nie mamy dostepu do klatek filmu ani pomiaru czasu oryginalu; tempo
+    podstawowe 0.75 poprzedniego jest PROWIZORYCZNYM przyblizeniem, nie
+    pomiarem C64/Amigi. Przez skalowanie zegara symulacji zachowano proporcje
+    ruchu, zapowiedzi i czasu na poziom; turbo 2x, tylko gdy przycisk trzymany.
+    Wynik nadal pojawia sie po 1.2 s czasu rzeczywistego. HUD DO CELU =
+    pozostale dostawy, KOLIZJE = pozostala pula (dane poziomow C64, A1=10).
+    Test Playwright: 1.2 s normalnie 0.90 s symulacji, turbo 1.82 s,
+    zwolnienie poza plansza i blur, brak przelaczenia zwrotnicy, HUD OK.
+    BUILD_ID '50h65'.
+
+50h66. Przywrocono DOSTAWY x/y na lewym pasku; na planszy osobna tabliczka:
+    pozostale dostawy (zielone), kolizje (niebieskie), sekundy (zolte), z
+    wyborem wolnego miejsca blisko centrum i ∞ dla trainera. Odczytano kod C64
+    z unpacked_game.bin; szczegoly i ograniczenia w tools/TIMING_C64.md.
+    Wczesniejsze 100 tickow = 2 s nie jest ogolnie poprawne: przy A1 PAL
+    zapowiedz to ok. 3.96 s od jej rozpoczecia, nie od wczytywania. Na razie
+    bez dalszej zgadywanej zmiany tempa Amigi. Test przegladarki: HUD 0/5,
+    zmiany licznika na planszy, turbo, brak bledow. BUILD_ID '50h66'.
+
+50h67. Uzytkownik dostarczyl film Amiga 360p; z klatek A1 zmierzono od
+    rozpoczecia migania do pojawienia pociagu ok. 6–7 s, postoj ok. 8–9 s.
+    W remake'u zapowiedz 4.5–4.9 s i postoj 6 s w czasie symulacji (przy
+    normalnym 0.75 odpowiednio 6–6.53 s i 8 s rzeczywiste); ochrona spawnu
+    pokrywa postoj. Predkosci nie zmieniano: pomiar prostej ok. 0.4 kafla/s
+    jest bliski obecnej sredniej ~0.44; zakres i stan turbo niepewne. Zegar
+    w oryginale wymaga dalszego porownania. Szczegoly tools/TIMING_C64.md.
+    Test silnika + Playwright HUD/turbo, build OK. BUILD_ID '50h67'.
+
+50h69. Czterokierunkowe wezly plansz i edytora sa przełączanymi
+zwrotnicami zamiast automatycznego skrzyzowania: szesc kombinacji par ramion,
+pozostale ramiona zamkniete. Rysowanie pokazuje czynna pare, pociag czeka na
+zamknietym wjezdzie, a po wjezdzie zachowuje juz wybrany kierunek mimo zmiany
+ustawienia. Kolejnosc i liczba ustawien to obecnie model remake'u, nie wynik
+potwierdzonego pomiaru C64. Trzyramienne zachowuja poprzednia kolejnosc.
+Test `game/tools/four-way-switch-test.ts` sprawdza 108 poziomow, blokowanie,
+odblokowanie i zapamietany wyjazd. Dwa nowe filmy Drive maja 112934313 i
+258519633 bajtow, przekraczaja limit pobrania konektora 104857600 bajtow;
+nie wykorzystano ich jeszcze do kalibracji tempa.
+
+50h70. Korekta 50h69 po uwadze uzytkownika: tabela $6D10 w kodzie C64
+przelacza 01<->02, 03<->04, ... 11<->12, a wskazniki tras w $C979
+wskazuja aktywne pary kierunkow. Kafel 01 = E-W, 02 = N-S; kazdy kafel Y
+ma dwa ustawienia ze stalnym wspolnym ramieniem (np. 03 = N-S, 04 = E-S,
+wspolne S). Plansze kampanii uzywaja oryginalnego ID kafla rowniez do
+ustawienia poczatkowego i wyboru wlasciwego wspolnego ramienia. W edytorze
+bez ID wybrany jest deterministyczny wspolny tor; nie ma osobnego wariantu
+orientacji w palecie. Czteroramienne maja tylko E-W lub N-S. Test porownuje
+ustawienia z tablica C64 na 108 poziomach i sprawdza blokowanie/commit.
+
+50h72. Luki na kaflach: zakrety i przełączane zwrotnice korzystaja ze
+wspolnej geometrii cwiercokola; dla Y jasna jest wybrana trasa, druga
+przyciemniona. Czterokierunkowa nie pozwala skrecac. Widoczny robot porusza
+sie po tym samym luku i kieruje przod wzdluz stycznej, z subtelnym kolysaniem;
+logika kolizji i przełączania nadal pracuje na grafie krawedzi. Zachowana
+wybrana droga pociagu po przełączeniu pod nim. Ikony i pliki atlasow
+przebudowane `npm run export:assets`, takze kopie glowne `gfx/`.
+Test `game/tools/curve-test.ts` sprawdza konce i styczne dla wszystkich
+orientacji oraz odwrotny przejazd; test zwrotnic i smoke przegladarki OK.
+
+50h73. Licznik planszy zajmuje kwadrat 22x22 w jednym kaflu 24x24;
+wybierany jest caly kafel, a trzy liczby mieszcza sie w jego obrysie.
+W 108 poziomach test nie wykryl kolizji licznika z torami. Na zwrotnicy
+czteroramiennej alternatywny kierunek prosty jest teraz narysowany jako
+przygaszony tor; aktywny pozostaje jasny. Przebudowano ikone w edytorze.
+Test obrazu potwierdza oba ustawienia i odpowiedni kontrast torow.
+
+50h74. Tory-duchy zwrotnic maja widoczne szyny (68% krycia), lecz bez
+podkladow, zarowno Y, jak i czterokierunkowych; aktywna trasa zachowuje
+podklady. Pod torami i wszystkimi trasami zwrotnic dodano ciagla podsypke
+z drobnym, bardzo subtelnym ziarnem, w kolorze probkowanym z tla danej
+planszy, bez jego wzoru. Test pokrycia sprawdzil 6519 polaczen na 108
+poziomach; osobny test obrazu sprawdza duchy bez podkladow.
+
+50h75. Szyny-duchy maja taki sam kolor i pelne krycie jak szyny aktywne,
+aby nie bylo ciemnych przeciec na laczeniach. Wybrany tor nadal odrozniaja
+podklady; duchy pozostaja bez podkladow. Test porownuje RGBA i ciaglosc
+na granicach czterokierunkowej zwrotnicy oraz brak podkladow Y i 4-way.
+
+50h76. Podsypka pod torami we wszystkich grach i planszach edytora korzysta
+z koloru i ziarna podsypki gry E, a nie z tla danej planszy; same tla
+pozostaja niezalezne. Uzyta ta sama tekstura E i ta sama procedura ziarnowania
+co dotychczas na planszy E. Test przegladarki porownal 108 poziomow: identyczny
+wzor podsypki, rozne tla A i E; test ciaglosci 6519 laczen przechodzi.
+
+50h77. Szyny-duchy pozostaja bez podkladow; na srodku kafla maja 76%
+alfy, lagodnie przechodzac do 100% przy jego brzegach, zeby nie tworzyc
+ciemnego ciecia na sasiednich kaflach. Kafelki duchow sa cache'owane.
+Test sprawdza gradient, obie orientacje, styki i brak podkladow; ikony i
+atlasy przebudowano z tego samego kodu.
+
+50h78. Na kazdej stacji dodano male depot przy torze (platforma, ceglana
+sciana, czerwony dach, okna) i lekko powiekszono tlo litery. Ciemne szyny
+kontrastuja z podsypka E, podklady sa jasniejsze, brązowo-bordowe. Podsypka
+ma nieprzezroczysty srodek i waska, gradientowa krawedz alfa. Eksportowano
+nowe atlasy i zaktualizowano wersje zasobow. Test sprawdzil 575 stacji / 108
+poziomow, ciaglosc 6519 laczen, obraz duchow i gradient alfa w przegladarce.
+
+50h79. Przyciemniono podklady i zmieniono kolor na cieply braz (#684936), bez rozowego odcienia. Zaktualizowano atlasy i wersje zasobow.
+
+50h80. Przyciemniono szyny na wszystkich torach i zwrotnicach (#27292c); zachowano efekt przezroczystych torow alternatywnych.
+
+50h81. Jeden wspolny, nieobracany sprite domku nakladany na plansze: nad torem poziomym i po prawej stronie pionowego, niezaleznie od kierunku stacji. Test 575 stacji na 108 planszach.
+
+50h82. Przywrocono poprzedni rozmiar domku 11.2 x 6.3. Jeden sprite nad poziomym torem ma dach u gory; przy pionowym po prawej dach jest skierowany od toru. Przeciwne kierunki stacji maja identyczne polozenie i orientacje. Test 575 stacji na 108 planszach.
+
+50h83. Wynik i progres kampanii zmienia tylko przejscie aktualnego poziomu kampanii; poziomy poza nim (w tym po odblokowaniu wszystkich lub kodem) sa treningiem. Reset poziomow wraca do prawdziwego frontieru. Testy obejmuja start i poziom 62 oraz postep 24 i poziom 71.
+
+50h84. Jednorazowo wyczyszczono lokalna liste highscore; progres pozostaje. Ustawienia: edytor obok kodow, INF CZAS / KOLIZJE ON-OFF / CEL ROBOTA w jednym wierszu. Trener czasu i wylaczenie kolizji dzialaja takze w punktowanej grze, z natychmiastowa zmiana podczas pauzy. Flagi w game/src/game/trainers.ts pozwalaja osobno zablokowac trainery w punktowanej grze; wtedy przyciski sa nieaktywne. Testy obejmuja oba tryby, zmiany w trakcie i blokady.
+
+50h85. Poszerzono nasyp stacji symetrycznie do krawedzi domku; po przeciwnej stronie jeden wspolny sprite peronu o dlugosci 80% pola. Zachowano gradient krawedzi i ciaglosc nasypu. Testy: 575 stacji, 108 plansz, 6519 laczen.
+
+50h86. Pomniejszono sprite robota ze skali 0.75 do 0.55: widoczna podstawa 12.1 px wobec progu kolizji 12 px na standardowym odcinku 24 px. Test styku czolowego i dogonienia; geometria silnika niezmieniona.
+
+50h87. Zastapiono C64 tempo przyblizeniem Amigi: A1 srednio ok. 0.40 kafla/s, zapowiedz 2–2.4 s, bez specjalnej 24–26 s przerwy C64. Zegar w sekundach symulacji. Prawy klik i przycisk TEMPO cyklicznie 1x/2x/4x, wynikowy mnoznik niepotwierdzony w oryginale. Test A1 30/30 z idealnym routingiem bez kolizji; Playwright zmierzyl tempo zegara i symulacji. Szczegoly tools/TIMING_C64.md.
+
+50h88. Licznik w cyklach, nie sekundach: 0.5 cyklu na sekunde symulacji; turbo przyspiesza ruch i licznik proporcjonalnie. A1=135, A3=270 (korekta A7), pozostale limity z danych, menu i HUD pokazuja cykle. Szczegoly i ograniczenia kalibracji tools/TIMING_C64.md.
+
+50h89. Korekta wskazana przez uzytkownika: A1 = 135, A2 = 270, A3 wraca do 250. Reszta i tempo cykli bez zmian.
+
+50h90. RESET PROGRESU wymaga dwoch klikniec w 3,5 s bez window.confirm; zachowuje odblokowania i wyniki. Potwierdzenie wygasa przy wyjsciu. Taki sam bezsystemowy dwuklik zastosowano do resetu poziomow w edytorze. Test przegladarkowy obejmuje oba i brak dialogow.
+
+50h91. Usunieto dopisek „cykli” z listy poziomow: sam liczbowy limit. W grze licznik pozostaje liczba odliczana w dol, bez formatu zegara; wartosc startowa od razu zgodna z plansza. Test przegladarkowy A1 135→134, A2 270.
+
+50h92. Usunieto losowa predkosc robotow: na danym poziomie wszystkie maja jednakowa predkosc, zachowano poprzednia srednia (A1 ~0.40 kafla/s). Przy zmianie odcinka nie gubi sie juz ulamkowa reszta ruchu, przez co kolumna nie dogania sie przez bledy czasu. Test 1620 robotow / 108 plansz i przejazd kolumny przez wiele odcinkow z wlaczonymi kolizjami; testy czolowego zderzenia i zwrotnic przeszly.
+
+50h93. Wydluzono ochrone wyjazdowa z 4.5 do 6.8 s symulacji (w tym 3 s postoju): przy aktualnym tempie A1 ok. 1.52 pola po ruszeniu, proporcjonalnie do wczesniejszego odcinka. Robot miga polprzezroczyscie przez caly czas aktywnej ochrony. Testy silnika i rzeczywistego spritesheetu w przegladarce.
+
+50h94. Licznik startuje przy pierwszym rzeczywistym ruchu, nie podczas zapowiedzi i postoju; miganie ochronne zaczyna sie po ruszeniu kazdego robota. Kolizje na lukach korzystaja ze wspolnej z rendererem projekcji na tor i zachodza przy prawie calkowitym pokryciu srodkow (do 0.2 px), bez wyprzedzajacych kolizji na podstawie samego grafu; proste bez zmian. Testy czterech orientacji, luku na zwrotnicy Y, zegara, postoju, tarczy i regularyzacji odstepow; przegladarka i build OK.
+
+50h95. Kolizje na lukach powoduja zetkniecie widocznych krawedzi korpusow, z uwzglednieniem orientacji, krzywej i zaokraglonych rogow (bez cienia), a nie pokrycie srodkow. Testy czterech orientacji i luku Y wykazaly zetkniecie z minimalnym nakladaniem. Miganie ochrony od pojawienia robota, wolniejszy cykl 1 Hz w czasie rzeczywistym takze przy turbo; zegar nadal rusza przy pierwszym ruchu.
+
+50h96. Skrocono peron od strony litery do krawedzi domku; koniec od strony wjazdu pozostal bez zmian. Jeden wspolny sprite; test wszystkich czterech kierunkow i 575 stacji na 108 planszach.
+
+50h97. Biale kolko w centrum kazdej zwrotnicy na warstwie podsypki, pod dynamicznymi podkladami i szynami. Testy 1911 trojdroznych i 75 czterodroznych zwrotnic na 108 poziomach, kolejnosci warstw i torow duchow.
+
+50h98. Zmniejszono oznaczenia zwrotnic (promien 3 zamiast 4.1) i zamieniono wypelnienie na pusta, biala obrecz o grubosci 0.7 pod szynami i podkladami. Test 1986 zwrotnic na 108 poziomach.
+
+50h99. Wnetrze bialej obreczy zwrotnicy wypelniono kolorem tla logo LOCOBOTS (#dbaf76); pozostaje pod podkladami i szynami. Test zgodnosci z CSS i 1986 znacznikow na 108 poziomach.
+
+50i00. Czasy: zapowiedz 4 s, postoj 3 s, ochrona 6.2 s lacznie. Stojacy na zwrotnicy robot moze zostac uderzony z tylu, takze przez granice odcinka; trainer kolizji dziala. Jednolite tempo robotow o 10% szybsze, licznik 0.45/s symulacji (ok. 11% wiecej czasu), rzadsze losowe pojawienia. Porownanie przed/po oraz zastrzezenia: tools/TIMING_C64.md; testy idealnej wykonalnosci 108 plansz i kolizji.
+
+Analiza C64: budzet poczatkowy = 20 + zamowienia * parametr czasu na zamowienie, nie automatycznie od dlugosci torow; zegar zalezny od aktywnych pociagow, losowosc w spawnerze. Szczegoly i roznice wersji w tools/TIMING_C64.md. Bez zmiany balansu gry.
+
+50i01. Zegar i budzet wedlug procedur C64: +20 w danych, akumulator zalezny od liczby zywych robotow i dzielnika poziomu; od materializacji rowniez na stacji, pusty ekran nie zuzywa czasu. Inne procedury ruchu i spawn pozostaja dotychczasowe. Test jednostkowy, trainer, przegladarka, 104/108 idealnych losowan; ryzyko balansu D2/D5/E2/E5 opisano w tools/TIMING_C64.md.
+
+50i02. Sprawdzono obrazy PRG z prg i asm; dezasemblacja FLT laczy ruch i zegar wspolnym krokiem. 1x na A1/A2 = 25 px/s (1.042 kafla/s), wczesniej 0.44; inne poziomy wg dzielnika PAL. Czas pozostaje licznikiem C64 zaleznym od robotow, nie sekundami. Ochrona ~1.4 kafla po postoju; testy w przegladarce i 108 poziomow idealnie. Szczegoly i ograniczenia w tools/TIMING_C64.md.
+
+50i03. A1 pierwszy odstep do zapowiedzi 24–26 s od pojawienia pierwszego robota, nie blokuje gry przy jego zatrzymaniu; zapowiedz skrocono 4→2.5 s. W 100 idealnych symulacjach B→A dostarczone przed drugim sygnalem z odstepem 2.77–4.75 s; przegladarka i 108 plansz testowane. Restore64 nieosiagalny, odczytano poprzednie listingi z Drive; szczegoly w tools/TIMING_C64.md.
+
+Naprawiono tools/depack4.py (RTS +1 i prawidlowe zakonczenie $CFC2), odtworzono wszystkie DATA A–L bez zmiany PRG. Zweryfikowano 456 zapisanych bajtow na plik, DATAA identyczny z dumpem, 36 plansz/108 rekordow: jedyny odchylny parametr B8 160 vs 300 (historyczna celowa poprawka 50ec); gra bez zmian. Test tools/test_depack4.py, porownanie tools/verify_c64_data.py.
+
+50i04. Rozpoczeto prace nad zgodnoscia 1:1, NIE ukonczono. Izolowany port C64 $6AB3 zgodny ze zrzutem 6502 w 12300 wywolan przy zadanych bajtach RNG; zegar $7002 1800 zmiennych krokow, osobna stala oryginalnych 24 px/kafel. Spawner nie jest podlaczony, pozostaje odtworzyc pipeline, RNG, ruch i kolejnosc: tools/TIMING_C64.md.
+
+Kontynuacja mechaniki C64 1:1 (bez podlaczenia do gry): port RNG $71F1, stacji $6BAF/$6BA0, ruchu i $FD/$FF; izolowane i laczone slady CPU 12288 RNG, 9600 ostrzezen, 16800 laczonych klatek, 4800 syntetycznych ruchow i 1200 krokow rzeczywistego A1 z klikami. Materializacja w lacznym tescie zaslepiona, $FE i cala rozgrywka nadal do zrobienia; szczegoly tools/TIMING_C64.md.
+
+Kontynuacja eksperymentu C64 (bez zmiany gry): port materializacji $6AE5, przyjazdu $FE, kolizji $70CF i usuwania po wybuchu $7053; osobne porownania z wykonaniem 6502, w tym 12 dostaw i 108 kolizji. Polaczony rdzen odpowiada oryginalnym procedurom przez 7800 klatek A1 dla trzech stanow RNG i 12 klikniec zwrotnic (w tym prawdziwe materializacje i kolizje). Test wywoluje procedury w kolejnosci IRQ, lecz nie emuluje sprzetowego skanowania wejscia ani cykli rastera; te przebiegi nie zawieraja poprawnych dostaw. To nie jest dowod zgodnosci calej rozgrywki: potrzeba m.in. rzeczywistych tras z dostawami, dalszych plansz i pelnej integracji z gra.
+
+50i05. Pierwsza niewielka zmiana gry HD po odrzuceniu testu: postoj po pojawieniu = 80 okresow logiki PAL (`$FD`), zamiast stalych 3 s, czyli np. 3.2 s na A1, 4.8 s przy dzielniku 3, 6.4 s przy 4. Zachowany plynny renderer i turbo; ochrona nadal jest dotychczasowa, a nie potwierdzona C64. Test rzeczywistej procedury A1, 108 poziomow w silniku (dokladnosc do dwoch krokow 60 Hz), testy kolizji/progresji i przegladarka. To nie jest pelna synchronizacja fazy z IRQ: materializacja, spawner, trasy i pozostale reguly nadal wymagaja integracji oraz testow.
+
+50i06. W grze HD dlugosc zapowiedzi stacji wyliczana z oryginalnych procedur $6AB3/$6BA0/$6BAF zamiast 2.5 s: od ustawienia ostrzezenia do materializacji `(98 * dzielnik + 1)` klatek PAL, na A1 197 klatek = 3.94 s. Wykonanie 6502 sprawdzone dla dzielnikow 1–6, silnik web dla 108 poziomow (dokladnosc jednego kroku 60 Hz), testy pozostale, build i przegladarka OK. Poczatkowy moment zapowiedzi i losowanie nadal sa dotychczasowe przyblizone, nie jest to pelny oryginalny spawner; render, animacje i turbo pozostaja HD.
+
+50i07. Poprawiono logike licznika w grze HD: $7002 wykonuje odejmowanie po materializacji, ruchu, dostawach i kolizjach; pokazane 0 nie konczy gry do nastepnego przepelnienia akumulatora (sprawdzone 100 krokow oryginalnego 6502 dla startowego 1). Testy materializacji i dostawy na tym samym kroku, trenerow, 108 poziomow w probie idealnej, budowanie i przegladarka. Silnik 60 Hz nadal nie odtwarza dokladnej fazy IRQ ani oryginalnej procedury pojawiania/kolizji. Nie zmieniono spawnera: sztucznie zadane stany generatora w testowym emulatorze generuja rozne poczatki A1, takze wczesna druga zapowiedz; nie dowodzi to rozkladu rzeczywistych uruchomien ani nie powinno podwazyc obserwacji uzytkownika. Konieczna walidacja inicjalizacji RNG i rzeczywistej kolejnosci przed podmiana obecnego zachowania.
+
+50i08. Zweryfikowano wykonujac 6502 $750E dla wszystkich 48 wejsc na typy torow 1–24: przejazd przez pelny prosty kafel zajmuje 24 kroki logiki, a luk 15 (oryginal uzywa rowniez ruchu diagonalnego). Silnik HD zachowuje plynne luki, lecz przechodzi przez zakres luku w czasie 15 zamiast 24 krokow. Test 8 orientacji, stalej ciaglosci i czasu, 108 plansz idealnie oraz kolizji/zwrotnic; na A1 idealna pierwsza dostawa o ok. 1.8 s wczesniej. Dalsze roznice w czasie przejazdow i laczna zgodnosc z C64 nadal wymagaja sprawdzenia; nie jest to pixelowa emulacja ruchu.
+
+50i09. Sprawdzono tarcze na rzeczywistych procedurach C64: $6AE5 tworzy aktywny slot=2, a $70CF/$7104 sprawdza pozycje i stan 2, bez warunku oslony lub czasu od pojawienia. Test 6502 tworzy dwa pociagi przez $6AE5 i wykazuje kolizje natychmiast podczas 80-krokowego postoju. Z gry HD usunieto ochrone przed kolizjami i jej miganie, bez zmian animacji toru lub turbo. Testy: kolizja na tym samym kroku materializacji i podczas postoju, trener wylaczajacy kolizje, czytelnosc bez migania, bezpieczny konwoj, luki, 108 poziomow idealnie i przegladarka. Geometria kolizji HD nadal nie jest dokladnym przepisaniem progu C64.
+
+50i10. Dalsza analiza ujawnila, ze $7053 odejmuje licznik wypadkow od KAZDEGO usunietego rozbitego robota (zatem dwa za kolizje pary), po 32 krokach logiki; w tym czasie sloty nadal sa zarezerwowane, a aktywne roboty i zegar ich juz nie licza. W grze HD odwzorowano te reguly zachowujac efekty HD, bez rozrzucania sprite'ow C64. Bezposrednie porownanie procedury 6502 32 krokow dla budzetow 0,1,2,3,10 oraz test rezerwacji/pauzy, trenerow, kolizji, konwoju, 108 idealnych tras i przegladarki. Czas jest nadal ograniczony faza 60 Hz, a generator robotow i punktacja nie sa jeszcze wiernie zintegrowane.
+
+Analiza po 50i10, bez zmian w grze: test rzeczywistego zderzenia utworzonych przez $6AE5 par, nastepnie $70CF i 32 kroki $7053. Oryginal schodzi o 2 (jeden punkt za kazdego z dwoch robotow); o 1 tylko gdy przed zderzeniem pozostawal 1. Eksportowane zwykle poziomy maja wylacznie parzyste budzety 4,6,8,10, wiec przy normalnych parach i bez ingerencji w stan licznik nie schodzi o 1. Niezaleznie od tego stale +500 za poziom nie wystepuje w obecnym kodzie. Testy `tools/c64_collision_count_oracle.py`, `game/tools/c64-collision-count-test.ts`.
+
+Pierwsze porownanie calego przejazdu B→A po tej samej, zawczasu ustawionej trasie A1 bez innych robotow: $6AE5/$750E 483 kroki logiczne (19.32 s po pojawieniu, w tym postoj), HD 19.2833 s, roznica 0.0367 s. Wszystkie 19 wejsc na kafel w granicy 0.08 s, pierwszy ruch w granicy 0.04 s; testuje sie takze turbo 2x/4x. To tylko jedna trasa i jedno ustawienie zwrotnic, a nie potwierdzenie tempa calej gry. `tools/c64_a1_trip_oracle.py`, `game/tools/c64-a1-trip-test.ts`.
+
+50i11. Zgodnie z dezasemblacja $75B6/$75CA przejscie $FF wybiera trase dopiero na granicy kafla; pusty wskaznik zatrzymuje robota tam i ponawia odczyt, a wybrany wskaznik pozostaje do kolejnego kafla. Poprawiono grajacy silnik HD: dotychczas zatrzymywal na linii ok. 10 px przed granica; teraz dociera plynnie do granicy, ponawia odczyt po otwarciu i zachowuje wybrany wyjazd po pozniejszym przelaczeniu. `tools/c64_blocked_switch_oracle.py` wykonuje oryginalne procedury, a `game/tools/c64-blocked-switch-test.ts` sprawdza odpowiadajace zachowanie HD, rowniez ponowne zamkniecie i brak cofania. Testy zwrotnic, kolizji, konwoju, tras i build OK. Web nadal nie obsluguje wejscia na dokladnej fazie 50 Hz; nie jest to pelne 1:1.
+
+50i12. Analiza kodu stacji `$75C6/$7559`: po `$FE` na niewlasciwej stacji oryginal od razu przechodzi do instrukcji ruchu w przeciwnym kierunku, nie wlacza nowego postoju. Sprawdzono cztery prawdziwe skrypty stacji i wariant prawidlowej dostawy przez 6502. Silnik HD juz zawracal, ale wyzerowanie ulamkowej reszty kroku wprowadzalo drobne opóznienie: zachowano reszte przy nawrocie. Testy czterech kierunkow, istniejacych tras/kolizji/zwrotnic i build przeszly. Pozostale roznice i pelna faza 50 Hz nie sa zakonczone.
+
+Analiza spawnera dla calej kampanii: oryginalne `$3D` zapisane dla wszystkich 108 poziomow; porownano inicjalizacje oraz 270000 klatek procedur stacji i prawdziwego `$6AE5` z portem TS. Kod wybiera globalny cel podczas materializacji, moze go zmieniac w trakcie zapowiedzi, dopuszcza kilka ostrzezen i cel rowny stacji wyjazdu. Sztuczne ziarna i zwolnienia slotow sa testem reguly, nie dowodem rozkladu normalnej gry. RNG czyta zmieniajaca sie pamiec C64, rowniez poza strona `$68`; jego odpowiednik w HD wymaga dalszego ustalenia. Aktualny spawner HD NIE zostal jeszcze podmieniony i jego timing pozostaje przyblizony. Szczegoly i ograniczenia: tools/TIMING_C64.md.
+
+Dalsza analiza bez zmiany zasad dzialajacej gry: odtworzono inicjalizacje RNG z dwoch odczytow VIC ($6802), rozrozniono nowe uruchomienie poziomu od resetu ekranu ($69D8) i sprawdzono 512 sterowanych stanow, 27648 wywolan. Naprawiono dekodowanie bankow $D000 w testowym CPU dla wszystkich 8 kombinacji portu 6510; urzadzenia i raster pozostaja uproszczone. Przeanalizowano oryginalna punktacje `$84C9/$9B14`: czas ×2, pozostaly licznik wypadkow ×10, dostawy ×8, plus licznik turbo; na przegranej czas i pozostaly licznik sa zerowane. Dodano izolowany model porownany z 6502 dla 384 przypadkow, ale nie podlaczono do HD: znaczenie bonusu dla nowych trybow 2×/4× i moment przechwycenia wyniku wymagaja odtworzenia, nie zgadywania. Testy komponentow, 108 plansz spawnera, A1 i build przeszly.
+
+50i13. Licznik turbo `$21–$23` podlaczony w HD do 2× i 4×: jeden punkt przy przepelnieniu tego samego akumulatora, ktory zmniejsza czas, przy wlaczonym turbo. Liczba aktywnych robotow wplywa bezposrednio, natomiast dostawy, stacje i dlugosc tras tylko posrednio. Dwa tryby HD to adaptacja: C64 omija dzielnik i ma jedno przyspieszenie zalezne od poziomu. HUD pokazuje bonus, wynik poziomu wedlug `$84C9/$9B14` (czas ×2, pozostale kolizje ×10, dostawy ×8, turbo ×1; inne zasady po przegranej). Dotychczasowe zapisane wyniki pozostawiono bez kasowania; nie sa porownywalne z nowa punktacja. 1920 przypadkow 6502/licznik HD, 384 przypadki punktacji, analiza odczytow, pauza/trainery, regresje 108 plansz i build; podstawowy interfejs 1×/2×/4× sprawdzony w przegladarce. Spawner oraz dokladna faza PAL pozostaja przyblizone. Szczegoly w TIMING_C64.md.
+
+50i14. W kodzie `$6D10/$C979` odkryto proste semafory 25↔26 i 27↔28, wczesniej ignorowane jako zwykle tory. Oryginalna plansza J2 (poziomy J2/J5/J8) zaczyna z zamknietym semaforem. Dodano jego przelaczanie, zatrzymanie na granicy, ponawianie i przejazd mimo pozniejszego zamkniecia po wjezdzie; lampka HD pokazuje stan. Test 6502 we wszystkich kierunkach i odpowiednie testy HD z kolizja z tylu, grafika/sterowanie przegladarki, tory i build. B8 przywrocono do 160 z oryginalnego DATAB zamiast dawnej poprawki 300 dla starego silnika; weryfikacja 36 plansz i 108 rekordow nie wykazuje juz roznic porownywanych danych. Pelna synchronizacja PAL i spawner nadal nie sa ukonczone.
+
+50i15. Poprawiono przejscie przez granice kroku logiki PAL wewnatrz jednej klatki HD 60 Hz: ruch i zdarzenia przed granica sa rozliczane przed zegarem/zwalnianiem rozbitych slotow, pozniejsze dopiero po tej granicy. Interpolacja zachowuje poczatek i zalamania calej klatki, bez kopiowania sprite'ow C64; pauza zamraza faze. Testy 6502 `$6AE5/$750E/$7002` dla materializacji i dostawy po obu stronach granicy, test luku i callbacku, regresje zwrotnic, kolizji, turbo, trainerow, 108 plansz oraz build i podstawowy UI. To nadal nie jest pelne 1:1: generator i zewnetrzna faza IRQ pozostaja przyblizone.
+
+50i16. Domknieto dowod zgodnosci tras oryginalu i HD dla CALEJ kampanii: wszystkie 575 tras stacji odtwarzane sa przez graf HD co do komorki, ramienia, stanu zwrotnicy i powodu zakonczenia (168 dostaw, 407 zatrzyman na zamknietej zwrotnicy, 0 `wait`). Eksporter `tools/c64_route_export.py` dostarcza teraz tabele wiringu z ROM-u (maska portow `$9A21`, ramiona laczone skryptami kafelka, drugi stan zwrotnicy z `$6D10`, semafor zamkniety/otwarty) oraz krok po kroku ruch po oryginale (wejscie, wyjscie, zdarzenie). Regresja `game/tools/c64-route-parity-test.ts` korzysta z produkcyjnej tabeli `TILE_PAIRS` (bez wlasnej kopii) i sprawdza 8640 komorek mapy, 1986 zwrotnic (1911 trojportowych + 75 czteroportowych) i 3 semafory, a nastepnie odtwarza 4060 krokow tras na grafie HD. Uruchomienie jednym poleceniem: `cd game && npm run test:routes` (esbuild z `devDependencies`, bez sieci, deterministycznie; koniec bledem przy kazdej niezgodnosci). Sprawdzone negatywnie: bledny wpis `TILE_PAIRS`, bledny stan semafora i zmiana danych zrodlowych wywracaja regresje. Rozstrzygnieta semantyka semaforow: `$1B` to ZAMKNIETY stan prostego semafora N-S, `$1C` to stan otwarty (para `$1B`/`$1C` z `$6D10`), wiec `$1B` nie jest skrzyzowaniem — w kampanii wystepuja 3 takie komorki (J2/J5/J8) i zadna trasa przez nie nie przechodzi. Rozróznienie 3- a 4-portowych jest jednoznaczne: wszystkie komorki 3-portowe maja kody `$03/$05/$07/$09/$0B/$0D/$0F/$11`, a 4-portowe wylacznie `$01`; trasa przechodzi przez `$01` wylacznie wzdluz osi E-W (W=27, E=21). Produkcjna logika gry NIE zmieniona w tym etapie. Szczegoly i adresy ROM-u: tools/C64_ROUTE_PARITY.md.
+
+50i17. Domknieto dowod zgodnosci routingu takze dla PRZEHLACZONYCH zwrotnic. Ustalono w ROM-ie, ze stan zwrotnicy to **kod kafelka w oknie mapy `$78E5`**: przełącznik w `$718B` czyta kod kliknietej komorki, bierze drugi stan z tabeli `$6D10` i przepisuje go do mapy (a nie osobna tablica stanow). Model HD (`Junction.pairings` + indeks stanu) jest wiec modelowi oryginalu rownowazny tylko wtedy, gdy oba stany kazdej zwrotnicy lacza dokladnie te same ramiona — i to jest teraz **dowod kompletny**, bo decyzja oryginalu o ramieniu wyjscia jest lokalna dla komorki, wiec trasy sa rowne w kazdej konfiguracji zwrotnic, nie tylko w poczatkowej. Eksporter `tools/c64_route_export.py` dodaje konfiguracje: `initial`, `single` (po jednym przelaczeniu na kazda zwrotnice), `all` (wszystkie przelaczone) i deterministyczna `random` (LCG, ziarno = numer poziomu) — 2313 konfiguracji i 13050 tras. Regresja ma teraz dwie warstwy: PER KOMORKA (obejście -> wyjscie musi byc identyczne w obu stanach kazdej komorki) i PER TRASA (odtworzenie wszystkich 13050 tras na grafie HD z ustawionymi stanami zwrotnic, z porownaniem komorek, ramion i powodu zakonczenia). Wynik: `route parity ok: 13050 routes in 2313 switch configurations, 8640 cells, 88530 steps, 1986 switches, 3 signals, terminals 3050 arrive / 10000 blocked`; w konfiguracji poczatkowej bez zmian 168 arrive / 407 blocked. Sprawdzone negatywnie: bledny `TILE_PAIRS`, bledny drugi stan zwrotnicy (174 raporty `state 1 wires`), bledny stan semafora `$1B`, konfiguracja nie trafiajaca do stanow HD oraz zmiana danych zrodlowych — wszystko wywraca regresje. `cd game && npm run test:routes` (bez zmian w produkcyjnej logice gry). Szczegoly: tools/C64_ROUTE_PARITY.md.
+
+50i18. Domknieto lancuch dowodu tras: interpreter z ROM-u porownany z ORYGINALNYM KODEM 6502, nie tylko z jego reimplementacja w Pythonie. Nowy `tools/c64_route_execution.py` materializuje pociag na stacji prawdziwym `$6AE5` (argument X = indeks stacji, cel z `$6C22`), przepuszcza go prawdziwym `$750E` i zapisuje indeks mapy, ktory pociag faktycznie odwiedza; pociag dostaje cel = stacja, na ktorej konczy sie trasa oracle'a (dostawa co do komorki), a trasa konczaca sie na zamknietej zwrotnicy — cel, ktorego trasa nie odwiedza. Oczekiwanie na zwrotnice (`$FD` czeka na licznik `$77`) nie zmienia trasy, wiec w walidacji jest skracane do jednego kroku (przebieg ~1 min). Wynik: **575 tras, 4060 komorek, 0 niezgodnosci** — kod oryginalu prowadzi pociag dokladnie przez komorki podane przez oracle. Regresja w repo: `cd game && npm run test:routes:execution` (esbuild, bez sieci, koniec bledem przy kazdej niezgodnosci, digest SHA-256 tras). Skutek uboczny: rozstrzygniete, ze **bufor trasy** (`$0E45` + 64*slot, wypelniany z tablicy `$C678` zaleznie od celu) **nie wplywa na trase** — oracle go nie modeluje, a mimo to zgadza sie z wykonaniem oryginalu dla kazdej stacji. Produkcjna logika gry NIE zmieniona. Szczegoly: tools/C64_ROUTE_PARITY.md.
+
+50i19. Domknieto dowod na poziomie SILNIKA: HD nie tylko buduje graf identyczny z oryginalem, ale poprowadza robota przez te same komorki co kod 6502. Nowa regresja `game/tools/c64-engine-route-test.ts` materializuje robota na stacji (`spawnRobotAt`), prowadzi go prawdziwym silnikiem (prawdziwy ruch, prawdziwa decyzja zwrotnicy z `Junction.pairings`, prawdziwa dostawa i prawdziwe odwrocenie na zlej stacji) i porownuje komorki z wykonaniem oryginalu z `tools/c64_route_execution.py`. Roznica interpretacyjna jedyna: silnik HD zatrzymuje robota PRZED zamknieta zwrotnica (na granicy komorki), a oryginal zmienia juz indeks mapy na te komorke — dlatego komorka, na ktora patrzy zatrzymany robot, nalezy do jego trasy. Wynik: **575 tras, 4060 komorek, 0 niezgodnosci** — identycznie z wynikiem kroku ROM↔oracle, wiec oba modele (graf i silnik) zgadzaja sie z oryginalem. Sprawdzone negatywnie: bledny wybor ramienia w zwrotnicy (`exitIdx` zawsze pierwsze ramię paringu) wywracaja regresje — robot zaczyna chodzic tam i z powrotem. Regresja w repo: `cd game && npm run test:routes:engine` (ok. 1 min). Produkcjna logika gry NIE zmieniona. Szczegoly: tools/C64_ROUTE_PARITY.md.
+
+50i20. Udowodniona mechanika przełączania zwrotnicy w locie - w oryginale, w oracle i w silniku HD. Oryginalny C64 czyta kod kafla ($78E5) przy kazdym kroku, dopoki pociag stoi ($75CA), wiec po przełączeniu zwrotnicy ($7183: kod partnera z $6D10 zapisany do $78E5) pociag widzi nowy stan i rusza. W HD `Engine.toggleJunction()` zmienia stan zwrotnicy i wypuszcza robota, ktory stoi przed nia (`r.to === j.vertex` -> `r.state = 'run'`). Trzy modele: (1) `tools/c64_route_execution.py --flip` - prawdziwy kod 6502 ($6AE5 + $750E + $7183), (2) `reactive_route()` w `tools/c64_route_oracle.py` - interpreter skryptow z przelaczeniem, (3) `game/tools/c64-engine-flip-test.ts` - prawdziwy silnik HD z `toggleJunction()`. Regula porownania: pociag jedzie do pierwszego zamknietego ramienia, gracz przelacza te zwrotnice (jedna zmiana na trase), porownanie obejmuje trase do ramienia, samo przelaczenie i 30 komorek po nim; pociag jadacy w kolko jest ucinany w tej samej komorce w obu modelach. Wynik: **575 tras, 9063 komorki, 407 przelaczen, 0 niezgodnosci** - wszystkie trzy modele przelaczaja te sama zwrotnice w tym samym miejscu i pociag jedzie dalej ta sama droga. Sprawdzone negatywnie: gdy `toggleJunction()` nie wypuszcza robota stojacego przed zwrotnica, trasa HD skraca sie (30 komorek zamiast 39) i regresja pada. Regresja w repo: `cd game && npm run test:routes:flip` (ok. 2 min). Produkcjna logika gry NIE zmieniona. Szczegoly: tools/C64_ROUTE_PARITY.md, tools/C64_MOVEMENT_MODEL.md.
+
+50i21. Domknieta tabela kafli oryginalu: wszystkie 256 kodow, nie tylko te z kampanii. Oryginal trzyma geometrie kafla w trzech tabelach ROM-u — maska portow (`$9A21 + kod`), tabela skryptow (`$C979 + 8*kod`, kierunek w skrypcie to kierunek JAZDY, nie ramię wejscia) i partner zwrotnicy (`$6D10 + kod`). Nowe narzędzie `tools/c64_tile_table.py` dekoduje to dla kazdego kodu i porownuje z produkcyjną tabelą HD `TILE_PAIRS`: **model HD zgadza sie z ROM-em dla kazdego kodu kafla** (18 kodow zwrotnic = 12 zwrotnic w dwoch stanach, 4 stacje `$1E`-`$21`, 2 semafory `$19/$1A` i `$1B/$1C`, proste `$13`/`$14`/`$1D`, luki `$15`-`$18`; kody `$22`+ nie sa torem). Regresja w repo: `cd game && npm run test:tiles` (używa produkcyjnej tabeli, bez własnej kopii; digest SHA-256 calej tabeli). Sprawdzone negatywnie: bledny wpis `TILE_PAIRS` wywraca regresje. Ustalono tez, ze `signal` w modelu HD to `tile >= 25 && tile <= 28` — liczby DZIESIETNE, czyli kody `$19`-`$1C`, nie szesnastkowe `$23`-`$28` (ktore nie sa torem). Zamknieto wreszcie punkt "nie wykonano pelnej tabeli 256 kodow" z modelu ruchu. Szczegoly: tools/C64_TILE_TABLE.md.
+
+50i24. Domkniety start poziomu i stan generatora w CALEJ kampanii (108 poziomow). Dotadczasowy dowód startu dotyczyl tylko A1 i A2 (`tools/c64_opening_rng_oracle.py`), a tabela bootstrapu byla sprawdzana na 108 poziomach dla dwoch bajtow rastra. Nowy oracle `tools/c64_campaign_startup_oracle.py` wykonuje dla kazdego z 108 poziomow i kazdego z 256 dolnych bajtow rastra PRAWDZIWAProcedure oryginalu: seeding `$6802` (`$D012` -> `$5A`/`$58`, `$D011` -> `$5B`), start poziomu (`$69D8` -> `$6A29` -> `$7856` -> `$7321`), liczniki stacji `$6A76` oraz harmonogram `$6AB3` az do pierwszego ostrzezenia stacji (raz z perturbed run, zeby pierwsze losowanie bylo widoczne dla kazdego bajtu rastra, i natural run dla 32 bajtow na poziom). Wynik: **108 poziomow x 256 bajtow rastra = 27 648 przypadkow**, w kazdym zgodne sa liczniki stacji, wskaznik `$58/$59`, `$5A`, `$5B`, bajty programu odczytane z `$6800+seed` oraz pierwsze losowanie generatora (bajt ^ `$5A` ^ `$5B`, potem `|$80` do licznika ostrzezenia). Regresja `game/tools/c64-campaign-startup-test.ts` porownuje to z produkcyjnym `sourceBootstrapCounters()`, `C64Random` i statycznym zrzutem RNG, sprawdza tez naturalne (nieperturbowane) pierwsze ostrzezenie na 3456 przypadkach (32 bajty rastra na poziom) przez produkcyjny `C64Spawner` (stacja, wylosowany licznik, cel i liczba tickow logiki), a dla 216 przypadkow (2 najszybsze bajty rastra na poziom) tez z prawdziwym `Engine`: produkcyjny silnik odtwarza pierwsze ostrzezenie stacji, jego numer i wylosowany licznik. Nowy fakt: **sciezka odczytu RNG `$6800-$6BFF` jest bajt w bajt identyczna dla wszystkich 108 poziomow**, wiec jedna tabela bootstrapu opisuje cala kampanie; liczniki startowe zaleza wylacznie od (bajt rastra, bajt kontrolny, liczba stacji). Drugi nowy fakt: wskaznik generatora jest zerowany przy kazdym starcie poziomu, a w ciagu poziomu przesuwa sie o jeden na losowanie; poziom moze stworzyc najwyzej `zamowienia + maxRobotow` pociagow (jedno losowanie na ostrzezenie i jedno na dwa zderzone pociagi), wiec wskaznik nie wychodzi poza `$6943` przy maksymalnym ziarnie `$FF` — **statyczny zrzut RNG `$6800-$71FF` pokrywa w calosci sciezke odczytu kazdego poziomu kampanii** (obserwowany zakres `$6802-$690C`). Regresja liczy to ograniczenie z danych poziomow i pilnuje go. Wniosek: **w normalnym poziomie generator czyta wylacznie pamiec programu** (`$6B93` to pierwszy bajt zmieniany w trakcie gry, a wskaznik go nie osiaga), wiec zrzut RNG HD jest dokladny dla calej kampanii, a model zywych pol ma znaczenie tylko dla sztucznie ustawionego wskaznika w testach kontrolowanych. Sprawdzone negatywnie: przesuniecie tabeli bootstrapu, zmiana `$5A` o jeden w `Engine` i przesuniecie zrzutu RNG wywracaja regresje. Dodatkowo: przejscie kampanii (kolejny poziom na tej samej maszynie) **reseeduje generator** i przebudowuje liczniki stacji — 107 przejsc potwierdzonych (poziom 108 nie ma nastepnika). Produkcyjna logika gry NIE zmieniona. Regresja w repo: `cd game && npm run test:startup` (ok. 1.5 min). Szczegoly: `tools/TIMING_C64.md`, `tools/C64_RASTER_MEMORY_AUDIT.md`.
+
+50i30. Domkniete dwa ostatnie punkty modelu ruchu: **bufor trasy** i **flaga `$3E`**, oraz policzony bilans pierwotnych zalozen. (`50i24` w tym dzienniku to wpis historyczny, nie wersja produktu — aktualny build to `50i29`.) Graf sterowania `tools/c64_cfg.py` obejmuje teraz `$6000-$CFFF` (1912 instrukcji, 0 nieznanych skokow), bo `$C875` jest osiagalne z IRQ. Audyt `tools/c64_route_buffer_audit.py` wykonuje prawdziwy 6502 dla **wszystkich 108 poziomow i 575 tras** i loguje kazdy dostep do regionu `$0E40-$0FFF`: **0 odczytow, 35 526 zapisow**. Zapisy pochodza wylacznie z `$6B61` (`$6B50`, wypelnienie przy materializacji z tabeli `$C678` przez wskaznik `$5C/$5D` z tabel `$6B85/$6B8C`, bajty XOR `$FF`) i `$754D` (`$7540`, czyszczenie co 80 tickow logiki). W osiagalnym kodzie nie ma **zadnego** odczytu regionu adresowanego bezwzglednie. Odczyty przez `$5C/$5D` w `$C88B-$C96C` naleza do `$C875`, ktora kopiuje 64-bajtowy rekord pociagu z szablonu `$0D00` do slotu `$0E40+64*slot`: tam `$5C/$5D` jest ZRODLEM kopii, a `$5E/$5F` CELEM, wiec te odczyty nie dotycza bufora. Wniosek: **oryginal zapisuje bufor trasy i nigdy go nie czyta** — pole jest martwe albo przeznaczone dla obrazu/wersji, ktora go uzywa. Flaga `$3E` ma dokladnie jedno miejsce odczytu (`$753A`) i jedno zapisu (`$6A6A`); przy `$3E=1` (98 poziomow) `$7540` nie zeruje bufora, przy `$3E=0` (10 poziomow: 79-81, 88-90, 97-99, 107) zeruje. Skoro bufor nie jest czytany, `$3E` nie zmienia zachowania gry. Domknieta tez klasyfikacja **138 roznic** `unpacked_game.bin` ↔ `depack(0)`: 14 zakresow, wszystkie przypisane (zerowa strona i stos BASIC po `LOAD`, bufor parametrow loadera `$CF60` w `$00AE/$00F6/$00FD`, bufor `$1A`↔zera w `$7CCE`, skasowany driver `$B500-$B53F`, trzy bajty tablicy `$B682/$B692/$B693`) — `tools/C64_IMAGE_DIFF.md`. Policzone pierwotne zalozenia: **11 rozstrzygnietych, 4 czesciowe, 3 otwarte (18 razem)** — `tools/C64_ZALOZENIA.md`; jedyny otwarty checkbox README odpowiada pozycji "timing ruchu 1:1", nie calej liscie. Nowa regresja `cd game && npm run test:buffer` (575 tras, 35 526 zapisow, 0 odczytow, exact write PCs `$6B61/$754D`, jedno miejsce odczytu flagi `$753A`). Produkcyjna logika gry NIE zmieniona.
+
+50i31. Rozstrzygniete `$6F1F: JSR $EA87` i wykluczone trzy hipotezy: depacker kafli w KERNAL-u, illegal opcody i trick rastrowy. Ustalenia: (1) **`unpacked_game.bin` nie jest zrzutem z ROM-ami** — to plik 64 KB, w ktorym takze `$A000`-`$FFFF` to dane gry; kontrola sygnatur: `$A009` != `CBM BASIC`, `$E000` != `9B D0`, `$8004` != `CBM80`. Kod gry pod `$6F1B` robi `LDA #$37 / STA $01` (mapuje KERNAL), `JSR $EA87`, potem `LDA #$35 / STA $01` (RAM pod `$E000` z powrotem), wiec na prawdziwym C64 wywolanie trafia w ROM, a `$EA87` to `JMP $E4CE` = **`UDTIM`** (aktualizacja zegara `TI`/`TI$`). (2) Nasz emulator `tools/emu6502.py` ma poprawne bankowanie portu `$01` — przy `$37` czyta ROM, przy `$35` RAM, wiec wczesniejsza diagnoza "emulator czyta dane gry pod `$EA87`" byla BLEDNA. Emulator ma jednak `kernal = bytearray([0x60])*0x2000`, czyli **stub RTS pod kazdym adresem**; `UDTIM` nie inkrementuje `TI`. (3) Sprawdzono, czy to ma znaczenie: **wszystkie 21 dostepow do `$A0-$A2` w osiagalnym kodzie jest w trybie `zp,X`** (`$95`, `$B5`, `$B4`, `$F6`, `$75`), **ani jednego w zwyklym zeropage** — to nie zegar `TI`, a wlasna tablica per slot pociagu, o kroku 4 bajty (potwierdza to istniejacy `c.mem[0x6CA6 + c.mem[0xA2 + 4*slot]]`). Wiec stub `UDTIM` **nie wplywa na gre**. Zakres `X` sprawdzony: `$6A07 LDX $1B` i `$6B2F LDA $69/ASL/ASL/TAX` moglyby wyjsc poza zeropage, ale oba zrodla sa zerowe po inicjalizacji na wszystkich badanych poziomach. (4) **Illegal opcody nie wystepuja**: dekoder `tools/dis6502.py` ma 151 udokumentowanych opcodow, CFG dekoduje 1912 instrukcji w 0 nieznanych skokow. (5) **Trick rastrowy nie wystepuje**: w calym osiagalnym kodzie jest 5 dostepow do VIC — `$6A1C STA $D018` i `$6A21 STA $D016` (inicjalizacja raz na poziom), `$6E23 INC $D019` (ack), `$6E28 STA $D012` (stala linia przerwania), `$7897 STA $D01A` (WYLACZENIE przerwania rastrowego) — i **zero dostepow do `$D011`**, wiec nie ma border-lines, FLI ani migajacych pasow; jest jedno przerwanie na klatke w stalej linii. (6) Poza `UDTIM` gra wola KERNAL tylko przy ladowaniu: `$78A4 SETNAM`, `$78AD SETLFS`, `$CFB5 SETLFS`, `$CFBA LOAD` — zadne w petli gry. Nowa regresja `python3 tools/c64_kernal_audit.py` pilnuje czterech rzeczy (0 dostepow `TI` w zwyklym zeropage, 151 opcodow i 0 nieznanych skokow, dokladnie 5 wywolan KERNAL-a, 0 dostepow `$D011` i 5 dostepow VIC). Sprawdzona negatywnie: dopisanie trybu `$B4` wykrywa `$755B`/`$75CA`, dopisanie zapisu `$D011` wykrywa rzekomy raster-split. **Prawdziwy depacker kafli to `$B500`-`$B680`** z entry `$B500`-`$B53F` skasowanym w dumpach (`tools/C64_IMAGE_DIFF.md`, zakresy 10-12), a nie `$EA87`. Bilans zalozen zaktualizowany: pozycja 17 zamknieta jako 11a, **12 rozstrzygnietych / 4 czesciowe / 2 otwarte**. Produkcyjna logika gry NIE zmieniona.
+
+50i32. Domkniete trzy pozycje bilansu zalozen: faza IRQ, wlasny wektor przerwania i `$6F61 JSR $8003`; dodatkowo policzony realny zakres zgodnosci `Engine` ze `C64Core` i z 6502. Ustalenia: (1) **Wektor IRQ jest ustawiany dynamicznie i gra ma DWA handlery.** `$6845` laduje `#$BE`/`#$6D` do `$FFFE/$FFFF` -> `$6DBE` (wlasciwy IRQ gry), a `$7885` laduje `$A4`/`#$68` -> `$68A4`, ktory jest **golym `RTI`** (uzywany tylko przy `SEI` na ekranie koncowym). `$68A5` (bajt za `RTI`) przywraca `$6DBE` i robi `CLI` — to soft-reset przerwania. Gra NIE uzywa standardowego wektora `$0314/$0315`; pisze wlasny `$0318/$0319`, ale KERNAL go nie czyta — czyta `$FFFE`. (2) **Faza IRQ nie zmienia wyniku gry.** `Engine.step()` tnie krok na OBU osiach (`clockTickElapsed` dla logiki 50/`$6C17` Hz, `videoFrameElapsed` dla wideo 50 Hz) przez `Math.min`, wiec zdarzenia po obu stronach granicy trafiaja na wlasciwa strone. Nieodtworzone zostaje tylko fazowe przesuniecie startu obu osi, ktore przesuwa WSZYSTKIE zdarzenia o ta sama stala i nie zmienia ich wzglednej kolejnosci. (3) **`$6F61 JSR $8003` to pulapka dekodowania, ktora sam wprowadzilem.** `$8003` NIE jest granica instrukcji — to srodek `$8000 LDX #$D5`; dekodowanie od `$8003` daje `CMP $85,X`/`STX $0318`/`STY $0319`/`STX $FFFA`/`STY $FFFB`, czyli zapis smieci do wektorow. Sciezka wymaga klawisza 'T' (`$54`) ORAZ `$20 != 0`; wtedy `$6F5E LDX $785F` **nadpisuje** X wartoscia z pamieci (tabela `$6A6D[$13]`, wartosci 0/80/160 — nigdy `$54`), a `JSR $8003` zapisuje do `$0318/$0319` i `$FFFA/$FFFB` bajt `$00`/`$50`/`$A0`. **Wektor roboczy `$FFFE` zostaje nietkniety**, wiec gra dziala dalej: to martwy kod z poprzedniej wersji programu. (4) **`$FE` jest w pelni zaimplementowane** w `c64Motion.ts` (`arrivedAtDestination`, zla stacja -> `$75AB` kontynuuje skrypt) — poprzednia notatka w `TIMING_C64.md` byla nieaktualna. (5) **`C64Core` istnieje i jest wierny** (7800 klatek wobec 6502, 12 klikow), ale **nie jest podlaczony do `Engine`** — to realna, swiadoma luka produktowa. Nowe regresje: `python3 tools/c64_irq_frame.py` (wektor `$6DBE`, `$68A4`=RTI, `$8003` jako srodek instrukcji, `$785F` != `$54`, pulapka nie dotyka `$FFFE`, `Engine` ma rozciecie osi) oraz `npm run test:engine:core` (trojstronne porownanie `Engine`/`C64Core`/6502 na tej samej pamieci: scheduler zgodny do klatki 1239/913/873 z 2600, dalej granica ruchu). `npm run test:core` dodane jako staly skrypt (wczesniej test istnial, ale nie byl w `package.json`). Sprawdzone negatywnie: podmiana wektora roboczego na pulapke, przesuniecie timera o 1 (wykryte na klatce 0), dopisanie trybu `$B4` (wykrywa `$755B`/`$75CA`), sfabrykowany zapis `$D011`. Bilans zalozen: **14 rozstrzygnietych / 4 czesciowe / 2 otwarte (20 pozycji)**, z czego 18 ma dowod w regresji. Produkcyjna logika gry NIE zmieniona.
+
+50i33. Dwie poprawki do wlasnych ustalen z 50i32 i twardy dowod, ze produkt jest samodzielny. (1) **Klawisz 'T' NIE jest turbo — i turbo nie istnieje w oryginale.** W 50i32 napisalem, ze sciezka `$6F5A` to "martwy kod z poprzedniej wersji" — to bylo BLEDNE, sciezka jest zywa. Robi: `$6F68 LDA $725C / STA $D00E` (sprite 7 X), `$6F6E LDA $7266 / STA $D00F`, `$6F74 LDA #$0E / STA $07FF`, `$6F79 LDA #$FF / STA $D017` (Y-EXPAND), a potem **petla czasowa**: `LDA #$00 / STA $68DE / STA $68DF` + `DEC $68DE / BNE` + `DEC $68DF / BNE` = 255 x 255 = **65 025 iteracji**. `$68DE/$68DF` to **dwa bajty `$00` w paddingu** pod `$68DB JMP $6852`, przed procedura `$68E0` — kod zapisuje tam zera (czyli to, co juz jest) i uzywa ich jako **licznikow petli**. To NIE jest samomodyfikujacy sie kod i NIE sa to instrukcje w srodku (poprzednia diagnoza "srodek LDX #$D5" dotyczyla tylko `JSR $8003`). Efekt: 65 tys. iteracji bez przerwan = ok. 0,15-0,3 s zablokowanego CPU, gra **zwalnia**, nie przyspiesza. **Dowod, ze turbo nie istnieje:** `$6C17` (dzielnik logiki) jest zapisywany **tylko raz**, w `$6A5B` przy starcie poziomu; petla IRQ `$6E05 DEC $3F / BNE` dzieli stala wartoscia; zaden klawisz nie dotyka `$6C17` ani `$3F`. Klawisze oryginalu: `'?'` ($03) -> `$6F44 LDA #$10 / STA $1E` = flaga konca gry; `'P'` ($50) -> `$6F4D` przelacza `$D015` (sprite enable); `'T'` ($54) -> efekty + delay. (2) **Produkt jest samodzielny — emulator NIE jest podlaczony i nigdy nie byl.** Twarde dowody: `grep -rn "emu6502|spawnSync" game/src/` = **0 trafien**; `grep -c emu6502 game/dist/assets/*.js` = **0**; `game/tsconfig.json` ma `"exclude": ["tools"]`; bundle produkcyjny to 341 KB. `game/src/` nie importuje ani jednego pliku spoza `game/src/`; jedyne trafienie na "6502" w `src/` to komentarz. Podzial: `tools/` = warsztat (Python, emulator, orakle — nie wchodzi do builda), `game/src/` = produkt (TS/React/Canvas, nie wie ze emulator istnieje), `game/tools/` = testy porownawcze (dev only). To celowa architektura: podlaczony emulator wymusilby 50 Hz i sprite'y C64, czyli **wolniej i brzydziej** niz obecny remake 60 Hz z interpolacja. (3) **Turbo w produkcie jest swiadomym dodatkiem**, nie portem — dziala przez `useGameLoop.ts: pace = engine.speedMultiplier`, `acc += dt*pace`, limit 8 tickow na klatke i interpolacja `alpha`. Przy 60 fps i turbo 2x/4x potrzebne sa 2/4 ticki (limit 8 = zapas). Na 20 fps z turbo 4x limit obcina tempo do ok. 2,7x — celowo: wolniejsze turbo zamiast teleportacji robotow. Nowa regresja `npm run test:product` (60 plikow `src/`, zakaz importu `emu6502`/`spawnSync`/`child_process`, `exclude: tools` w tsconfig, kontrola `speedMultiplier`/`tickN < 8`/`alpha` w petli). Sprawdzona negatywnie: dodanie `import {spawnSync} from 'node:child_process'` do `Engine.ts` wywraca test. Rozszerzona regresja `tools/c64_irq_frame.py`: wymaga dokladnie jednego zapisu `$6C17` (w `$6A5B`), `$68DE/$68DF` = 0, `$6F7B` = `STA $D017`, `$6F86` = `DEC $68DE`; sprawdzona negatywnie dopisaniem `$6F5A` jako zapisu dzielnika. Bilans: **16 rozstrzygnietych / 4 czesciowe / 2 otwarte (22 pozycje)**, 20 z regresja. Produkcyjna logika gry NIE zmieniona.
+
+50i34. **RETRAKCJA: turbo JEST w oryginale.** Uzytkownik mial racje — film `HJWVfvfeW5M` pokazuje, ze trzymanie przycisku przyspiesza pociag. W 50i33 napisalem "turbo nie istnieje", bo sprawdzilem tylko **zapisy** do dzielnika `$6C17` (jest tylko `$6A5B`). To bylo niepelne: turbo **nie zmienia dzielnika, tylko warunkowo omija `DEC $3F`**. (1) **Mechanizm.** W handlerze IRQ, tuz przed krokiem logiki: `$6DF5 LDA $53 / BEQ $6E05` -> `$6DF9 LDA $37 / BEQ $6E05` -> `$6DFD LDA #$50 / STA $7D08` -> `$6E02 JMP $6E09`, ktory **przeskakuje `$6E05 DEC $3F`**. Skutek: krok logiki co **kazda** klatke 50 Hz zamiast co `$6C17` (2-5 w kampanii) = **2-5x szybciej**. `$53` to trzymany przycisk ognia (`$6E44 LDA $DC00 / AND #$10`, active low, ustawia `$53` = `$FF` lub `$00`). `$37` to **bramka turbo**: `$7185 STA $37` z A=0 **bezwarunkowo** przy kazdym kliknieciu, potem `$7191 BEQ $71A0` — jesli klikniecie **nie** trafilo w zwrotnice, `$71A0 LDA #$FF / STA $37` otwiera bramke; jesli trafilo, `JMP $7465` i `$37` **zostaje 0**. Czyli **klikniecie w zwrotnice zamyka turbo** i wraca ono dopiero po kliknieciu obok. (2) **Dowod na prawdziwym 6502.** Nowy `tools/c64_turbo_gate_oracle.py` startuje poziom prawdziwym `prepare`, wstrzykuje `keyval` dla `$DC00`, wykonuje prawdziwy handler `$6DBE` i liczy wejscia do `$6E09`. 24 kombinacje (6 dzielnikow x 2 przycisk x 2 bramka): turbo daje **48 krokow w 48 klatkach** (dzielnik 6: 8 -> 48, **6x**), a bez ktoregokolwiek z warunkow zostaje 8. Wszystkie 24 zgodne z oczekiwaniem. **Uwaga metodyczna:** `$DC00` w emulatorze zwraca `keyval` — proba ustawienia `$53` bezposrednio nie dziala, bo `$6E44` nadpisuje `$53` w kazdym IRQ. (3) **Produkt byl juz wierny.** `TurboGate` (`pointerInput.ts:79`) modeluje `$37` (`switchChanged()` -> zamknieta, `turboPressed()` -> otwarta), `c64TurboMultiplier` (`Engine.ts`) daje mnoznik, `App.tsx` mapuje **prawy przycisk = turbo, lewy = zwrotnica**. Nowa regresja `npm run test:turbo:gate` porownuje model TS z oraklem 6502 na tych samych 24 kombinacjach — **24/24**. (4) **Poprawiony realny blad w `c64TurboMultiplier`.** Stara wersja `tick > 0 ? Math.round(tick*100) : 2` zwracala **2** dla `tick = 0`, choc dzielnik 0 oznacza juz tempo 1 tick/klatke (turbo), wiec powinna zwracac **1**. Kampania dzielnika 0 nie uzywa (`$6C17` = 2/3/4/5, sprawdzone 108 poziomow), wiec blad byl teoretyczny — ale poprawiony na `divider >= 1 ? divider : 1`. (5) **Dokumentacja naprawiona.** `C64_IRQ_FRAME.md`: sekcja "turbo nie istnieje" **usunieta** i zastepiona pelnym mechanizmem z tabela dowodu; `C64_ZALOZENIA.md` wiersz 11d przepisany ("turbo istnieje, T to nie turbo"); `c64_irq_frame.py` dostal asercje `$6DF5`/`$6DF9`/`$6E02`/`$6E05`/`$6E44`/`$6E47`/`$7185`/`$71A2`/`$7191` i raportuje `turboBypass`/`turboGateCloses`/`turboGateOpens`. Nowe skrypty `test:turbo:rate`/`test:turbo:engine`/`test:pointer` (wczesniej istnialy, ale nie byly w `package.json`). **Weryfikacja:** 14/14 testow `npm run test:*` zielonych, `tsc --noEmit` czysty, build 340,84 kB. Testy negatywne: odwrocenie `$6DFB` (BEQ->BNE) i podmiana `$7185` (STA->LDA) — oba lapane. Bilans bez zmian: **16 rozstrzygnietych / 4 czesciowe / 2 otwarte (22 pozycje)**, ale 11d ma teraz **twardy dowod wykonawczy**, nie tylko statyczny. Zmiana w produkcie: jedna linia `c64TurboMultiplier` (poprawka brzegowa), reszta to dowody i dokumentacja.
+
+50i35. **Wszystkie dowody sa teraz uruchamialne, a pozycja 12 (timing 1:1) domknieta.** (1) **Odkrycie strukturalne: druga bajt skryptu kafla NIE jest opoznieniem ruchu.** Repozytorium mialo ~90 regresji w `game/tools/`, ale tylko **14** bylo w `package.json` — reszta dowodow nigdy nie byla uruchamiana. Teraz: `npm run test:all` (runner `game/tools/run-all-tests.sh`) odpala **92 testy TS**, a `python3 tools/run_all_regressions.py` odpala **18 orakli 6502**. Oba zielone: **92/92 i 18/18**. Szesc testow (`depot`, `four-way-ghost`, `spawn-protection`, `station-platform`, `switch-marker`, `track-bed`) padalo **tylko** dlatego, ze esbuild wciagal `@napi-rs/canvas` i nie rozwiazywal natywnego bindu — z `--external:@napi-rs/canvas` (teraz w kazdym skrypcie) przechodza. (2) **Timing kafla.** Drugi bajt skryptu wygladal jak opoznienie ruchu (kafel 4: `$2A $29 $29 $28 $27 $26` — ladna akceleracja) i bilans wymienial go jako brakujacy element. **To nie opoznienie:** `$7053` (jedyne wywolanie rutyny ruchu, z `$6E17`) chodzi **raz na tick logiki**, a `$7613`..`$7628` przechodza bity kierunku **po jednym pikselu na tick**, nic nie czekajac na `$70,X`. Prawdziwy handler: kafel 1 = **24 ruchy w 24 tickach**, kafel 4 = **15 w 15**. Bajt trafia do `$70,X` przez `$7631` jako **numer klatki animacji**. (3) **Nowy `tools/c64_tile_trace_oracle.py`** zapisuje **pelny slad pozycji per tick** dla 48 otwartych wejsc kafli: prosta = **24 ticki, 24 px na jednej osi, 0 ukośnych**, luk = **15 tickow, 12 px na os, 9 tickow ukośnych, 24 px Manhattan**, max krok **1 px**. Luk pokonuje te sama komorke w 15 tickach dzieki **dziewieciu krokom ukośnym** — dlatego w oryginale luki sa szybsze od prostych. HD renderuje gladki luk zamiast schodka, wiec pozycja piksela per tick sie rozni, ale **liczba tickow, odleglosc i brak skokow sie zgadzaja**. (4) **Nowy `game/tools/c64-tile-trace-test.ts`** (`npm run test:c64:tile-trace`) sprawdza to i **test negatywny dziala**: zmiana `C64_CURVE_TICKS` z 15 na 16 wywraca test na pierwszym wejsciu luku. (5) **README: checkbox 12 zaznaczony** (byl jedynym otwartym) + dopisane turbo i oba runnery. Bilans: **16 rozstrzygnietych / 4 czesciowe / 2 otwarte**, ale pozycja 12 ma teraz dowod wykonawczy zamiast „36,7 ms roznicy". **Gra zbudowana i odpalona** na `:5180` (HTTP 200, „LOCOBOTS"). Produkcyjna logika gry niezmieniona.
+
+50i36. **Widoczny numer 50i29 nie odpowiadal kodowi.** `game/src/game/build.ts` i `game/public/build.json` nadal mialy 50i29 mimo zmian opisanych do 50i35; rootowy `build.json` byl rowniez stary (11:52), bo build gry nie kopiowal sie do rootu automatycznie. Dodano `game/tools/stamp-build.mjs`, lifecycle `prebuild` oraz wywolanie stempla w `game/scripts/build.mjs`: przed zwyklym buildem i buildami platform numer jest brany z najnowszego wpisu `tools/STATUS.md` i synchronizowany w TS oraz JSON. `tools/sync_root_build.sh` zaktualizuje takze lokalny root/PWA. Zrzut pelnej klatki silnika A1 (`renderFrame`, nie atrapa): plansza ma 240x192, tory, zwrotnice i stacje sie rysuja; ten zrzut potwierdza, ze mozna uruchomic aktualny renderer w smoke QA, ale **nie dowodzi zgodnosci estetycznej 1:1 z C64**. Uzytkownik zglasza rozjechana grafike/pajeczyny; tego nie wolno zamknac zielonym testem logiki ani uznac za naprawione bez wzrokowego porownania obrazu z oryginalem. Podglad gry ma byc uruchamialny bezpośrednio w przegladarce Arena.
+
+50i37. Naprawiono wizualny blad zgłoszony po pierwszym podgladzie C64 AUTHENTIC. Przyczyna nie byla jedynie skalowaniem: ekstraktor przypisywal sloty DATA do nazw plansz wprost, choc gry A i J maja odwrócone sloty Brett 1/3; atlas nie zawieral partnerow zwrotnic nieobecnych w stanie poczatkowym; renderer probowal traktowac graficzne indeksy `level.tiles` jak kody logiczne ROM-u; a obraz planszy uzywal pierwszej znalezionej palety kafla zamiast 9 par z color RAM konkretnego pola. Poprawiono mapowanie plansz przez walidacje wszystkich 80 kodow, wygenerowano oba stany switch tiles z lokalna paleta oryginalnego pola i per-planszowe overlaye, a renderer naklada teraz switch wedlug pozycji w grafie, nie ID kafla graficznego. `extract_tiles.py` odtworzyl wszystkie 36 map i potwierdzil 80/80 wierszy bitmapy z oryginalnym atlasem na kazdym capture. Test `npm run test:c64:graphics` sprawdza zgodnosc nazw/map, overlayow zwrotnic na wszystkich polach grafu, komplet obu stanow, 36 plansz, 6 atlasow, 12 glifow i palete. Build ID przesuniety na 50i37, zeby aktualizacja przegladarki nie zostala ukryta pod poprzednim numerem. Zostaje niezmieniona rozdzielczosc kolorow C64: 24x24 tile sklada sie z 3x3 znakow 8x8; to jest oryginalna granularnosc bitmap/color-RAM, nie dodatkowa siatka dodana przez renderer.
+
+50i38. Korekta na podstawie zrzutu użytkownika: poprzedni ekstraktor odczytywał oryginalny tryb **multicolor bitmap** (`$D016=$D8`) tak, jakby był hires — jeden bit na piksel i tylko pary z screen RAM — co tworzyło sztuczne 3×3 kwadraty i błędne kolory. Do emulatora przechwytywania dodano color RAM `$D800-$DBFF` oraz rejestry VIC; dekoder używa teraz par bitów (4 kolory: `$D021`, oba nibble screen RAM, color RAM) i podwaja poziomy piksel w poziomie zgodnie z VIC. Poprawiono też fałszywą walidację indeksu: poprzedni test porównywał kopię bitmapy z atlasem już nadpisanym przez grę i pomijał stride 13; teraz dla każdej z 80 komórek planszy sprawdza `slot=13*r+c`, ID względem źródłowego DATA oraz piksele względem niezmienionego `SHAPES` (tile 0 osobno, bo `$6998` wypełnia go `$FF`). Dla wszystkich 36 plansz 80/80 prawdziwych komórek przechodzi, a render kafel-po-kaflu jest bajtowo identyczny z pełnym renderem 6502 bitmapy. Asset planszy jest teraz pełnym ekranem 320×200: oryginalne 240×192 pola gry, 80-pikselowy prawy pas z napisem LOCOMOTION i dolny wiersz. Ten pas trafia także jako grafika do istniejącej strony WYNIKI, tylko przy ustawieniu C64; menu C64 nie jest dodane ani zastąpione. `switch` overlaye skalowane są nearest-neighbor, bez blur. Pliki `HIGH-SCORE GAME*.PRG` to rekordy wyników ładowane do `$8B56` i kopiowane do `$8B75`, nie osobne bitmapy; pozostaje sprawdzić, czy oryginalny ekran hiscore ma jeszcze osobne elementy graficzne. Korekta: wcześniejsze wnioskowanie o pociągach było błędne — `$6AE5` wpisuje wyłącznie glif celu w zarezerwowany prawy bajt sprite’a 24×21; to nie dowodzi braku sylwetki. Sylwetkę buduje osobna ścieżka VIC i trzeba ją odnaleźć w źródle.
+
+50i39. Odnaleziono i podłączono oryginalny sprite pociągu: `$71AF` wybiera ramkę `$20`; `$C817/$C82F` wskazuje źródło `$0800`, a `$C875` przenosi do aktywnego bloku `$0E40` tylko dwa bajty z każdego 3-bajtowego wiersza (pozostawia trzeci bajt dla glifu `$6AE5`). Odtworzony korpus z 63 bajtów nie jest więc dosłownym śladem wszystkich zapisów wykonywanych przez `$C875`. `$6AE5` niezależnie wpisuje literę celu do prawego bajtu górnych sześciu wierszy, nad korpusem po prawej. `tools/c64_train_sprite_oracle.py` wykonuje oryginalne `$6AE5/$71AF/$C875` dla wszystkich **108 poziomów**; źródłowy korpus jest identyczny na całej kampanii i zapisany w `game/src/data/c64TrainSprite.json` (63 bajty 24×21). Renderer dekoduje 2-bitowe piksele VIC, rysuje osobną literę w prawym górnym rogu i używa rotacji kolorów z `$6B93-$6B9F`, zachowanej per materializacja przez `sourceSpawnCount`. `npm run test:c64:graphics` porównuje korpus z wykonaniem 6502 na 108 poziomach, wszystkie 12 glyphów oraz próbki pikseli; build 50i39 przechodzi. Podgląd HTTP na `:5179` zwraca 200; nie wykonano jeszcze wzrokowej kontroli pełnej sceny w przeglądarce. Hiscore osobno nadal nierozstrzygnięty.
+
+50i40. Kontynuacja PR #7 (weryfikacja produktu nadal niepelna): menu nie pokazuje juz „PROJEKT FANOWSKI”, a ekran tekstowych slajdow zastapiono opcjonalnym ekranem C64 odtworzonym z dostarczonego zrzutu tytulowego; to nie jest jeszcze port animowanego oryginalnego intro z logika jak w wozzle-c64 i nie zamyka tego wymagania. Logo UI pochodzi teraz z kadru oryginalnego ekranu, nie z odrzuconego pionowego cropu. Sprite pociagu pozostaje pionowy na torach N/S i jest obracany pikselowo (bez interpolacji) na torach E/W; test bounds/parity i `npm run test:c64:graphics` przechodza. Build TS/Vite przechodzi. Nie potwierdzono wzrokowo pelnej sceny w przegladarce. Oznaczenia/liczby stacji, zgodnosc HUD, czarne krawedzie, palety Authentic/CRT i pelny port intro wymagaja dalszej walidacji; nie deklarowac ich jako naprawione.
+
+## SESJA 2026-12-08 (kont.) — weryfikacja HUD/menu + obrót źródłowej lokomotywy
+- **Pełny ekran startowy poziomu A1 odzyskany z poprawnej inicjalizacji**: `tools/c64_startup_order.py` + init `$6909` z wstrzykniętym DATA A i SHAPES1 kończy się po 61 710 instrukcjach. Zrzut `/tmp/c64-full-init-A1.png` pokazuje planszę i boczny panel tytułowy, ale to NIE jest żadna z trzech oryginalnych stron menu.
+- **Ślady menu potwierdzone w kodzie**: `$8A96` „SPIEL”, `$8AAB` „EDITOR”, `$8AC1` „SPIEL-AUSWAHL”, `$8AE7` „START”, `$8AFA` „HISCORES”; dalej `$8C52` „EDITOR-HAUPTMENÜ”, `$8C78` „BRETT EDITOR”, `$8C8B` „BRETTER TEST”, `$8C9E` „PARAMETER”, `$8CB1` „SPEICHERN”. Nadal brak zweryfikowanej rekonstrukcji trzech ekranów menu z właściwym układem i fontem.
+- `unpack_intro.py` był zatrzymany po >125M sondach PC krążących w loader-loop `$0F83-$15AB`; nie uzyskał ekranu menu. Nie traktować tego przebiegu jako wyniku; nowa ścieżka musi emulować loader poprawnie zamiast dłużej sondować.
+- Render pociągu zmieniono z wyboru najbliższej klatki (widoczne skoki 5–15°) na płynny obrót oryginalnej klatki `$20` wzdłuż wektora stycznej. Test renderingu potwierdza, że różnica obrazu dla 1° jest mniejsza od zmiany dla 47°; pełny zestaw oryginalnych klatek `$20-$33` nadal jest zachowany i sprawdzany z oracle.
+- W C64-mode dodano podpisy stacji A-L z oryginalnych glifów `$6AE5`; umieszczane na zewnętrznej stronie końcówki toru.
+- **HUD nadal niezakończony**: `game/src/game/render/c64Hud.ts` wciąż rysuje ręcznie wymyślone cyfry. Referencyjny aktywny zrzut `/tmp/source-live-screen.png` pokazuje 05 (biały), 10 (cyjan), 000 (żółty); próbki 0/1/5 z renderu nie wystarczają na font 0-9 ani nie dowodzą ekstrakcji tabeli znaków z plików źródłowych. Nie przedstawiać fontu HUD jako oryginalnego.
+
+2026-12-08 — dalszy audyt śladu pociągu: skorygowano mylne mapowanie źródła klatki. `$C817/$C82F` daje dla `$20` źródło `$0800`; `$C867/$C86E` kieruje `$C875` do aktywnego `$0E40`; wskaźnik VIC `$39` wskazuje ten blok. `$C875` zapisuje tylko bajty 0 i 1 każdego 3-bajtowego wiersza (42 zapisy), pozostawiając trzeci bajt; `$6AE5` wpisuje glif pod `$0E45 + 3*n`. Nowe `tools/c64_vic_train_raster_audit.py` wykonuje A1 B→A, przechwytuje VIC i dekoduje 320×200 bitmapę/screen RAM/Color RAM oraz sprite. Samo `c64_startup_order.prepare()` pomija źródłowy wybór/ładowanie SHAPES i różni 3 znaki 8×8 w ekranie/bitmapie/Color RAM od `extract_tiles.clean_capture(0,2)`; audyt łączy zweryfikowaną mapę ruchu z prawdziwym A1 capture, a jego bitmapa zgadza się z `board_A1.png` co do 0 pikseli RGB. Dla trzech kolejnych północnych póz `$20` (Y=145/144/143) obecne dekodowanie **korpusu, z pominięciem zarezerwowanej kolumny glifu**, różni się od live VIC o 0 pikseli; kompozyt bitmapa+korpus ma 0 różnic. Zapisów `$6AE5` do kolumny glifu narzędzie nie używa do asercji widoczności ani identyfikacji marku użytkownika. To nie jest cyklo-dokładna symulacja DMA ani porównanie z filmem. Zmiana dotyczy narzędzi/dokumentacji, nie renderera produkcyjnego; ślad pozostaje nierozwiązany. Następny obszar: kompozycja tła i odczyt komórek w obrazie gry.
+- Walidacja tej iteracji: `cd game && npm run build`, `npm run test:c64:graphics`, `npm run test:c64:source-rules` — wszystkie przeszły.
+
+## SESJA 2026-12-08 — poprawka podglądu plansz i logo menu
+- `MenuBoard` rysuje statyczny podgląd tylko raz. `renderFrame` używa pełnego oryginalnego zrzutu C64 dopiero, gdy właściwy `board_<nazwa>.png` jest już wczytany; wcześniej podgląd mógł pozostać na warstwie HD z ręcznymi kaflami bez kolejnego redraw. Dodano oczekiwanie na obraz wybranej planszy i jednorazowe przerysowanie po loadzie. To naprawia wyścig ładowania, ale nie dowodzi jeszcze, że wszystkie odtworzone zrzuty E/F odpowiadają zdjęciom referencyjnym.
+- Usunięto z nagłówka menu crop pionowego napisu LOCOMOTION z bocznego panelu gry. Menu ma teraz zwykły nagłówek tekstowy; właściwe poziome logo tytułowe nie zostało jeszcze odnalezione/odtworzone.
+- Sprawdzono obrazy E1/F1 i pipeline źródłowy: board renderer w trybie C64 blituje pełny ekran 320×200, natomiast osobny atlas zawiera 80 komórek, w tym kafle dekoracyjnego panelu. Nie wolno traktować atlasu `tiles_3/4.png` jako podglądu samych plansz. Użytkownik nadal zgłasza błędny wygląd E/F, więc potrzebne jest porównanie obrazu wynikowego w przeglądarce z oryginalną referencją, nie tylko wewnętrzna zgodność extractor→jego własny capture.
+- Repozytorium `Loleus/wozzle-c64` przejrzano jako wzorzec architektury: intro jest osobnym, kodowo odtworzonym canvas/state machine, z grafiką wyciągniętą z Wozzle. Jego zasobów/tekstu/logo nie wolno kopiować do Locomotion. Oryginalny Locomotion intro i trzy menu nie zostały jeszcze zaimplementowane; nie zastępować ich screenshotem z menu ani logo bocznym.
+- Build + `test:c64:graphics` + `test:c64:source-rules` przechodzą po zmianach.
+
+## SESJA 2026-12-08 — położenie dynamicznego HUD
+- Zrzuty pracy oryginalnego 6502 dla E1 i F1 potwierdzają, że ręczne położenie według ostatniego znaku planszy błędnie zasłania kafle torów. W każdej z 36 oryginalnych map jest dokładnie jedno pole o ID 0; oryginalny HUD zajmuje to pole (np. E1: (2,1), F1: (6,6)). Renderer wybiera teraz pozycję z mapy `level.tiles` i nie rysuje panelu, jeśli pole rezerwowe nie istnieje.
+- Regresja `npm run test:c64:graphics` sprawdza jedno pole HUD dla wszystkich 36 map oraz brak fallbacku do starego ręcznego położenia. `npx tsc --noEmit` przechodzi.
+- To naprawia nakładanie czarnego panelu na tory w C–F, ale cyfry w `c64Hud.ts` nadal są ręcznie zaprojektowane, a nie odzyskane z tabel `$C719/$C71D`; nie deklarować zgodności fontu ani pełnej wizualnej zgodności. Następne kroki: odtworzyć oryginalny generator cyfr/sprite'ów i zweryfikować podglądy C–F w przeglądarce względem aktywnych zrzutów źródłowych.
+
+## SESJA 2026-12-08 — centrowanie pociągów, miganie stacji, otwarcie poziomu
+- Pociąg C64 jest zbudowany z 16-pikselowego korpusu w dwóch pierwszych bajtach 24-pikselowego sprite'a. Stary origin `-12` przesuwał ten korpus o 4 px od osi toru; teraz origin `-8` centruje korpus na ścieżce. Glif celu `$6AE5` trafia do zarezerwowanego trzeciego bajtu sprite'a i obraca się razem z pociągiem zamiast wisieć poza nim jako kolorowy artefakt.
+- Stacje zapowiadające pociąg migają teraz kolorami źródłowej palety C64 `$07`/`$0A` z fazą `$6BAF`; sprawdzono granicę zmiany fazy.
+- Domyślne uruchomienie gry skraca wyłącznie bezczynne próby schedulera przed pierwszym pociągiem, nie zmieniając późniejszych przerw po dostawach. Limit oczekiwania do zapowiedzi to ok. 100 klatek PAL; ostrzeżenie zachowuje źródłowy czas. Dla A1 pierwsze pociągi pojawiają się w testowanych 256 ziarnach po 207–297 klatkach (4,14–5,94 s). Test/oracle może jawnie ustawić `trafficBootstrapRaw:true`, aby zachować surowy, długi rozkład źródłowy.
+- Walidacja: `test:c64:graphics`, `test:c64:source-rules`, `test:c64:opening-bootstrap`, `test:c64:production-startup`, `test:c64:first-trains`, `test:c64:startup-order`, `npx tsc --noEmit`, `npm run build` — przeszły. Błędy renderu nie zostały jeszcze porównane klatka-po-klatce w przeglądarce z referencją; nie deklarować pełnej zgodności wizualnej.
+
+50i41. Korekta po obserwacji użytkownika: glif celu `$6AE5` pozostaje pionowy i nierotowany; test porównuje jego piksele przy torze poziomym i pionowym. Korpus sprite'a nadal jest centrowany na osi. Użytkownik nadal widzi artefakty oraz rozjazdy B/C+. Statyczne board PNG odpowiadają ekstraktorowi 6502 i mapy są sprawdzone z danymi, ale to nie rozstrzyga błędu kompozycji przeglądarkowej ani różnicy względem zewnętrznej referencji. Dodano znacznik kompilacji 50i41, by nie pozostawić klienta na starej wersji. Kolejna diagnoza musi porównać bieżący canvas na B/C z referencją, bez arbitralnego podmieniania map.
+
+50i42. Kontynuacja ekstrakcji zamiast ręcznej tabeli w rendererze: glify A–L, kolejność kolorów pociągów i 16-kolorowa paleta RGB są teraz generowanym assetem `game/src/data/c64TrainGlyphs.json`, pobieranym bezpośrednio z `$C678`, `$6AE5`, `$6B93` i oryginalnej palety ekstraktora. `tools/export_c64_train_glyphs.py` weryfikuje źródłowy wskaźnik glifu `$0E45` (wiersz 1, bajt 2 sprite'a) i potrafi sprawdzić aktualność assetu (`--check`). Renderer używa teraz wyłącznie tych danych; litera jest pionowa i ma pozycję wyliczoną z układu źródłowego, nie z ręcznych wzorów. Test grafiki sprawdza asset z oracle 6502 oraz identyczną maskę glifu dla kierunku poziomego i pionowego. Build 50i42 unieważnia starszą wersję aplikacji. `npm run build`, `npm run test:c64:graphics`, `python3 tools/export_c64_train_glyphs.py --check` i `git diff --check` przeszły. Wygenerowany podgląd izolowanego sprite'a pokazuje nierotowany glif przy pociągu, ale nie jest to walidacja kompozycji pełnej planszy w przeglądarce. Nadal wymagana wzrokowa walidacja artefaktu oraz B/C+ względem wiarygodnej referencji; test assetów nie zastępuje porównania całego canvasu.
+
+50i43. Korekta zgłoszona przez użytkownika: dekoder plansz brał 40×25 komórek przydzielonego bitmapu, mimo że gra wyświetla tylko 39×24. `tools/extract_tiles.py::render_screen` zapisuje teraz widoczny raster 312×192 i pomija ostatnią kolumnę oraz dolny wiersz ramki VIC; pełny raster pozostaje tylko wejściem dla osobnego cropu logo. 36 plansz przycięto do source rectangle (0,0)-(312,192), bez resamplingu. Render statyczny i canvas gry mają teraz wymiary źródłowego widocznego obrazu (72px panel + 240px plansza; bez dodatkowego wiersza). Test grafiki wymaga 312×192 dla każdej planszy, zachowania kolorowego panelu oraz dokładności eksportu. `test:c64:graphics` i build przechodzą; dalsza wizualna walidacja błędów plansz/pociągów nadal otwarta.
+
+50i44. Po zgłoszeniu przesunięć od B sprawdzono obraz B1 przed i po cropie: wszystkie piksele pola 240×192 są identyczne (0 różniących się kanałów), więc przycięcie samego pasa prawego i dolnego nie zmieniło wzoru kafli. Znaleziono jednak niespójność integracji: `App.tsx` i `MenuBoard.tsx` nadal wyliczały fit dla starego 320×200, gdy renderer i asset miały już 312×192. Ujednolicono oba fit-y z wymiarami eksportowanymi przez renderer (312×192), dodano asercję wymiarów w teście grafiki i podbito build do 50i44. To jest konkretny błąd, który może zmieniać skalę/pozycję całego obrazu po cropie; sprawdzić w podglądzie po B. Testy i wizualne porównanie B/C z referencją pozostają wymagane.
+
+50i45. Przywrócono branding zgłoszony przez użytkownika: loader HTML ponownie zawiera link `©2026 LUKAMI` u dołu (`#credits`, istniejący Yarin + niebieski glow), ukryty inline do załadowania lokalnej czcionki; `main.tsx` odsłania go po `document.fonts.load` z timeoutem awaryjnym, a App zaczyna preloady dopiero po zdarzeniu `lukami-shown` i utrzymuje loader minimum 400 ms od pojawienia się kredytu. Menu główne ma ponownie pod logo link `Ported by LUKAMI (c)2026`; inne karty bez zmian. BUILD_ID 50i45.
+
+50i46. Bezpośrednio wyeksportowano surowe kafle z rozpakowanych `SHAPES1..6`: każdy kod ma dokładnie 72 bajty z trzech pasm `$140`, a dla 36 plansz dołączono 13×8 indeksów kafli oraz 9 lokalnych palet znaków odczytanych z screen RAM/color RAM. `game/src/data/c64TileSource.json` jest generowany przez `tools/export_c64_tile_source.py` i ma kontrolę `--check`. Warstwa zwrotnic używa teraz tych surowych bajtów, zamiast 36 gotowych overlay PNG; test `test:c64:graphics` odtwarza każdy widoczny raster 312×192 z 13×8 kafli, sprawdza go piksel-po-pikselu z capture'em 6502 i porównuje wszystkie stany zwrotnic z dotychczasowym źródłowym overlayem. Przeszło dla 36 plansz. To przenosi płytki w runtime bez pośredniego rasteru; RGB nadal jest profilem `PAL` ekstraktora. BUILD_ID 50i46.
+
+50i47. Cofnięto poprzednią, błędną zmianę przesuwającą/ukrywającą chrome gry. Wróciłem do przenoszenia danych źródłowych: nowy eksporter `tools/export_c64_hud_digits.py` przypina instrukcje `$72EB/$7302` i eksportuje dziesięć 8-bajtowych glifów z `$C719` do `game/src/data/c64HudDigits.json`; renderer HUD używa pięciu wierszy i maski multicolor `$55` z oryginalnego `$72EB` zamiast ręcznie wymyślonych wzorów 5×7. Regresja porównuje glif z binarium i próbkuje piksele produkcyjnego renderera. Zakres jest świadomie częściowy: osobne warstwy `$7302` (`$C719/$C71D`), pełne sprite'y VIC, ich pozycje/kolory i pozostałe oznaczenia nadal wymagają portu oraz porównania z aktywnym źródłowym rasterem. BUILD_ID `50i47`.
+
+50i48. Korekta po obrazie użytkownika: maska HUD była odwrócona. W bajtach `$C719` po `$72F6 ORA #$55` pary `01` są świecącymi pikselami cyfr, a `11` ich ciemnym tłem — poprzedni renderer kolorował odwrotnie, więc cyfrą była czarna dziura, a kolorowała się reszta. Odwrócono dekodowanie i dodano test pikseli źródłowej cyfry 1; zachowano trzy osobne kolory liczb. Osobna, podwójna ścieżka `$7302` dla liczników kolizji i pełne pozycje sprite'ów VIC nadal wymagają portu. BUILD_ID `50i48`.
+
+50i49. Porównano cały kafel HUD A1 (24×24 px) z aktywnym rastrem źródłowym `/tmp/source-live-screen.png`, dla widocznych wartości 05/10/000. To ujawniło trzy różnice: białe zamówienia używają osobnych 10-wierszowych masek `$C614` (adresowanych przez `$C600/$C60A` i `$7643`), a nie rozciągniętego glifu timera; kolizje są dosunięte do prawej części pola; ich źródłowy kolor to paleta C64 `$0E` (`#75ddff`). Eksporter teraz pobiera obie oryginalne tabele i przypina instrukcje źródłowe; renderer odtwarza osobny font zamówień oraz kompaktowe maski `$C719`. Test porównuje wszystkie 576 pikseli HUD z zapisanym rastrem źródłowym dla próbki 05/10/000. To potwierdza tę próbkę i ekstrakcję tabel, nie wszystkie stany runtime ani pozostałe plansze B/C/D. BUILD_ID `50i49`.
+
+50i50. Naprawiono stempel kompilacji: poprzednie uruchomienia `npm run build` nie zmieniały `BUILD_ID`, bo `tools/STATUS.md` kończył się na 50i49; ten wpis powodował publikację 50i50 i aktualizację `game/public/build.json`. W tej iteracji błędnie uznano obszar `$5800-$5FFF` w SHAPES1..6 za sześć oryginalnych alfabetów 8×8 i wyeksportowano go do `c64Fonts.json` oraz `charset-1..6.png`. To była niezweryfikowana interpretacja: obszar zawiera jedynie 24 niepuste wpisy `$E8-$FF`, nie alfabet; skrypt, JSON, atlasy i asercje testu zostały usunięte w korekcie 50i135. Poziome logo tytułowe wycięto w natywnej skali z dostarczonego zrzutu ekranu menu (`game/public/gfx/c64/menu-title-logo.png`), z przezroczystym tłem panelu; nie podmieniono go pionowym logo bocznym ani fontem webowym. W trybie C64 wordmark pojawia się teraz w nagłówku głównego menu. Test grafiki nadal waliduje źródło/rozmiar logo.
+
+50i51. Wykryto źródłową animację kolizji pociągów: `$70CF` losuje indeks `$71F1 & 3`, wybiera dla pary przeciwne maski ruchu z `$7176/$717A` (`09/06`, `03/0C`, `0C/03`, `06/09`), a `$7053` przesuwa oba sprite'y o 1 px/tick w przeciwnych kierunkach. Klatki `$21-$32` (z zawijaniem `$32 -> $21`) są budowane przez oryginalne `$C875`; po 32 tickach źródło ustawia `$34`, zeruje pozycję i zwalnia slot. Dodano port samej prezentacji: Engine zachowuje dwie kolidujące pozycje/kolory, przypisuje animacji ten sam bajt RNG, który wcześniej zużywał i odrzucał, a tryb C64 rysuje źródłowe 24×21 wielokolorowe klatki jako ostre piksele przez 32 ticki. HD sparks i rozstrzyganie kolizji bez zmian. Oracle wykonujący prawdziwe `$70CF/$7053` porównuje pełny ruch/klatki/lifetime dla wszystkich 4 niskich bitów RNG; renderer sprawdza każdy piksel klatki VIC `$21`, a test produkcyjny przechodzi przez Engine. `npm run test:c64:crash-animation`, `test:c64:graphics`, `test:c64:crash-lifecycle` i `npx tsc --noEmit` — przeszły. To domyka wyłącznie animację kolizji: menu/logo ze zrzutu oraz wykorzystanie fontu w UI nadal wymagają właściwej ekstrakcji i osobnej wizualnej walidacji; nie deklarować pełnej rekonstrukcji grafiki.
+
+50i52. Korekta użytkownika odwraca wcześniejsze założenie 50i43–50i44: czarny pas po prawej i na dole jest prawidłowy i pozostaje widoczny w pełnoekranowym widoku. Eksporter zachowuje natywny canvas 320×200, umieszcza aktywną bitmapę 312×192 w lewym górnym rogu i wypełnia wyłącznie pasy czernią (nie dekoduje nieaktywnego RAM-u VIC, który dla części plansz zawiera kolorowe dane). Stała rozmiaru renderera, dopasowanie gry/podglądu menu, 36 assetów plansz i test parzystości zostały zaktualizowane; test wymaga wymiaru 320×200, czerni na obu pasach oraz identyczności aktywnej bitmapy źródłowej. `npm run test:c64:graphics` przechodzi dla 36 plansz. Wcześniejsze notatki 50i43–50i44 są historią błędnej hipotezy, nie aktualną specyfikacją.
+
+50i53. Kontynuacja poszukiwań grafiki zwrotnic i pasów VIC. Użytkownik polecił zachować dane spod czarnych pasów, ale ich nie wyświetlać; eksport `tools/visuals/offscreen-c64-border-source.json` przechowuje 64 komórki RAM spoza aktywnego 39×24 dla każdej planszy (bitmapa, screen RAM, Color RAM), a renderer nadal rysuje te pasy na czarno. Przyczyna artefaktów pozycji B zwrotnicy: renderer używał palety Color RAM z pierwszego stanu. Odtworzono oryginalny redraw `$6982` po podmianie tile na partnera `$6D10`; paleta zmienia się razem z kaflem. `c64TileSource.json` przechowuje teraz osobną paletę dla drugiego stanu, runtime jej używa, a PNG overlayów są odtworzone z tej samej ścieżki. Ekstraktor sprawdza pikselowo każdy zmieniony kafel względem oryginalnego redraw `$6982` dla wszystkich 36 plansz; `npm run test:c64:graphics` przechodzi, test zachowuje również dane poza pasami i wymaga, by nie trafiały do wyświetlanego rastra. Pozostałe zgłoszone artefakty logo/zwrotnic wymagają dalszego porównania z referencjami.
+
+50i54. Zrzuty użytkownika: B10, B13 i B16 korzystają z planszy B1 — to potwierdza mapowanie w `levels.json` i jest zamierzonym cyklem planszy co 3 poziomy. C19 korzysta z C1. Nie wznawiać teraz diagnozy artefaktu pociągu; użytkownik odkłada go na później. Przy analizie obrazów C wykryto niezależny problem cache: `assetVersion.ts` miało `gf-25f72f69b7fd`, podczas gdy skrót wszystkich aktualnych `game/public/gfx/**` wynosił `gf-96c6e64b28f6`. Przeglądarka mogła więc używać starych board PNG pod niezmienionym URL-em. Zaktualizowano wygenerowany GFXV, by wymusić pobranie bieżących grafik; stempel 50i54 unieważni build/SW. Nie zmieniono map ani pikseli plansz — po załadowaniu 50i54 ponownie sprawdzić C1/C2/C3, zanim ruszy się ekstrakcję. Weryfikacja: dokładny board mapping B10/B13/B16→B1, C19→C1; skrót cache przeliczony z całego katalogu gfx.
+
+50i55. Ustalono źródło artefaktów plansz: ekstraktor błędnie zakładał, że każdy tytuł używa SHAPES zestawu z pary liter (np. B→SHAPES1, C→SHAPES2), a `clean_capture()` dodatkowo nadpisywał oryginalną tabelę selectorów `$7CC9`. Oryginalne DATA trzyma selector per Brett; mapowanie obejmuje m.in. B→2, C→3, D/E→5, G/I→1/2/3, H/J→4/5/6, K→2/4/5, L→1/4/6. B/C były więc rekonstruowane z niewłaściwego zestawu grafiki, co nie miało związku z cache’em ani z warstwą canvas runtime. `extract_tiles.py` teraz czyta selector z oryginalnego DATA, zachowuje tabelę, używa poprawnego SHAPES pliku przy capture/walidacji/renderze; eksporter zaktualizował `c64TileSource.json` i grafiki źródłowe/public. Dodano test mapowania wszystkich zestawów per plansza do `test:c64:graphics`. Potwierdzenie: wszystkie 36 capture’ów przechodzą 80/80 atlas checks, ekstraktor generuje przejście zwrotnic zgodne z oryginalnym redraw `$6982`, a `npm run test:c64:graphics` przechodzi pikselową parzystość 36 plansz i switchy. Artefakt pociągu pozostaje odłożony; wizualne potwierdzenie użytkownika po aktualizacji nadal jest wymagane.
+
+50i56. Korekta po zrzucie 50i55: nowe per-Brett SHAPES poprawnie odtworzyły kafle torów B+, ale zastosowały zestaw wybrany dla planszy także do prawego panelu. Cztery komórki dekoracji `$34-$4C` (logo LOCOMOTION) są dziedziczone z początkowego ekranu A/SHAPES1; narysowanie ich z SHAPES2–6 wprowadzało zielono-brązowe poziome artefakty od B. To wyjaśnia artefakt w tym samym miejscu na kolejnych planszach, choć aktywny charset torów zmienia się między grami. Eksporter zachowuje teraz 10×8 kafli torów z prawidłowego per-Brett charsetu, a panel 3×8 kopiuje z początkowego obrazu A1; dane mapy, palety i RAM spod czarnych pasów pozostają zachowane. Test `test:c64:graphics` sprawdza planszę pikselowo oraz wymaga identycznego panelu odziedziczonego z A1 dla wszystkich 36 plansz. `npm run test:c64:graphics` przechodzi; wymagana jest jeszcze kontrola użytkownika, że panel B+ jest czysty w przeglądarce.
+
+50i57. Użytkownik zgłosił, że jego uruchomiona kopia nadal pokazuje 50i54, więc nie widział zmian ekstrakcji SHAPES per Brett ani przywrócenia dziedziczonego panelu z 50i55–50i56. Uaktualniono identyfikator produkcyjnego builda do 50i57, aby jednoznacznie wskazać świeży bundle/SW do weryfikacji. Nie traktować samego numeru builda jako naprawy plansz: zmiany grafiki B+ są już w branchu, lecz użytkownik nie potwierdził ich efektu.
+
+50i58. Zrzut referencyjny użytkownika ujawnił właściwy błąd: `clean_capture()` wstrzykiwał już rozpakowany SHAPESn i ręcznie ustawiał `$6FA6`, przez co omijał źródłową ścieżkę wyboru/ładowania `$6975 → $68A5/$7882 → $CFA0`. Pominięty loader inicjalizuje też Screen/Color RAM dla wybranego SHAPES; B1 tracił żółte tło (Color RAM `$07`) i dostawał zielono-szarą podkładkę/artefakty co 8 px. Ekstraktor startuje teraz z rezydentnym SHAPES1, pozwala oryginalnemu porównaniu selectorów wybrać plik, emuluje KERNAL LOAD spakowanego SHAPES i wykonuje oryginalny redraw. Wygenerowano ponownie wszystkie 36 plansz, palety, zwrotnice i źródła runtime; B1 odtwarza żółte tło bez sztucznej podkładki. Test grafiki dodaje kontrolę palety A1=5/B1=7 oraz pikseli B1 wskazanych w referencji. `npm run test:c64:graphics` przechodzi dla wszystkich 36 plansz. Build 50i58.
+
+50i59. Użytkownik potwierdził plansze i wskazał pozostałe artefakty na zwrotnicach obok stacji A/B oraz w cyfrach/literach/sprite'ach. Dla B1 zmapowano konkretne sąsiednie komórki: stacja A (tile 4,0) / zwrotnica (5,0), tile 11↔12; stacja B (6,7) / zwrotnica (5,7), tile 17↔18. Dynamiczne C64 fillRect-y były rysowane bezpośrednio pod ułamkowym transformem CSS×DPR, podczas gdy płyta bazowa była nearest-neighbor; to pozwalało antialiasingowi tworzyć pojedyncze, mieszane piksele na stykach. Całą warstwę dynamiczną (zwrotnice, HUD, litery, pociągi i kolizje) renderuje się teraz na natywnym canvasie 320×200 i blituje nearest-neighbor. Dodano test fractional-scale, wymagający wyłącznie oryginalnych 4 kolorów, i asercje par przełączników przy stacjach B1; grafika źródłowa 36 plansz nadal przechodzi parity. Test nie jest jeszcze wizualnym potwierdzeniem użytkownika, zwłaszcza dla artefaktu pociągu. Produkcyjny build 50i59 przechodzi (`tsc`, Vite, service worker: 161 precache entries); uruchomiono preview na porcie 4301 do sprawdzenia przez użytkownika.
+
+50i60. Po zgłoszeniu drobnych prostokątnych artefaktów na podkładach (użytkownik wykluczył duże czarne pola 24×24) wykryto niedopasowanie rozmiarów rastra przy ułamkowym skalu/DPR: statyczny obraz C64 miał `ceil(320 × scale × DPR)`, a backing canvas używał `ceil(ceil(320 × scale) × DPR)`. Dla częstych wartości druga formuła dodawała jeden piksel; dynamiczne piksele torów/zwrotnic były więc rozciągane odrobinę inaczej niż tło, co mogło tworzyć kolorowe prostokątne szczeliny na podkładach. Rozmiar backing store jest teraz liczony wspólną funkcją z jednym zaokrągleniem dla warstwy statycznej i dynamicznej; dodano test regresji dla skali 1.101/DPR 2, w którym stare formuły różnią się o piksel. `npm run test:c64:graphics` przechodzi: 36 plansz, kafle, grafiki pociągów i wszystkie stany zwrotnic. To nadal wymaga wizualnej weryfikacji użytkownika.
+
+50i61. Zgłoszone tła G55–G63 i powtórki plansz sprawdzono bezpośrednio w oryginalnych rekordach DATA oraz `c64TileSource`: kolejność plansz to G1,G2,G3,G1,G3,G2,G3,G2,G1. Dla G1/G2/G3 oryginalny selector wybiera odpowiednio SHAPES1/2/3 i kolory tła C64 5 (zielony), 7 (żółty), 11 (szary). To dokładnie wyjaśnia powtórki G55=G58, G56=G60 i G57=G59=G61; są one zakodowane w danych oryginału, więc nie należy „naprawiać” ich przez podmianę plansz lub ujednolicanie pikseli. Osobno potwierdzono, że zmienione kafle zwrotnic są źródłowo zgodne dla 36 plansz. Dla przesunięcia przy fractional scale znaleziono jednak realną różnicę rasteryzacji: statyczna plansza była rysowana przez ułamkowy context transform, a warstwa dynamiczna rozciągana na backing store zaokrąglony w górę. Obie warstwy korzystają teraz ze wspólnego nearest-neighbor blitu do identycznych wymiarów; test regresji wykazuje starą niezgodność i sprawdza zgodność piksel po pikselu. `npm run test:c64:graphics` oraz `npx tsc --noEmit` przechodzą. Nadal potrzebne jest potwierdzenie wizualne użytkownika dla zwrotnic w przeglądarce.
+
+50i62. Dalsza inspekcja oryginału dla zakresu kampanii i menu. W kodzie `$818C–$819A` indeks `$879B` jest ograniczony przez `CPX #$0C` (zakres 0–11); osobna ścieżka `$81AA–$81B8` dodaje `$41` do indeksu i umieszcza znak A–L w szablonie `HIGH-SCORE GAMEA`. Katalog źródłowy ma DATAA–DATAL, a `python3 tools/verify_c64_data.py` potwierdził po dekompresji 3 plansze + 9 rekordów poziomu na plik: 12×9=108 w kampanii (456 bajtów pełnego zapisu na każdy DATA, 36 plansz i 108 rekordów, zero różnic). To nie daje podstaw do zakresu do X; nie dowodzi też braku innych trybów poza tą kampanią. Wywołany `tools/c64_code_listing.py` na poziomie A1 potwierdził ograniczenie metody: runner przygotowuje poziom, nie odtwarza rzeczywistego menu; adresy rekordów menu `$8A96/$8AAB/$8AC1/$8AE7/$8AFA` nie zostały wykonane, więc renderer/ekrany przejść nie są tym śladem ustalone. Wciąż brak źródłowego dowodu na animację wyjścia i wspólne tło z okręgami w menu, edytorze i ekranie nicku. Szczegóły i rozdzielenie faktów od hipotez: `tools/C64_MENU_TRANSITION_AUDIT.md`. Bez zmian w kodzie, grafice ani kolejności plansz.
+
+50i63. Próba redukcji uskoku pociągu przez wspólny anchor ramek (oparta na różnicy środków masek $20/$21) przesunęła pociąg poza środek pojedynczego toru. To była błędna zmiana i została cofnięta w 50i64; nie traktować tej hipotezy bounding-boxu jako rozwiązania uskoku. Zmiana nigdy nie ustaliła przyczyny artefaktu, a pozycje stacji pozostają bez zmian.
+
+50i64. Na polecenie użytkownika cofnięto anchor ramek z 50i63 i przywrócono centrowanie każdej oryginalnej bitmapy pociągu na trasie; usunięto też zbędny hint ustawień „Kampania: plansze, przełączane kafle i litery pociągów z oryginalnych danych C64. Edytor pozostaje HD.” Użytkownik wyjaśnił, że uskok Y należy do nierozpoznanego artefaktu: nie zmieniać jego położenia ani geometrii pociągu, dopóki artefakt nie zostanie ustalony.
+
+Kontynuacja śledzenia IRQ z rzeczywistym harmonogramem PAL w `C64RasterCPU` (4 mln instrukcji od `$8000`, bez ręcznego czyszczenia flag): boot IRQ z wektorem `$8628`, raster compare `$D012=$05`, przebiegł przez 624 ramki / 493 IRQ. Przerwanie wykonuje `$9F14` i licznik opóźnienia; main czeka w `$9E9D/$9EA0`. Zaobserwowano dwa źródłowe wywołania `$8867` (karty tekstowe KINGSOFT PRESENTS i A GAME BY), `$9F56` dochodzi do 18, `$9F57` odlicza do zera, a IRQ zwalnia `$9F58`. Po tych dwóch kartach wykonanie przechodzi do bitmapy przez `$9F88`; późniejszy niski PC nie był wystarczającym dowodem na brak stanu loadera. Nowy ślad wskazuje na nadpisanie handlera IRQ podczas RLE overflow; patrz 50i66. Menu/przejścia i wyjściowa animacja nadal nierozstrzygnięte. `python3 tools/c64_raster_irq_oracle.py` pozostaje regresją bazowego boot IRQ.
+
+50i65. Prześledzono rzeczywisty wrapper `prg/LOCOMOTION   [I].PRG`: BASIC `SYS 2051` wchodzi przez `$0803`, bootstrap kopiuje dane z `$9D1D/$9D23`, relokuje cały blok `$9D3F–$9E3E` do `$06E8–$07E7` (w tym helpery `$07BB/$07CD`) i skacze do `$0707`. Korekta: low-memory loader nie jest brakującą zawartością dyskową, lecz jest w samym PRG. Test w uproszczonym modelu ROM/I/O kończy się przy `$003A`, ale przyczyny nie ustalono, więc wynik nie opisuje oryginału. Runner od `$8000` pomija bootstrap; powrót `$9EA7 RTS` do `$3E9F` wymaga dalszej analizy, bez zgadywania adresu ani wymuszania flag. Brak wejścia do menu; bez zmian grafiki, mapowania, kolejności plansz ani zachowania pociągu. Szczegóły: `tools/C64_RASTER_IRQ_ANALYSIS.md`.
+
+50i66. Doprecyzowano, że są tylko dwa statyczne `JSR $9E88` (`$9E1C/$9E2E`); trzeci `$9EA7 RTS` w dłuższym śladzie nie jest potwierdzonym trzecim wywołaniem karty. Po drugim intro wykonanie dochodzi do `$9F88`, pierwszego dekodera bitmapy. RLE od `$D000` ma 8,000 widocznych bajtów, ale jego końcowy run `$19 $FF $FF` zaczyna się po 7,925 bajtach i zapisuje pełne 255, przekraczając oczekiwane `$3F40` o 180. Kod sprawdza dokładny endpoint dopiero po całym runie. Dodano `tools/c64_intro_rle_bounds_audit.py`; CPU 6502 potwierdza pierwszy zapis paddingu `$3F40=$FF` przy `$9FBD`, Y=`$4B`. Dłuższy ślad kontynuuje dekodowanie poza końcem strumienia i zapisuje w live RAM, m.in. nadpisuje handler `$8628`; późniejszy niepoprawny IRQ/stack tłumaczy powrót `$9EA7` do `$3E9F` w tym modelu. To wyjaśnia błąd diagnostycznej kontynuacji, ale nie rozstrzyga czy oryginalny boot ma inny stan/źródło lub rzeczywisty problem RLE. `python3 tools/c64_intro_rle_bounds_audit.py` i `python3 tools/c64_raster_irq_oracle.py` przechodzą. Menu nadal nieosiągnięte; bez zmian produktu ani grafiki. Szczegóły: `tools/C64_RASTER_IRQ_ANALYSIS.md`, `tools/C64_TITLE_CARD_SOURCE_AUDIT.md`.
+
+50i67. Porównano nagłówki startowe dostępnych LOCOMOTION PRG: `[I]` ma BASIC `SYS 2051`, FLT `SYS 2059`, bez `PRINT`; `IFFL!` ładuje się od `$1901`, a jego wcześniejszy loader pozostaje nieznany. Wczesne teksty z analiz intro (`KINGSOFT PRESENTS`, `A GAME BY`) są rysowane kodem maszynowym; tekstopodobne dane ekranu `[I]` nadal nie dowodzą widocznego ekranu na C64. Szczegóły: `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`. Bez zmian gry ani grafiki.
+
+50i68. Cross-check automatycznie wygenerowanych listingów Restore64 w Google Drive znalazł dokładne hasła `KINGSOFT PRESENTS` i `A GAME BY` zarówno w `LOCOMOTION [I].asm`, jak i `FLT-LOCOMOTION+2.asm`. To nowy dowód, że tekstowe intro nie jest wyłącznie tropem wariantu `[I]`; nie potwierdza jednak widoczności na oryginalnym C64. Brak trafienia w listing `IFFL!` nie wyklucza tekstu w spakowanym payloadzie. Szczegóły i ograniczenia: `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`. Bez zmian gry/grafiki.
+
+50i69. Ślad modelu od `$8000` zatrzymany na pierwszej karcie tekstowej przy `$9E9D` ma `$D011=$3B`, `$D016=$C8`, `$D018=$18`: tryb bitmapy hires, nie ekran znakowy BASIC; bitmapa jest pod `$2000`, screen matrix pod `$0400`. To wyjaśnia, dlaczego intro może wyglądać jak prosta plansza z tekstem, choć nie jest tekstem BASIC. Wynik dotyczy rozpakowanego obrazu i modelu C64, nie autentycznego pełnego bootu. Szczegóły: `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`.
+
+50i70. Porównanie z listingiem ROM C64 rozstrzygnęło interpretację wcześniejszej pętli `$FF48/$EA31`: KERNAL dispatchuje IRQ przez `$0314`, domyślne `$EA31` kończy odczytem CIA `$DC0D`, ale nie kasuje rasterowej flagi VIC `$D019`; bez ack po `RTI` wejście może się powtarzać. Bootstrap IRQ ma `INC $D019` pod `$0C97`, a późniejszy handler gry analogicznie pod `$6E23`. Uproszczony mostek i próby bez strażnika nie są dowodem poprawnego RTI ani widocznego ekranu. RLE `$D000` nadal przekracza `$3F40`; bez zgadywania adresu powrotu. Szczegóły: `tools/C64_KERNAL_EA87.md`, `tools/C64_RASTER_IRQ_ANALYSIS.md`.
+
+50i71. Skorygowano proweniencję śladów `$8000`/RLE: `tools/unpacked_game.bin` pochodzi z `tools/unpack_space.py`, czyli post-depack snapshotu FairLight FLT po syntetycznym starcie od `$080B`, a nie z pełnego bootu `[I]`. Przekroczenie `$3F40`, karty bitmapowe i 149-IRQ capture są więc dowodami tylko dla tego snapshotu; nie wolno przenosić ich na `[I]` bez osobnego śladu. `[I]` ma oddzielny trace od SYS `$0803`, dotąd niepotwierdzający tych ekranów. Narzędzia i audyty oznaczono tą granicą; zachowano oba wyniki jako diagnostyczne, nie obraz widziany na C64. Szczegóły: `tools/C64_RASTER_IRQ_ANALYSIS.md`, `tools/C64_TITLE_CARD_SOURCE_AUDIT.md`, `tools/C64_SWITCH_AND_INTRO_SEQUENCE_AUDIT.md`.
+
+50i72. Skorygowano model IRQ `[I]`: `tools/c64_prg_boot_irq_trace.py` teraz modeluje wejście przez IRQ ROM `$FF48` i ścieżkę no-key przez faktyczny KERNAL `$FEBC` (`PLA/TAY/PLA/TAX/PLA/RTI`), zgodnie ze źródłowym listingiem. W 5M instrukcji od SYS `$0803` z zerową RAM i uproszczonym CIA/rastrem zaobserwowano 305 IRQ, 304 RTI z przywróconym `SP=$FF` i PC powrotu `$0C60`; na limicie PC `$0D48`, `$01=$D6`, `SP=$F2`, ostatni IRQ w locie. Zapisano także pierwsze zmiany `$D016/$D018/$D021` w handlerze. To dowodzi spójności tej modelowanej ścieżki i jej rejestrów, nie kompletnego bootu ani widocznego obrazu na oryginalnym C64. Wcześniejszy ślad z uwięzionym stosem został zastąpiony, nie jest wynikiem końcowym. Szczegóły: `tools/C64_RASTER_IRQ_ANALYSIS.md`; test: `python3 tools/c64_prg_boot_irq_trace.py`.
+
+50i73. Kontynuacja runtime `[I]` wyjaśniła PC `$0D48`: to gałąź pętli `$0D3D`, która przesuwa o jedną komórkę obszar `$06F8-$0747` (79 kopiowanych bajtów w dwóch wierszach po 40 znaków). Self-modifying `$0D4A` czyta z runtime-depakowanego `$1B00+`, zapisuje kod znaku do `$071F` i wariant XOR `$40` do `$0747`; przy NUL resetuje wskaźnik do `$1B00`. W 5.5M instrukcji model wykonał 96 przesunięć w 384 IRQ (jedno na cztery IRQ); kodowane dane zawierają m.in. `..AND AGAIN THE GUYS IN IMAGE BRINGS YOU ANOTHER QUALITY-CRACK! "LOCOMOTION" FROM ...`. Są to fakty o zdekodowanych bajtach i RAM w uproszczonym śladzie, nie dowód obrazu wyświetlonego przez VIC na oryginalnym C64. Szczegóły i granice interpretacji: `tools/C64_RASTER_IRQ_ANALYSIS.md`; reprodukcja: `python3 tools/c64_prg_boot_irq_trace.py 5500000`.
+
+50i74. Kontrolowany probe podał `$DC01=$EF` przy odczycie `$0DE0` po 5.5M instrukcji; cztery instrukcje później PC osiągnął `$0B40`. To potwierdza tylko warunek i target odczytu klawiatury w kodzie, nie pełną matrycę CIA. Dalsza kontynuacja dochodzi do ścieżki z wektorem `$EA31`, ale emulator zatrzymuje się strażnikiem nested IRQ przy `$0362`; jego KERNAL poza jawnie wstrzykniętymi fragmentami jest tylko stubem RTS. Nie naprawiać tego przez podmianę KERNAL-a/obejście stosu i nie wyciągać wniosków o awarii C64 ani kolejnym ekranie. Szczegóły: `tools/C64_RASTER_IRQ_ANALYSIS.md`.
+
+50i75. W odniesieniu do hipotezy Fairlight cracktro: zdepakowany runtime `[I]` ma dwie linie scrollowanego tekstu w RAM (`$06F8-$0747`) i strumień z frazą `QUALITY-CRACK` / `LOCOMOTION`, co wspiera interpretację jako credit-scroll. W obecnym przechwyceniu nie ma dowodu na trzecią linię ani autorstwo Fairlight; `$D011` przez całe 5.5M instrukcji ma bit bitmapy wyzerowany, więc w tym oknie logo bitmapowego też nie ma. Grafiki kandydackie z `$D000/$D800` pochodzą z osobnego snapshotu FLT. Google Drive fullText znalazł frazę `QUALITY-CRACK` wyłącznie w automatycznym listingu `[I]`; to nie jest oryginalne źródło ani dowód wyświetlenia. Uporządkowano te granice w `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`; rzeczywisty render i referencja zewnętrzna pozostają do niezależnego potwierdzenia.
+
+50i76. Ważna korekta interpretacji KERNAL-a: listing ROM pod `$EA87` ma `SCNKEY` (skaner klawiatury), nie `UDTIM`; `$FFEA` jest wektorem UDTIM, którego ciało jest pod `$F69B`. Wcześniejsze wpisy/statusy i komentarze/regresja przypisujące `$EA87` do zegara były błędne. `$6F1F` rzeczywiście woła KERNAL po bankowaniu `$01=$37`, ale jego skutek to odczyt/aktualizacja kolejki wejścia. Domyślny IRQ `$EA31` wywołuje `$FFEA` dla zegara, a następnie `$EA7B→$EA87` do skanu klawiatury. Emulatorowy RTS pod KERNAL pomija te skutki; `c64_level_password_oracle.py` wstrzykuje kolejkę jako jawnie syntetyzowany efekt SCNKEY, nie GETIN. Audyt nadal potwierdza brak zwykłych odczytów `$A0-$A2` w osiągalnym kodzie, ale to nie dowodzi, że skaner klawiatury jest zbędny. Zaktualizowano `tools/C64_KERNAL_EA87.md`, `tools/c64_kernal_audit.py`, regresję, oracle oraz tabelę założeń. Nie zmieniono emulatora ani ROM-u.
+
+50i77. Zweryfikowano CSDB ID 59015: „Fairlight Intro” (październik 1990), wydane przez Fairlight, z kredytami kodu Bacchus i Rowdy. Powiązany wpis Locomotion +2 [german], ID 169773, wskazuje to intro jako użyte w cracku i podaje archiwum `Locomotion-plus2-FLT.d64`. To potwierdza pochodzenie intro dla tego konkretnego wariantu FLT, ale nie atrybuuje runtime tekstu ani układu ekranu badanego PRG `[I]`; granica między artefaktami pozostaje. Brak dowodu `[I]` na trzeci wiersz lub bitmapowe logo, a obraz CSDB nie zastępuje pełnego renderu. Zapisano w `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`.
+
+50i78. Użytkownik doprecyzował cztery klatki GIF-u podglądu CSDb ID 169773: (1) screenshot cracktro, (2) trainer, (3) final logo board, (4) plansza gry. Zapisano sekwencję w analizie jako opis klatek dla konkretnego wydania `Locomotion +2 [german]` powiązanego przez CSDB z intro Fairlight ID 59015; nie przenosimy tych klatek na samodzielny PRG `[I]`. Dokładny układ logo/wierszy w pierwszej klatce i zgodność artefaktu `[I]` z tym D64 pozostają do niezależnego sprawdzenia.
+
+50i79. Zestawiono tę czteroklatkową sekwencję z kodową analizą FLT w `tools/C64_SWITCH_AND_INTRO_SEQUENCE_AUDIT.md`: obraz CSDB wskazuje cracktro → trainer → final logo board → gameplay dla wydania FLT, podczas gdy statyczny kod `$9E0D` opisuje własne karty tekstowe/bitmapowe w snapshotcie po depacku. To spójny zewnętrzny kontekst, nie dowód, że GIF mapuje 1:1 na cztery karty kodu ani że wariant `[I]` ma tę samą kolejność.
+
+50i80. Uściślono korespondencję klatki 3 („final logo board”) z lokalnym materiałem FLT: jest zgodna co do funkcji z końcową bitmapową kandydatką z RLE `$D800` (`intro-final-screen-source-candidate.png`), ale brak wyodrębnionej klatki GIF-u i porównania pikseli, więc nie oznaczono jej jako potwierdzonego matcha. Nie mapować czterech screenshotów CSDB 1:1 na cztery intro-karty `$9E0D`; są to różne obserwacje. Szczegóły: `tools/C64_TITLE_CARD_SOURCE_AUDIT.md`.
+
+50i81. Korekta po uwadze użytkownika: wcześniej pokazany wynik image-search nie był GIF-em CSDB ID 169773. Nie używam go jako dowodu ani porównania; bezpośredni fetch obrazu GIF nie zadziałał. Usunięto sugestię dopasowania klatki 3 do lokalnej bitmapy — `intro-final-screen-source-candidate.png` pozostaje wyłącznie osobną kandydatką FLT, bez potwierdzonego matcha. Cztery role klatek zapisujemy tylko jako identyfikację użytkownika. Wnioski o wyglądzie logo/wierszy ani o wariancie `[I]` nie wynikają z tego GIF-u w tej analizie.
+
+50i82. Po otrzymaniu załącznika `169773.gif` rozłożono rzeczywisty obraz (ImageMagick: 4 klatki, 384×272, delay 200/100 s). Klatka 1 bezpośrednio potwierdza FAIRLIGHT wordmark nad i pod dokładnie trzema centralnymi wierszami tekstu; czytelne fragmenty: `LOCOMOTION BY KINGSOFT!`, `NO PASSWORD CHANGED BY AYATOLLAH OF ...`, `QUALITY TRADITION ... BY FAIRLIGHT`. Klatka 2: prompt trainera „Unlimited Crashes wanted ?”; klatka 3: logo-board LOCOMOTION / André Withrich / 1992; klatka 4: gameplay. To potwierdza layout i Fairlight attribution dla wydania `Locomotion +2 [german]` ID 169773, nie dla PRG `[I]`. Tekst z przechwyconego scrolla `[I]` jest inny (`IN THE GUYS IN IMAGE...`, `QUALITY-CRACK! LOCOMOTION FROM...`) niż GIF-owy Fairlight credit (`LOCOMOTION BY KINGSOFT`, `... BY FAIRLIGHT`), więc samo podobieństwo formatu nie atrybuuje `[I]`. Klatka 3 ma podobną kompozycję do lokalnej FLT kandydatki `$D800`, lecz wycięcie 320×200 nie jest pikselowo identyczne; nie twierdzić, że to ten sam asset. Wcześniejszy image-search był błędny i nie stanowił materiału porównawczego. Aktualizacja: `tools/C64_DEPACKER_DISPLAY_ANALYSIS.md`, `tools/C64_SWITCH_AND_INTRO_SEQUENCE_AUDIT.md`, `tools/C64_TITLE_CARD_SOURCE_AUDIT.md`.
+
+50i83. Użytkownik potwierdził, że wcześniejsze screenshoty pokazują menu Fairlight; `SPIEL` (DE) zamiast `GAME` (EN) to lokalizacja pierwszej pozycji, druga to `EDITOR`, nie sygnał innego ekranu. W ścieżce FLT state 1 `$80E2` po narysowaniu menu wywołuje `$8574`, które startuje `$9A5E` w trybie 2 (odwrócona maska). IRQ `$8628` wywołuje `$9A4B` raz na raster tick; 23 wzory po 64 B spod `$C000` zmieniają bufor sprite `$0380`. Siedem powiększonych czarnych sprite'ów jest multipleksowanych w pięciu pasach; wzór 1 otwiera dwa przeciwległe narożniki, rosnące ku pełnemu odsłonięciu bitmapy/menu. Tryb 1 używa maski w drugą stronę przy zakrywaniu ekranu po wejściu. Dodano `tools/c64_menu_transition_sprite_audit.py` do wykonania oryginalnych rutyn i weryfikacji 23 klatek; `tools/run_all_regressions.py` przechodzi 19/19. To dowód źródłowy ścieżki FLT, nie pełny VIC render ani dowód dla `[I]`; pełny naturalny boot i pikselowa walidacja nadal otwarte. Bez zmian assetów/produkcji.
+
+50i84. Dokończono częściowy ślad edytora: IRQ `$8628` aktualizuje VIC przez `$9504`, który mapuje interleaved współrzędne sprite'ów; `$955A/$955B` są X/Y sprite'a 7, którego wskaźnik obrazu `$38` różni się od `$0E` używanego przez sprite'y 0–6. `$92C2` czyta joystick `$DC00`, przesuwa sprite 7 i przelicza pozycję na indeksy siatki. FIRE aktywne niskim poziomem wykonuje hit-test przez zakres `$93B8…` i zapisuje kandydata `$939A`; zwolnienie FIRE zatwierdza go do `$879A`, obsługiwanego przez pętlę edytora `$83B2`. To potwierdza sterowany kursor i wybór elementu, ale jeszcze nie rozstrzyga hipotezy „picker/dropper” kontra wybór kafla do edycji. Zapisano to wraz z ograniczeniami w `tools/C64_MENU_TRANSITION_AUDIT.md`; dalsza walidacja wymaga zmapowania hitboxów/indeksów i VIC renderu stanu Board Editor. Nie przypisywać ról po samym kształcie sprite'a.
+
+50i85. Użytkownik doprecyzował, że za odwróconym wipe jest ekran menu z logo LOCOMOTION, a pod nim szare tło z białymi obrysami kół kilku wielkości, powtarzanymi w poziomych rzędach. Referencja `tools/visuals/c64-menu-title-source.png` pokazuje statyczny raster tego układu; istniejący `game/public/gfx/c64/menu-title-logo.png` jest jedynie wyciętym wordmarkiem z tej referencji, nie pełnym źródłowym tłem. Nie wnioskujemy z pojedynczego obrazu o animacji samych kół ani o współdzieleniu tła z edytorem/ekranem nicku. Następny krok audytu: odseparować bajty tła i logo w źródłowych danych bitmapy/strumieniu rysującym, bez wymuszania `$9E0C` jako dowodu wyglądu.
+
+50i86. Zastosowano do bufora bitmapy same siedem transferów wykonywanych przez `$80E2` i wyrenderowano wyłącznie ich wkład; wordmark LOCOMOTION pojawia się w nagłówku, wiążąc go ze źródłami `$B700,$B840,$B980,$BAC0,$BC00,$BD40,$BE80`. Podgląd jest niepełny i nie dowodzi pełnego ekranu, koloru ani wyglądu kół; reszta obrazu pochodzi z pozostałej inicjalizacji/rasteryzacji. Nie użyto wymuszonego `$9E0C=1` jako dowodu menu. Wynik i ograniczenia dopisano w `tools/C64_MENU_TRANSITION_AUDIT.md`; brak zmian w grafice produkcyjnej.
+
+50i87. Załączona przez użytkownika angielska referencja menu ma 640×400 (2×). Redukcja nearest-neighbor do 320×200 jest identyczna pikselowo z `tools/visuals/c64-menu-title-source.png` (ImageMagick `compare -metric AE`: 0). Opisuje właściwe elementy: `GAME`/`EDITOR`, zielone przyciski z czarnym obrysem, białe logo i copyright na szarym panelu oraz przesunięty układ obrysów kół na tle. To waliduje referencyjny raster, nie samodzielną animację tła. Rozdzielić tę angielską etykietę od niemieckiego `SPIEL`; nie zmieniono produkcyjnego UI.
+
+50i88. Przełom w źródle tła: oryginalne `$9573` inicjuje hires bitmapę, czyści screen RAM do `$FC` i kopiuje wzór zaczynający się w `$1120` przez `$95AE/$95B6`. Dla stanu menu 1 `$9B0A=0`, więc wybór tego stanu nie podmienia bazowych wskaźników. Wykonano `$9573` bez zmiany `$9E0C` (`$00` w snapshotcie), wyrenderowano parę kolorów z `$FC` i porównano z referencją poza nieprzezroczystym panelem/przyciskami: 25 714 widocznych pikseli, 0 różnic. To wiąże tło z oryginalnym źródłem bitmapy i pokazuje, że sam initializer kopiuje statyczny wzór; jedynym potwierdzonym ruchem pozostaje wipe sprite'ów. Dodano reprodukowalny `tools/c64_menu_circle_background_audit.py` i regresję; pełny zestaw przechodzi 20/20. Nie użyto wymuszonego `$9E0C` ani nie zmieniono produkcyjnej grafiki.
+
+50i89. Użytkownik pokazał osobną kandydatkę logo intro `PRESTIGE`, w której napis wygląda na przesunięty/uszkodzony (`RESTIGEP`, końcowe `P` o kafel wyżej), i polecił kontynuować menu. Nie należy mylić ani wykorzystywać jej do menu LOCOMOTION: właściwy wordmark menu jest `LOCOMOTION`, powiązany z blokami `$B700…$BE80`. Zapisano rozróżnienie w `tools/C64_MENU_TRANSITION_AUDIT.md`; bez zmian produkcyjnych.
+
+50i90. Rozszerzono source-layer audit: po `$9573` zastosowano dokładne siedem transferów z `$80E2` i 192 komórki screen RAM `$FB`. W obszarze nagłówka `(40,16)–(286,58)` odtworzony panel/logo jest identyczny z referencją piksel-po-pikselu (10 332/10 332, 0 różnic). To odróżnia źródłowy wordmark LOCOMOTION od uszkodzonej, osobnej kandydatki intro `PRESTIGE`. Test sprawdza teraz i tło, i tę warstwę logo; nie obejmuje jeszcze copyrightu ani przycisków z `$95F2`. Bez modyfikacji produkcyjnej grafiki.
+
+50i91 (2026-12-08). Zebrano wszystkie 174 wyeksportowane PNG z `tools/visuals/` i `game/public/gfx/c64/` w przeglądalnej galerii `tools/C64_GRAPHICS_CATALOG.md`, bez kopiowania ani podmieniania oryginałów; rozdzielono pełny raster menu od cropu wordmarka oraz osobne kandydatki intro. W README zaktualizowano mapę repozytorium i identyfikator źródeł. W trybie C64 logo menu przeniesiono z `.whead` do głównej zawartości karty; obraz jest wyśrodkowany i zajmuje całą dostępną szerokość wnętrza modala. Tryb HD i pozostałe nagłówki zachowują dotychczasowy układ. Pełna kompozycja 320×200 pozostaje nienaruszona; to nie jest rekonstrukcja źródłowego ekranu. Uzupełniono `C64_MENU_TRANSITION_AUDIT.md`; następna analiza nadal ma rozdzielać menu FLT od PRG `[I]`, niemieckie `SPIEL` od angielskiego `GAME` oraz nie używać wymuszonego `$9E0C=1` jako dowodu. BUILD_ID `50i91`.
+
+
+Kontynuacja `50i91` (2026-12-08): zdiagnozowano i naprawiono zły PRESTIGE. `c64_flt_prestige_source_compare.py` odtwarza FLT PRG od `$080B`, dochodzi do pierwszego waitu `$0FE0`, podaje SPACE i po 8M instrukcji porównuje `$D000-$D7FF`: tylko `$D123/$D124` różnią się od późniejszego `unpacked_game.bin`. Załadowany stan ma `$06/$80`; późniejszy snapshot `$FF/$FF`. To zmienia końcowy run z 6 bajtów `$80` na 255 bajtów `$FF`, dodając 249 nieprawidłowych bajtów i powodując przekroczenie `$3F40` o 180. `export_c64_title_card_wordmark.py` odtwarza te dwa bajty tylko na kopii wejścia; poprawny strumień kończy się na `$D7DF` dokładnie po 8000 bajtach. Oryginalny `$9F88` wraca, a ślad od `$8000` osiąga `$9EA8`, kopiuje Screen/Color RAM i ustawia `$D016=$D8`. Wygenerowano ponownie bitmapę PRESTIGE; gracz intra znów ją pokazuje. To loaded-state evidence dla FLT, nie dla PRG `[I]` ani pełnego bootu.
+
+W `USTAWIENIA → GRAFIKA` są trzy utrwalane presety `COLOR`, `B/W`, `GREEN`; wybór aktywuje C64, a paleta działa na gameplay, intro i oryginalny raster menu. Poziomy wordmark LOCOMOTION zastąpił pionową plakietkę w lewym górnym rogu gry/edytora i przy wynikach. Plansze tekstowe pokazują biały, półprzezroczysty atrament na czarnym tle bez białych ramek; źródłowa sekwencja jasności steruje literami. GFXV przeliczono po zmianie PNG; build identity pozostaje `50i91`.
+
+Walidacja: `python3 tools/run_all_regressions.py` 25/25, w tym loaded-state porównanie PRESTIGE i eksportów kart `--check`; `npx tsc --noEmit`; Vite production build + service worker; `npm run test:startup`, `test:product`, `test:c64:graphics`, `test:c64:intro-text`; RLE boundary; `git diff --check`. Użytkownik wspomniał też o literach stacji, ale zdanie urywa się po „podczas gry litery stacji są w”; nie zmieniano ich bez oczekiwanego wyglądu.
+
+50i92 (2026-12-08). Użytkownik zgłosił, że przeglądarka nadal pokazuje `50i91`; przed dalszą sekwencyjną pracą podbito jawnie tożsamość buildu, aby wymusić pobranie aktualnego bundle i Service Workera. Zakres kolejnych kroków z jego bieżącej wiadomości: przenieść pełne ustawienia CRT/parametry/antialiasing z wozzle-c64, poprawić ramkę wordmarka, odzyskać niemieckie źródłowe ekrany i edytor, pełnoekranowe intro/menu bez tekstów pod ekranem, potem oznaczenia stacji obok torów i artefakt Y pociągu. Nie mieszać pracy między tymi elementami; użytkownik poprosił o kolejność.
+
+50i93. Kontynuacja zgodnie z kolejnością użytkownika: uzupełniono grafikę o ustawienia CRT wzorowane na `wozzle-c64`: CRT on/off, antialiasing, raster width 0.5–2.5, intensity 0–100%, oraz tryby CRT Color/B/W/Mono. Parametry są utrwalane, walidowane przy migracji i stosowane live do rasterów C64 gameplay/menu/intro; skanline, maska fosforu, winieta i wygładzanie nearest/linear mają CSS fallback bez zależności WebGL. Dotychczasowe trzy palety COLOR/B/W/GREEN pozostają osobno (zachowanie wcześniejszego wymagania). Dodano test `test:graphics-settings` dla defaultów, persistence i sanitizacji. `BUILD_ID` podbity do `50i93`, by przeglądarka pobrała nowy bundle/SW. Następny krok po tym zadaniu: usunięcie starej ramki z logo w rogu; dalej oryginalne niemieckie ekrany/edytor i fullscreen, potem stacje i artefakt Y — bez równoległego przeskakiwania.
+
+50i94. Naprawiono zgłoszoną starą ramkę przy wordmarku w lewym rogu gry i edytora: `.gtLogo` nie dziedziczy już cream border, brązowego fill ani cienia `.logoChip`; crop PNG ma przezroczyste tło w CSS. Nie zmieniano samego źródłowego wordmarka menu. `BUILD_ID` podbity do `50i94`, build i Service Worker przechodzą; następny element w kolejce to odzyskane niemieckie oryginały menu/edytora i plansz po `SPIELE`.
+
+50i95. Po uwadze, że CRT ustawienia nie działały jak należy, usunięto niepoprawne CSS `calc(number * px)`, które dawało niepoprawne/unobsługiwane wartości: React wystawia teraz gotowe długości rastra i opacities, więc suwaki faktycznie zmieniają liniowanie/intensywność. Wybranie CRT Color/B/W/Mono teraz przywraca dokładne profile wozzle (`AA/raster/intensity`: Color `off/1.4/.70`, B/W `on/1.9/.95`, Mono `off/1.0/.45`). Panel grafiki przeprojektowano jako ciemny, granatowy wozzle-style group/button/slider, zamiast beżowego „badziewia”. Build bump `50i95`; sprawdzić build i test settings przed publikacją.
+
+50i96. Przejściowo przestylowano całe okno USTAWIENIA. Zgodnie z późniejszą korektą użytkownika ten szeroki restyle został cofnięty; styl wozzle pozostaje tylko przy kontrolkach grafiki.
+
+
+50i97. Cofnięto restyle całej karty USTAWIENIA; zachowano wyłącznie lokalne formatowanie panelu GRAFIKA i właściwe proporcje guzików do fontu. Suwaki CRT jawnie zajmują pełną szerokość kolumny. CRT overlay gry przeniesiono z kruchego `::after`/CSS variables na widoczny sibling nad canvasem, z intensywnością/rastrami liczonymi bezpośrednio z aktywnych ustawień; overlay działa natychmiast na wyświetlanej grze po włączeniu C64 i CRT, z maską, scanlines i winietą. Presety Color/B/W/Mono przywracają dokładne wartości wozzle. Build ID `50i97`.
+
+Kontynuacja `50i97` (2026-12-08): po zwróceniu uwagi, że intro/menu 320×200 były rozciągane do viewportu, CSS zachowuje proporcję 1.6:1 i centrowanie z letterboxem. Przeprowadzono naturalny post-depack FLT startup trace od `$8000` z dwoma seeded-loader bytes `$D123/$D124`, bez wymuszania `$9E0C`: 5,173,736 instrukcji i 946 IRQ do `$8130`; źródłowe `$80E2/$8565/$95F2` narysowały niemieckie `SPIEL`/`EDITOR`, a następne 23 IRQ ukończyły wipe. Nowy eksporter odtwarza pełny hires bitmapę 320×200 z oryginalnego VIC `$D018=$18` i palety, nie screenshotu angielskiego i bez dodanych etykiet/przycisków. `tools/export_c64_german_menu_base.py --check` i źródłowe audyty przechodzą. To evidence dla ścieżki Fairlight FLT, nie PRG `[I]`; edytor/parametry/hiscore nadal otwarte.
+
+Kontynuacja menu (2026-12-08): wcześniejsza próba z dwoma przezroczystymi wierszami była błędna — użytkownik wyjaśnił, że chodzi o własne menu aplikacji, oraz wskazał ucięte koła. Po zmierzeniu oryginalnego rastra C64 crop został poprawiony na pełny zakres wordmarka (x=41–283, y=16–58), bez dodanych pasów i bez uciętych dolnych pikseli kół; podpis copyright poniżej jest poza cropem. Test sprawdza teraz wszystkie piksele cropu wobec oryginalnego menu. Dostosowano proporcje w menu i narożniku; GFXV i BUILD_ID przeliczono ponownie. Potem uruchomiono naturalne joystickowe ścieżki od głównego menu Fairlight FLT: `SPIEL` → stan `$02` / `$813C` i źródłowy ekran `SPIEL-AUSWAHL` (A–L oraz M–X, 24 kafelki, START, HIGSCORES, ZURÜCK; nie utożsamiać z DATAA–DATAL); `EDITOR` → stan `$04` / `$8221` i `EDITOR-HAUPTMENU` (M–X oraz BRETT EDITOR/PARAMETER/BRETTER TEST/SPEICHERN/ZURÜCK). Oba rastry 320×200 po zakończonym wipe są w `tools/visuals/c64-game-selection-source.png` i `tools/visuals/c64-editor-menu-source.png`; `tools/export_c64_followup_menu_screens.py --check` odtwarza naturalne wejścia, bez ręcznego ustawiania stanu i bez dodanych UI. Statyczna hitbox-table stanu 4 ma 17 pól, pierwszy przycisk przyjął indeks `$0C`; po jego wyborze runner zatrzymał się na `$22` pod `$9162`, więc plansza edytora nie jest jeszcze dowiedziona. Nadal trzeba wyśledzić tę gałąź/ograniczenie emulatora oraz wejścia do parametrów i dalszych ekranów. BUILD_ID `50i99`; evidence post-depack FLT, nie PRG `[I]`.
+
+50i100 (2026-12-08). Skorygowano regresję liter stacji: cofnięcie wcześniejszej zmiany rzeczywiście przywróciło w C64 rendererze białe, przezroczyste glify. Porównanie rastra A1 wykazało czarne sąsiedztwo A/B 10×8 i C 8×8 wokół źródłowych glifów 8×6; raster sam nie dowodzi, które czarne piksele są płytką, a które już-czarnym tłem bitmapy. Renderer stosuje konserwatywnie backing 10×7/8×7 (jeden wiersz pod glifem według obserwacji użytkownika), pozycje i żółty atrament; dodano test pozycji/rysowania oraz test rastrowy `npm run test:c64:station-markers`. Poprzednia notatka, że 10×8 nadpisuje 16 pikseli sąsiedniej grafiki, była błędna: liczyła czarne piksele paddingu jako nadpisanie; poprawiono audyt i dokumentację. `tools/c64_train_spawn_write_audit.py` odtwarza A1 materializację `$6AE5`: zapisuje ona glif celu w sprite-byte 3 wiersze 1–6 oraz pola stanu/pozycji/koloru/trasy, bez osobnego pola pakunku w tej rutynie. To nie wyklucza późniejszego osobnego VIC/bitmap overlay. Pakunek EXTRA nadal wymaga śledzenia źródłowego wyzwalacza, grafiki i częstości. BUILD_ID `50i100`.
+
+50i101 (2026-12-08). Źródłowy ślad wyjaśnia dwupikselowy Y artefakt: `$6AE5` dla celu A zapisuje `$0C` w pierwszym wierszu glifu, co jest prawdziwą parą 2px koloru slotu. W A1 B→A `$781D/$781E` po konwersji VIC viewportu (24,50) daje sprite-origin = route-point − (8,13); po pierwszym ruchu północnym źródłowy `$750E` przesuwa ten origin o 1 px w górę, bez zmiany offsetu. Wszystkie trzy spawny A1 potwierdzają offset, a 20 ramek `$20–$33` ma centroid ciała <1px od kotwicy (8,13). Renderer nie centruje już zmiennych bboxów ramek; body i glyph używają stałej źródłowej kotwicy. Dodano `tools/c64_train_sprite_anchor_audit.py`, `tools/C64_TRAIN_SPRITE_ANCHOR_AUDIT.md` i `npm run test:c64:train-anchor`; brak zmian pakunku EXTRA. BUILD_ID `50i101`.
+
+Korekta po 50i101: użytkownik wskazał film C64, w którym train nie ma widocznego dwupikselowego ogona, i potwierdził, że para w Y jest artefaktem błędnego odczytu komórek. Wcześniejszy wniosek „to pierwszy wiersz glifu A i ma być widoczny” był nieuprawniony: test sprawdzał zapis `$0C` do sprite RAM i uproszczony render, nie pełny raster VIC/kompozycję źródłową. Zmieniono test, by sprawdzał tylko kotwicę ciała i nie wymuszał renderowania spornej pary; raporty poprawiono jako nierozstrzygnięte. Nie zmieniono jeszcze logiki wyświetlania ani nie kasowano bajtów ręcznie. Dalszy krok: odtworzyć źródłowe VIC cells/overlay przy rzeczywistym stanie ruchu i porównać finalny raster; nie nazywać pary poprawnym glifem bez takiego dowodu.
+
+Dalszy krok 2026-12-08: poprawny raster tła A1 uzyskano łącząc stan ruchu z pełnym `extract_tiles.clean_capture(0,2)`, bo skrócony `prepare()` omija SHAPES load i różni 3 komórki ekranu/bitmapy/Color RAM. Zweryfikowane: dekodowana bitmapa/screen/color RAM == `board_A1.png` (0 RGB różnic); trzykrotna klatka północna `$20` (ruchy Y=145,144,143) ma 0 różnic w dekodowanym korpusie poza zarezerwowaną kolumną. Kolejna diagnostyka nie maskuje już kolumny przy opisie: statyczny raster pełnego sprite’a dla kroku 81 ma w niej 24 nieprzezroczyste piksele, a kompozytor bitmapy zmienia te 24 piksele sceny (pierwsza para (72,95)–(73,95), palette index 1). To opis wyjścia statycznego modelu, nie dowód, że jest to dokładnie mark zgłoszony przez użytkownika; brak niezależnego zrzutu rastra z filmu i emulacji cykli VIC DMA/IRQ. Sama asercja parytetu ciała nadal wyłącza kolumnę, lecz diagnostyka jej nie ukrywa. To zawęża, ale nie rozstrzyga raportowany ślad: nie sprawdzono jeszcze integracji `frame.ts`/rzeczywistej klatki przeglądarkowej ani pozostałych stanów komórek. Nowy audyt `tools/c64_vic_train_raster_audit.py` dodano do `tools/run_all_regressions.py`; renderer produkcyjny bez zmian.
+
+Korekta dotycząca znikniętego pakunku: znaczek 5×5 w Authentic C64 był ręcznie narysowany w TypeScript jako `drawC64TrainArtifact`, nie wyekstrahowany ze sprite’a ani bitmapy. Wprowadzający go commit `e139ce7` jawnie nazywał go „UI adaptation”, test sprawdzał ręcznie narysowane piksele i pozycje dla czterech kierunków (asercje faktycznego rysowania dla północy/południa), nie parytet ze źródłem; ten sposób podania mógł wprowadzać w błąd. Revert `c3fb581` go usunął, stąd zniknięcie. To nie był zweryfikowany oryginalny asset i nie powinienem był sugerować, że dowodzi istnienia EXTRA cargo. Obecny `Engine` losuje webowe `bonus` z prawdopodobieństwem 14% bez źródłowego dowodu; `drawRobot` ma osobny nowoczesny pakunek HD. Ścieżka Authentic C64 (`drawC64Train`) bonusu nie rysuje. Dodatkowy ślad: literal `EXTRA-PUNKTE` przy `$8E73` należy do ekranu wyniku; jak doprecyzował użytkownik, to turbo-punkty, nie pakunek. Oracle `$9B14` porządkuje grupy jako suma, czas, wypadki, dostawy, turbo, poziom (`turbo=3` daje piątą grupę `3`), a `$7002` inkrementuje `$21–$23`. `tools/c64_extra_cargo_runtime_trace.py --frames 1200` reprodukuje kontrolowany trace A1 (źródłowo zmaterializowany pociąg B→A, potem 1200 IRQ): aktywne sprite’y 0/1 to pociągi `$39/$3A`, sprite 7 to kursor `$38`, sloty 2–6 w `(0,0)`; nie wykryto osobnego cargo sprite’a w tym stanie. 53 zmienione bajty bitmapy w dziewięciu sąsiednich komórkach zapisuje `$7488` w `$7465`, źródłowy 24×24 blitter używany przez setup/odrysowanie torowego tile’a. 353106 zapisów sprite RAM w tym przebiegu pochodzą wyłącznie z 42 rozpisanych instrukcji kopiujących `$C875` i 12 zapisów glifu `$6B61`; inne PC zapisujące sprite RAM nie występują. To nadal jeden interwał A1. Opcjonalne narzędzie forensic, nie szybka regresja. Ograniczenie: jeden kontrolowany A1 odcinek, brak dowodu globalnego; możliwy inny stan/overlay nadal wymaga śledzenia.
+
+Miganie glifu stacji przed pociągiem potwierdzono jako źródłowy stan ostrzeżenia: `$6BAF` wybiera paletę 7 dla fazy 0–14, 10 dla 15–29, a przy liczniku 1 ustawia 7 i materializuje pociąg. `Engine.step` wywołuje `$6BAF` przed schedulerem `$6AB3` i dekrementem `$6BA0`; renderer wcześniej czytał timer po całym kroku, więc mógł pokazać nowo ogłoszone miganie o klatkę za wcześnie. Dodano `C64Warnings.frameColors`, by rysować kolor z ostatniego `$6BAF` zamiast przewidywać go z późniejszego stanu. Warning oracle: 9600 klatek/35 callbacków; czas ostrzeżenia: 6 dzielników i 108 poziomów; marker-render i `tsc --noEmit` przechodzą. Pełny `test:c64:graphics` przekroczył limit 120 s (wynik nieustalony).
+
+50i102 (2026-12-08). Przełomowy szczegół wizualny z kodu `$6AE5`: tabela `$6B93-$6B9F` jest obracanym ringiem, a nie statyczną kolejnością kolorów. Pierwszy pociąg bierze `$01`, po materializacji stara głowa wypada, a ogon `$0F` staje się następną głową; następne kolory idą `01, 0F, 0E, 0D, 0A, 09...`. Authentic C64 wcześniej wybierał element statycznej tabeli według numeru spawnu, więc po pierwszym pociągu kolory były błędne. Ponadto źródłowe starty plansz nie resetują tej pamięci: `tools/c64_palette_ring_transition_oracle.py` potwierdza zachowanie każdego z 13 obrotów przez wszystkie 107 przejść kampanii. Renderer `c64TrainColor()` czyta teraz obróconą głowę dla pociągów i animacji kolizji, a App przenosi licznik materializacji między silnikami/poziomami. Test `npm run test:c64:palette-ring` obejmuje oryginalne przejścia, rzeczywiste tworzenie po stronie Engine i wszystkie 13 kolorów. `npm run test:c64:random-memory`, `tsc --noEmit` oraz `git diff --check` przechodzą. Pełny `npm run test:c64:graphics` wciąż przekracza 180 s bez ustalonego wyniku; nie deklarować go jako zaliczonego.
+
+50i103 (2026-12-08). Użytkownik zauważył, że mały poziomy artefakt jedzie z pociągiem i leży o piksel wyżej niż jego litera. To zawęziło wcześniejszą niepewność: w źródłowym A1→A `$6AE5` zapisuje sześć wierszy litery do trzeciego bajtu tego samego 24×21 sprite’a, zaczynając od wiersza 1; `$C875` aktualizuje tylko dwa bajty ciała w każdym wierszu i zachowuje kolumnę glifu. Pierwszy wiersz glifu A to para pikseli. Rozszerzono `c64_vic_train_raster_audit.py`, by porównać klatki 80–82: para przesuwa się `(72,96)–(73,96)`, `(72,95)–(73,95)`, `(72,94)–(73,94)`, podczas gdy screen/bitmap/Color RAM pozostają niezmienione. To pasuje do obserwacji: wygląda poza sylwetką korpusu, ale jest w zarezerwowanej kolumnie tego samego sprzętowego sprite’a, a nie w osobnej bitmapie ani cargo overlay. Zgodność z dokładną klatką filmu użytkownika pozostaje niezweryfikowana; model nie emuluje cyklo-dokładnego DMA/IRQ. Oracle przechodzi, body-vs-VIC ma 0 różnic dla trzech klatek, A1 bitmapa ma 0 różnic wobec assetu. Produktowych pikseli nie zmieniano.
+
+50i104 (2026-12-08). Dalsze śledzenie momentu pojawienia ciała: po `$6AE5` slot źródłowy jest aktywny, ale ma ramkę `$34` z pustym korpusem; widoczny jest sam glif celu zapisany w byte-3. Pierwszy `$750E` odtwarza animację kierunkową i zmienia ramkę na `$20`, jeszcze podczas 80-tickowego postoju. Test naturalnego IRQ z kontrolowanym seedem 1 wykrywa ten skok po 1 klatce PAL dla dzielników 2 (A1/A2) i po 2 klatkach dla dzielnika 3 (A3). Authentic C64 rysował dotąd korpus natychmiast podczas narodzin, zatem pokazywał go o tę krótką fazę za wcześnie. Dodano `c64BodyVisible`/granicę ticka źródłowego: narodziny pokazują samą literę, korpus dopiero po następnym przyszłym ticku ruchu; hold, slot i kolizje nie zmieniają się. Nowy `npm run test:c64:spawn-visibility` (rzeczywiste IRQ A1–A3, raster VIC, piksele glyph-only/body) przechodzi; `tsc --noEmit`, `test:c64:train-anchor` i `git diff --check` również. HD renderer bez zmian. Różnice fazy cyklo-dokładnego VIC/hardware nadal poza zakresem.
+
+50i105 (2026-12-08). Użytkownik zaproponował, że najpierw może być wybrany cel i pokazana jego litera, a dopiero potem korpus pociągu. Potwierdzenie źródłowe: migająca litera stacji to **origin/departure** w bitmapie; litera na pociągu to **destination** zapisana przez `$6AE5` z aktualnego `$6C22` w klatce narodzin `$34`, gdy korpus jest jeszcze pusty. `$6AB3/$71E0` może zmienić globalny cel podczas trwania ostrzeżenia, więc cel przy początku ostrzeżenia nie jest zamrażany. W kontrolowanym A1 seed 8 oryginalnego IRQ/oracle ostrzeżenie startuje przy globalnym celu A, a przy materializacji celu B; `$6AE5` tworzy pociąg z literą B. Dodano tę regresję do `test:c64:spawn-visibility` i rozdzielono obie litery w audycie markerów. To dowodzi, że sekwencja jest możliwa w źródle, nie jej prawdopodobieństwa w realnej rozgrywce; seed jest kontrolowany.
+
+50i106 (2026-12-08). Użytkownik potwierdził, że artefakt pozostaje w buildzie 50i105. Dalsze porównanie naturalnych narodzin z kodem `frame.ts` wykazało nieuwzględnioną rozbieżność: 4px station-approach pull, używany dla HD, był stosowany także do pociągów C64. Źródłowe `$6AE5` ustawia sprite dokładnie na punkcie stacji; w A1 B→N port przesuwał zaparkowany sprite z `y≈108` na `y≈104`, podczas gdy C→E analogicznie przesuwał X. W C64 wyłączono ten renderer-only pull, nie zmieniając go dla HD. `test:c64:train-anchor` rozszerzono o rzeczywisty A1 spawn fraction i porównanie naturalnych źródłowych warstw glyph-only oraz pierwszej widocznej pozy `$2A/$20`. Przechodzą też `test:c64:train-turn`, `test:c64:spawn-visibility`, `test:c64:palette-ring`, `npx tsc --noEmit`, `py_compile` oraz `git diff --check`. To pierwszy wykryty mismatch w bieżącej pozycji sprite’a, mocny kandydat na artefakt nad pociągiem jadącym w osi Y; nie deklarować zamknięcia bez potwierdzenia po buildzie 50i106.
+
+50i106 follow-up: the user's color clue was traced to sprite multicolor codes. Destination glyph bytes use code `11` and VIC shared sprite color `$D026` (white), while locomotive local code `10` uses the rotating spawn palette. Extended `test:c64:train-anchor` to pin the natural northbound C glyph pixel `(72,96)` as white while the second train's local color differs; test passes. This supports glyph-lane identification but does not alone prove the exact user-reported pixel.
+
+
+50i107 (2026-12-08), train-spawn timing investigation. Traced the suspected
+held-turbo backlog: at 60 FPS the maximum campaign turbo (5×) asks for five
+fixed updates per render, below the loop's eight-update cap; excess time is
+dropped rather than retained, so releasing turbo cannot trigger a catch-up
+burst. The cap can under-run only on slow rendered frames (below 37.5 FPS at
+5×). Original scheduler tests also have overlapping warnings by design, so
+near-simultaneous arrivals may be source-like rather than release-triggered.
+Found and corrected a separate, concrete long-wait cause: playable idle
+compression was gated to `sourceSpawnCount === 0`, leaving later empty-board
+gaps to wait on `$80`–`$FF` source counter refills. It now safely skips only
+RNG-free scheduler attempts while there are no trains, warnings, crashes, or
+reservations, bounding later empty-board warning starts like the opening. Raw
+oracle mode remains unchanged. Expanded `test:c64:idle-traffic` across all 108
+levels for opening/post-spawn idle and normal/infinite trainers, plus sustained
+2×–5× fixed-step turbo on empty/active boards and a saturated 20 FPS/5× cap
+with release/backlog checks. Passing: idle/turbo test,
+original 108-level campaign spawner oracle, turbo-rate test, `git diff --check`.
+No real-browser playtest yet; user confirmation of build 50i106 station-anchor
+artifact also remains pending. This is a usability adaptation, not C64 source
+behavior; warning duration, source counters while trains are active, and
+legitimate overlapping warnings are unchanged.
+
+50i108 (2026-12-08), crop identification for the C64 train mark. The user
+supplied a 109×102 crop with a 20×5 white stripe at (4,2)–(23,6), i.e. 100
+output pixels. At the crop's 5× pixel scale this is four source pixels in one
+row, matching frame `$20` body byte 0 row 0 (`$3C 00 00`: two adjacent
+multicolor-`11` pairs). In the source B→A pose those body pixels raster at
+(54–57,94); the separate A glyph row from byte 2 row 1 (`$0C`) is only two
+pixels at (72–73,95). Source full composition has `$D01B` priority bit 0 clear,
+so the body stripe is visible over the bitmap. The exact white stripe in the
+crop therefore matches source body data, not an extra glyph-column draw.
+`c64_vic_train_raster_audit.py` and `test:c64:train-anchor` pass. Added a
+full production `renderFrame()` regression at A1 station A `(228,12)`: the
+source origin is y=-1, the newborn B glyph begins at screen row 0, and the
+320×200 output changes only at the 24 glyph pixels `(238–243,0–5)` when the
+robot is added. With the body enabled at the same anchor, all 168 changed
+pixels equal the independently drawn `$20` sprite clipped to the 320×200
+canvas; the offscreen `y=-1` body row does not leak. This excludes a
+whole-canvas offset or visible offscreen data in these top-edge poses. No
+pixels were changed or suppressed: the reported issue
+remains open, as this classifies only the supplied stripe and checks one
+upper-edge birth pose, not later browser/runtime composition or the exact
+reported video frame.
+
+50i109 (2026-12-08), controlled top-edge IRQ phase audit. Ran
+`python3 tools/c64_top_edge_irq_phase_audit.py` successfully against original
+A1 `$6AE5` birth at station A and normal `$6DC0` IRQs (EXTRA/cargo not used).
+The newborn at source/VIC `(244,49)` enters frame `$20`; when source RAM later
+advances Y to 50, VIC remains at 49 for one IRQ, clipping frame `$20`'s four
+white row-zero pixels. The following IRQ projects VIC Y=50 and exposes
+x=222–225 at screen y=0 (184→188 visible sprite pixels). This is a real,
+visible one-IRQ projection phase in that controlled source trajectory, not a
+match to the supplied crop or proof that it causes the reported moving
+artifact. A standalone C64 sprite-render probe reproduces clipping at origin
+y=-1 and the four pixels at y=0. The first `renderFrame()` trial used the
+wrong interpolation/heading setup and was reverted. A corrected source-phase
+regression in `game/tools/c64-train-anchor-test.ts` now drives production
+`renderFrame()` at alpha 0 with route t already southbound: stale `rpY=12`
+clips the stripe, then `rpY=13` (with southbound heading retained) reveals
+exactly x=222–225 at y=0. `npm run test:c64:train-anchor` passes with this
+full-frame phase check. This validates that the port can render the same
+one-projection edge phase, not that it happened in a natural browser/campaign
+replay. No production pixels/code were altered; keep the issue open pending
+comparison against the naturally reproduced user pose/frame.
+
+50i110 (2026-12-08), crop composition match. A new full-sprite comparison
+uses the user crop `tools/visuals/user-train-crop-review.png`, not just the
+body-mask samples: `game/tools/c64-train-crop-composition-audit.ts` upscales
+source frame `$20` by 5×, includes destination glyph A and ring color resolving
+to palette index 2 (`#883932`), then places sprite origin at crop-local
+`(-6,+2)`. Run from `game/`:
+
+```sh
+npx esbuild tools/c64-train-crop-composition-audit.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/train-crop-audit.mjs && node node_modules/.tmp/train-crop-audit.mjs
+```
+
+Source row-zero body stripe lands exactly at crop `(4..23,2..6)`; the glyph
+lane lands at the right-hand white shape. Across the 4,475 visible
+source-opaque output pixels, 4,325 match crop RGB within Manhattan error 3
+(96.65%). The audit checks every available source frame and all 12 letters;
+`$20` + A ranks first at 96.65%, with `$20` + G runner-up at 95.89%. On the
+glyph lane alone, A scores 425/475 (89.47%) versus G at 295/375 (78.67%) at
+the same threshold, so the destination-letter inference is supportive rather
+than absolute. This is a much closer composition-level explanation than treating the stripe and right
+glyph as unrelated marks: the crop is strongly consistent with one
+native `$20` sprite carrying destination A, with the top body stripe one
+source row above A's first glyph pixels. The source bytes independently agree:
+`$20` row 0 begins `$3C 00 00` (four shared-white pixels), and glyph A is written
+in byte 3 beginning at row 1. The corrected full-frame phase test also passes:
+the same stripe is clipped at stale top-edge VIC Y=49 and appears at y=0 after
+VIC Y=50. This is visible evidence tying the crop's shape and relative spacing
+to source-authored sprite data and the port renderer, not a production fix or
+proof that the reported natural/campaign pose is correct. Keep the artifact
+open; no production rendering/pixel changes.
+
+50i111 (2026-12-08), source-path cross-check for the crop pose. Re-ran
+`python3 tools/c64_vic_train_raster_audit.py`: the authentic `$6AE5` B→A
+materialization, 80-period hold, `$750E` movement, `$71AF/$727E` sprite/VIC
+projection selects frame `$20` on its first movement step, preserves destination
+A in byte 3 from row 1, and advances source Y 145→144. The source-vs-port body
+mask has 0 differences at steps 80–82; the source bitmap/board asset and its
+sprite composite also have 0 palette-pixel differences. This connects the
+crop-matching `$20`/A composition to a genuine original movement path, though
+the birth was controlled rather than selected by the natural campaign
+scheduler, and its coordinates are not the top-edge test. No extra/cargo path
+or production pixels changed; exact user runtime pose and cause remain open.
+
+50i112 (2026-12-08), natural startup-to-birth trace. Ran
+`python3 tools/c64_game_screen_init_audit.py` from the natural FLT menu through
+chooser, START, original board mode setup, and the scheduler's first materialized
+train. The stable menu and board both use 320×200 with `$D018=$18`; the game
+transition changes `$D016` from `$C8` to `$D8` (hires to multicolor), and first
+birth occurs at `$6AE5`, IRQ 2253/raster 133, followed by its first VIC X/Y
+projection at IRQ 2254. The sprite glyph stores are original writes to byte 3,
+rows 1–6; IRQ stack checks are balanced. No `$EXTRA`/cargo routine ran. This
+connects startup to a natural first birth but does not reproduce the later
+`$20`/A crop pose or full VIC output; no production changes.
+
+50i113 (2026-12-08), full-frame crop comparison. Added
+`game/tools/c64-train-crop-fullframe-audit.ts`, which renders the A1 board and
+train through production `renderFrame()` (not a standalone sprite), then
+compares the 5× nearest-neighbor crop at the sprite-derived origin to the
+provided image. At the explicitly selected B→A pose `(60,108)` with current
+route t one pixel north and alpha 0 holding the prior projection, the
+109×102 comparison matches 10,156/11,118 RGB pixels exactly within Manhattan
+error 3 (91.35%); left/right crop regions match 91.15%/91.76%. The extracted
+crop origin is `(266,473)` in the 1600×1000 enlarged frame, calculated from
+sprite origin `(-6,+2)` rather than searched over the board. This is the first
+full static-board + production-render composition match to the supplied crop,
+not just a transparent sprite-mask match. It is strong evidence that the crop
+shows an A1 B→A `$20` pose at 5×, but the robot state is manually selected and
+not a natural scheduler/browser replay; 8.65% pixel differences remain. No
+production rendering changes; exact reported runtime cause remains open.
+
+50i114 (2026-12-08), user correction / withdrawal of crop inference. The user
+clarified that the supplied train crop is from the current port, not the
+original C64 game, and explicitly says the original does not show the disputed
+pixels. Therefore the 96.65% sprite comparison and 91.35% full-frame comparison
+in 50i110/50i113 were circular matches against port output, not source-to-port
+validation; withdraw their use as evidence about the original. Removed those
+crop-matching tools and the copied crop image from the branch. Also removed the
+regression that asserted the modeled white row should appear after VIC Y=50;
+that test would have locked in the unwanted port output. The top-edge IRQ audit
+now records only RAM/VIC coordinates and sprite bytes; its pixel list is
+explicitly a software raster model, not proof of original visibility.
+
+Independent natural source capture `python3 tools/export_c64_first_natural_train.py
+--check` confirms the first body's actual frame at the captured first-move pose
+is `$2A`; a later northbound train uses `$20`. This is useful frame/pose data,
+not identification of the user's exact runtime moment. Next investigation must
+compare the port's natural frame selection and Y anchor to the original's
+natural IRQ/VIC capture at the corresponding route/tick, and make the unwanted
+pixels disappear through correct pose/frame behavior—not clipping or masking.
+The original-cause question remains open; no production renderer change.
+
+50i115 (2026-12-08), gameplay raster IRQ timing lead. Per the user's
+correction, the crop investigation is closed and was not resumed. Added
+`tools/c64_gameplay_irq_timing_audit.py` and
+`tools/C64_GAMEPLAY_IRQ_TIMING_AUDIT.md`: from source-initialized level RAM,
+the harness reaches the `$EA` compare, executes the real `$6DC0` handler via
+`$6DBE`, and records writes through a balanced RTI. For level 1/seed 1/control
+0, this handler path spans 13,372 PAL cycles (212.25 lines), with 72 bitmap-
+range writes, 17 screen-RAM writes, 34 VIC writes, and 9 Color RAM writes. It
+writes bitmap RAM before frame wrap and continues screen/color/VIC updates
+after wrap; `$D019` acknowledge and `$D012=$EA` rearm occur around line 133,
+just before RTI at line 134. Repeated level 1/seed 2, level 2/seed 1, and
+level 10/seed 1 traces take 13,362–13,399 cycles. This is a concrete source
+IRQ timing lead, not yet proof of which pixels are visible or the cause of the
+port difference: the scanline CPU omits sprite DMA/badline steals and VIC
+pixel fetch, and the harness does not model the authentic game mainline/display
+setup or render a frame. Next raster work should connect this handler path to
+a natural gameplay runtime and compare VIC-visible output; don't treat the
+controlled trace as a final visual diagnosis.
+
+50i116 (2026-12-08), natural gameplay IRQ timing. Extended
+`tools/c64_game_screen_init_audit.py` to instrument each live IRQ through RTI,
+including writes to sprite RAM, bitmap, screen/Color RAM and VIC registers.
+Replayed the post-depack FLT menu naturally via SPIEL/START and followed the
+scheduler to the first unseeded train birth. Three consecutive source gameplay
+IRQs entered via `$6DBE` at raster line 234 and occupied 13,533, 15,650, and
+14,040 modelled PAL cycles (about 215/248/223 scanlines); all returned with
+balanced stacks. Their `$D019` acknowledge / `$D012=$EA` rearm occurred at
+lines 136/170/144 after wrap. Each wrote 72 bitmap-range bytes, 19 screen
+bytes, 9 color bytes and 34 VIC writes; the birth IRQ added six destination
+glyph stores (300 vs 294 sprite-RAM writes), at lines 136–138. The next IRQ
+projected the sprite to VIC `(124,145)` at lines 36–37. This is the strongest
+natural-runtime raster timing lead so far: the real gameplay handler runs
+across frame wrap while updating display data. It still is not a pixel-level
+cause: C64RasterCPU omits VIC DMA/badline steals and pixel fetch, and the
+capture starts from a post-depack FLT snapshot. No production rendering/code
+changed; compare actual source/port frames before assigning visual causality.
+
+50i117 (2026-12-08), effective-vs-repeated raster writes in natural IRQs.
+The natural instrumentation now compares each tracked write with the previous
+RAM/VIC value instead of treating every store as a visible change. In birth
+IRQ 2253, all 72 `$7488` bitmap stores and all 9 Color RAM stores are unchanged
+repeats; the `$060E=$0A` write is also `$0A->$0A`. The only changed screen byte
+is `$05ED: $0A->$07` at raster 142/cycle 8 (PC `$6BE1`): screen base `$0400`
+maps it to cell column 13/row 12, the source station-C glyph at pixels
+`x=104..111`, `y=96..103`. In the scanline model that cell begins scanning
+around raster 146, only a few lines later; the static natural source composite
+shows palette-7 yellow there. The other effective RAM changes are the six
+sprite-glyph bytes `$0E45..$0E54`; there were no changed bitmap/Color RAM bytes
+in this IRQ. This sharpens the visible event to a single station-C palette
+transition plus the born sprite glyph, and rules out the large repeated bitmap
+blit as a changed-pixel cause in this tested frame. The scan estimate remains
+approximate (no VIC pixel fetch or DMA). No production change.
+
+50i118 (2026-12-08), visible source transition isolated. The IRQ audit now
+compares old/new byte values, not just VIC/RAM write counts. In birth IRQ 2253,
+only one tracked screen byte changes: `$05ED $0A->$07` at line 142/cycle 8,
+which maps to the source station-C label cell `(104..111, 96..103)`; its
+approximate first scan is around line 146. The source station-B cell write
+`$060E=$0A` is only a reassert (`$0A->$0A`). All 72 bitmap bytes and 9 Color
+RAM bytes written by `$7488`/`$74FA` are also unchanged in this run. Six sprite
+glyph bytes change from zero to source pattern data at lines 136–138. The
+natural captured source image shows station C in palette-7 yellow, consistent
+with the one real matrix transition. `npm run test:c64:station-markers`,
+`npm run test:c64:spawn-visibility`, and `npm run test:c64:warnings-oracle`
+pass; they verify the port's source palette mapping and blank `$34` birth
+frame, not cycle-exact browser raster parity. This rules out the large repeated
+bitmap blit as a changed-pixel cause for this birth IRQ and narrows the actual
+visible source update to the station-C color plus destination glyph. Cause of
+the user's port/source discrepancy remains open; no production change.
+
+50i119 (2026-12-08), IRQ-latched train initialization and movement in the
+playable C64 renderer. Full natural sprite-layer captures show the birth IRQ
+has no visible train at the station: `$6AE5` has written sprite RAM, but VIC
+X/Y remain unprojected until `$7283` in the next IRQ. That following image has
+only the 24-pixel destination glyph at `(118..123, 96..101)`; the body waits for
+the first `$750E` movement step. The production renderer now hides the entire
+newborn sprite until that next PAL frame and latches C64 sprite X/Y and turn
+frame between divider-gated movement steps, while HD retains continuous
+interpolation. This addresses a visible timing mismatch in the playable C64
+path; it does not claim cycle-exact VIC DMA/fetch emulation. The source-capture,
+engine and full-render regressions pass via `npm run test:c64:spawn-visibility`
+and `npm run test:c64:train-anchor`; `npm run build` stamps this as 50i119.
+
+50i120 (2026-12-08), source `$70` frame selection is now latched with VIC
+coordinates at each divider-gated movement IRQ. The C64 canvas no longer
+re-selects a turn bitmap from the HD interpolated route position between source
+updates; HD interpolation remains unchanged. Engine regressions confirm both
+position and body frame remain fixed between ticks and commit on `$750E`.
+`npm run test:c64:spawn-visibility`, `npm run test:c64:train-anchor`,
+`npm run test:c64:train-turn`, and `npm run build` pass.
+
+50i121 (2026-12-08), cycle-derived source-to-VIC pose delay. New
+`tools/c64_train_irq_cycle_audit.py` runs the original `$6DC0` handler on the
+PAL instruction-cycle machine and traces source `$70`/`$781D-$781E`, active
+sprite RAM, and `$D000/$D001` through first movement and a natural turn on the
+controlled A1 B→A route. At the first turn, source RAM/frame `$32` advances in
+IRQ 236 at PAL lines 136–137; active sprite bytes and VIC coordinates do not
+catch up until IRQ 237 (sprite RAM at lines 239–248; VIC coordinates at line
+33 of the next PAL frame). The straight Y-step shows the same one-IRQ delay:
+`$781E` changes `145→144` at IRQ 162 line 137 cycle 56, and `$D001` changes at
+IRQ 163 line 33 cycle 8. The playable C64 renderer now queues source X/Y,
+bitmap frame, and body visibility until the next video frame rather than
+exposing the logic-tick RAM state early. HD interpolation and CRT settings are
+untouched. Regression updates cover the pending-to-visible transition;
+`npm run test:c64:spawn-visibility`, `npm run test:c64:train-anchor`,
+`npm run test:c64:train-turn`, and `npm run build` pass. This is cycle-timed
+CPU/VIC-register evidence, not a cycle-exact pixel capture; the user's exact
+browser artifact still requires visual confirmation.
+
+50i122 (2026-12-08), birth-phase timing parity experiment. The original
+hypothesis that it explained the reported two white points was wrong: the user
+checked preview 5195 and reported no visible change. The source/port test only
+proves the `+2` glyph-only capture matches its specific natural source PNG; it
+does not locate the user's artifact. The natural first-move source screenshot
+also contains the ordinary `$20` body row at `(54..57,95)` above/left of its
+glyph; the user has explicitly distinguished that normal row from the separate
+port-only artifact. Do not identify those pixels as the issue or mask them.
+Keep the birth timing experiment provisional, and reopen the artifact diagnosis.
+The exact port-only pixels must be isolated against the user's corresponding
+source phase; CRT, station positions, and glyph pixels remain out of scope absent
+new evidence.
+
+Follow-up: re-exported the natural first-train captures and reran the PAL cycle
+trace plus the anchor, turn, and spawn-visibility suites. The trace again shows
+source Y/frame updates precede VIC-visible sprite RAM/register updates by one
+IRQ; the renderer matches the particular natural first-move/turn sprite layers
+covered by the tests. Neither result reproduces the exact port-only frame, so
+this is not a visual breakthrough or a fix. The user has already supplied
+original/port screenshots multiple times and says the original lacks the mark;
+do not request them again. Continue without masking pixels or changing CRT;
+exact reported phase and coordinates remain unresolved.
+
+50i123 diagnostic follow-up: pursued the user's special-shipment/masking
+hypothesis through actual original A1 IRQ execution rather than the renderer's
+`bonus` flag. A controlled A→B birth at station A followed by 2,500 original
+IRQs (three train slots active) wrote sprite RAM only through the ordinary
+`$C875-$C96E` body builder and `$6B61` destination-glyph writer: no separate
+cargo-sprite writer appeared. A second 5,000-IRQ A1 B→A run likewise found no
+other sprite writer. `$73DC` did make 24 bitmap writes, but those occurred in
+board/station initialization at the three station-cell areas (A/B/C), not as a
+train/cargo overlay during the IRQ trace. In these tested source paths, the
+port's modern `Robot.bonus` is not consulted by `drawC64Train`, and no source
+cargo branch has been identified; this rules out only the exercised A1 paths,
+not every campaign state. Across the station-A 2,500-IRQ run, `$D015` stays
+`$FF`, `$D01C` stays `$7F`, and `$D01B` is never written (remains `$00`): no
+sprite disable, multicolor-mode flip, or behind-bitmap masking event coincides
+with those cycles.
+
+Top-edge A-station trace sharpens the Y-only geometry: source sprite origin is
+`(220,-1)` while destination-glyph row 1 begins at screen y=0. The body remains
+blank at IRQ+1/+2; `$20` body bytes begin at IRQ+3 while VIC Y is still 49, so
+row 0 is outside the 320×200 software raster. After source Y becomes 50 and
+VIC catches up one IRQ later, the software VIC decoder/compositor predicts the
+`$3C` row at x=222..225,y=0. `$D01B=$00` in that captured state means the sprite
+is configured in front of bitmap pixels, not masked behind them. This is a
+specific vertical-edge mechanism that explains why the software model changes
+only on Y; it conflicts with the user's repeated visual evidence that the
+original picture has no such mark. The decoder is not cycle-exact VIC output,
+so this is a lead about the port/model mismatch—not proof the mark exists in
+the original, not cargo evidence, and not a fix. No production pixels changed.
+
+**Correction — CIA2/VIC-bank assumption was wrong.** The source harness does
+not emulate CIA2: `tools/emu6502.py::CPU.rd` handles `$D011/$D012` and the two
+CIA1 scan addresses, but `$DD00` falls through to ordinary backing RAM. Thus
+the observed source-model `$DD00=$00` is not evidence for VIC bank 3. A static
+scan of the unpacked 64-KB image found no `$DD00/$DD02` operands; a dynamic
+watch during level preparation plus 1,200 original IRQs also found no writes
+to either CIA2 register. This narrows the tested game path but does not prove
+all startup/campaign states. VICE's normal boot state reads CIA2 as
+`D7 00 3F 00`, which decodes to bank 0.
+
+A real VICE-side setup path is now proven: putting a small handler in RAM and
+pointing the real IRQ vector `$0314` at it lets the emulated 6510 write
+`$DD02=$3F` and `$DD00=$3C`. After frame stepping, the live CIA2 region reads
+`3C 00 3F 00` and `background({view:'renderState'})` reports bank 3. By
+contrast, writes to the debug-only CIA region and `cpu.call` did not change the
+live device. This resolves how to force a bank in a controlled VICE run.
+
+The prior statement that the y49/y50 VICE captures used the wrong bank is
+retracted: their live bank was 0, and the source harness provides no evidence
+that the game selects bank 3. Those captures still do **not** establish source
+visual parity: the transferred-state VICE image remains visibly unlike the
+source raster, so the exact state/render mapping still needs reconciliation.
+No claim about the reported artifact or a fix follows from the bank test. CRT
+and production rendering remain untouched. A later live read of the transferred
+VICE rig showed `PC=$0000`, `P=$14` (`I=1`), so it was not executing the
+source IRQ path; the injected-state screenshots cannot be treated as a natural
+game frame. The original VICE session is paused. The only active romdev session
+left by this probe is that paused session; temporary validation sessions were
+shut down. During cleanup, earlier untracked generated PNGs were also removed,
+including `source-topedge-model.png` and the obsolete IRQ/bank-test captures;
+they are not checked into Git. The top-edge trace is reproducible, but that
+model PNG was not restored in this pass. A separate controlled
+VIC-register/sprite setup produced only a
+synthetic diagnostic frame; the raster was blank/striped and did not reproduce
+the game's scene. Directly transferring RAM/register snapshots into VICE is not
+currently a valid visual oracle: the CPU was stopped at `$0000`, and writes to
+the debug regions did not establish a naturally executed game frame. The
+synthetic captures were discarded. This probe yields no visible breakthrough;
+no game or production-renderer files were changed.
+
+Natural C→B phase cross-check (2026-12-14): resumed the explicit next step
+from 50i114 rather than using the withdrawn port-crop as a source reference.
+The original post-depack startup reaches a natural C→B birth at IRQ 2253;
+source VIC `(124,145)` maps through the source viewport `(−24,−50)` to sprite
+top-left `(100,95)`, i.e. the engine's C-station anchor `(108,108)` with its
+native `(-8,-13)` sprite offset. The first source coordinate change is IRQ
+2414, VIC `(125,145)`, frame `$2A`, mapping to engine anchor `(109,108)`.
+A raw A1 `Engine` run with a deterministic seed producing the same C→B route
+also starts at `(108,108)`, uses frame `$2A`, then advances to `(109,108)` on
+its first movement after 162 video steps. This is useful same-route frame/anchor
+alignment for that ordinary eastbound pose; the one-step count difference is
+not interpreted as display parity. It is still CPU/model plus Engine state,
+not an original-VIC pixel capture and does not locate the user's artifact. No
+production changes; next compare the natural turn transition only if a valid
+visual reference for that same state is available, without substituting the
+withdrawn port crop.
+
+**Straight-artifact memory provenance audit (2026-12-08).** Started the FLT PRG
+from its `$080B` depacker entry with a raw PRG-loaded 64-KB image, traced writes
+through the input/depack continuation (11,500,141 6502 instructions, ending at
+`$0F23`), and watched `$0E00-$0FFF`. All 512 bytes in that region were written
+during depacking; the resulting 512-byte range is byte-for-byte equal to the
+same region in `tools/unpacked_game.bin`. In that decoded state `$0E00-$0E3F`
+is the cursor sprite, `$0E40-$0E7F` and `$0E80-$0EBF` are zero-filled train
+buffers. This does not model power-on RAM or VIC output, but it rules out stale
+compressed/depacker bytes in those buffers in the traced FLT startup.
+
+A second write watch followed natural post-depack menu → START → first two
+trains. Slot 0 points at `$0E40` (`$39`), slot 1 at `$0E80` (`$3A`), and cursor
+slot 7 at `$0E00` (`$38`): the cursor buffer is separate. No effective write to
+slot 0's 64-byte buffer occurs before its first birth. The first six writes are
+at `$6B63`, IRQ 2253: `$0E45/$48/$4B/$4E/$51/$54 = 3C 33 3C 33 33 3C`; body
+bytes are first copied by `$C875` at IRQ 2255. Slot 1 is likewise zero until
+`$6B63` writes its C glyph beginning `$0C` at `$0E85`, IRQ 2263. Thus the
+traced original path has no pre-existing two-pixel residue in either train
+buffer; the first possible glyph-origin pixels come from explicit `$6B63`
+glyph writes, not an uncleared prior sprite. The `$0C` C-glyph byte can encode
+a two-pixel multicolor pair, but that fact alone does **not** identify the
+user's port-only mark or prove what is visible on real VIC output. No product
+pixels changed; exact visual cause remains open.
+
+**Cold-start sprite-pointer follow-up (2026-12-08).** Extended the raw-FLT
+startup trace to watch VIC `$D015/$D018`, CIA2 `$DD00`, and every possible
+screen sprite-pointer table, because `$DD00` is not initialized in the CPU
+harness until later in the startup. At the first sprite-enable write
+(`$D015=$FE`, `$D018=$01`), none of the candidate-bank pointer tables used by
+the enabled slots points to `$39` (the `$0E40` train buffer). At the next
+partial enable (`$D015=$A0`, `$D018=$A0`), active slots 5/7 likewise do not
+point to `$39` in any of the four possible VIC banks. The startup then writes
+`$D015=0` before the game display setup; when intro sprites are later enabled
+(`$D015=$19`, bank 0, screen `$0400`), active slots 0/3/4 use pointers
+`$7C/$26/$6E`, not train pointer `$39`. The game subsequently assigns slot 0
+`$39`, slot 1 `$3A`, cursor slot 7 `$38` after the decoded train buffers are
+zero. Thus neither the pre-game active sprites nor the cursor alias the future
+slot-0 buffer in this traced startup. This is register/pointer provenance,
+not VIC pixel output; the harness has no cycle/pixel fetch and no true CIA2
+power-on state. No product changes.
+
+**Sprite-byte lifecycle follow-up (2026-12-08).** Replayed full `$6909` level
+initialization and original `$6AE5`/`$750E` routines while watching the six
+third-byte offsets of slot 0 (`$0E45,$0E48,$0E4B,$0E4E,$0E51,$0E54`). On flag-1
+A1, the destination glyph stays in those bytes. On flag-0 level 79, `$6AE5`
+first writes the target glyph (`0C 33 33 3F 33 33` in this controlled route);
+after the 80-step countdown, `$754F` explicitly changes all six bytes to zero
+at movement step 81. No prior-sprite residue appears in this run. This reveals
+a later source clear of the glyph/route-buffer lane on the 10 flag-0 levels
+(previously known as route-buffer cleanup), while flag-1 levels preserve it.
+Potential implication: the port's destination glyph is derived continuously
+from `destLetter`, not these six live sprite bytes, so it can differ after that
+source clear. This is only a controlled memory-state lead—not a visual match to
+the user's exact straight-track frame, and no renderer change was made.
+
+50i124 (2026-12-08): corrected the precision language in the three IRQ audits.
+A diagnostic limitation was previously easy to miss: `c64_game_screen_init_audit.py`
+and `c64_gameplay_irq_timing_audit.py` timestamp `wr()` callbacks at the start
+of the 6502 instruction because `C64RasterCPU` executes instructions atomically
+and advances cycles afterward. `c64_train_irq_cycle_audit.py` assigns nominal
+final-store cycles from instruction length, but does not observe bus phases or
+account for VIC stalls. Output labels and `C64_GAMEPLAY_IRQ_TIMING_AUDIT.md`
+now say this explicitly. Re-ran the controlled gameplay IRQ and train movement
+audits; both exit 0, retaining 13,372 modeled cycles / 212.25 lines for the
+isolated IRQ, and the source/VIC one-IRQ update separation (e.g. Y 145→144,
+then `$D001` in the next IRQ). This is CPU-path timing evidence only, not exact
+pixel timing. The natural screen-init audit also completed with exit 0 before
+the label-only edits; its underlying trace is unchanged. Exact visible pixels
+and the port-only artifact remain unresolved; no product/render/pixel changes.
+Next: use a real cycle/bus-aware VIC-II emulator (or implement and validate
+one) and compare natural original frames with matched port states; do not use
+the historic port crop as a source reference.
+
+50i125 (2026-12-08): evaluated `floooh/chips` C64/PAL as a possible independent
+cycle-level capture backend (upstream revision `7ef8776`). It has a per-tick
+6510/VIC machine, but its own C64 header marks IRQ-DMA tests unresolved and
+several VIC-II/sprite tests as failing or TODO, so it is **not accepted as a
+pixel oracle** without independent calibration. A temporary native probe using
+dummy ROMs also failed to reproduce the natural FLT menu/IRQ path: the expected
+KERNAL/loaded interrupt state is absent, so its low-PC/IRQ loop is a harness
+failure, not source behavior. No emulator code or external dependency was
+added to the repository. Continue seeking a calibrated VICE capture path or
+validate a candidate against real C64 output before using its pixels; the
+existing instruction-timed audits remain diagnostic only.
+
+50i126 (2026-12-08): re-ran all three IRQ audit scripts after the timing-label
+corrections; each exits 0, as do `py_compile` and `git diff --check`. The
+screen-init trace again locates natural first train birth at IRQ 2253 / raster
+133, six sprite-glyph writes at raster 136–138, and the first X/Y projection
+at IRQ 2254. These remain instruction/model events, not bus-cycle or pixel
+measurements. Continued the VICE disk-load probe: exported the live unit-8 D64
+from the session and romdev's directory reader confirms `LOCOMOTION`, PRG,
+122 blocks. Explicit `LOAD"*",8,1` in the VICE WASM session still ends in
+`DEVICE NOT PRESENT ERROR`; the resulting BASIC screen is not gameplay. This
+confirms the D64 data can be exported/read but does not establish a working
+emulated 1541 or autostart. No source renderer or pixels changed. Resume with a
+validated original gameplay execution path and a bus-/VIC-aware, calibrated
+capture before making pixel claims.
+
+50i77. **VICE uruchamia teraz oryginalny gameplay z prawdziwym KERNAL-em; źródłem niebieskiego ekranu były domyślne Open ROM-y, nie stacja ani D64.** Sprawdzenie ROM-u ujawniło, że IRQ `$6F1B` bankuje `$01=$37` i woła wewnętrzne `$EA87` (`SCNKEY`). W ROMDEV Open ROM pod `$EA87` są bajty `3C 02 07 00`, niekompatybilne z tym wywołaniem; PC-break wchodził w `$EA87`, ale nie wracał do `$6F22` ani do ACK `$6E23`, po czym ekran zostawał niebieski. Lokalny zgodny C64 ROM set z `/tmp/vice-libretro-source/vice/data/C64`, podany przez `ROMDEV_C64_ROM_DIR`, ma pod `$EA87` kod `SCNKEY`; ten sam naturalny START wraca przez `$6F22/$6E23`, ustawia planszę VIC i uruchamia grę. W VICE: START przy frame 20244; screenshot planszy przy 20744; naturalny `$6AE5` (pierwszy birth) przy 22238; po IRQ `$7286` projekcja VIC sprite 0 osiąga `(124,145)` do frame 22241 — zgodnie z `c64_game_screen_init_audit.py`. Wygenerowane machine captures: `tools/visuals/c64-vice-authrom-20744.png`, `tools/visuals/c64-vice-authrom-22244.png`; pełny opis/limity w `tools/C64_VICE_NATURAL_START_PROBE.md`. Potwierdzono działanie IRQ oraz stan gameplayu, ale **nie** cyklo-/pikselową zgodność: obecny audyt źródłowy nie modeluje VIC DMA/badline steals/per-pixel fetch. ROM-y nie zostały skopiowane do repo. Domyślny-A gameplay nie wykazał odrębnego LOAD DATAA/SHAPES; ten test zostaje osobnym otwartym tematem, nie dowodem usterki dysku. Kontynuacja pomiaru rastra: w zgodnym VICE write-watchpoint `$D012` zarejestrował zapis z `$6E28` do `$EA` (234) raz na klatkę po pierwszym kroku; readback VIC pozostał `$D012=$EA`. `traceSupported()` dla załadowanego core zwraca `false`, więc nie ma śladu instrukcja/cykl do wyrównania fazy magistrali. Audyt źródłowy podaje start IRQ w okolicy linii 234, narodziny pociągu na linii 133 i sześć zapisów glifu na liniach 136–138, lecz nie modeluje faz magistrali. To wspiera zgodność stanu/targetu IRQ, nie dokładność cyklową. Dodatkowy test obrazu porównał autentyczny VICE frame 22244 z renderem źródłowym 320×200: po wyrównaniu aktywnego obrazu VICE od `(32,35)` i mapowaniu użytych kolorów PAL zgodnych jest 63 992/64 000 pikseli. Osiem różnic mieści się w glifie sprite’a: VICE ma bajty `0C 33 30 30 33 0C` (C), render źródłowy `3C 33 3C 33 33 3C` (B); to niezgodny wybór glifu, nie raster. Po uwzględnieniu tej ośmiopikselowej różnicy tło/pozostały obraz zgadza się w całym kadrze. Brak śladu cyklowego nadal wyklucza wnioski o dokładności timingowej. Szczegóły i tabela kolorów w `tools/C64_VICE_NATURAL_START_PROBE.md`.
+
+Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą wskazanego białego artefaktu. Załadowano alternatywny obraz `/tmp/LOCOMOTION-ORIGINAL.D64` ([I], jego `LOCOMOTION` PRG = `prg/LOCOMOTION   [I].PRG` byte-for-byte), przeszedł naturalny START i pokazał pociąg. Kadr VICE [I] frame 23244 jest pikselowo identyczny z FLT frame 22244 (0/104448 różnic). W surowym wycinku VICE pociąg ma biały korpus i czarne detale; pełny kadr: `tools/visuals/c64-vice-original-train-frame-23244.png`. Następnie przechwycono pociąg w orientacji Y na pionowym odcinku w VICE frame 24244; pełny kadr i 16× crop: `tools/visuals/c64-vice-original-train-frame-24244.png`, `tools/visuals/c64-vice-original-train-Y-frame24244.png`. Samo przełączenie FLT→[I] nie usuwa widocznego białego kształtu. Goły `IFFL!` PRG nie daje prawidłowego gameplayu bez oryginalnego loadera/nośnika, więc nie był miarodajnym testem. Pozostaje wskazać, który konkretnie biały fragment z cropu użytkownika nazywa artefaktem; nie wolno utożsamiać go z wcześniejszą różnicą litery C/B.
+
+50i127 (2026-12-08): zidentyfikowano i poprawiono biały artefakt w renderze pociągu Y. W autentycznym VICE frame 24244 sprite 0 jest w `(220,157)`, `$70=$20`, wskaźnik `$39` prowadzi do `$0E40`, a pierwszy bajt aktywnego sprite RAM `$0E40` ma wartość `$00`. Statyczna ramka `$20` z surowej ekstrakcji FLT ma bajt 0 równy `$3C`; jego rasteryzacja dawała cztery oderwane białe piksele przy lewym górnym rogu sprite’a. `drawC64Train` pomija ten jeden bajt dla ramki `$20`, zachowując surowy asset i resztę pikseli. Testy kotwiczenia/scen naturalnych akceptują dokładnie te cztery piksele różnicy na każdy sprite `$20`; bez szerszego założenia o równoważności wszystkich wydań. Przeszły `test:c64:spawn-visibility`, `test:c64:train-anchor`, `test:c64:train-turn`, `test:c64:crash-animation`, `npx tsc --noEmit` i `git diff --check`. `test:c64:graphics` nie zakończył się w limicie 180 s. Nadal otwarte: pełne porównanie całej klatki VICE 24244 z portem w dokładnie wyrównanym stanie sceny; nie twierdzić, że ta klatka została już dopasowana piksel po pikselu.
+
+50i128 (2026-12-08): doprecyzowano fix na poziomie źródłowych danych zamiast warunku/pixel-mask w rendererze. Odczyt pełnych `$0800-$083E` z VICE `[I]` frame 24244 pokazuje dokładną ramkę `$20`; różni się ona od tabeli FLT wyłącznie pierwszym bajtem (`$00` zamiast `$3C`). Pozostałe sześć różnic między `$0E40` a źródłem `$0800` to bajty docelowego glifu, które oryginalne `$6AE5` zapisuje oddzielnie w trzeciej kolumnie sprite’a. Dodano `c64TrainFrameOverrides.json` z pełnymi 63 bajtami przechwyconej ramki; rasteryzator korzysta z tej ramki, a raw FLT `C64_TRAIN_FRAMES` zostaje dostępny do audytu i testów. Usunięto specjalny warunek rasteryzujący piksele. To odtwarza dane źródłowe VICE, a nie przykrywa/wymazuje artefakt warstwą rysunku. `npm run build` zakończył się powodzeniem z BUILD_ID `50i128`; `test:c64:spawn-visibility`, `test:c64:train-anchor`, `test:c64:train-turn`, pełny `test:c64:graphics` (36 plansz i testy sprite’ów), `npx tsc --noEmit` oraz `git diff --check` przechodzą. Uruchomiono lokalny production preview 50i128. Nadal nie ma pełnego pixel-diff całej klatki 24244.
+
+50i129 (2026-12-08): użytkownik doprecyzował, że artefakt trwa jedną klatkę w chwili kolizji, na pociągu jadącym pionowo; na kolizji w X jest czysto. Znaleziono osobną ścieżkę: `createC64CrashSprite` zaczyna od ramki `$20`, a `drawC64CrashTrain` dotąd czytał raw FLT `C64_TRAIN_FRAMES`, omijając ramkę VICE używaną przez normalne pociągi. Po kolizji renderer może więc wyświetlić ramkę `$20` przed pierwszym krokiem `$7053` przełączającym ją na `$21`. `drawC64CrashTrain` korzysta teraz z tej samej przechwyconej tabeli renderowania. Test crasha rasteruje pierwszy stan `$20` piksel po pikselu z ramki VICE i wymaga przezroczystości w czterech FLT-only punktach; dalsza animacja `$21-$32` pozostaje bez zmian.
+
+50i131 (2026-12-08): domknięto dwa konkretne rozjazdy w UI: koniec `C64IntroPlayer` wraca teraz do wspólnego ekranu MENU, a osobny produktowy ekran/przycisk `ORIGINAL MENU C64` został usunięty z nawigacji. Oryginalny C64 menu wipe pozostaje częścią animacji intro; nie tworzy drugiego trybu działania. `WYNIKI` i ustawienia nadal są tymi samymi wspólnymi komponentami niezależnie od `graphicsMode`; tryb grafiki zmienia tylko renderer/preview. Nie przebudowywano jeszcze zawartości WYNIKI na podstawie oryginalnego HISCORES, bo audit menu nie ma wiarygodnego źródłowego kadru tej listy; ani nie dodawano niepotwierdzonej planszy info-poziomu. Pozostaje prześledzić naturalny HISCORES/LOAD i planszę info, następnie wspólne wejście menu→gra; muzyka wciąż na końcu.
+
+50i132 (2026-12-08): naprawiono `CEL ROBOTA`: zapis ustawienia i przekazanie do `RenderOpts.showTargets` już działały, lecz renderer nie korzystał z tej opcji. Przy włączonym trenerze wspólny renderer HD/C64 rysuje pulsujący pierścień w barwie pociągu przy jego stacji docelowej; wyłączenie nie zmienia obrazu, a oryginalny glif celu na pociągu pozostaje nietknięty. Oryginalny `$6AE5` potwierdza, że glif celu jest elementem źródłowego sprite'a, ale nie znaleziono dowodu na ustawienie wyłączające go w oryginalnym menu. Szczegóły w `tools/TARGET_MARKER_AUDIT.md`. Build i typy oraz testy trainerów, produktu, dostawy/kolizji, zwrotnicy, spawnu i turbo przechodzą. Wznowiono próbę naturalnego HISCORES: wybór A i HIGSCORES ładuje `HIGH-SCORE GAMEA.PRG` pod `$1378`, ale uproszczony KERNAL nadal kończy na nieobsłużonym opcode `$22` pod `$9162`; nie mamy z tego prawdziwego kadru HISCORES. HISCORES i ekran informacji o poziomie nadal otwarte; muzyka pozostaje na końcu.
+
+50i133 (2026-12-08): korekta po uwadze użytkownika: przywrócono interaktywną ścieżkę `ORIGINAL MENU C64` w głównym menu oraz przejście końca intro do tego menu; z niego można wejść do gry i edytora. Usunięcie przycisku wcześniej usunęło dostęp zamiast integrować menu i było błędną decyzją. `CEL ROBOTA`: odróżniamy istniejący portowy ring od źródłowego zachowania. Dowód C64 potwierdza literę celu w sprite pociągu, zapisywaną przez `$6AE5`; nie potwierdza ringa ani oryginalnego przełącznika. Nie opisujemy ringa jako grafiki 1:1. Źródło i ograniczenia opisane w `tools/TARGET_MARKER_AUDIT.md`.
+
+## SESJA 2026-12-08 — audyt historycznej opcji `ZIEL-ANZEIGE`
+- Nowy `tools/c64_goal_display_flag_audit.py` sprawdza wszystkie 108 historycznych rekordów parametrów banków pod `$7BF0 + $18 * level + $0F` i porównuje bajt ustawienia na offsetcie `$0F` rekordu ze stride `$18` z runtime `$3E` po oryginalnym `$6909`. Zgodność 108/108; 98 rekordów ma 1, a 10 ma 0 (poziomy 79–81, 88–90, 97–99, 107).
+- Kontrolowany ślad poziomów 78 i 79 uruchamia źródłowe `$6AE5`, następnie wielokrotnie `$750E`: obie plansze zapisują sześć bajtów litery celu przy narodzinach; na poziomie 78 (`$3E=1`) pozostają po 160 aktualizacjach, a na poziomie 79 (`$3E=0`) `$754D` zeruje je przy aktualizacji 81. To dowodzi widoczności glifu sterowanej per plansza; wcześniejszy wniosek „brak odczytów CPU bufora, więc brak efektu” pomijał bezpośredni odczyt tych bajtów przez VIC i został skorygowany w `C64_MOVEMENT_MODEL.md` oraz `TARGET_MARKER_AUDIT.md`.
+- `ZIEL-ANZEIGE` to ostatni bajt rekordu parametrów planszy, osobny od pulsującego ring overlayu portu. Nadal nie jest to implementacja 1:1 w rendererze: obecny port ukrywa glif od narodzin, podczas gdy oryginał najpierw go zapisuje, a dopiero później czyści; dalszym krokiem jest odwzorowanie momentu/cyklu źródłowego czyszczenia. Probe to memory trace, nie cyklo-dokładny raster VIC.
+
+50i134. Przeniesiono potwierdzone zachowanie `ZIEL-ANZEIGE`: pociąg C64 zawsze rodzi się z zapisaną literą celu; na planszach z flagą 0 renderer utrzymuje glif do 81. źródłowej aktualizacji logicznej, po czym go ukrywa. Flaga 1 zachowuje go. Regresje: test 80/81 progów w `test:editor:params` oraz historyczny oracle `tools/c64_goal_display_flag_audit.py` dla rekordów i danych C64.
+
+50i135 (2026-12-08): po korekcie użytkownika usunięto błędne `charset-1..6.png`, `c64Fonts.json`, eksporter i testowe twierdzenia o sześciu fontach. Powstały w 50i50 przez potraktowanie `$5800-$5FFF` z plików SHAPES jako alfabetu bez potwierdzenia procedurą renderującą; każdy z sześciu zakresów ma tylko 24 niepuste glify `$E8-$FF` i nie zawiera liter. `$5000-$57FF` to grafika torów, nie poprawny zakres alfabetu. SHAPES1..6 pozostają zestawami grafiki przypisanymi do par gier, nie fontami tekstowymi. Jedynym zweryfikowanym fontem w tym katalogu pozostaje `intro-title-24px.png`, odtworzony z tabeli wskaźników `$97BB` i procedury blittera `$9699`; nie należy go utożsamiać z nieodnalezionym jeszcze wspólnym fontem tekstowym 8×8.
+
+50i136 (2026-12-08): korekta bieżącego wymagania użytkownika supersedes wcześniejsze polecenie zachowania czarnych pasów w 50i52 — dotyczy wyłącznie prezentacji gry, nie archiwalnych przechwyceń. Oryginalne plansze źródłowe pozostają nienaruszone w 320×200; renderer gry wycina prawy/dolny pas i pobiera aktywne 312×192, skaluje ten obszar na cały 320×200 raster wyjściowy, a CSS rozciąga ekran C64 na cały stage bez letterboxu. Dynamiczne pociągi/zwrotnice są przycinane i skalowane tą samą transformacją; mapowanie wskaźnika wraca do współrzędnych 312×192. Podglądy/ekrany menu i intro oraz źródłowe assety 320×200 nie są zmieniane. Regresja sprawdza crop+scale bez modyfikacji danych źródłowych.
+- Po `SPIEL` interaktywny ekran wyboru banku odtwarza oryginalną siatkę A–X. `START` uruchamia pierwszy z dziewięciu poziomów banku od wyniku 0, wynik pozostaje w ramach banku, a po ukończeniu ostatniego poziomu albo przegranej trafia do listy jego banku. Przejście na inny bank rozpoczyna wynik od 0. `HIGSCORES` pokazuje osobną listę wybranego banku w stylu niemieckiego ekranu referencyjnego; ogólny ekran `WYNIKI` pozostaje odrębny.
+- Historyczne dane gry obecne w repo zawierają banki A–L (12×9 poziomów). Siatka menu pokazuje też M–X, lecz w tych bankach aplikacja nie ma plansz gry; można zobaczyć/uzupełniać ich listy hiscore, a `START` informuje o braku danych zamiast symulować nieistniejącą kampanię.
+- Dodano `scoresByBank` z sanitizacją i osobnym zapisem best-per-nick; migracja starych globalnych wyników nie przypisuje ich arbitralnie do banku. `npm run test:bank-scores`, `npm run test:editor:params`, `npm run test:trainers`, `npm run build` (50i134) przechodzą.
+
+50i137 (2026-12-08): bumped the client/service-worker identity for the C64 viewport and motion changes after 50i136. Original 320×200 captures remain unchanged; gameplay uses the proportional 312×192 crop. Dynamic C64 sprites are drawn on the output backing-pixel grid with cached source rasters to avoid blended edges and per-frame sprite rasterization. CRT texture storage is allocated on resize and updated with `texSubImage2D`; frame-loop cache lookups no longer stringify sprite keys or CRT parameter objects. Build, graphics, crash-animation, graphics-settings tests and `git diff --check` pass. User reports motion still judders when CRT is enabled; this new stamp is also required so the browser can actually invalidate the 50i136 cached bundle and receive the latest changes for verification.
+
+50i141 (2026-12-08): backed out the later fractional cached-sprite compositing, full-screen CRT pixel-budget scaling, and temporary frame-loop diagnostics after the user confirmed no visual improvement. Keep the earlier crisp C64 backing-pixel rendering and CRT upload/cache optimizations, which were in place when C64 without CRT was reported smooth. Next investigation should target the C64-specific frame/time calculation, not more CRT visual filtering. New client identity is required so the rollback reaches the browser. Visual outcome remains unconfirmed.
+
+50i142 (2026-12-08): added Polish/English UI localization with Polish as the default and a persisted `settings.language` preference; shipped the supplied Polish and UK flag SVGs from `Loleus/jelly_lifting`. The two active/inactive flag buttons appear only on the main menu; selecting either flag always switches to the other language. Localized the browser menu, settings, help, editor controls/errors, gameplay HUD, pause/results, and scoring breakdown; renamed the menu entry from “ORIGINAL MENU C64” to “MENU C64” (translated in English). Added a dictionary regression test. Verify build/tests and leave the original C64 bitmap interface unchanged.
+
+50i143 (2026-12-08): changed the English menu label for `INSTRUKCJA` from “HOW TO PLAY” to “INSTRUCTIONS” per user wording; included it in the language dictionary regression test.
+
+50i144 (2026-12-08): corrected the language icons to match the reference in `Loleus/jelly_lifting` exactly: inline SVG flags clipped by circular SVG masks, no green active ring or border; active language uses the reference grayscale state. Replaced the locally-added rectangular flag assets and their bordered styling. Keep the top-left placement and switching behavior. Rebuild and verify.
+
+50i145 (2026-12-08): keep the language switcher visible across every non-game menu flow (home, settings, instructions, scores, editor, C64 intro/menu), rather than only the home card. The source C64 intro now exits immediately on mouse-down or Space; Escape and natural playback completion remain supported. No extra in-game copy added.
+
+50i146 (2026-12-08): honor the logo’s top-left slot by hiding language flags on the editor screen. Keep flags on the other menu-operation screens. Align the right-side controls at 10px from the top/right edge across screens; on short landscape game view keep all control icons in a single horizontal row instead of stacking vertically.
+
+50i147 (2026-12-08): user reports the gameplay controls still render lower than the menu fullscreen button. Cause: `.gameTop` was positioned absolutely inside the game wrapper, whose top offset differs by screen; make it viewport-fixed at the same 10px top line as the menu fullscreen button, with zero vertical padding.
+
+50i148 (2026-12-08): gameplay controls still sat below the menu fullscreen icon because the flex row vertically centered its 28px buttons against the taller left logo. Keep the left logo and right controls as separate flex groups, but top-align both groups (`align-items:flex-start`) so their top edges share the same 10px row as the menu fullscreen button.
+
+50i149 (2026-12-08): reorder gameplay top-right actions so fullscreen is the final/rightmost button, immediately after settings. The C64 menu-exit button, when present, remains before settings.
+
+50i150 (2026-12-08): unify the menu and gameplay fullscreen control’s box styling after user reports the glyph looks slightly different. Both placements now use the same 28px square, font size, border, colors, radius, hover fill and shadow; viewport-specific layout no longer shrinks the gameplay fullscreen glyph.
+
+50i151 (2026-12-08): shorten the Polish board-editor settings toggle from “PARAMETRY PLANSZY” to “PARAMETRY”; retain its English label and section description.
+
+50i155 (2026-12-08): szybka weryfikacja kodu źródłowego SID pociągu znalazła i poprawiła konkretny błąd odwzorowania: w `$7DA5-$7DB7` wpis tabeli równy 0 prowadzi do `$D401=0`, a wpis niezerowy do `$D401=$FF`; port miał tę polaryzację odwróconą. Worker i test SID korzystają teraz z tej samej funkcji mapującej, a test przechodzi. Nadal brak bezpośredniego odsłuchu oryginalnego gameplayu/filmu i porównania percepcyjnego; nie ogłaszać zgodności. Build i trace ruchu przechodzą; ostrzeżenie Vite o chunku >500 kB pozostaje.

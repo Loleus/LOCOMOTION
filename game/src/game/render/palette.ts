@@ -35,11 +35,13 @@ export interface ViewTheme {
   rail: string
 }
 
+export const SLEEPER_COLOR = '#684936' // dark warm brown wooden sleepers
+
 // MARS: transport routes of delivery rovers on the red planet.
 // Single light source — the sun — fixed at NORTH-WEST; every highlight and
 // shadow in every texture is consistent with it.
 export const THEME: ViewTheme = {
-  rail: '#d2d7dc', // light metallic steel — bright rails over the rust soil
+  rail: '#27292c', // dark steel, clearly contrasted against the E track bed
 }
 
 /** sun direction (NW) — all shading derives from this */

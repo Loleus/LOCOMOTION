@@ -28,8 +28,8 @@ export function scaledGround(img: HTMLImageElement, key: string, cellDev: number
   return cv
 }
 
-export function groundSheet(level: LevelGraph): HTMLImageElement | null {
-  const letter = level.name?.[0] ?? 'A'
+export function groundSheet(level: LevelGraph, reference?: string): HTMLImageElement | null {
+  const letter = reference ?? level.name?.[0] ?? 'A'
   const key = GAME_SETS[letter] ? letter : 'A'
   let img = groundTiles.get(key)
   if (!img) {

@@ -115,6 +115,7 @@ async function runVite(name, outDir, singlefile) {
       outDir,
       emptyOutDir: true,
       target: 'es2019',
+      chunkSizeWarningLimit: 550,
       assetsInlineLimit: singlefile ? undefined : 0,
     },
   })
@@ -201,6 +202,11 @@ for (const n of names) {
     process.exit(1)
   }
 }
+
+// Stamp the public JSON and bundled BUILD_ID before every build entrypoint,
+// including platform/PWA builds that bypass npm's `prebuild` lifecycle.
+const stamp = spawnSync(process.execPath, [path.join(ROOT, 'tools/stamp-build.mjs')], { stdio: 'inherit' })
+if (stamp.status !== 0) throw new Error('Stamping build identity failed.')
 
 await fsp.mkdir(BUILDS, { recursive: true })
 if (names.length === 1) {

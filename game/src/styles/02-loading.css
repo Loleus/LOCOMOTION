@@ -14,7 +14,7 @@
   src: url("/fonts/Yarin-Regular.woff2") format("woff2");
 }
 /* the two UI typefaces, SELF-HOSTED (previously Google Fonts links):
- * Palette Mosaic = the LOCOBOTS logo face, Chelsea Market = the body face
+ * Palette Mosaic = the legacy display face, Chelsea Market = the body face
  * (latin + latin-ext for Polish). Loaded with the boot assets. */
 @font-face {
   font-family: "Palette Mosaic";

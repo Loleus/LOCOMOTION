@@ -16,10 +16,8 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body {
-  /* the PAGE behind the modals: dark maroon straight from the user palette
-   * (6D1703 family — dark but never black); the modals themselves stay light */
-  /* background: radial-gradient(1400px 900px at 50% 28%, #7d2206 0%, #6d1703 55%, #521002 100%); */
-  background-color: #3f2515;
+  /* The page background is black; modal cards retain their own colors. */
+  background-color: #000;
   color: var(--ink);
   /* the MAIN typeface: Chelsea Market (self-hosted, see 02-loading.css),
    * Arial/sans fallback */
@@ -59,7 +57,7 @@ button {
 button.primary { color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: default; }
 
-.stage { min-height: 0; flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; background: var(--bg); }
+.stage { min-height: 0; flex: 1; display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
 .stage canvas { image-rendering: auto; display: block; }
 
 /* menu layout mirrors the game: left bar, center, right bar */
