@@ -12,6 +12,7 @@ export interface Settings {
   trainerTime: boolean // TRAINER: timer frozen
   trainerNoCollisions: boolean // TRAINER: trains cannot crash
   graphicsMode: 'hd' | 'c64'
+  smoothC64Mouse: boolean
   crtEnabled: boolean
   crtAntialiasing: boolean
   crtRasterWidth: number
@@ -111,7 +112,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75, crtColorMode: 'color', crtPalette: 'current' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', smoothC64Mouse: false, crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75, crtColorMode: 'color', crtPalette: 'current' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -178,6 +179,7 @@ export function loadSave(): SaveData {
         ...storedSettings,
         language: src.settings?.language === 'en' ? 'en' : 'pl',
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
+        smoothC64Mouse: src.settings?.smoothC64Mouse === true,
         crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
         crtPalette: src.settings?.crtPalette === 'pepto' || src.settings?.crtPalette === 'colodore' || src.settings?.crtPalette === 'vice'
           ? src.settings.crtPalette : 'current',

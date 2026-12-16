@@ -429,6 +429,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               </button>
             })}
           </div>}
+          {save.settings.graphicsMode === 'c64' && <label className="crtSettingToggle">
+            <span>{tx('PŁYNNA MYSZ')}</span>
+            <input type="checkbox" checked={save.settings.smoothC64Mouse}
+              onChange={(e) => setSettings({ smoothC64Mouse: e.target.checked })} />
+          </label>}
           <label className="crtSettingToggle">
             <span>{tx('CRT RASTER SHADER')}</span>
             <input type="checkbox" checked={save.settings.crtEnabled} onChange={(e) => setSettings({ crtEnabled: e.target.checked })} />

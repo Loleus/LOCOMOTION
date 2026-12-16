@@ -24,6 +24,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'HD': ['HD', 'HD'],
   'ROBOT': ['ROBOT', 'ROBOT'],
   'CRT RASTER SHADER': ['EFEKT CRT', 'CRT SCANLINES'],
+  'PŁYNNA MYSZ': ['PŁYNNA MYSZ', 'SMOOTH MOUSE'],
   'ANTIALIASING': ['WYGŁADZANIE', 'ANTIALIASING'],
   'RASTER WIDTH': ['SZEROKOŚĆ RASTRA', 'RASTER WIDTH'],
   'CRT INTENSITY': ['INTENSYWNOŚĆ CRT', 'CRT INTENSITY'],

@@ -642,7 +642,7 @@ export default function App() {
     // target area. Non-C64/custom boards retain their original coordinate map.
     if (level && c64Active &&
       (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
-    if (level && c64Active && !saveRef.current.settings.showDpad) {
+    if (level && c64Active && !saveRef.current.settings.showDpad && !saveRef.current.settings.smoothC64Mouse) {
       return snapGridCursor({ x, y }, level.W, level.H, CELL)
     }
     return { x, y }
