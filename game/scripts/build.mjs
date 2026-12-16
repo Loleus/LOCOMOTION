@@ -115,6 +115,7 @@ async function runVite(name, outDir, singlefile) {
       outDir,
       emptyOutDir: true,
       target: 'es2019',
+      chunkSizeWarningLimit: 550,
       assetsInlineLimit: singlefile ? undefined : 0,
     },
   })
