@@ -68,6 +68,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'KAMPANIA UKOŃCZONA!': ['KAMPANIA UKOŃCZONA!', 'CAMPAIGN COMPLETE!'],
   'NOWY REKORD!': ['NOWY REKORD!', 'NEW HIGH SCORE!'],
   'KONIEC GRY': ['KONIEC GRY', 'GAME OVER'],
+  'ZAMKNIJ': ['ZAMKNIJ', 'CLOSE'],
   'Czas minął.': ['Czas minął.', 'Time is up.'],
   'Licznik kolizji spadł do zera.': ['Licznik kolizji spadł do zera.', 'No collisions remain.'],
   'Kampania ukończona — 108/108!': ['Kampania ukończona — 108/108!', 'Campaign complete — 108/108!'],

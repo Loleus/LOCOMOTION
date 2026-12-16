@@ -1005,11 +1005,13 @@ export default function App() {
                   ? gameOver.win ? `${tx('Bank ukończony.').replace('Bank', `Bank ${gameOver.bankLetter}`)}` : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
                   : gameOver.win ? tx('Kampania ukończona — 108/108!') : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')}</p>
                 {gameOver.scoredRun ? (
-                  <p>{gameOver.bankLetter ? `Bank ${gameOver.bankLetter} —` : tx('Zapisano na liście:')} <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
+                  <p>{tx('Zapisano na liście:')} {gameOver.bankLetter ? `${tx('Bank')} ${gameOver.bankLetter} — ` : ''}<b>{gameOver.savedNick}</b> — {gameOver.score}</p>
                 ) : (
                   <p>{tx("Trening — bez listy wyników.")}</p>
                 )}
-                {gameOver.scoredRun ? (
+                {!gameOver.win ? (
+                  <button className="primary" onClick={backToMenu}>{tx('ZAMKNIJ')}</button>
+                ) : gameOver.scoredRun ? (
                   <>
                     <button className="primary" onClick={restartRun}>{gameOver.bankLetter ? `${tx('KONTYNUUJ BANK')} ${gameOver.bankLetter}` : tx('OD NOWA')}</button>
                     {' '}<button onClick={backToMenu}>{gameOver.bankLetter ? tx('WYBÓR BANKU') : 'MENU'}</button>
