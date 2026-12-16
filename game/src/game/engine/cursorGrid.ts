@@ -8,6 +8,13 @@ export function gridCellCenter(column: number, row: number, cellSize = 24): Grid
   return { x: (column + 0.5) * cellSize, y: (row + 0.5) * cellSize }
 }
 
+/** Snap a board point to the center of the cell beneath it. */
+export function snapGridCursor(point: GridCursorPoint, columns: number, rows: number, cellSize = 24): GridCursorPoint {
+  const column = Math.max(0, Math.min(columns - 1, Math.floor(point.x / cellSize)))
+  const row = Math.max(0, Math.min(rows - 1, Math.floor(point.y / cellSize)))
+  return gridCellCenter(column, row, cellSize)
+}
+
 /** Move a tile-grid cursor by one cell, clamped to the board, and snap it to
  * the destination cell center. A missing cursor starts at the source's (0,0). */
 export function stepGridCursor(

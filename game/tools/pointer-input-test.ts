@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { gridCellCenter, stepGridCursor } from '../src/game/engine/cursorGrid'
+import { gridCellCenter, snapGridCursor, stepGridCursor } from '../src/game/engine/cursorGrid'
 import {
   resolvePointerAction,
   resolveMouseAction,
@@ -11,6 +11,8 @@ import {
 
 // Tile cursor movement is discrete and lands at cell centers, clamped to the board.
 assert.deepEqual(gridCellCenter(0, 0), { x: 12, y: 12 })
+assert.deepEqual(snapGridCursor({ x: 35, y: 15 }, 10, 8), { x: 36, y: 12 },
+  'authentic pointer movement sticks to the center of each tile')
 assert.deepEqual(stepGridCursor(null, 10, 8, 1, 0), { x: 36, y: 12 },
   'the source cursor starts at cell 0,0 and moves one centered cell per repeat')
 assert.deepEqual(stepGridCursor({ x: 130, y: 102 }, 10, 8, 1, -1), { x: 156, y: 84 },

@@ -19,7 +19,7 @@ import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
 import { CELL, LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
-import { gridCellCenter, stepGridCursor } from './game/engine/cursorGrid'
+import { gridCellCenter, snapGridCursor, stepGridCursor } from './game/engine/cursorGrid'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
@@ -636,6 +636,9 @@ export default function App() {
     // target area. Non-C64/custom boards retain their original coordinate map.
     if (level && c64Active &&
       (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
+    if (level && c64Active && !saveRef.current.settings.showDpad) {
+      return snapGridCursor({ x, y }, level.W, level.H, CELL)
+    }
     return { x, y }
   }, [])
 
