@@ -94,6 +94,14 @@
     --logoSize: clamp(30px, 8.5vw, 46px);
   }
 
+  .menuHomeCard .wsub {
+    margin-top: 3px;
+  }
+
+  .menuHomeCard .whead {
+    margin-bottom: -1px;
+  }
+
   .logoGap {
     margin-top: 24px;
   }
@@ -156,6 +164,10 @@
     --logoSize: clamp(24px, 6.5vw, 34px);
   }
 
+  .menuHomeCard .wsub {
+    margin-top: 2px;
+  }
+
   .logoGap {
     margin-top: 16px;
   }
@@ -202,7 +214,7 @@
   font-size: 26px;
   font-weight: 900;
   letter-spacing: 0.12em;
-  color: #6d1703;
+  color: #ccc;
   line-height: 1.1;
 }
 
@@ -448,7 +460,7 @@ display: inline-block;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.14em;
-  color: #63405c;
+  color: #ccc;
 }
 
 .wgroupHint {
@@ -943,6 +955,15 @@ display: inline-block;
   color: #c65a11;
   text-decoration: none;
   letter-spacing: 1px;
+}
+
+/* The credit hugs the logo; leave a little more room before the menu controls. */
+.menuHomeCard .wsub {
+  margin-top: 4px;
+}
+
+.menuHomeCard .whead {
+  margin-bottom: -2px;
 }
 
 .wsubLink:hover {

@@ -161,7 +161,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'Dostarcz wymagane roboty, zanim CZAS się skończy.': ['Dostarcz wymagane roboty, zanim CZAS się skończy.', 'Deliver the required trains before time runs out.'],
   'Zamknij': ['Zamknij', 'Close'],
   'PLAYER': ['PLAYER', 'PLAYER'],
-  'Ported by LUKAMI (c)2026': ['Port autorstwa LUKAMI (c)2026', 'Ported by LUKAMI (c)2026'],
+  'Ported by LUKAMI (c)2026': ['Ported by LUKAMI (c)2026', 'Ported by LUKAMI (c)2026'],
   'PLAYER NAME': ['GRACZ', 'PLAYER'],
   'RESET LEVELS': ['RESET POZIOMÓW', 'RESET LEVELS'],
   'MUSIC': ['MUZYKA', 'MUSIC'],

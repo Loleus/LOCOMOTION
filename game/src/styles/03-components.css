@@ -39,7 +39,7 @@
  * differs (11 entries visible at once, no giant scroll box) */
 
 /* build stamp: the LAST line of the menu card — proof of which version runs */
-.buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: rgba(109, 23, 3, 0.55); text-align: center; padding-top: 2px; user-select: none; }
+.buildStamp { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: #ccc; text-align: center; padding-top: 2px; user-select: none; }
 /* plan library + JSON transfer live INSIDE the bottom-left ops window */
 .edPlans { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; border-top: 1px solid rgba(198, 90, 17, 0.45); padding-top: 6px; }
 .planItem { display: flex; flex-direction: column; gap: 3px; }

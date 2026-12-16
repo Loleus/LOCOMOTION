@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i172 — menu typography and credit spacing
+Kolory `.wtitle`, `.wgroupTitle`, `.crtSettingToggle`, `.crtRangeSetting` oraz `.buildStamp` ustawiono na `#ccc`. Credit pod logo menu ma identyczny tekst po polsku i angielsku: `Ported by LUKAMI (c)2026`. Zmniejszono odstęp logo–credit bardziej niż credit–kontrolki menu, z ciaśniejszym dopasowaniem na małych ekranach.
+
 ## Build 50i171 — master AUDIO does not auto-enable MUSIC/FX
 AUDIO ON jest osobnym przełącznikiem master: aktywuje wyjście, ale nie uruchamia muzyki ani efektów. MUSIC i FX pozostają wyłączone po kliknięciu AUDIO ON i wymagają osobnego wyboru; kliknięcie kanału nie włącza już automatycznie mastera. Nowa sesja zeruje wyłącznie w pamięci `audioOn`, `musicOn` i `sfxOn`, bez zmiany zapisanych preferencji do czasu zapisu kolejnej zmiany. Weryfikację stanu nowej sesji rozszerzono w teście ustawień.
 

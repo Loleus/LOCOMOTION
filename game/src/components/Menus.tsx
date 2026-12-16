@@ -161,7 +161,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         graphicsMode={save.settings.graphicsMode}
         crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
       />}
-      <div className="wcard">
+      <div className={`wcard ${screen === 'menu' ? 'menuHomeCard' : ''}`}>
         {titleFullWidth ? (
           <div className="wmainTitle">
             <div className="wtitle">{typeof title === 'string' ? tx(title) : title}</div>
