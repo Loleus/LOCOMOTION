@@ -16,10 +16,10 @@ if (!isC64PaletteModeActive('c64') || isC64PaletteModeActive('hd')) {
 
 const defaults = loadSave()
 if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
-    defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.7 || defaults.settings.crtPalette !== 'current' ||
+    defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.75 || defaults.settings.crtPalette !== 'current' ||
     defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
     JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify({
-      color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
+      color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75 },
       bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
       mono: { crtAntialiasing: false, crtRasterWidth: 1, crtIntensity: 0.45 },
     })) {

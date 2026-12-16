@@ -62,7 +62,7 @@ export interface CustomBoardParams {
 }
 
 export const CRT_MODE_DEFAULTS = {
-  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
+  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75 },
   bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
   mono: { crtAntialiasing: false, crtRasterWidth: 1, crtIntensity: 0.45 },
 } as const
@@ -111,7 +111,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color', crtPalette: 'current' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75, crtColorMode: 'color', crtPalette: 'current' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -184,7 +184,7 @@ export function loadSave(): SaveData {
         crtEnabled: src.settings?.crtEnabled !== false,
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),
-        crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.7),
+        crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.75),
         // A saved profile can contain both legacy toggles. Prefer music on
         // migration so the two audio modes are never active together.
         musicOn: src.settings?.musicOn === true,

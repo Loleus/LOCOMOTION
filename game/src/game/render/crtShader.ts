@@ -19,7 +19,7 @@ export interface CrtShaderParams {
    * with zero moire interference.
    */
   rasterWidth: number;
-  /** Overall CRT raster & phosphor intensity (0.0 .. 1.0, default 0.70) */
+  /** Overall CRT raster & phosphor intensity (0.0 .. 1.0, default 0.75) */
   intensity: number;
   /** Current CSS-pixel height of 1 native C64 pixel (computed by WozzleScene layout) */
   c64PixelSize?: number;
