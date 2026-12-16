@@ -4,7 +4,7 @@
 import type { Engine, Robot } from '../engine'
 import type { LevelGraph, Vertex } from '../level'
 import { groundPalette, stationHue, chipIdle, chipLetter, CHIP_GREEN } from './palette'
-import { staticLayerStale, commitStaticLayer, getStaticLayer, invalidateStatic } from './state'
+import { staticLayerStale, commitStaticLayer, getStaticLayer } from './state'
 import { fileReady, ASSETS } from './assets'
 import { TILE_K } from './tiles'
 import { buildStatic } from './staticLayer'
@@ -172,12 +172,11 @@ export function renderFrame(
     canvas.height = backingSize.height
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
-    invalidateStatic()
   }
-  // the cache key MUST include the scale: the menu preview and the game
-  // render the same level at DIFFERENT scales and used to steal each
-  // other's static layer (the menu came back zoomed to the game's scale)
-  const graphicsKey = c64Mode ? 'c64' : 'hd'
+  // The cache key includes scale, backing-store DPR, and graphics mode: menu
+  // and gameplay can keep their own baked rasters without stealing or forcing
+  // a synchronous rebuild when their canvases are swapped.
+  const graphicsKey = `${c64Mode ? 'c64' : 'hd'}@${dpr}`
   if (staticLayerStale(level.idx, scale, graphicsKey)) {
     commitStaticLayer(buildStatic(level, scale * dpr, c64Mode ? 'c64' : 'hd'), level.idx, scale, graphicsKey)
   }
@@ -185,7 +184,7 @@ export function renderFrame(
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   // NO clearRect: the static layer is an opaque full-size image and covers
   // every canvas pixel — the clear was a redundant full-buffer write
-  ctx.drawImage(getStaticLayer()!, 0, 0)
+  ctx.drawImage(getStaticLayer(level.idx, scale, graphicsKey)!, 0, 0)
 
   let c64Raster: HTMLCanvasElement | null = null
   if (c64Mode) {

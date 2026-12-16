@@ -352,7 +352,10 @@ export default function App() {
     setRun(runState)
     hudOrders.current = engineRef.current?.params.orders ?? 1
     setScreen('game')
-    invalidateStatic()
+    // Campaign boards are immutable: preserve their already-baked menu/game
+    // rasters across START and MENU. User-authored boards can change topology,
+    // so discard cached rasters when entering one.
+    if (levelIdx1 > LEVEL_COUNT) invalidateStatic()
   }, [makeEvents])
 
   const startC64Bank = useCallback((bank: string) => {
