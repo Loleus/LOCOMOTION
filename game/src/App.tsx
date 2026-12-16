@@ -18,7 +18,8 @@ import { music } from './game/audio'
 import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
-import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
+import { CELL, LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
+import { gridCellCenter, stepGridCursor } from './game/engine/cursorGrid'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
@@ -344,6 +345,8 @@ export default function App() {
     })
     perfEnd('startLevel.Engine', engineStartedAt, `level=${levelIdx1}`)
     engineRef.current = engine
+    cursorRef.current = gridCellCenter(0, 0, CELL)
+    hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
     turboPointerRef.current = null
     setSpeedMultiplier(1)
     // A new run always begins in the running phase. Keep the HUD's cached
@@ -562,9 +565,16 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
-  // keyboard input
+  // Keyboard cursor movement shares the source's cell-grid repeat cadence.
   useEffect(() => {
     if (screen !== 'game') return
+    let moveKey: string | null = null
+    let moveTimer: number | null = null
+    const stopMove = () => {
+      moveKey = null
+      if (moveTimer !== null) window.clearInterval(moveTimer)
+      moveTimer = null
+    }
     const onKey = (e: KeyboardEvent) => {
       const engine = engineRef.current
       if (!engine) return
@@ -580,20 +590,31 @@ export default function App() {
         else if (engine.phase === 'paused') engine.setPhase('running')
         return
       }
-      const move = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]
-      if (move) {
-        e.preventDefault()
-        const c = cursorRef.current ?? { x: engine.level.widthPx / 2, y: engine.level.heightPx / 2 }
-        cursorRef.current = {
-          x: Math.max(0, Math.min(engine.level.widthPx, c.x + move[0])),
-          y: Math.max(0, Math.min(engine.level.heightPx, c.y + move[1])),
-        }
-        // snap to nearest junction for hover
-        hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
-      }
+      const move = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]
+      if (!move) return
+      e.preventDefault()
+      if (moveKey === e.key) return
+      stopMove()
+      moveKey = e.key
+      const [dx, dy] = move
+      moveTimer = window.setInterval(() => {
+        const active = engineRef.current
+        if (!active || active.phase !== 'running') return
+        cursorRef.current = stepGridCursor(cursorRef.current, active.level.W, active.level.H, dx, dy, CELL)
+        hoverRef.current = junctionAtTile(active.level, cursorRef.current.x, cursorRef.current.y)
+      }, 100)
     }
+    const onKeyUp = (e: KeyboardEvent) => { if (e.key === moveKey) stopMove() }
+    const onBlur = () => stopMove()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      stopMove()
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+    }
   }, [screen])
 
   const pointerToBoard = useCallback((clientX: number, clientY: number) => {
@@ -769,11 +790,7 @@ export default function App() {
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
     if (!engine) return
-    const c = cursorRef.current ?? { x: engine.level.widthPx / 2, y: engine.level.heightPx / 2 }
-    cursorRef.current = {
-      x: Math.max(0, Math.min(engine.level.widthPx, c.x + dx * 24)),
-      y: Math.max(0, Math.min(engine.level.heightPx, c.y + dy * 24)),
-    }
+    cursorRef.current = stepGridCursor(cursorRef.current, engine.level.W, engine.level.H, dx, dy, CELL)
     hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
   }, [])
 

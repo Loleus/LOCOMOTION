@@ -134,7 +134,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   grid-template-rows: repeat(3, 44px);
   gap: 4px;
 }
-.dpad button { padding: 0; font-size: 16px; }
+.dpad button { padding: 0; font-size: 16px; touch-action: none; user-select: none; }
 .dpad .empty { visibility: hidden; }
 
 .overlay {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { gridCellCenter, stepGridCursor } from '../src/game/engine/cursorGrid'
 import {
   resolvePointerAction,
   resolveMouseAction,
@@ -7,6 +8,15 @@ import {
   applyPointerEffects,
   TurboGate,
 } from '../src/game/engine/pointerInput'
+
+// Tile cursor movement is discrete and lands at cell centers, clamped to the board.
+assert.deepEqual(gridCellCenter(0, 0), { x: 12, y: 12 })
+assert.deepEqual(stepGridCursor(null, 10, 8, 1, 0), { x: 36, y: 12 },
+  'the source cursor starts at cell 0,0 and moves one centered cell per repeat')
+assert.deepEqual(stepGridCursor({ x: 130, y: 102 }, 10, 8, 1, -1), { x: 156, y: 84 },
+  'off-center pointer input snaps the next d-pad step to the destination cell center')
+assert.deepEqual(stepGridCursor({ x: 12, y: 12 }, 10, 8, -1, 0), { x: 12, y: 12 },
+  'cursor remains centered and clamped at the board edge')
 
 // Left fire toggles switches or holds turbo away from them; right mouse is
 // an alternate turbo-only control.
