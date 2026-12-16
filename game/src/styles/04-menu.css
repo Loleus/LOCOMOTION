@@ -131,8 +131,8 @@
   }
 
   .playerProgressRow { gap: 4px; height: 23px; }
-  .playerProgressRow .playerRosterInput { font-size: 11px; padding: 1px 34px 1px 4px; }
-  .playerBankScore { right: 5px; max-width: 28px; font-size: 11px; }
+  .playerProgressRow .playerRosterInput { font-size: 11px; padding: 1px 4px; }
+  .playerBankScore { max-width: 28px; padding: 0 2px; font-size: 11px; }
   .playerProgressRow .playerAddIcon { width: 30px; min-width: 30px; font-size: 18px; }
   .playerProgressRow .bankLevelSelect .wselBtn { padding: 0 5px; font-size: 11px; }
 

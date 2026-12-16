@@ -1018,7 +1018,7 @@ export default function App() {
                   <p>{tx("Trening — bez listy wyników.")}</p>
                 )}
                 {!gameOver.win ? (
-                  <button className="primary" onClick={backToMenu}>{tx('ZAMKNIJ')}</button>
+                  <button className="primary" onClick={() => leaveGame('menu')}>{tx('ZAMKNIJ')}</button>
                 ) : gameOver.scoredRun ? (
                   <>
                     <button className="primary" onClick={restartRun}>{gameOver.bankLetter ? `${tx('KONTYNUUJ BANK')} ${gameOver.bankLetter}` : tx('OD NOWA')}</button>
