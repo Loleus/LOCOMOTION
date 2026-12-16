@@ -102,12 +102,15 @@ export function useGameLoop(d: GameLoopDeps) {
       o.hoverJunction = hoverRef.current
       o.graphicsMode = saveRef.current.settings.graphicsMode
       if (o.crt) {
-        o.crt.enabled = saveRef.current.settings.crtEnabled
-        o.crt.antialiasing = saveRef.current.settings.crtAntialiasing
-        o.crt.rasterWidth = saveRef.current.settings.crtRasterWidth
-        o.crt.intensity = saveRef.current.settings.crtIntensity
-        o.crt.colorMode = saveRef.current.settings.crtColorMode
-        o.crt.palette = saveRef.current.settings.crtPalette
+        const settings = saveRef.current.settings
+        const effectsEnabled = settings.crtEnabled
+        o.crt.enabled = effectsEnabled || settings.crtPalette !== 'current'
+        o.crt.effectsEnabled = effectsEnabled
+        o.crt.antialiasing = effectsEnabled && settings.crtAntialiasing
+        o.crt.rasterWidth = settings.crtRasterWidth
+        o.crt.intensity = effectsEnabled ? settings.crtIntensity : 0
+        o.crt.colorMode = effectsEnabled ? settings.crtColorMode : 'color'
+        o.crt.palette = settings.crtPalette
       }
       o.showBoardCounter = true
       o.infiniteTime = engine.infiniteTime
