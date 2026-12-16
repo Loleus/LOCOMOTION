@@ -25,8 +25,15 @@ class MusicEngine {
       soundEngine.setMusicEnabled(false)
       soundEngine.stopMusic()
       const playEffects = this.sfxEnabled && !this.musicEnabled
-      sidEffects.setEnabled(playEffects)
-      if (playEffects) sidEffects.unlockFromUserGesture()
+      // Tearing down the gameplay/train FX loop must not prevent the selected
+      // SID music backend from starting. WebAudio cleanup can fail while a
+      // context is suspended; isolate that failure from music playback.
+      try {
+        sidEffects.setEnabled(playEffects)
+        if (playEffects) sidEffects.unlockFromUserGesture()
+      } catch (error) {
+        console.error('[Locomotion SID] Could not synchronize gameplay effects:', error)
+      }
       if (this.musicEnabled) sidMusic.start()
       else sidMusic.stop()
       return

@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i170 — isolate SID music from train-FX teardown
+Zgłoszony objaw dotyczy SID: po graniu w MUZYKA, przełączeniu na FX i powrocie do MUZYKA odtwarzanie milkło; osobno użytkownik wskazał, że problem występuje po wyjściu do menu/ustawień, gdy aktywny jest loop gry. W ścieżce SID przełączenie na muzykę najpierw wyłącza `sidEffects`; ta funkcja zatrzymuje również workerowy train-loop, a wyjątek z WebAudio mógł przerwać `syncMusicMode()` przed `sidMusic.start()`. Dodano fallback dla `cancelAndHoldAtTime` i izolację błędu synchronizacji efektów, tak aby nie blokował startu muzyki. Test odtwarzania rdzenia WebSID wykazał dźwięk zarówno przy pierwszym starcie, jak i po `stop()`/ponownym `selectSubtune()`, więc sam restart rdzenia SID nie reprodukuje ciszy. To wskazuje na błąd kolejności/wyjątku przy sprzątaniu FX, ale bez testu odsłuchowego w przeglądarce nie potwierdza, że wskazany wyjątek był źródłem konkretnego zgłoszenia. Weryfikacja odsłuchem pozostaje wymagana.
+
 ## Build 50i169 — settings order and session audio default
 Grafika jest pierwszą grupą ustawień; selektor C64/Robot HD nie pokazuje już dopisku ON. Przyciski profilu MOS korzystają z tych samych kompaktowych wymiarów co presety COLOR/B/W/GREEN. `loadSessionSave()` wymusza master AUDIO OFF przy każdym świeżym starcie, zachowując wybrane tryby muzyki/FX. Zmiany MUZYKA/FX są synchronizowane z aktywnym wyjściem SID/HD. Test ustawień sprawdza audio-off dla nowej sesji i zachowanie zapisanych pozostałych preferencji.
 

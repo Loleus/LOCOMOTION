@@ -175,7 +175,16 @@ class SidEffectsPlayer {
     this.trainFadeInPending = false
     const gain = this.trainGain?.gain
     if (gain && context) {
-      gain.cancelAndHoldAtTime(now)
+      // Some WebAudio implementations reject cancelAndHoldAtTime while the
+      // context is suspended/transitioning. This teardown runs before the
+      // music backend is selected, so let a browser-specific failure here
+      // propagate no further than the train-loop fade.
+      try {
+        gain.cancelAndHoldAtTime(now)
+      } catch {
+        gain.cancelScheduledValues(now)
+        gain.setValueAtTime(gain.value, now)
+      }
       gain.linearRampToValueAtTime(0, now + 0.012)
     }
     for (const source of this.trainSources) {
