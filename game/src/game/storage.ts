@@ -232,8 +232,6 @@ export function loadSessionSave(): SaveData {
   return { ...data, settings: { ...data.settings, audioOn: false, musicOn: false, sfxOn: false } }
 }
 
-/** valid entries only (positive score), ONE best entry per nick — the old
- *  retry-exploit spammed duplicates/junk; the list stays clean */
 function sanitizeBankLetter(value: unknown): string | null {
   return typeof value === 'string' && /^[A-X]$/.test(value) ? value : null
 }
@@ -345,16 +343,17 @@ export function checkpointBankProgress(data: SaveData, bank: string, localLevel:
   return data
 }
 
+/** Preserve each positive-score run as its own row, even when nicknames
+ *  repeat; order by score and retain only the top ten entries. */
 function sanitizeScores(raw: unknown): ScoreEntry[] {
   if (!Array.isArray(raw)) return []
-  const byName = new Map<string, ScoreEntry>()
+  const entries: ScoreEntry[] = []
   for (const e of raw as ScoreEntry[]) {
     if (!e || typeof e.score !== 'number' || e.score <= 0) continue
     const name = String(e.name ?? '').slice(0, 12)
-    const prev = byName.get(name)
-    if (!prev || e.score > prev.score) byName.set(name, { ...e, name })
+    entries.push({ ...e, name })
   }
-  return [...byName.values()].sort((a, b) => b.score - a.score).slice(0, 10)
+  return entries.sort((a, b) => b.score - a.score).slice(0, 10)
 }
 
 function sanitizeScoresByBank(raw: unknown): Record<string, ScoreEntry[]> {
@@ -456,11 +455,10 @@ export function submitScore(data: SaveData, score: number, level: number, name: 
     persist(data)
     return data
   }
-  // Keep at most one fixed leaderboard entry per nick. Further plays under
-  // that nick never overwrite its recorded HISCORE.
+  // Every scored run gets its own immutable row. A player may occupy multiple
+  // places in the top ten with the same nick; later runs never rewrite a row.
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-  const existing = data.scores.find((e) => e.name === nick)
-  if (!existing) data.scores.push({ score, level, date: Date.now(), name: nick })
+  data.scores.push({ score, level, date: Date.now(), name: nick })
   data.scores.sort((a, b) => b.score - a.score)
   data.scores = data.scores.slice(0, 10)
   persist(data)
@@ -479,8 +477,7 @@ export function submitBankScore(
   }
   const entries = data.scoresByBank[bank] ?? []
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-  const existing = entries.find((entry) => entry.name === nick)
-  if (!existing) entries.push({ score, level, date: Date.now(), name: nick })
+  entries.push({ score, level, date: Date.now(), name: nick })
   entries.sort((a, b) => b.score - a.score)
   data.scoresByBank[bank] = entries.slice(0, 10)
   persist(data)
@@ -497,8 +494,7 @@ export function submitOwnBankScore(data: SaveData, bank: string, score: number, 
   }
   const entries = data.ownScoresByBank[bank] ?? []
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-  const existing = entries.find((entry) => entry.name === nick)
-  if (!existing) entries.push({ score, level, date: Date.now(), name: nick })
+  entries.push({ score, level, date: Date.now(), name: nick })
   entries.sort((a, b) => b.score - a.score)
   data.ownScoresByBank[bank] = entries.slice(0, 10)
   persist(data)

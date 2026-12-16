@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -29,19 +29,27 @@ assert.deepEqual(save.scoresByBank.C.map((row) => [row.name, row.score]), [['MIR
   'the same nick is ranked independently in each bank')
 submitBankScore(save, 'B', 1500, 18, 'MIRA')
 submitBankScore(save, 'B', 800, 18, 'MIRA')
-assert.deepEqual(save.scoresByBank.B.map((row) => [row.name, row.score]), [['MIRA', 1200]],
-  'a nick has one immutable hiscore entry; later plays cannot overwrite it')
+assert.deepEqual(save.scoresByBank.B.map((row) => [row.name, row.score]), [['MIRA', 1500], ['MIRA', 1200], ['MIRA', 800]],
+  'every run gets its own ranked row, including repeat runs under one nick')
+assert.deepEqual(loadSave().scoresByBank.B.map((row) => [row.name, row.score]), [['MIRA', 1500], ['MIRA', 1200], ['MIRA', 800]],
+  'same-nick rows survive loading saved scores')
 assert.deepEqual(loadSave().scoresByBank.C.map((row) => [row.name, row.score]), [['MIRA', 700]],
   'bank score tables round-trip through persistent save data')
+submitScore(save, 400, 1, 'MIRA')
+submitScore(save, 600, 2, 'MIRA')
+assert.deepEqual(loadSave().scores.map((row) => [row.name, row.score]), [['MIRA', 600], ['MIRA', 400]],
+  'campaign scores also preserve each run with repeated nicknames')
 assert.throws(() => submitBankScore(save, 'Y', 100, 1, 'BAD'), /Invalid C64 game bank/)
 submitOwnBankScore(save, 'B', 2200, 11, 'MIRA')
 submitOwnBankScore(save, 'B', 2400, 11, 'MIRA')
-assert.equal(save.scoresByBank.B[0].score, 1200, 'own-menu runs must not alter the original C64 hiscore table')
-assert.equal(save.ownScoresByBank.B[0].score, 2200, 'same nick cannot overwrite its first own-menu hiscore')
+assert.equal(save.scoresByBank.B[0].score, 1500, 'own-menu runs must not alter the original C64 hiscore table')
+assert.deepEqual(save.ownScoresByBank.B.map((row) => [row.name, row.score]), [['MIRA', 2400], ['MIRA', 2200]],
+  'own-menu runs also add one row per attempt for the same nick')
 checkpointBankProgress(save, 'B', 4, 3200)
 submitBankScore(save, 'B', 3200, 18, 'MIRA')
 checkpointBankProgress(save, 'B', 4, 0)
-assert.equal(save.scoresByBank.B[0].score, 1200, 'a later run never replaces the existing hiscore')
+assert.deepEqual(save.scoresByBank.B.map((row) => [row.name, row.score]), [['MIRA', 3200], ['MIRA', 1500], ['MIRA', 1200], ['MIRA', 800]],
+  'new run appends a row and leaves previous hiscore rows untouched')
 assert.equal(save.bankProgress.B.score, 0, 'the next run starts at zero carried points')
 assert.equal(save.bankProgress.B.currentLevel, 4, 'the player can continue from the saved bank level')
 
