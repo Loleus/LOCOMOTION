@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i179 — reuse CRT shader across screen changes
+Potwierdzono w kodzie ścieżkę niezależną od audio: każda nowa canvas menu/gry dostawała osobny `WozzleCrtOverlay`, co ponownie tworzyło WebGL context i kompilowało/linkowało shader podczas przejścia. Renderer używa teraz pojedynczego overlay/contextu przenoszonego między hostami; gdy efekt/paleta są wyłączone (typowy ROBOT HD), nie tworzy WebGL wcale. Dodatkowa regresja sprawdza brak inicjalizacji dla nieaktywnego HD. Build i testy CRT-lazy-init, graphics settings, SID output/sync oraz C64 train renderer przechodzą. To jest konkretna poprawka ścieżki renderującej, a nie potwierdzenie pomiarowe na urządzeniu użytkownika.
+
 ## Build 50i178 — gate C64 palettes and avoid redundant SID sync
 C64 palette controls appear only while `C64 AUTHENTIC` is the active graphics mode; `ROBOT HD` hides all four choices. Audited the gameplay loop/SID path: `Engine.step()` called `music.setTrainCount()` at every fixed step, even when train occupancy was unchanged. `syncTrainSound()` now suppresses identical count writes and sends updates only when occupancy changes; regression covers unchanged ticks and 0→1 count changes. This removes needless polling but is not yet evidence that it resolves the reported long stall. SID loop generation itself is already worker-based; the gain change in 50i176 only modifies PCM amplitude. Build, graphics settings, SID output calibration, and SID sync tests pass.
 

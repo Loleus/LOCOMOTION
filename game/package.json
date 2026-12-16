@@ -30,6 +30,7 @@
     "test:engine:core": "esbuild tools/c64-engine-core-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-engine-core.mjs && node node_modules/.tmp/c64-engine-core.mjs",
     "test:product": "esbuild tools/product-clean-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/product-clean.mjs && node node_modules/.tmp/product-clean.mjs",
     "test:graphics-settings": "esbuild tools/graphics-settings-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/graphics-settings.mjs && node node_modules/.tmp/graphics-settings.mjs",
+    "test:crt-lazy-init": "esbuild tools/crt-lazy-init-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/crt-lazy-init.mjs && node node_modules/.tmp/crt-lazy-init.mjs",
     "test:sid-effects": "esbuild tools/sid-effects-test.ts --bundle --platform=node --format=esm --outfile=node_modules/.tmp/sid-effects-test.mjs && node node_modules/.tmp/sid-effects-test.mjs",
     "test:sid-train-sync": "esbuild tools/sid-train-sync-test.ts --bundle --platform=node --loader:.sid=file --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/sid-train-sync-test.mjs && node node_modules/.tmp/sid-train-sync-test.mjs",
     "test:turbo:gate": "esbuild tools/c64-turbo-gate-test.ts --bundle --platform=node --external:@napi-rs/canvas --format=esm --outfile=node_modules/.tmp/c64-turbo-gate.mjs && node node_modules/.tmp/c64-turbo-gate.mjs",
