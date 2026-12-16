@@ -62,7 +62,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const tx = (phrase: string) => translate(save.settings.language, phrase)
   const commitPlayerDraft = () => {
     const name = normalizePlayerName(playerDraft)
-    if (!name) return
+    if (!name) {
+      setPlayerDraft(save.playerName)
+      setAddingPlayer(false)
+      return
+    }
     onAddPlayer(name)
     setPlayerDraft(name)
     setAddingPlayer(false)
@@ -89,6 +93,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
 
   const bankIndex = selectedC64Bank.charCodeAt(0) - 65
   const isGameBank = bankIndex >= 0 && bankIndex < 12
+  const isEmptyStarterProfile = save.players.length === 1 && save.players[0]?.name === 'PLAYER' &&
+    Object.keys(save.players[0].bankProgress).length === 0 && Object.keys(save.players[0].bankUnlocked).length === 0
   const bankLevelStart = isGameBank ? gameStartLevel(bankIndex) : 0
   const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
   const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
@@ -253,13 +259,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           <div className="playerRosterRow">
             <div className="playerNameControl">
               {addingPlayer ? (
-                <input className="winput playerRosterInput" value={playerDraft} maxLength={12}
+                <input autoFocus className="winput playerRosterInput" value={playerDraft} maxLength={12}
                   disabled={!!save.activeBankLock} placeholder={tx('PLAYER NAME')}
                   aria-label={tx('Wpisz nowego gracza')}
                   title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Dodaj nowego gracza')}
                   onChange={(event) => setPlayerDraft(event.target.value.slice(0, 12))}
+                  onBlur={commitPlayerDraft}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') commitPlayerDraft()
+                    if (event.key === 'Enter') { event.preventDefault(); commitPlayerDraft() }
                     if (event.key === 'Escape') { setAddingPlayer(false); setPlayerDraft(save.playerName) }
                   }} />
               ) : (
@@ -269,12 +276,21 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                     aria-label={tx('Wybierz gracza')}
                     title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wybierz gracza')}
                     onClick={() => setPlayerDropOpen((open) => !open)}>
-                    <span className="playerPickerName">{save.playerName}</span>
+                    <span className="playerPickerName">{isEmptyStarterProfile ? '' : save.playerName}</span>
                     <span className="playerPickerArrow" aria-hidden="true">{playerDropOpen ? '▲' : '▼'}</span>
-                    {isGameBank && <span className="playerPickerScore">{currentBankProgress.score}</span>}
+                    {isGameBank && !isEmptyStarterProfile && <span className="playerPickerScore">{currentBankProgress.score}</span>}
                   </button>
                   {playerDropOpen && <div className="playerPickerList" role="listbox" aria-label={tx('Wybierz gracza')}>
-                    {save.players.map((player) => {
+                    <button type="button" role="option" aria-selected="false"
+                      className="playerPickerOption playerPickerAddOption"
+                      onClick={() => {
+                        setPlayerDropOpen(false)
+                        setPlayerDraft('')
+                        setAddingPlayer(true)
+                      }}>
+                      <span className="playerPickerOptionName">{tx('Add new player...')}</span>
+                    </button>
+                    {save.players.filter((player) => !isEmptyStarterProfile || player.name !== 'PLAYER').map((player) => {
                       const score = player.bankProgress[selectedC64Bank]?.score ?? 0
                       const selected = player.name === save.playerName
                       return <button key={player.name} type="button" role="option" aria-selected={selected}
@@ -292,16 +308,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 </div>
               )}
             </div>
-            <button type="button" className="playerAddIcon"
-              aria-label={tx(addingPlayer ? 'Zapisz nowego gracza' : 'Dodaj nowego gracza')}
-              title={tx(addingPlayer ? 'Zapisz nowego gracza' : 'Dodaj nowego gracza')}
-              disabled={!!save.activeBankLock || (addingPlayer && !normalizePlayerName(playerDraft))}
-              onClick={() => {
-                if (addingPlayer) commitPlayerDraft()
-                else { setPlayerDraft(''); setAddingPlayer(true) }
-              }}>
-              {addingPlayer ? '✓' : '+'}
-            </button>
           </div>
           <div className="bankProgressPicker">
             {isGameBank && <div className="wsel menuSel bankLevelSelect" ref={levelDropRef}>

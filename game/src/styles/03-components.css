@@ -18,7 +18,7 @@
 .gameCanvas { touch-action: none; }
 
 /* Nick chooser and bank progress/level selector are one compact paired row. */
-.playerProgressRow { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 6px; align-items: stretch; height: 30px; min-height: 0; }
+.playerProgressRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; height: 30px; min-height: 0; }
 .playerProgressRow > * { min-height: 0; }
 .playerRosterRow { display: contents; }
 .playerNameControl { display: flex; align-items: stretch; gap: 4px; min-width: 0; min-height: 0; height: 100%; }
@@ -36,8 +36,7 @@
 .playerPickerOption.selected { border-color: #c65a11; background: #e79041; }
 .playerPickerOptionName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .playerPickerOptionScore { flex: none; min-width: 3ch; margin-left: auto; font-variant-numeric: tabular-nums; text-align: right; }
-.playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: var(--panel); color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
-.playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
+.playerPickerAddOption { border-bottom-color: rgba(198, 90, 17, .45); border-radius: 4px 4px 0 0; margin-bottom: 3px; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; min-height: 0; height: 100%; }
 .bankLevelSelect { width: 100%; min-width: 0; min-height: 0; height: 100%; }
 .playerProgressRow .bankLevelSelect .wselBtn { min-height: 0; height: 100%; line-height: 1.1; }

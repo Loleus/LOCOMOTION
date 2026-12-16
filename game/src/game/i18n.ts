@@ -156,6 +156,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'Wybierz gracza': ['Wybierz gracza', 'Select player'],
   'Wpisz nowego gracza': ['Wpisz nowego gracza', 'Enter a new player'],
   'Dodaj nowego gracza': ['Dodaj nowego gracza', 'Add a new player'],
+  'Add new player...': ['Dodaj nowego gracza...', 'Add new player...'],
   'Zapisz nowego gracza': ['Zapisz nowego gracza', 'Save new player'],
   'Dodaj lub wybierz gracza': ['Dodaj lub wybierz gracza', 'Add or select player'],
   'Dodaj wpisany nick do listy': ['Dodaj wpisany nick do listy', 'Add this name to the list'],
