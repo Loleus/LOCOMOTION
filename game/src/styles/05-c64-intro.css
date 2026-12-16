@@ -48,7 +48,7 @@
   padding: 0 3px;
   border: 1px solid #c65a11;
   border-radius: 6px;
-  background: rgba(255, 227, 191, 0.94);
+  background: var(--panel);
   color: #6d1703;
   font: 700 9px/1 var(--mono, monospace);
   letter-spacing: 0.02em;

@@ -97,7 +97,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .boardhint {
   position: absolute;
   transform: translate(-50%, -100%);
-  background: rgba(255, 210, 151, 0.95);
+  background: var(--panel);
   border: none;
   border-radius: 0;
   color: var(--ink);
