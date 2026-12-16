@@ -49,5 +49,5 @@ drawC64MouseCursor(fakeContext, { x: 100, y: 50 })
 assert.deepEqual(drawnRects[0], [100, 50, 1, 1], 'the visible arrow tip and interaction point coincide')
 
 assert.equal(gameCanvasCursor('c64'), 'none', 'hide the system cursor while drawing the C64 pointer on the raster')
-assert.equal(gameCanvasCursor('hd'), undefined, 'ROBOT HD keeps the browser/system cursor')
+assert.equal(gameCanvasCursor('hd'), 'none', 'hide the system cursor while the HD software cursor is drawn')
 console.log('C64 source mouse cursor regression passed (sprite 7, $0E00, 7×13 opaque footprint).')

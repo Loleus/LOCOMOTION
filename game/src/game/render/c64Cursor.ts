@@ -58,7 +58,9 @@ export function drawC64MouseCursor(
   }
 }
 
-/** Hide the browser cursor only while the C64-authentic raster draws its own. */
-export function gameCanvasCursor(graphicsMode: 'c64' | 'hd'): string | undefined {
-  return graphicsMode === 'c64' ? 'none' : undefined
+/** Both graphics modes draw their own pointer over the game canvas. Hiding the
+ *  browser cursor here is canvas-scoped; the normal system pointer remains
+ *  visible everywhere outside the game canvas. */
+export function gameCanvasCursor(_graphicsMode: 'c64' | 'hd'): string {
+  return 'none'
 }
