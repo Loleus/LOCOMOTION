@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i177 — measure unresolved START/MENU stalls
+Użytkownik potwierdził, że raster-cache change nie zmienił odczuwanego zacięcia na buildzie 50i176; nie traktować cache jako przyczyny ani uznawać zgłoszenia za rozwiązane. Dodano probe `locoPerf()` z wpisami dla długich zadań głównego wątku oraz pomiarami Engine construction, menu preview render, static-layer bake i inicjalizacji CRT. Następny krok: odtworzyć na tym buildzie i odczytać `locoPerf()` z konsoli, aby wskazać kosztowny etap; sama instrumentacja nie jest fixem. Podniesiono BUILD_ID, aby klient mógł potwierdzić aktualny bundle.
+
 ## Build 50i176 — match the original train-loop volume curve
 A controlled VICE capture of the original `$7D03` driver, with voices 2/3 ungated and `$D406` set by `$7D06`, measured count 1→2 loop RMS as 0.003087→0.005247 (about 1.70×, +4.6 dB), not 2×. Count 2→3 remains about 1.5× in the longer natural VICE capture. The old uniform `2×count` worker gain made the first step exactly twice as loud; it now uses 2.35× for one reservation, 4× for two, and 6× for three, keeping the already-matched 2/3 absolute levels while fixing the relative jump. Regression compares RMS for counts 1–3 and checks the measured 1→2 ratio.
 

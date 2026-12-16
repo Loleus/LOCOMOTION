@@ -3,6 +3,7 @@
 // beam-width bloom, staggered rectangular RGB slot mask, horizontal phosphor halation & bezel vignette).
 // Runs strictly on-demand on Phaser's POST_RENDER (0% GPU/CPU when idle, <0.3ms per active frame).
 import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, paletteUniformData, type C64CrtPalette } from './crtPalette'
+import { perfStart, perfEnd } from '../perfProbe'
 
 export interface CrtShaderParams {
   enabled: boolean;
@@ -629,7 +630,9 @@ export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams)
   const palette = params.palette ?? 'current'
   if (!instance) {
     const resolved = { ...params, effectsEnabled, antialiasing, colorMode, palette, c64PixelSize, c64OriginY }
+    const shaderStartedAt = perfStart()
     const effect = new WozzleCrtOverlay(host, canvas, resolved)
+    perfEnd('crt.initialize', shaderStartedAt, `canvas=${canvas.className}, enabled=${params.enabled}, palette=${palette}`)
     instance = {
       effect,
       enabled: params.enabled,

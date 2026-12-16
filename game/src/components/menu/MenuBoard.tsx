@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Engine, type EngineEvents } from '../../game/engine'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, renderFrame, waitForC64Board } from '../../game/render'
 import type { CrtShaderParams } from '../../game/render/crtShader'
+import { perfStart, perfEnd } from '../../game/perfProbe'
 
 type Props = { levelIdx1: number; graphicsMode: 'hd' | 'c64'; crt: CrtShaderParams }
 
@@ -61,9 +62,12 @@ export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
     const fitWidth = c64Screen ? C64_ACTIVE_WIDTH : engine.level.widthPx
     const fitHeight = c64Screen ? C64_ACTIVE_HEIGHT : engine.level.heightPx
     const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
+    const renderStartedAt = perfStart()
     try {
       renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, graphicsMode, crt })
+      perfEnd('menu.MenuBoard.render', renderStartedAt, `level=${engine.level.name}, mode=${graphicsMode}, scale=${scale.toFixed(3)}`)
     } catch (err) {
+      perfEnd('menu.MenuBoard.render.failed', renderStartedAt, `level=${engine.level.name}`)
       console.error('MenuBoard render failed for level', levelIdx1, err)
     }
     const onResize = () => setFitTick((t) => t + 1)

@@ -25,6 +25,7 @@ import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 import { translate } from './game/i18n'
+import { perfStart, perfEnd } from './game/perfProbe'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor' | 'intro' | 'c64-menu'
 
@@ -327,6 +328,7 @@ export default function App() {
     // fixed for every level in this run.
     const scoring = bankLetter ? true : isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
     const runState: RunState = { levelIdx1, score, startScore: score, scoring, bankLetter, ownBank, playerName: saveRef.current.playerName }
+    const engineStartedAt = perfStart()
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       ...effectiveTrainers(saveRef.current.settings, scoring),
       trafficWarningMemory: trafficWarningMemory.current,
@@ -335,6 +337,7 @@ export default function App() {
       onSourceSpawn: (count) => { sourceSpawnCount.current = count },
       scoring,
     })
+    perfEnd('startLevel.Engine', engineStartedAt, `level=${levelIdx1}`)
     engineRef.current = engine
     turboPointerRef.current = null
     setSpeedMultiplier(1)
@@ -346,7 +349,9 @@ export default function App() {
     engine.sfxEnabled = saveRef.current.settings.sfxOn
     // No invented C64 level-number card: begin the board immediately until a
     // source-faithful intro screen can be ported from original memory/code.
+    const phaseStartedAt = perfStart()
     engine.setPhase('running')
+    perfEnd('startLevel.setPhase', phaseStartedAt, `level=${levelIdx1}`)
     setSummary(null)
     setGameOver(null)
     setRun(runState)

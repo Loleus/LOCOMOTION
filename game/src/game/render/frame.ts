@@ -19,6 +19,7 @@ import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
+import { perfStart, perfEnd } from '../perfProbe'
 
 let c64DynamicRaster: HTMLCanvasElement | null = null
 function getC64DynamicRaster(): HTMLCanvasElement {
@@ -178,7 +179,9 @@ export function renderFrame(
   // a synchronous rebuild when their canvases are swapped.
   const graphicsKey = `${c64Mode ? 'c64' : 'hd'}@${dpr}`
   if (staticLayerStale(level.idx, scale, graphicsKey)) {
+    const bakeStartedAt = perfStart()
     commitStaticLayer(buildStatic(level, scale * dpr, c64Mode ? 'c64' : 'hd'), level.idx, scale, graphicsKey)
+    perfEnd('render.buildStatic', bakeStartedAt, `level=${level.name}, mode=${graphicsKey}, scale=${scale.toFixed(3)}`)
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0)
