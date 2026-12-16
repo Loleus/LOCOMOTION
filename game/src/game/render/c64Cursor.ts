@@ -13,6 +13,11 @@ export const C64_MOUSE_SPRITE_BYTES = Uint8Array.from([
 
 export const C64_MOUSE_SPRITE_WIDTH = 24
 export const C64_MOUSE_SPRITE_HEIGHT = 21
+// The first visible source pixel is the arrow tip, while VIC sprite coordinates
+// refer to the sprite's top-left corner. Browser pointer coordinates represent
+// that visible tip, so offset the bitmap origin by the source hotspot.
+export const C64_MOUSE_HOTSPOT_X = 11
+export const C64_MOUSE_HOTSPOT_Y = 8
 
 type SpriteRun = { x: number; y: number; width: number }
 
@@ -45,8 +50,8 @@ export function drawC64MouseCursor(
   cursor: { x: number; y: number } | null | undefined,
 ): void {
   if (!cursor) return
-  const left = Math.round(cursor.x)
-  const top = Math.round(cursor.y)
+  const left = Math.round(cursor.x) - C64_MOUSE_HOTSPOT_X
+  const top = Math.round(cursor.y) - C64_MOUSE_HOTSPOT_Y
   ctx.fillStyle = '#fff'
   for (const run of C64_MOUSE_SPRITE_RUNS) {
     ctx.fillRect(left + run.x, top + run.y, run.width, 1)

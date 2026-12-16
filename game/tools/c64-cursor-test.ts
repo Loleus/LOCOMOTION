@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import {
   C64_MOUSE_SPRITE_BYTES,
+  C64_MOUSE_HOTSPOT_X,
+  C64_MOUSE_HOTSPOT_Y,
   C64_MOUSE_SPRITE_HEIGHT,
   C64_MOUSE_SPRITE_RUNS,
+  drawC64MouseCursor,
   C64_MOUSE_SPRITE_WIDTH,
   gameCanvasCursor,
 } from '../src/game/render/c64Cursor'
@@ -36,6 +39,14 @@ assert.equal(opaquePixels, 43, 'source sprite contains 43 opaque pixels')
 const coords = [...raster].flatMap((pixel, index) => pixel ? [[index % C64_MOUSE_SPRITE_WIDTH, Math.floor(index / C64_MOUSE_SPRITE_WIDTH)]] : [])
 assert.deepEqual(coords[0], [11, 8], 'original transparent margin is retained')
 assert.deepEqual(coords.at(-1), [17, 20], 'last opaque source pixel is preserved')
+assert.deepEqual([C64_MOUSE_HOTSPOT_X, C64_MOUSE_HOTSPOT_Y], coords[0], 'mouse hotspot is the visible arrow tip')
+
+const drawnRects: number[][] = []
+const fakeContext = {
+  fillRect: (x: number, y: number, width: number, height: number) => drawnRects.push([x, y, width, height]),
+} as unknown as CanvasRenderingContext2D
+drawC64MouseCursor(fakeContext, { x: 100, y: 50 })
+assert.deepEqual(drawnRects[0], [100, 50, 1, 1], 'the visible arrow tip and interaction point coincide')
 
 assert.equal(gameCanvasCursor('c64'), 'none', 'hide the system cursor while drawing the C64 pointer on the raster')
 assert.equal(gameCanvasCursor('hd'), undefined, 'ROBOT HD keeps the browser/system cursor')
