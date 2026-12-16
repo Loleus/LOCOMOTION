@@ -617,6 +617,12 @@ export default function App() {
     }
   }, [screen])
 
+  const isC64DpadCursorMode = useCallback(() => {
+    const engine = engineRef.current
+    return !!engine && saveRef.current.settings.showDpad &&
+      saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+  }, [])
+
   const pointerToBoard = useCallback((clientX: number, clientY: number) => {
     const canvas = canvasRef.current
     if (!canvas) return null
@@ -736,8 +742,9 @@ export default function App() {
     if (!engine || engine.phase !== 'running') return
     // The mouse is handled by the mouse events: a mouse reports pointerdown
     // only for the FIRST button that goes down, so the second button would
-    // never be seen here.
-    if (e.pointerType === 'mouse') return
+    // never be seen here. In authentic C64 D-pad mode the board cursor is
+    // fixed to the grid and is controlled only by arrows/D-pad controls.
+    if (e.pointerType === 'mouse' || isC64DpadCursorMode()) return
     const action = resolvePointerAction(e.pointerType, e.button)
     if (action === 'none') return
     e.preventDefault()
@@ -750,7 +757,7 @@ export default function App() {
       // touch: holding away from a switch is turbo
       startTurbo: () => beginTurbo(e),
     })
-  }, [pointerToBoard, beginTurbo, toggleSwitchAt])
+  }, [pointerToBoard, beginTurbo, toggleSwitchAt, isC64DpadCursorMode])
 
   // Left fire toggles a switch, or holds turbo away from switches; right
   // mouse remains a turbo-only hold anywhere on the board.
@@ -761,34 +768,38 @@ export default function App() {
     if (isTouchGeneratedMouse(e.nativeEvent)) return
     const action = resolveMouseAction(e.button)
     if (action === 'none') return
-    const p = pointerToBoard(e.clientX, e.clientY)
-    if (!p) return
-    e.preventDefault()
     if (action === 'turbo') {
+      if (!pointerToBoard(e.clientX, e.clientY)) return
+      e.preventDefault()
       beginMouseTurbo(2)
       return
     }
+    e.preventDefault()
+    if (isC64DpadCursorMode()) return
+    const p = pointerToBoard(e.clientX, e.clientY)
+    if (!p) return
     cursorRef.current = p
     const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       startTurbo: () => beginMouseTurbo(0),
     })
-  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isC64DpadCursorMode])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
-    if (!engine) return
+    if (!engine || isC64DpadCursorMode()) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
     if (e.pointerType === 'mouse') cursorRef.current = p
-  }, [pointerToBoard])
+  }, [pointerToBoard, isC64DpadCursorMode])
 
   const onPointerLeave = useCallback(() => {
+    if (isC64DpadCursorMode()) return
     cursorRef.current = null
     hoverRef.current = -1
-  }, [])
+  }, [isC64DpadCursorMode])
 
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
