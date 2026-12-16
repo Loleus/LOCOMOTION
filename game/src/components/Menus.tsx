@@ -8,7 +8,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
-import { C64_CRT_PALETTE_LABELS, type C64CrtPalette } from '../game/render/crtPalette'
+import { C64_CRT_PALETTE_LABELS, isC64PaletteModeActive, type C64CrtPalette } from '../game/render/crtPalette'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
@@ -348,7 +348,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               {tx('ROBOT')} {tx('HD')}
             </button>
           </div>
-          <div className="crtPaletteModes" role="group" aria-label={tx('C64 PALETTE')}>
+          {isC64PaletteModeActive(save.settings.graphicsMode) && <div className="crtPaletteModes" role="group" aria-label={tx('C64 PALETTE')}>
             {(['pepto', 'colodore', 'vice', 'current'] as const).map((palette: C64CrtPalette) => {
               const selected = save.settings.crtPalette === palette
               return <button key={palette} type="button"
@@ -359,7 +359,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 {tx(C64_CRT_PALETTE_LABELS[palette])}
               </button>
             })}
-          </div>
+          </div>}
           <label className="crtSettingToggle">
             <span>{tx('CRT RASTER SHADER')}</span>
             <input type="checkbox" checked={save.settings.crtEnabled} onChange={(e) => setSettings({ crtEnabled: e.target.checked })} />

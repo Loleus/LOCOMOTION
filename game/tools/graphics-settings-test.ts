@@ -1,5 +1,5 @@
 import { CRT_MODE_DEFAULTS, loadSave, loadSessionSave } from '../src/game/storage'
-import { C64_CRT_PALETTES, CURRENT_C64_PALETTE } from '../src/game/render/crtPalette'
+import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
 import trainGlyphData from '../src/data/c64TrainGlyphs.json'
 
 const store = new Map<string, string>()
@@ -9,6 +9,10 @@ const local = {
   removeItem: (key: string) => { store.delete(key) },
 }
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: local })
+
+if (!isC64PaletteModeActive('c64') || isC64PaletteModeActive('hd')) {
+  throw new Error('C64 palette controls must be visible only in Authentic C64 mode, never ROBOT HD')
+}
 
 const defaults = loadSave()
 if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||

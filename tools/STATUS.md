@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i178 — gate C64 palettes and avoid redundant SID sync
+C64 palette controls appear only while `C64 AUTHENTIC` is the active graphics mode; `ROBOT HD` hides all four choices. Audited the gameplay loop/SID path: `Engine.step()` called `music.setTrainCount()` at every fixed step, even when train occupancy was unchanged. `syncTrainSound()` now suppresses identical count writes and sends updates only when occupancy changes; regression covers unchanged ticks and 0→1 count changes. This removes needless polling but is not yet evidence that it resolves the reported long stall. SID loop generation itself is already worker-based; the gain change in 50i176 only modifies PCM amplitude. Build, graphics settings, SID output calibration, and SID sync tests pass.
+
 ## Build 50i177 — measure unresolved START/MENU stalls
 Użytkownik potwierdził, że raster-cache change nie zmienił odczuwanego zacięcia na buildzie 50i176; nie traktować cache jako przyczyny ani uznawać zgłoszenia za rozwiązane. Dodano probe `locoPerf()` z wpisami dla długich zadań głównego wątku oraz pomiarami Engine construction, menu preview render, static-layer bake i inicjalizacji CRT. Następny krok: odtworzyć na tym buildzie i odczytać `locoPerf()` z konsoli, aby wskazać kosztowny etap; sama instrumentacja nie jest fixem. Podniesiono BUILD_ID, aby klient mógł potwierdzić aktualny bundle.
 

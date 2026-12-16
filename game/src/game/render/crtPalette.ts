@@ -22,6 +22,10 @@ export const C64_CRT_PALETTES = {
 
 export type C64CrtPalette = keyof typeof C64_CRT_PALETTES
 
+export function isC64PaletteModeActive(graphicsMode: 'hd' | 'c64'): boolean {
+  return graphicsMode === 'c64'
+}
+
 export const C64_CRT_PALETTE_LABELS: Record<C64CrtPalette, string> = {
   current: 'ORG C64',
   pepto: 'PEPTO',

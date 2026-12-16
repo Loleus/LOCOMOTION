@@ -94,6 +94,8 @@ export class Engine {
   /** Counted deliveries not yet visible to the source-order scheduler. */
   private trafficDeferredCountedDeliveries = 0
   private trafficDrawingBeforeMotion = false
+  /** Avoid polling the audio facade on every fixed-step when train occupancy is unchanged. */
+  private lastTrainSoundCount = -1
   /** Cached decimal HUD digits produced before motion on each PAL frame. */
   private trafficDisplayedOrders = 0
   private trafficDisplayedCrashes = 0
@@ -275,6 +277,8 @@ export class Engine {
         // remains occupied through movement and the source crash cleanup.
         ? this.traffic.spawner.reserved
         : this.liveCount()
+    if (activeReservationCount === this.lastTrainSoundCount) return
+    this.lastTrainSoundCount = activeReservationCount
     music.setTrainCount(activeReservationCount)
   }
 
