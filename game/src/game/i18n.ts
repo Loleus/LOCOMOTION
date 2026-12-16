@@ -29,7 +29,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'CRT INTENSITY': ['INTENSYWNOŚĆ CRT', 'CRT INTENSITY'],
   'DISPLAY COLOR': ['KOLOR OBRAZU', 'DISPLAY COLOR'],
   'C64 PALETTE': ['PALETA C64', 'C64 PALETTE'],
-  'CURRENT': ['OBECNA', 'CURRENT'],
+  'ORG C64': ['ORG C64', 'ORG C64'],
   'PEPTO': ['PEPTO', 'PEPTO'],
   'COLODORE': ['COLODORE', 'COLODORE'],
   'VICE': ['VICE', 'VICE'],

@@ -23,7 +23,7 @@ export const C64_CRT_PALETTES = {
 export type C64CrtPalette = keyof typeof C64_CRT_PALETTES
 
 export const C64_CRT_PALETTE_LABELS: Record<C64CrtPalette, string> = {
-  current: 'CURRENT',
+  current: 'ORG C64',
   pepto: 'PEPTO',
   colodore: 'COLODORE',
   vice: 'VICE',

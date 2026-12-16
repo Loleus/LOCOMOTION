@@ -22,7 +22,12 @@ if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.crtColorMode !
   throw new Error(`Unexpected default graphics/audio settings: ${JSON.stringify(defaults.settings)}`)
 }
 const rendererPalette = trainGlyphData.paletteRgb.map(([red, green, blue]) => (red << 16) | (green << 8) | blue)
-if (JSON.stringify(CURRENT_C64_PALETTE) !== JSON.stringify(rendererPalette) ||
+const c64WikiVicePalette = [
+  0x000000, 0xffffff, 0x880000, 0xaaffee, 0xcc44cc, 0x00cc55, 0x0000aa, 0xeeee77,
+  0xdd8855, 0x664400, 0xff7777, 0x333333, 0x777777, 0xaaff66, 0x0088ff, 0xbbbbbb,
+]
+if (JSON.stringify(C64_CRT_PALETTES.vice) !== JSON.stringify(c64WikiVicePalette) ||
+    JSON.stringify(CURRENT_C64_PALETTE) !== JSON.stringify(rendererPalette) ||
     CURRENT_C64_PALETTE.length !== 16 ||
     C64_CRT_PALETTES.pepto.length !== 16 || C64_CRT_PALETTES.colodore.length !== 16 || C64_CRT_PALETTES.vice.length !== 16 ||
     [C64_CRT_PALETTES.pepto, C64_CRT_PALETTES.colodore, C64_CRT_PALETTES.vice]
