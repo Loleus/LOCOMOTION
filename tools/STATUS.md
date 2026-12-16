@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i169 — settings order and session audio default
+Grafika jest pierwszą grupą ustawień; selektor C64/Robot HD nie pokazuje już dopisku ON. Przyciski profilu MOS korzystają z tych samych kompaktowych wymiarów co presety COLOR/B/W/GREEN. `loadSessionSave()` wymusza master AUDIO OFF przy każdym świeżym starcie, zachowując wybrane tryby muzyki/FX. Zmiany MUZYKA/FX są synchronizowane z aktywnym wyjściem SID/HD. Test ustawień sprawdza audio-off dla nowej sesji i zachowanie zapisanych pozostałych preferencji.
+
 ## Build 50i168 — C64 SOUND checkbox commits independently of audio backend
 Zmiana C64/HD audio wcześniej wywoływała backend przed zapisaniem controlled checkbox; wyjątek WebAudio mógł zatrzymać zapis stanu po częściowym przełączeniu wewnętrznego outputu. Preferencja jest teraz zapisywana najpierw, przejście backendu jest best-effort, a synchronizacja po renderze ponawia wybrany tryb. Przy wyłączeniu C64 SOUND ponownie wymuszany jest zapisany tryb muzyki lub FX na ścieżce HD. Nie zmieniono SID loop/PCM ani danych dźwiękowych. Build i istniejące testy ustawień/pointer przechodzą; odsłuch HD w przeglądarce do potwierdzenia.
 

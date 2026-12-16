@@ -333,44 +333,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
     )
     return card('USTAWIENIA', null, onCloseSettings, (
       <>
-        {/* sound controls GROUPED in a titled container (wozzle pattern) */}
-        <div className="wgroup">
-          <div className="wgroupTitle">{tx("DŹWIĘK")}</div>
-          <div className="wgrid3 audioControlRow">
-            {audioMode('musicOn', 'MUZYKA')}
-            {t('audioOn', 'AUDIO')}
-            {audioMode('sfxOn', 'FX')}
-          </div>
-          {save.settings.audioOn && <>
-            <label className="crtSettingToggle">
-              <span>{tx('C64 SOUND')}</span>
-              <input type="checkbox" checked={save.settings.c64SoundOn}
-                onChange={(e) => setSettings({ c64SoundOn: e.target.checked })} />
-            </label>
-            {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS chip model">
-              <div className="wgrid3">
-                {([
-                  ['6581-r2', 'MOS 6581 R2'],
-                  ['6581-r4', 'MOS 6581 R4'],
-                  ['8580', 'MOS 8580'],
-                ] as const).map(([sidProfile, label]) => (
-                  <button key={sidProfile} type="button"
-                    className={`wbtn ${save.settings.sidProfile === sidProfile ? 'on-cyan' : 'muted'}`}
-                    aria-pressed={save.settings.sidProfile === sidProfile}
-                    onClick={() => setSettings({ sidProfile })}>{label}</button>
-                ))}
-              </div>
-            </div>}
-          </>}
-        </div>
         <div className="wgroup graphicsSettingsGroup">
           <div className="wgroupTitle">{tx("GRAFIKA")}</div>
           <div className="wgrid2">
             <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64', crtEnabled: true })}>
-              {tx('C64 AUTHENTIC')} {save.settings.graphicsMode === 'c64' ? tx('ON') : ''}
+              {tx('C64 AUTHENTIC')}
             </button>
             <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd', crtEnabled: false })}>
-              {tx('HD')} {save.settings.graphicsMode === 'hd' ? tx('ON') : ''}
+              {tx('ROBOT')} {tx('HD')}
             </button>
           </div>
           <label className="crtSettingToggle">
@@ -404,6 +374,36 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               ))}
             </div>
           </div>}
+        </div>
+        {/* sound controls follow the display options in the settings card */}
+        <div className="wgroup">
+          <div className="wgroupTitle">{tx("DŹWIĘK")}</div>
+          <div className="wgrid3 audioControlRow">
+            {audioMode('musicOn', 'MUZYKA')}
+            {t('audioOn', 'AUDIO')}
+            {audioMode('sfxOn', 'FX')}
+          </div>
+          {save.settings.audioOn && <>
+            <label className="crtSettingToggle">
+              <span>{tx('C64 SOUND')}</span>
+              <input type="checkbox" checked={save.settings.c64SoundOn}
+                onChange={(e) => setSettings({ c64SoundOn: e.target.checked })} />
+            </label>
+            {save.settings.c64SoundOn && <div className="sidProfileSettings" role="group" aria-label="MOS chip model">
+              <div className="wgrid3 crtColorModes sidProfileModes">
+                {([
+                  ['6581-r2', 'MOS 6581 R2'],
+                  ['6581-r4', 'MOS 6581 R4'],
+                  ['8580', 'MOS 8580'],
+                ] as const).map(([sidProfile, label]) => (
+                  <button key={sidProfile} type="button"
+                    className={`wbtn ${save.settings.sidProfile === sidProfile ? 'on-green' : 'muted'}`}
+                    aria-pressed={save.settings.sidProfile === sidProfile}
+                    onClick={() => setSettings({ sidProfile })}>{label}</button>
+                ))}
+              </div>
+            </div>}
+          </>}
         </div>
         <div className="wgrid2 trainerRow">
           {t('trainerTime', 'INF CZAS', settingsScoredRun && !ALLOW_INFINITE_TIME_IN_SCORED_GAME)}

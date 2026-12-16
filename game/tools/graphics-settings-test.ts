@@ -1,4 +1,4 @@
-import { CRT_MODE_DEFAULTS, loadSave } from '../src/game/storage'
+import { CRT_MODE_DEFAULTS, loadSave, loadSessionSave } from '../src/game/storage'
 
 const store = new Map<string, string>()
 const local = {
@@ -34,6 +34,10 @@ if (saved.graphicsMode !== 'hd' || saved.crtEnabled ||
     saved.crtColorMode !== 'mono' || !saved.musicOn || saved.sfxOn || !saved.audioOn || !saved.c64SoundOn ||
     saved.sidProfile !== '8580' || 'graphicsPalette' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
+}
+const freshSession = loadSessionSave().settings
+if (freshSession.audioOn || !freshSession.musicOn || !freshSession.c64SoundOn) {
+  throw new Error(`Fresh sessions must start with master audio OFF while preserving selected output modes: ${JSON.stringify(freshSession)}`)
 }
 
 store.set('locobots-save-v2', JSON.stringify({ settings: { audioOn: false, musicOn: true, sfxOn: false } }))

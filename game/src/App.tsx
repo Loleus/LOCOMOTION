@@ -14,7 +14,7 @@ import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSaveChecked as loadSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
+import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
 import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
@@ -126,7 +126,7 @@ if (document.documentElement.dataset.lukamiShown === '1') onLoaderCreditShown()
 setTimeout(hideLoadingScreen, 6000)
 
 export default function App() {
-  const [save, setSave] = useState<SaveData>(() => loadSave())
+  const [save, setSave] = useState<SaveData>(() => loadSessionSave())
   const [selectedC64Bank, setSelectedC64Bank] = useState(save.selectedBank)
   const [screen, setScreen] = useState<Screen>('menu')
 

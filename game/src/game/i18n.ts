@@ -22,6 +22,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'GRAFIKA': ['GRAFIKA', 'GRAPHICS'],
   'C64 AUTHENTIC': ['AUTENTYCZNE C64', 'AUTHENTIC C64'],
   'HD': ['HD', 'HD'],
+  'ROBOT': ['ROBOT', 'ROBOT'],
   'CRT RASTER SHADER': ['EFEKT CRT', 'CRT SCANLINES'],
   'ANTIALIASING': ['WYGŁADZANIE', 'ANTIALIASING'],
   'RASTER WIDTH': ['SZEROKOŚĆ RASTRA', 'RASTER WIDTH'],

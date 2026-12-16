@@ -168,8 +168,8 @@ export function loadSave(): SaveData {
       players.push(active)
     }
     return {
-      // Keep user preferences across reloads; audio resumes on the next user
-      // gesture so browsers with autoplay restrictions can unlock the context.
+      // Preserve selected sound modes and graphics across reloads. The session
+      // loader below keeps the master audio output off until a user enables it.
       settings: {
         ...DEFAULTS.settings,
         ...storedSettings,
@@ -219,6 +219,12 @@ export function loadSaveChecked(): SaveData {
   wipeJunkScoresOnce(data)
   wipeHighScores50h84(data)
   return data
+}
+
+/** New app sessions always start with the master audio output disabled. */
+export function loadSessionSave(): SaveData {
+  const data = loadSaveChecked()
+  return { ...data, settings: { ...data.settings, audioOn: false } }
 }
 
 /** valid entries only (positive score), ONE best entry per nick — the old
