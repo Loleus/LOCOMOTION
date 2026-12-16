@@ -78,7 +78,9 @@ class MusicEngine {
   }
 
   setC64SoundEnabled(enabled: boolean) {
-    if (this.c64SoundEnabled === enabled) return
+    // Always re-sync even when the selection already matches. A prior backend
+    // call may have updated this flag before a browser WebAudio operation
+    // threw; the settings screen can retry the selected output path on commit.
     this.c64SoundEnabled = enabled
     this.syncMusicMode()
   }

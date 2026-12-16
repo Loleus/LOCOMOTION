@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i168 — C64 SOUND checkbox commits independently of audio backend
+Zmiana C64/HD audio wcześniej wywoływała backend przed zapisaniem controlled checkbox; wyjątek WebAudio mógł zatrzymać zapis stanu po częściowym przełączeniu wewnętrznego outputu. Preferencja jest teraz zapisywana najpierw, przejście backendu jest best-effort, a synchronizacja po renderze ponawia wybrany tryb. Przy wyłączeniu C64 SOUND ponownie wymuszany jest zapisany tryb muzyki lub FX na ścieżce HD. Nie zmieniono SID loop/PCM ani danych dźwiękowych. Build i istniejące testy ustawień/pointer przechodzą; odsłuch HD w przeglądarce do potwierdzenia.
+
 ## Build 50i167 — game exit is independent of train-audio cleanup
 `leaveGame()` wcześniej wywoływało `music.setTrainCount(0)` synchronicznie przed wyzerowaniem `engineRef` i zmianą ekranu; ścieżka zatrzymania aktywnego train-loop mogła więc przerwać obsługę kliknięcia MENU. Teraz ekran i engine są odłączane synchronicznie, a cleanup audio jest kolejkowany do następnego taska i przechwytywany, jeśli rzuci wyjątek. Nie zmieniono plików implementacji audio ani branch. Build i testy type/pointer przechodzą; potwierdzenie kliknięć w przeglądarce nadal wymagane.
 

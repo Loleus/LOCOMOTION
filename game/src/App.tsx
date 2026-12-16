@@ -192,8 +192,10 @@ export default function App() {
 
   // Apply the saved SID chip model before audio is unlocked.
   useEffect(() => {
-    music.setSidProfile(save.settings.sidProfile)
-    music.setC64SoundEnabled(save.settings.c64SoundOn)
+    try { music.setSidProfile(save.settings.sidProfile) }
+    catch (error) { console.error('[settings] Could not apply SID profile:', error) }
+    try { music.setC64SoundEnabled(save.settings.c64SoundOn) }
+    catch (error) { console.error('[settings] Could not apply selected sound output:', error) }
   }, [save.settings.sidProfile, save.settings.c64SoundOn])
 
   // Persisted audio preferences are restored, but wait for a real gesture to
@@ -761,39 +763,51 @@ export default function App() {
 
   const setSettings = useCallback((s: Partial<Settings>) => {
     // Music and effects are mutually exclusive. Keep the clicked option ON
-    // and atomically turn the other mode OFF before saving or starting audio.
+    // and atomically turn the other mode OFF.
     const patch = { ...s }
     if (patch.musicOn === true) { patch.sfxOn = false; patch.audioOn = true }
     if (patch.sfxOn === true) { patch.musicOn = false; patch.audioOn = true }
 
+    // Commit the controlled checkbox/settings state before calling WebAudio.
+    // A browser audio error must not leave the C64 SOUND checkbox stuck ON
+    // after its internal output mode has already switched.
+    const next = { ...saveRef.current, settings: { ...saveRef.current.settings, ...patch } }
+    saveRef.current = next
+    setSave(next)
+    try { persist(next) } catch (error) { console.error('[settings] Could not persist preferences:', error) }
+
+    const applyAudio = (action: () => void) => {
+      try { action() } catch (error) { console.error('[settings] Audio mode change failed:', error) }
+    }
     // AUDIO ON is the master browser permission switch and must be handled in
     // the same click stack to satisfy Safari/iOS autoplay restrictions.
     if (patch.audioOn !== undefined) {
-      music.setAudioEnabled(patch.audioOn)
-      if (patch.audioOn && patch.musicOn === undefined && saveRef.current.settings.musicOn) music.start()
-      if (patch.audioOn && saveRef.current.settings.sfxOn && patch.sfxOn !== true) music.unlockSfx()
+      applyAudio(() => music.setAudioEnabled(patch.audioOn!))
+      if (patch.audioOn && patch.musicOn === undefined && next.settings.musicOn) applyAudio(() => music.start())
+      if (patch.audioOn && next.settings.sfxOn && patch.sfxOn !== true) applyAudio(() => music.unlockSfx())
     }
-    if (patch.c64SoundOn !== undefined) music.setC64SoundEnabled(patch.c64SoundOn)
+    if (patch.c64SoundOn !== undefined) {
+      applyAudio(() => music.setC64SoundEnabled(patch.c64SoundOn!))
+      // Treat persisted mode toggles as the source of truth when crossing
+      // between SID and HD output; reassert the selected mode on the new path.
+      if (next.settings.audioOn && next.settings.musicOn) applyAudio(() => music.start())
+      else if (next.settings.audioOn && next.settings.sfxOn) applyAudio(() => music.unlockSfx())
+    }
 
     if (patch.musicOn !== undefined) {
       if (patch.musicOn) {
-        music.start()
+        applyAudio(() => music.start())
         audioPrefsUnlockedRef.current = true
-      } else music.stop()
+      } else applyAudio(() => music.stop())
     }
     if (patch.sfxOn === true) {
-      music.stop()
-      music.unlockSfx()
+      applyAudio(() => music.stop())
+      applyAudio(() => music.unlockSfx())
       audioPrefsUnlockedRef.current = true
     } else if (patch.sfxOn === false) {
-      music.setSfxEnabled(false)
+      applyAudio(() => music.setSfxEnabled(false))
     }
-    if (patch.sidProfile) music.setSidProfile(patch.sidProfile)
-    setSave((prev) => {
-      const next = { ...prev, settings: { ...prev.settings, ...patch } }
-      persist(next)
-      return next
-    })
+    if (patch.sidProfile) applyAudio(() => music.setSidProfile(patch.sidProfile!))
   }, [])
 
   // level info lives in the SIDE panel, not on the board
