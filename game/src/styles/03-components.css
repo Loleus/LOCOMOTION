@@ -24,7 +24,7 @@
 .playerNameControl { position: relative; min-width: 0; min-height: 0; height: 100%; }
 .playerProgressRow .playerRosterInput { width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 2px 36px 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
 .playerBankScore { position: absolute; top: 50%; right: 6px; max-width: 36px; overflow: hidden; color: #6d1703; font: 700 12px/1 var(--mono, monospace); text-align: right; text-overflow: ellipsis; white-space: nowrap; transform: translateY(-50%); pointer-events: none; }
-.playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: #ffe3bf; color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
+.playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: var(--panel); color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
 .playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; min-height: 0; height: 100%; }
 .bankLevelSelect { width: 100%; min-width: 0; min-height: 0; height: 100%; }
@@ -147,7 +147,7 @@
 
 /* game-over name entry (leaderboard join, like the password box) */
 .nameInput {
-  background: #ffe3bf; border: 1px solid #c65a11; color: var(--accent);
+  background: var(--panel); border: 1px solid #c65a11; color: var(--accent);
   font-family: var(--mono); font-size: 16px; letter-spacing: 3px;
   padding: 8px; border-radius: 6px; width: 14ch; text-transform: uppercase;
   text-align: center;

@@ -342,7 +342,7 @@ display: inline-block;
   justify-content: center;
   gap: 6px;
   border: 2px solid #c65a11;
-  background: #ffe3bf;
+  background: var(--panel);
   color: #6d1703;
   border-radius: 8px;
   padding: 3px 10px;
@@ -435,7 +435,7 @@ display: inline-block;
   font: 700 12px/1 'Chelsea Market', Arial, sans-serif;
   cursor: pointer;
 }
-.bankSelectButton.editorBank { background: #ffe3bf; }
+.bankSelectButton.editorBank { background: var(--panel); }
 .bankSelectButton.selected {
   background: #c65a11;
   border-color: #6d1703;
@@ -504,7 +504,7 @@ display: inline-block;
   align-items: center;
   gap: 8px;
   border: 2px solid #c65a11;
-  background: #ffe3bf;
+  background: var(--panel);
   color: #6d1703;
   border-radius: 10px;
   padding: 12px;
@@ -533,7 +533,7 @@ display: inline-block;
   border-radius: 10px;
   padding: 4px;
   box-shadow: 0 12px 32px rgba(109, 23, 3, 0.5);
-  scrollbar-color: #c65a11 #ffe3bf;
+  scrollbar-color: #c65a11 var(--panel);
   scrollbar-width: thin;
 }
 
@@ -616,7 +616,7 @@ display: inline-block;
   flex: 1;
   min-width: 0;
   border: 2px solid #c65a11;
-  background: #ffe3bf;
+  background: var(--panel);
   color: #6d1703;
   border-radius: 10px;
   padding: 10px 12px;
