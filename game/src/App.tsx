@@ -12,6 +12,7 @@ import {
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
+import { gameCanvasCursor } from './game/render/c64Cursor'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
@@ -946,6 +947,7 @@ export default function App() {
       <div className="stage" ref={stageRef}>
           <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
+            style={{ cursor: gameCanvasCursor(save.settings.graphicsMode) }}
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onMouseDown={onMouseDown}
