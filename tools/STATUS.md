@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i171 — master AUDIO does not auto-enable MUSIC/FX
+AUDIO ON jest osobnym przełącznikiem master: aktywuje wyjście, ale nie uruchamia muzyki ani efektów. MUSIC i FX pozostają wyłączone po kliknięciu AUDIO ON i wymagają osobnego wyboru; kliknięcie kanału nie włącza już automatycznie mastera. Nowa sesja zeruje wyłącznie w pamięci `audioOn`, `musicOn` i `sfxOn`, bez zmiany zapisanych preferencji do czasu zapisu kolejnej zmiany. Weryfikację stanu nowej sesji rozszerzono w teście ustawień.
+
 ## Build 50i170 — isolate SID music from train-FX teardown
 Zgłoszony objaw dotyczy SID: po graniu w MUZYKA, przełączeniu na FX i powrocie do MUZYKA odtwarzanie milkło; osobno użytkownik wskazał, że problem występuje po wyjściu do menu/ustawień, gdy aktywny jest loop gry. W ścieżce SID przełączenie na muzykę najpierw wyłącza `sidEffects`; ta funkcja zatrzymuje również workerowy train-loop, a wyjątek z WebAudio mógł przerwać `syncMusicMode()` przed `sidMusic.start()`. Dodano fallback dla `cancelAndHoldAtTime` i izolację błędu synchronizacji efektów, tak aby nie blokował startu muzyki. Test odtwarzania rdzenia WebSID wykazał dźwięk zarówno przy pierwszym starcie, jak i po `stop()`/ponownym `selectSubtune()`, więc sam restart rdzenia SID nie reprodukuje ciszy. To wskazuje na błąd kolejności/wyjątku przy sprzątaniu FX, ale bez testu odsłuchowego w przeglądarce nie potwierdza, że wskazany wyjątek był źródłem konkretnego zgłoszenia. Weryfikacja odsłuchem pozostaje wymagana.
 

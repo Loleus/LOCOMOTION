@@ -765,8 +765,15 @@ export default function App() {
     // Music and effects are mutually exclusive. Keep the clicked option ON
     // and atomically turn the other mode OFF.
     const patch = { ...s }
-    if (patch.musicOn === true) { patch.sfxOn = false; patch.audioOn = true }
-    if (patch.sfxOn === true) { patch.musicOn = false; patch.audioOn = true }
+    const togglingMasterAudio = patch.audioOn !== undefined
+    if (patch.musicOn === true) patch.sfxOn = false
+    if (patch.sfxOn === true) patch.musicOn = false
+    // AUDIO is a separate master switch. Turning it on must not revive a
+    // previously selected channel; MUSIC or FX requires its own click.
+    if (togglingMasterAudio) {
+      patch.musicOn = false
+      patch.sfxOn = false
+    }
 
     // Commit the controlled checkbox/settings state before calling WebAudio.
     // A browser audio error must not leave the C64 SOUND checkbox stuck ON
@@ -783,8 +790,6 @@ export default function App() {
     // the same click stack to satisfy Safari/iOS autoplay restrictions.
     if (patch.audioOn !== undefined) {
       applyAudio(() => music.setAudioEnabled(patch.audioOn!))
-      if (patch.audioOn && patch.musicOn === undefined && next.settings.musicOn) applyAudio(() => music.start())
-      if (patch.audioOn && next.settings.sfxOn && patch.sfxOn !== true) applyAudio(() => music.unlockSfx())
     }
     if (patch.c64SoundOn !== undefined) {
       applyAudio(() => music.setC64SoundEnabled(patch.c64SoundOn!))

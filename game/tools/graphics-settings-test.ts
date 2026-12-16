@@ -36,8 +36,8 @@ if (saved.graphicsMode !== 'hd' || saved.crtEnabled ||
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
 const freshSession = loadSessionSave().settings
-if (freshSession.audioOn || !freshSession.musicOn || !freshSession.c64SoundOn) {
-  throw new Error(`Fresh sessions must start with master audio OFF while preserving selected output modes: ${JSON.stringify(freshSession)}`)
+if (freshSession.audioOn || freshSession.musicOn || freshSession.sfxOn || !freshSession.c64SoundOn) {
+  throw new Error(`Fresh sessions must start with master audio, music, and FX OFF while preserving non-audio settings: ${JSON.stringify(freshSession)}`)
 }
 
 store.set('locobots-save-v2', JSON.stringify({ settings: { audioOn: false, musicOn: true, sfxOn: false } }))

@@ -54,6 +54,11 @@ class MusicEngine {
 
   setAudioEnabled(enabled: boolean) {
     this.audioEnabled = enabled
+    // Master AUDIO is only the output gate. Selecting MUSIC or FX is a
+    // separate action, so enabling the master always starts with both modes
+    // idle (including after toggling the master off and on again).
+    this.musicEnabled = false
+    this.sfxEnabled = false
     if (!enabled) {
       sidMusic.stop()
       sidEffects.setEnabled(false)
@@ -64,19 +69,17 @@ class MusicEngine {
       return
     }
 
-    // This must be invoked from the AUDIO ON gesture on Safari/iOS.
+    // This is the AUDIO ON gesture and may unlock the browser output, but it
+    // must not start either sound channel. The user enables one explicitly.
     soundEngine.setMuted(false)
-    if (this.c64SoundEnabled) sidMusic.unlockFromUserGesture()
-    else soundEngine.resume(true)
-    if (this.c64SoundEnabled && this.sfxEnabled) sidEffects.unlockFromUserGesture()
     this.syncMusicMode()
   }
 
   start() {
+    if (!this.audioEnabled) return
     this.musicEnabled = true
     this.sfxEnabled = false
-    if (!this.audioEnabled) this.setAudioEnabled(true)
-    else this.syncMusicMode()
+    this.syncMusicMode()
   }
 
   stop() {
@@ -99,7 +102,7 @@ class MusicEngine {
 
   // Enable the selected effect path in the same user-gesture stack.
   unlockSfx() {
-    if (!this.audioEnabled) this.setAudioEnabled(true)
+    if (!this.audioEnabled) return
     this.musicEnabled = false
     this.sfxEnabled = true
     soundEngine.setMuted(false)

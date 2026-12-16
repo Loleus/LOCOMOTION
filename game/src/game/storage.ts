@@ -224,7 +224,7 @@ export function loadSaveChecked(): SaveData {
 /** New app sessions always start with the master audio output disabled. */
 export function loadSessionSave(): SaveData {
   const data = loadSaveChecked()
-  return { ...data, settings: { ...data.settings, audioOn: false } }
+  return { ...data, settings: { ...data.settings, audioOn: false, musicOn: false, sfxOn: false } }
 }
 
 /** valid entries only (positive score), ONE best entry per nick — the old
