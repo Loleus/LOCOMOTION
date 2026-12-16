@@ -385,7 +385,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
           </div>
         )}
 
-        <button className="wbtn big" onClick={start}>
+        <button className="wbtn menuStartButton" onClick={start}>
           {isGameBank ? tx('START') : tx('OTWÓRZ EDYTOR')}
         </button>
       </>
