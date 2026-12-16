@@ -132,7 +132,7 @@
 }
 .crtRangeSetting { display: grid; gap: 5px; }
 .crtRangeSetting span { display: flex; justify-content: space-between; }
-.crtRangeSetting b { color: #c65a11; }
+.crtRangeSetting b { color: #cbcbcb; }
 .crtRangeSetting input { width: 100%; accent-color: #c65a11; }
 .crtColorModes { gap: 4px; }
 .crtColorModes .wbtn { min-width: 0; padding-inline: 3px; font-size: 11px; }

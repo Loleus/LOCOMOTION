@@ -75,9 +75,9 @@
 .scoreScreen .scoreboard { flex: 1; min-width: 0; }
 .scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
 .scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: var(--panel2); }
-.scoreboard-row .rank { min-width: 2em; color: var(--dim); }
+.scoreboard-row .rank { min-width: 2em; color: #cbcbcb; }
 .scoreboard-row .name { flex: 1; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scoreboard-row .value { font-variant-numeric: tabular-nums; color: var(--panel2); }
+.scoreboard-row .value { font-variant-numeric: tabular-nums; color: #cbcbcb; }
 .scoreboard-row .lvl { color: var(--dim); font-size: 10.5px; }
 .scoreboard-row.empty { opacity: 0.4; }
 
