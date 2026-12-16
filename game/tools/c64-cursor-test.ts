@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { C64_MOUSE_SPRITE_BYTES, gameCanvasCursor } from '../src/game/render/c64Cursor'
+import {
+  C64_MOUSE_SPRITE_BYTES,
+  C64_MOUSE_SPRITE_HEIGHT,
+  C64_MOUSE_SPRITE_RUNS,
+  C64_MOUSE_SPRITE_WIDTH,
+  gameCanvasCursor,
+} from '../src/game/render/c64Cursor'
 
 // VIC-II sprite 7 at $0E00, transcribed directly from tools/unpacked_game.bin.
 const sourceBytes = Uint8Array.from([
@@ -12,22 +18,25 @@ const sourceBytes = Uint8Array.from([
 ])
 assert.deepEqual([...C64_MOUSE_SPRITE_BYTES], [...sourceBytes], 'cursor sprite bytes stay identical to the source VIC-II data')
 
-const c64Cursor = gameCanvasCursor('c64')
-assert.ok(c64Cursor?.startsWith('url("data:image/svg+xml,'), 'C64 mode installs an inline cursor image')
-assert.match(c64Cursor!, /\) 0 0, auto$/, 'the source sprite retains the original top-left hotspot')
-assert.equal(gameCanvasCursor('hd'), undefined, 'ROBOT HD keeps the browser/system cursor')
+// Expanding the precomputed drawing runs must reproduce every source bit.
+const raster = new Uint8Array(C64_MOUSE_SPRITE_WIDTH * C64_MOUSE_SPRITE_HEIGHT)
+for (const run of C64_MOUSE_SPRITE_RUNS) {
+  for (let x = run.x; x < run.x + run.width; x++) raster[run.y * C64_MOUSE_SPRITE_WIDTH + x] = 1
+}
+let opaquePixels = 0
+for (let y = 0; y < C64_MOUSE_SPRITE_HEIGHT; y++) {
+  for (let x = 0; x < C64_MOUSE_SPRITE_WIDTH; x++) {
+    const bit = y * C64_MOUSE_SPRITE_WIDTH + x
+    const expected = (sourceBytes[Math.floor(bit / 8)] & (0x80 >> (bit % 8))) !== 0
+    assert.equal(raster[bit] !== 0, expected, `sprite pixel ${x},${y} matches source bit`)
+    if (expected) opaquePixels++
+  }
+}
+assert.equal(opaquePixels, 43, 'source sprite contains 43 opaque pixels')
+const coords = [...raster].flatMap((pixel, index) => pixel ? [[index % C64_MOUSE_SPRITE_WIDTH, Math.floor(index / C64_MOUSE_SPRITE_WIDTH)]] : [])
+assert.deepEqual(coords[0], [11, 8], 'original transparent margin is retained')
+assert.deepEqual(coords.at(-1), [17, 20], 'last opaque source pixel is preserved')
 
-const svgUri = c64Cursor!.match(/url\("(data:image\/svg\+xml,[^"]+)"\)/)?.[1]
-assert.ok(svgUri, 'cursor image is a data URI')
-const svg = decodeURIComponent(svgUri!.slice('data:image/svg+xml,'.length))
-assert.match(svg, /width="24" height="21" viewBox="0 0 24 21"/)
-const drawnPixels = [...svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="1" height="1"\/>/g)]
-assert.equal(drawnPixels.length, 43, 'source sprite contains 43 opaque pixels')
-const pixelCoords = drawnPixels.map(match => [Number(match[1]), Number(match[2])])
-assert.deepEqual(pixelCoords[0], [11, 8], 'original sprite transparent margin is retained')
-assert.deepEqual(pixelCoords.at(-1), [17, 20], 'last opaque source pixel is preserved')
-assert.equal(Math.min(...pixelCoords.map(([x]) => x)), 11)
-assert.equal(Math.max(...pixelCoords.map(([x]) => x)), 17)
-assert.equal(Math.min(...pixelCoords.map(([, y]) => y)), 8)
-assert.equal(Math.max(...pixelCoords.map(([, y]) => y)), 20)
+assert.equal(gameCanvasCursor('c64'), 'none', 'hide the system cursor while drawing the C64 pointer on the raster')
+assert.equal(gameCanvasCursor('hd'), undefined, 'ROBOT HD keeps the browser/system cursor')
 console.log('C64 source mouse cursor regression passed (sprite 7, $0E00, 7×13 opaque footprint).')

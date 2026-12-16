@@ -753,6 +753,11 @@ export default function App() {
     if (e.pointerType === 'mouse') cursorRef.current = p
   }, [pointerToBoard])
 
+  const onPointerLeave = useCallback(() => {
+    cursorRef.current = null
+    hoverRef.current = -1
+  }, [])
+
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
     if (!engine) return
@@ -952,6 +957,7 @@ export default function App() {
             onPointerDown={onPointerDown}
             onMouseDown={onMouseDown}
             onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
             onPointerUp={endTurbo}
             onPointerCancel={endTurbo}
             onLostPointerCapture={endTurbo}

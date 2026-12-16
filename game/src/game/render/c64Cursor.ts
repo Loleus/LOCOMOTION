@@ -1,7 +1,7 @@
 /** Original VIC-II sprite 7 mouse pointer from the unpacked C64 program
- *  (sprite data at $0E00, pointer colour register = white). Keep the 24x21
- *  sprite canvas, including its transparent margin: the visible 7x13 pointer
- *  starts at (11, 8), just as it does in the source raster. */
+ *  (sprite data at $0E00, pointer colour register = white). The 24x21 source
+ *  sprite has a transparent margin; its visible 7x13 shape starts at (11, 8).
+ *  Draw on the native 312x192 C64 raster so it scales pixel-perfectly with it. */
 export const C64_MOUSE_SPRITE_BYTES = Uint8Array.from([
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -11,25 +11,49 @@ export const C64_MOUSE_SPRITE_BYTES = Uint8Array.from([
   0x00, 0x00, 0xc0,
 ])
 
-const SPRITE_WIDTH = 24
-const SPRITE_HEIGHT = 21
+export const C64_MOUSE_SPRITE_WIDTH = 24
+export const C64_MOUSE_SPRITE_HEIGHT = 21
 
-function spriteSvg(): string {
-  const pixels: string[] = []
-  for (let y = 0; y < SPRITE_HEIGHT; y++) {
-    for (let x = 0; x < SPRITE_WIDTH; x++) {
-      const bit = y * SPRITE_WIDTH + x
-      if (C64_MOUSE_SPRITE_BYTES[Math.floor(bit / 8)] & (0x80 >> (bit % 8))) {
-        pixels.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`)
+type SpriteRun = { x: number; y: number; width: number }
+
+/** Precomputed horizontal runs avoid allocating or scanning a mask per frame. */
+export const C64_MOUSE_SPRITE_RUNS: SpriteRun[] = (() => {
+  const runs: SpriteRun[] = []
+  for (let y = 0; y < C64_MOUSE_SPRITE_HEIGHT; y++) {
+    let x = 0
+    while (x < C64_MOUSE_SPRITE_WIDTH) {
+      const bit = y * C64_MOUSE_SPRITE_WIDTH + x
+      if (!(C64_MOUSE_SPRITE_BYTES[Math.floor(bit / 8)] & (0x80 >> (bit % 8)))) {
+        x++
+        continue
       }
+      const start = x++
+      while (x < C64_MOUSE_SPRITE_WIDTH) {
+        const nextBit = y * C64_MOUSE_SPRITE_WIDTH + x
+        if (!(C64_MOUSE_SPRITE_BYTES[Math.floor(nextBit / 8)] & (0x80 >> (nextBit % 8)))) break
+        x++
+      }
+      runs.push({ x: start, y, width: x - start })
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${SPRITE_WIDTH}" height="${SPRITE_HEIGHT}" viewBox="0 0 ${SPRITE_WIDTH} ${SPRITE_HEIGHT}"><g fill="#fff">${pixels.join('')}</g></svg>`
+  return runs
+})()
+
+/** Rasterize at source resolution; the final C64 blit scales each pixel. */
+export function drawC64MouseCursor(
+  ctx: CanvasRenderingContext2D,
+  cursor: { x: number; y: number } | null | undefined,
+): void {
+  if (!cursor) return
+  const left = Math.round(cursor.x)
+  const top = Math.round(cursor.y)
+  ctx.fillStyle = '#fff'
+  for (const run of C64_MOUSE_SPRITE_RUNS) {
+    ctx.fillRect(left + run.x, top + run.y, run.width, 1)
+  }
 }
 
-const svgDataUri = `data:image/svg+xml,${encodeURIComponent(spriteSvg())}`
-
-/** Use the C64 mouse sprite only on the C64 Authentic graphics canvas. */
+/** Hide the browser cursor only while the C64-authentic raster draws its own. */
 export function gameCanvasCursor(graphicsMode: 'c64' | 'hd'): string | undefined {
-  return graphicsMode === 'c64' ? `url("${svgDataUri}") 0 0, auto` : undefined
+  return graphicsMode === 'c64' ? 'none' : undefined
 }
