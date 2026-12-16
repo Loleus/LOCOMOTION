@@ -456,19 +456,11 @@ export function submitScore(data: SaveData, score: number, level: number, name: 
     persist(data)
     return data
   }
-  // the nick comes from the MENU field (default Player): ONE best entry per
-  // nick — a beaten record REPLACES the old one, never appends junk
+  // Keep at most one fixed leaderboard entry per nick. Further plays under
+  // that nick never overwrite its recorded HISCORE.
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
   const existing = data.scores.find((e) => e.name === nick)
-  if (existing) {
-    if (score > existing.score) {
-      existing.score = score
-      existing.level = level
-      existing.date = Date.now()
-    }
-  } else {
-    data.scores.push({ score, level, date: Date.now(), name: nick })
-  }
+  if (!existing) data.scores.push({ score, level, date: Date.now(), name: nick })
   data.scores.sort((a, b) => b.score - a.score)
   data.scores = data.scores.slice(0, 10)
   persist(data)
@@ -488,15 +480,7 @@ export function submitBankScore(
   const entries = data.scoresByBank[bank] ?? []
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
   const existing = entries.find((entry) => entry.name === nick)
-  if (existing) {
-    if (score > existing.score) {
-      existing.score = score
-      existing.level = level
-      existing.date = Date.now()
-    }
-  } else {
-    entries.push({ score, level, date: Date.now(), name: nick })
-  }
+  if (!existing) entries.push({ score, level, date: Date.now(), name: nick })
   entries.sort((a, b) => b.score - a.score)
   data.scoresByBank[bank] = entries.slice(0, 10)
   persist(data)
@@ -514,13 +498,7 @@ export function submitOwnBankScore(data: SaveData, bank: string, score: number, 
   const entries = data.ownScoresByBank[bank] ?? []
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
   const existing = entries.find((entry) => entry.name === nick)
-  if (existing) {
-    if (score > existing.score) {
-      existing.score = score
-      existing.level = level
-      existing.date = Date.now()
-    }
-  } else entries.push({ score, level, date: Date.now(), name: nick })
+  if (!existing) entries.push({ score, level, date: Date.now(), name: nick })
   entries.sort((a, b) => b.score - a.score)
   data.ownScoresByBank[bank] = entries.slice(0, 10)
   persist(data)
