@@ -69,6 +69,22 @@
 .scoreboard-row .value { font-variant-numeric: tabular-nums; color: #c65a11; }
 .scoreboard-row .lvl { color: var(--dim); font-size: 10.5px; }
 .scoreboard-row.empty { opacity: 0.4; }
+.scoreboard-row .scoreRemove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bad);
+  font: 700 14px/1 var(--mono, monospace);
+  text-align: center;
+}
+.scoreboard-row .scoreRemove:hover { background: var(--panel); color: var(--ink); }
 
 /* ORIGINAL editor screen (revolve): the scene IS the screen — the board
  * fills the viewport (fitViewport), the palette floats on the side edge */

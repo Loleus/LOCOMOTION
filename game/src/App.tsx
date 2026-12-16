@@ -15,7 +15,7 @@ import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadT
 import { gameCanvasCursor } from './game/render/c64Cursor'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
+import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, deleteBankScoreEntry, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
 import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
@@ -318,6 +318,7 @@ export default function App() {
       } else {
         persist(newSave)
       }
+      saveRef.current = newSave
       setSave(newSave)
       setGameOver({ score, newHigh: isHigh, scoredRun, savedNick, bankLetter: runState.bankLetter })
     },
@@ -480,6 +481,11 @@ export default function App() {
   }, [run, startLevel])
 
   const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
+    if (saveRef.current.activeBankLock) {
+      const nextSave = unlockBankPlayer({ ...saveRef.current })
+      saveRef.current = nextSave
+      setSave(nextSave)
+    }
     // Commit the navigation first and detach the engine before touching audio.
     // A train-loop cleanup error must never swallow the MENU button click or
     // leave the running engine able to enqueue another loop chunk.
@@ -862,6 +868,13 @@ export default function App() {
         onStartC64Bank={startC64Bank}
         selectedC64Bank={selectedC64Bank}
         onC64BankChange={selectMenuBank}
+        onDeleteBankScore={(bank, name, source) => {
+          setSave((prev) => {
+            const next = deleteBankScoreEntry({ ...prev }, bank, name, source)
+            saveRef.current = next
+            return next
+          })
+        }}
         bankProgress={save.bankProgress}
         bankUnlocked={save.bankUnlocked}
         onResetBankProgress={(bank) => {

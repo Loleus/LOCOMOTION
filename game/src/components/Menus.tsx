@@ -30,6 +30,7 @@ interface Props {
   onStartC64Bank: (bank: string) => void
   selectedC64Bank: string
   onC64BankChange: (bank: string) => void
+  onDeleteBankScore: (bank: string, name: string, source: 'c64' | 'own') => void
   onResetBankProgress: (bank: string) => void
   onResetBankLevels: (bank: string) => void
   bankProgress: SaveData['bankProgress']
@@ -42,7 +43,7 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPreviewLevel, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPreviewLevel, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onDeleteBankScore, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // The browser menu is bank-first: level choices are local to the selected bank.
   const [levelSel, setLevelSel] = useState(() => Math.min(9, Math.max(1, bankProgress[selectedC64Bank]?.currentLevel ?? 1)))
   const [playerDraft, setPlayerDraft] = useState(save.playerName)
@@ -503,6 +504,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 <span className="name">{e ? e.name : '---'}</span>
                 <span className="value">{e ? e.score : 0}</span>
                 <span className="lvl">{e ? `${selectedC64Bank}${((e.level - 1) % 9) + 1}` : '\u00A0'}</span>
+                {e && <button type="button" className="scoreRemove" title={`${tx('USUŃ WPIS')}: ${e.name}`}
+                  aria-label={`${tx('USUŃ WPIS')}: ${e.name}`}
+                  onClick={() => onDeleteBankScore(selectedC64Bank, e.name, scoresFromC64 ? 'c64' : 'own')}>×</button>}
               </div>
             )
           })}

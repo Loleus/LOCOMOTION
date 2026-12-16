@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitBankScore, submitOwnBankScore, deleteBankScoreEntry, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -37,6 +37,9 @@ assert.throws(() => submitBankScore(save, 'Y', 100, 1, 'BAD'), /Invalid C64 game
 submitOwnBankScore(save, 'B', 2200, 11, 'MIRA')
 assert.equal(save.scoresByBank.B[0].score, 1500, 'own-menu runs must not alter the original C64 hiscore table')
 assert.equal(save.ownScoresByBank.B[0].score, 2200)
+deleteBankScoreEntry(save, 'B', 'MIRA', 'c64')
+assert.equal(save.scoresByBank.B, undefined, 'a player can remove their own entry from the C64 bank list')
+assert.equal(save.ownScoresByBank.B[0].name, 'MIRA', 'deleting a C64 score leaves own-menu scores untouched')
 
 recordBankProgress(save, 'A', 1, 50)
 assert.equal(save.bankProgress.A.furthestLevel, 1)
@@ -73,4 +76,9 @@ assert.equal(addPlayer(save, 'JAN').players.some((player) => player.name === 'JA
 completeBankProgress(save, 'B')
 assert.equal(save.activeBankLock, null, 'finishing the locked bank releases the player nick')
 assert.equal(save.bankProgress.B.currentLevel, 1, 'completed bank can be replayed from its beginning')
-console.log('C64 bank scores, per-player bank checkpoints, and nick lock ok')
+lockBankPlayer(save, 'B')
+unlockBankPlayer(save)
+assert.equal(save.activeBankLock, null, 'leaving an unfinished bank releases the player nick')
+addPlayer(save, 'JAN')
+assert.equal(save.playerName, 'JAN', 'a new player can be registered after leaving a bank run')
+console.log('C64 bank scores, player deletion, checkpoint lock release, and nick switching ok')
