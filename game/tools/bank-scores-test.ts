@@ -21,6 +21,14 @@ assert.equal(migrated.bankProgress.B.currentLevel, 5, 'legacy cleared-level prog
 assert.equal(migrated.players[0].name, 'OLD PLAYER', 'legacy save becomes a selectable player profile')
 store.clear()
 
+const firstRegistration = loadSave()
+assert.deepEqual(firstRegistration.players.map((player) => player.name), ['PLAYER'])
+addPlayer(firstRegistration, 'MIRA')
+assert.deepEqual(firstRegistration.players.map((player) => player.name), ['MIRA'],
+  'the first real nick replaces the unused PLAYER starter placeholder')
+assert.equal(firstRegistration.playerName, 'MIRA')
+store.clear()
+
 const save = loadSave()
 submitBankScore(save, 'B', 1200, 18, 'MIRA')
 submitBankScore(save, 'C', 700, 27, 'MIRA')

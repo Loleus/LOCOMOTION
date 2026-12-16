@@ -318,6 +318,13 @@ export function addPlayer(data: SaveData, name: string): SaveData {
   const existing = data.players.find((player) => player.name === normalized)
   if (existing) return selectPlayer(data, normalized)
   syncActivePlayer(data)
+  // PLAYER is only a starter placeholder. Replace it with the first real nick
+  // while it has no bank progress, instead of keeping a phantom profile forever.
+  const placeholder = data.players.find((player) => player.name === 'PLAYER')
+  if (normalized !== 'PLAYER' && placeholder &&
+      Object.keys(placeholder.bankProgress).length === 0 && Object.keys(placeholder.bankUnlocked).length === 0) {
+    data.players = data.players.filter((player) => player !== placeholder)
+  }
   const profile: PlayerProfile = { name: normalized, bankProgress: {}, bankUnlocked: {} }
   data.players = [...data.players, profile]
   return selectPlayer(data, normalized)
