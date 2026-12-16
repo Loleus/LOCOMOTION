@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i176 — match the original train-loop volume curve
+A controlled VICE capture of the original `$7D03` driver, with voices 2/3 ungated and `$D406` set by `$7D06`, measured count 1→2 loop RMS as 0.003087→0.005247 (about 1.70×, +4.6 dB), not 2×. Count 2→3 remains about 1.5× in the longer natural VICE capture. The old uniform `2×count` worker gain made the first step exactly twice as loud; it now uses 2.35× for one reservation, 4× for two, and 6× for three, keeping the already-matched 2/3 absolute levels while fixing the relative jump. Regression compares RMS for counts 1–3 and checks the measured 1→2 ratio.
+
 ## Build 50i175 — palette selection independent of CRT effects
 COLOR settings show a four-choice palette row (Pepto, Colodore, VICE, ORG C64) before the CRT toggle. The current renderer palette remains the default fourth choice; palette remapping runs immediately on native C64 output even when CRT effects are switched off. With CRT disabled, the shader does only color remapping—no curvature, scanlines, mask, vignette, antialiasing, or monochrome conversion. HD/custom-board rendering and the editor's own palette remain untouched. The VICE entries match the RGB values in the linked C64-Wiki color table; ORG C64 intentionally retains the previous renderer palette.
 
