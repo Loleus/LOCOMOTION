@@ -23,7 +23,19 @@
 .playerRosterRow { display: contents; }
 .playerNameControl { display: flex; align-items: stretch; gap: 4px; min-width: 0; min-height: 0; height: 100%; }
 .playerProgressRow .playerRosterInput { flex: 1; width: auto; min-width: 0; min-height: 0; height: 100%; padding: 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
-.playerRosterSelect { cursor: pointer; }
+.playerPicker { position: relative; flex: 1; min-width: 0; height: 100%; }
+.playerPickerBtn { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 100%; padding: 2px 7px; border: 2px solid #c65a11; border-radius: 7px; background: var(--panel); color: #6d1703; font: 700 12px/1.1 var(--mono, monospace); letter-spacing: .04em; cursor: pointer; }
+.playerPickerBtn.open { border-color: #e79041; }
+.playerPickerBtn:disabled { opacity: .5; cursor: not-allowed; }
+.playerPickerName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playerPickerArrow { flex: none; margin-left: auto; font-size: 9px; }
+.playerPickerScore { flex: none; min-width: 3ch; font-variant-numeric: tabular-nums; text-align: right; }
+.playerPickerList { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 80; max-height: min(240px, 45vh); overflow-y: auto; padding: 4px; border: 2px solid #c65a11; border-radius: 8px; background: var(--panel); box-shadow: 0 10px 24px rgba(109, 23, 3, .35); scrollbar-color: #c65a11 var(--panel); scrollbar-width: thin; }
+.playerPickerOption { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 5px 7px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #6d1703; font: 700 12px/1.2 var(--mono, monospace); letter-spacing: .03em; text-align: left; cursor: pointer; }
+.playerPickerOption:hover { background: #e79041; }
+.playerPickerOption.selected { border-color: #c65a11; background: #e79041; }
+.playerPickerOptionName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playerPickerOptionScore { flex: none; min-width: 3ch; margin-left: auto; font-variant-numeric: tabular-nums; text-align: right; }
 .playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: var(--panel); color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
 .playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; min-height: 0; height: 100%; }

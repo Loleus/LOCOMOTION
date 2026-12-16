@@ -132,6 +132,8 @@
 
   .playerProgressRow { gap: 4px; height: 23px; }
   .playerProgressRow .playerRosterInput { font-size: 11px; padding: 1px 4px; }
+  .playerPickerBtn, .playerPickerOption { font-size: 11px; }
+  .playerPickerList { max-height: 180px; }
   .playerProgressRow .playerAddIcon { width: 30px; min-width: 30px; font-size: 18px; }
   .playerProgressRow .bankLevelSelect .wselBtn { padding: 0 5px; font-size: 11px; }
 

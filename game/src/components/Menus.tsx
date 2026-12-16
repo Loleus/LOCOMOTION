@@ -47,6 +47,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const [levelSel, setLevelSel] = useState(() => Math.min(9, Math.max(1, bankProgress[selectedC64Bank]?.currentLevel ?? 1)))
   const [playerDraft, setPlayerDraft] = useState(save.playerName)
   const [addingPlayer, setAddingPlayer] = useState(false)
+  const [playerDropOpen, setPlayerDropOpen] = useState(false)
+  const playerDropRef = useRef<HTMLDivElement | null>(null)
   const [levelDropOpen, setLevelDropOpen] = useState(false)
   const levelDropRef = useRef<HTMLDivElement | null>(null)
   const selectedLevelOptionRef = useRef<HTMLButtonElement | null>(null)
@@ -106,7 +108,23 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   }, [selectedC64Bank, save.playerName, currentBankProgress.currentLevel, maxSelectableLevel])
   useEffect(() => {
     setPlayerDraft(save.playerName)
-  }, [save.playerName])
+    setPlayerDropOpen(false)
+  }, [save.playerName, selectedC64Bank])
+  useEffect(() => {
+    if (!playerDropOpen) return
+    const onDown = (event: MouseEvent) => {
+      if (playerDropRef.current && !playerDropRef.current.contains(event.target as Node)) setPlayerDropOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPlayerDropOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [playerDropOpen])
   const resetLevels = () => {
     onResetBankLevels(selectedC64Bank)
     setLevelSel(1)
@@ -245,21 +263,33 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                     if (event.key === 'Escape') { setAddingPlayer(false); setPlayerDraft(save.playerName) }
                   }} />
               ) : (
-                <select className="winput playerRosterInput playerRosterSelect" value={save.playerName}
-                  disabled={!!save.activeBankLock} aria-label={tx('Wybierz gracza')}
-                  title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wybierz gracza')}
-                  onChange={(event) => {
-                    const name = event.target.value
-                    setPlayerDraft(name)
-                    onSelectPlayer(name)
-                  }}>
-                  {save.players.map((player) => {
-                    const score = player.bankProgress[selectedC64Bank]?.score ?? 0
-                    return <option key={player.name} value={player.name}>
-                      {isGameBank ? `${player.name} — ${score}` : player.name}
-                    </option>
-                  })}
-                </select>
+                <div className="playerPicker" ref={playerDropRef}>
+                  <button type="button" className={`playerPickerBtn ${playerDropOpen ? 'open' : ''}`}
+                    disabled={!!save.activeBankLock} aria-haspopup="listbox" aria-expanded={playerDropOpen}
+                    aria-label={tx('Wybierz gracza')}
+                    title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wybierz gracza')}
+                    onClick={() => setPlayerDropOpen((open) => !open)}>
+                    <span className="playerPickerName">{save.playerName}</span>
+                    <span className="playerPickerArrow" aria-hidden="true">{playerDropOpen ? '▲' : '▼'}</span>
+                    {isGameBank && <span className="playerPickerScore">{currentBankProgress.score}</span>}
+                  </button>
+                  {playerDropOpen && <div className="playerPickerList" role="listbox" aria-label={tx('Wybierz gracza')}>
+                    {save.players.map((player) => {
+                      const score = player.bankProgress[selectedC64Bank]?.score ?? 0
+                      const selected = player.name === save.playerName
+                      return <button key={player.name} type="button" role="option" aria-selected={selected}
+                        className={`playerPickerOption ${selected ? 'selected' : ''}`}
+                        onClick={() => {
+                          setPlayerDraft(player.name)
+                          onSelectPlayer(player.name)
+                          setPlayerDropOpen(false)
+                        }}>
+                        <span className="playerPickerOptionName">{player.name}</span>
+                        {isGameBank && <span className="playerPickerOptionScore">{score}</span>}
+                      </button>
+                    })}
+                  </div>}
+                </div>
               )}
             </div>
             <button type="button" className="playerAddIcon"
