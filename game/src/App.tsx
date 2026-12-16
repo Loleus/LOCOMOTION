@@ -15,7 +15,7 @@ import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadT
 import { gameCanvasCursor } from './game/render/c64Cursor'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, deleteBankScoreEntry, type SaveData, type Settings } from './game/storage'
+import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
 import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
@@ -298,7 +298,9 @@ export default function App() {
       if (runState.bankLetter) {
         const bankStart = gameStartLevel(runState.bankLetter.charCodeAt(0) - 65)
         const localLevel = runState.levelIdx1 - bankStart + 1
-        newSave = checkpointBankProgress(newSave, runState.bankLetter, localLevel, score)
+        // A failed attempt may keep the resume level, but its carried points
+        // reset to zero. The high-score table below remains an independent best.
+        newSave = checkpointBankProgress(newSave, runState.bankLetter, localLevel, 0)
         savedNick = runState.playerName
         const priorTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
         const previous = priorTable[runState.bankLetter]?.find((entry) => entry.name === savedNick)?.score ?? 0
@@ -868,13 +870,6 @@ export default function App() {
         onStartC64Bank={startC64Bank}
         selectedC64Bank={selectedC64Bank}
         onC64BankChange={selectMenuBank}
-        onDeleteBankScore={(bank, name, source) => {
-          setSave((prev) => {
-            const next = deleteBankScoreEntry({ ...prev }, bank, name, source)
-            saveRef.current = next
-            return next
-          })
-        }}
         bankProgress={save.bankProgress}
         bankUnlocked={save.bankUnlocked}
         onResetBankProgress={(bank) => {

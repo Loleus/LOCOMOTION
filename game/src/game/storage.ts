@@ -527,25 +527,6 @@ export function submitOwnBankScore(data: SaveData, bank: string, score: number, 
   return data
 }
 
-export function deleteBankScoreEntry(
-  data: SaveData, bank: string, name: string, source: 'c64' | 'own',
-): SaveData {
-  if (!(source === 'c64' ? /^[A-X]$/ : /^[A-L]$/).test(bank)) throw new Error(`Invalid ${source} bank: ${bank}`)
-  const entries = source === 'c64' ? data.scoresByBank[bank] : data.ownScoresByBank[bank]
-  if (!entries) return data
-  const nick = name.trim().toUpperCase().slice(0, 12)
-  const remaining = entries.filter((entry) => entry.name !== nick)
-  if (source === 'c64') {
-    if (remaining.length) data.scoresByBank[bank] = remaining
-    else delete data.scoresByBank[bank]
-  } else {
-    if (remaining.length) data.ownScoresByBank[bank] = remaining
-    else delete data.ownScoresByBank[bank]
-  }
-  persist(data)
-  return data
-}
-
 /** Persist level-clearing progress only in the selected bank. */
 export function recordBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)

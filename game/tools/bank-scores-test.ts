@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitBankScore, submitOwnBankScore, deleteBankScoreEntry, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -37,9 +37,12 @@ assert.throws(() => submitBankScore(save, 'Y', 100, 1, 'BAD'), /Invalid C64 game
 submitOwnBankScore(save, 'B', 2200, 11, 'MIRA')
 assert.equal(save.scoresByBank.B[0].score, 1500, 'own-menu runs must not alter the original C64 hiscore table')
 assert.equal(save.ownScoresByBank.B[0].score, 2200)
-deleteBankScoreEntry(save, 'B', 'MIRA', 'c64')
-assert.equal(save.scoresByBank.B, undefined, 'a player can remove their own entry from the C64 bank list')
-assert.equal(save.ownScoresByBank.B[0].name, 'MIRA', 'deleting a C64 score leaves own-menu scores untouched')
+checkpointBankProgress(save, 'B', 4, 3200)
+submitBankScore(save, 'B', 3200, 18, 'MIRA')
+checkpointBankProgress(save, 'B', 4, 0)
+assert.equal(save.scoresByBank.B[0].score, 3200, 'the high score remains on the list after a failed run')
+assert.equal(save.bankProgress.B.score, 0, 'the next run starts at zero carried points')
+assert.equal(save.bankProgress.B.currentLevel, 4, 'the player can continue from the saved bank level')
 
 recordBankProgress(save, 'A', 1, 50)
 assert.equal(save.bankProgress.A.furthestLevel, 1)
@@ -47,7 +50,8 @@ assert.equal(save.bankUnlocked.A, undefined, 'one cleared level does not unlock 
 recordBankProgress(save, 'A', 9, 900)
 assert.equal(save.bankUnlocked.A, true, 'clearing the ninth level unlocks the bank levels')
 assert.equal(save.bankProgress.A.score, 900)
-assert.equal(save.bankProgress.B, undefined, 'progress stays scoped to the played bank')
+assert.equal(save.bankProgress.B.currentLevel, 4, 'the failed-run checkpoint remains bank-local')
+assert.equal(save.bankProgress.B.score, 0, 'bank B carries no points after a loss')
 resetBankProgress(save, 'A')
 assert.equal(save.bankProgress.A.furthestLevel, 0)
 assert.equal(save.bankUnlocked.A, true, 'progress reset does not silently relock levels')
@@ -81,4 +85,4 @@ unlockBankPlayer(save)
 assert.equal(save.activeBankLock, null, 'leaving an unfinished bank releases the player nick')
 addPlayer(save, 'JAN')
 assert.equal(save.playerName, 'JAN', 'a new player can be registered after leaving a bank run')
-console.log('C64 bank scores, player deletion, checkpoint lock release, and nick switching ok')
+console.log('C64 bank highscores, zero-score checkpoints, and player lock release ok')
