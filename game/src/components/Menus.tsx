@@ -275,7 +275,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                     disabled={!!save.activeBankLock} aria-haspopup="listbox" aria-expanded={playerDropOpen}
                     aria-label={tx('Wybierz gracza')}
                     title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wybierz gracza')}
-                    onClick={() => setPlayerDropOpen((open) => !open)}>
+                    onClick={() => {
+                      if (isEmptyStarterProfile) {
+                        setPlayerDraft('')
+                        setAddingPlayer(true)
+                      } else {
+                        setPlayerDropOpen((open) => !open)
+                      }
+                    }}>
                     {!isEmptyStarterProfile && <span className="playerPickerArrow" aria-hidden="true">{playerDropOpen ? '▲' : '▼'}</span>}
                     <span className="playerPickerName">{isEmptyStarterProfile ? tx('Add new player...') : save.playerName}</span>
                     {isGameBank && !isEmptyStarterProfile && <span className="playerPickerScore">{currentBankProgress.score}</span>}
