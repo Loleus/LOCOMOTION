@@ -253,10 +253,14 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                     setPlayerDraft(name)
                     onSelectPlayer(name)
                   }}>
-                  {save.players.map((player) => <option key={player.name} value={player.name}>{player.name}</option>)}
+                  {save.players.map((player) => {
+                    const score = player.bankProgress[selectedC64Bank]?.score ?? 0
+                    return <option key={player.name} value={player.name}>
+                      {isGameBank ? `${player.name} — ${score}` : player.name}
+                    </option>
+                  })}
                 </select>
               )}
-              {isGameBank && <span className="playerBankScore" aria-label={save.settings.language === 'pl' ? 'Wynik gracza' : 'Player score'}>{currentBankProgress.score}</span>}
             </div>
             <button type="button" className="playerAddIcon"
               aria-label={tx(addingPlayer ? 'Zapisz nowego gracza' : 'Dodaj nowego gracza')}

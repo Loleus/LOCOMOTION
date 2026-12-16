@@ -24,7 +24,6 @@
 .playerNameControl { display: flex; align-items: stretch; gap: 4px; min-width: 0; min-height: 0; height: 100%; }
 .playerProgressRow .playerRosterInput { flex: 1; width: auto; min-width: 0; min-height: 0; height: 100%; padding: 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
 .playerRosterSelect { cursor: pointer; }
-.playerBankScore { display: flex; flex: none; align-items: center; justify-content: center; max-width: 36px; padding: 0 3px; overflow: hidden; border: 1px solid #c65a11; border-radius: 6px; color: #6d1703; font: 700 12px/1 var(--mono, monospace); text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: var(--panel); color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
 .playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; min-height: 0; height: 100%; }
