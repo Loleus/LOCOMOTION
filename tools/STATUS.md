@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i174 — selectable C64 CRT palettes
+COLOR preset shows a four-choice palette row: Pepto, Colodore, VICE, and CURRENT. The existing renderer palette (`c64TrainGlyphs.json`) is distinct from each named alternative, so CURRENT is the fourth choice and default. Selection is exclusive and persisted; shader color mapping is enabled only for COLOR and native C64-rendered frames (including original C64 menus), leaving HD/custom-board rendering and the editor's own palette untouched. Updated settings validation and test coverage for the default, persistence, and all 16 colors per palette.
+
 ## Build 50i173 — update build tooling and clear npm audit
 Vite/esbuild/@vitejs/plugin-react podniesiono do wersji kompatybilnych z Vite 8; archiver pozostaje na v8, a override `readdir-glob` v4 usuwa podatne wersje glob/minimatch z jego łańcucha zależności. `npm audit` zgłasza 0 podatności. Dodano zatwierdzenie skryptu instalacyjnego dokładnego `esbuild@0.28.2` w `allowScripts`, aby npm 11/12 nie blokował postinstallu i nie emitował ostrzeżenia. Wymagany Node: `^20.19.0 || >=22.12.0` (wymaganie Vite 8). Build, pakowanie PWA, testy ustawień/SID/języka/pointera i audyt przechodzą. Główny bundle JS to 516 kB przed gzipem i 184 kB po gzipie; limit informacyjnego ostrzeżenia Vite ustawiono na 550 kB, więc build nie emituje warningu dla akceptowalnego rozmiaru.
 

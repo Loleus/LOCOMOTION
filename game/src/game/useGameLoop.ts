@@ -107,6 +107,7 @@ export function useGameLoop(d: GameLoopDeps) {
         o.crt.rasterWidth = saveRef.current.settings.crtRasterWidth
         o.crt.intensity = saveRef.current.settings.crtIntensity
         o.crt.colorMode = saveRef.current.settings.crtColorMode
+        o.crt.palette = saveRef.current.settings.crtPalette
       }
       o.showBoardCounter = true
       o.infiniteTime = engine.infiniteTime

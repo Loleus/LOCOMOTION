@@ -69,7 +69,7 @@ export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
     const onResize = () => setFitTick((t) => t + 1)
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [levelIdx1, fitTick, graphicsMode, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [levelIdx1, fitTick, graphicsMode, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode, crt.palette])
   return (
     <div className="menuBoardViewport" data-graphics-mode={graphicsMode}>
       <div className="menuBoardSurface">

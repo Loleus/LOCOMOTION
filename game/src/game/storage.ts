@@ -1,3 +1,5 @@
+import type { C64CrtPalette } from './render/crtPalette'
+
 export interface Settings {
   language: 'pl' | 'en'
   musicOn: boolean
@@ -15,6 +17,7 @@ export interface Settings {
   crtRasterWidth: number
   crtIntensity: number
   crtColorMode: 'color' | 'bw' | 'mono'
+  crtPalette: C64CrtPalette
 }
 
 export interface ScoreEntry {
@@ -108,7 +111,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color', crtPalette: 'current' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -176,6 +179,8 @@ export function loadSave(): SaveData {
         language: src.settings?.language === 'en' ? 'en' : 'pl',
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
         crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
+        crtPalette: src.settings?.crtPalette === 'pepto' || src.settings?.crtPalette === 'colodore' || src.settings?.crtPalette === 'vice'
+          ? src.settings.crtPalette : 'current',
         crtEnabled: src.settings?.crtEnabled !== false,
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),

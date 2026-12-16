@@ -8,6 +8,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { C64_CRT_PALETTE_LABELS, type C64CrtPalette } from '../game/render/crtPalette'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
@@ -62,6 +63,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
     rasterWidth: save.settings.crtRasterWidth,
     intensity: save.settings.crtIntensity,
     colorMode: save.settings.crtColorMode,
+    palette: save.settings.crtPalette,
   }
 
   // Confirmations expire and cannot survive leaving/reopening settings.
@@ -159,7 +161,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         key={screen === 'settings' && settingsPreviewLevel ? `game-${settingsPreviewLevel}` : `${selectedC64Bank}-${levelSel}`}
         levelIdx1={screen === 'settings' && settingsPreviewLevel ? settingsPreviewLevel : selectedGlobalLevel || 1}
         graphicsMode={save.settings.graphicsMode}
-        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
+        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode, palette: save.settings.crtPalette }}
       />}
       <div className={`wcard ${screen === 'menu' ? 'menuHomeCard' : ''}`}>
         {titleFullWidth ? (
@@ -186,7 +188,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode, palette: save.settings.crtPalette }} />
   }
 
   if (screen === 'c64-menu') {
@@ -201,7 +203,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         }}
         initialBank={selectedC64Bank}
         onBankChange={onC64BankChange}
-        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
+        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode, palette: save.settings.crtPalette }}
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'
           setEditBoard(null)
@@ -373,6 +375,18 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 </button>
               ))}
             </div>
+            {save.settings.crtColorMode === 'color' && <div className="crtPaletteModes" role="group" aria-label={tx('C64 PALETTE')}>
+              {(['pepto', 'colodore', 'vice', 'current'] as const).map((palette: C64CrtPalette) => {
+                const selected = save.settings.crtPalette === palette
+                return <button key={palette} type="button"
+                  className={`wbtn ${selected ? 'on-green' : 'muted'}`}
+                  aria-pressed={selected}
+                  onClick={() => setSettings({ crtPalette: palette })}>
+                  <span className="crtPaletteCheck" aria-hidden="true">{selected ? '✓' : ''}</span>
+                  {tx(C64_CRT_PALETTE_LABELS[palette])}
+                </button>
+              })}
+            </div>}
           </div>}
         </div>
         {/* sound controls follow the display options in the settings card */}

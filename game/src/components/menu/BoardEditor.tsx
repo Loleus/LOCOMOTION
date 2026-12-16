@@ -216,7 +216,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     })
     // Match the C64 menus and gameplay: apply CRT after every editor-only
     // overlay so the grid and station warnings receive the same treatment.
-    renderC64Crt(canvas, crt)
+    renderC64Crt(canvas, { ...crt, palette: 'current' })
     // the draft follows the window like the game board does
     const onResize = () => setVersion((v) => v + 1)
     window.addEventListener('resize', onResize)

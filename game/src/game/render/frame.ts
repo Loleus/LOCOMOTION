@@ -553,6 +553,6 @@ export function renderFrame(
       x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
     })
   }
-  if (opts.crt) renderC64Crt(canvas, opts.crt)
+  if (opts.crt) renderC64Crt(canvas, c64Mode ? opts.crt : { ...opts.crt, palette: 'current' })
 }
 

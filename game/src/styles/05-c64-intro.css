@@ -136,6 +136,21 @@
 .crtRangeSetting input { width: 100%; accent-color: #c65a11; }
 .crtColorModes { gap: 4px; }
 .crtColorModes .wbtn { min-width: 0; padding-inline: 3px; font-size: 11px; }
+.crtPaletteModes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.crtPaletteModes .wbtn {
+  min-width: 0;
+  padding-inline: 3px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.crtPaletteCheck { width: 10px; flex: 0 0 10px; }
 
 .graphicsSettingsGroup .crtSettingsPanel {
   grid-template-columns: minmax(0, 1fr);
