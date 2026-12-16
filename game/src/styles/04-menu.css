@@ -952,7 +952,7 @@ display: inline-block;
 
 /* Original C64 logo artwork used in the menu header. */
 .wsubLink {
-  color: #c65a11;
+  color: var(--panel2);
   text-decoration: none;
   letter-spacing: 1px;
 }
