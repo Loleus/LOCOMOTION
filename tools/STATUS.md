@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i180 — identify the current C64 motion branch
+Podniesiono identyfikator klienta z 50i179, aby odróżnić podgląd aktualnego branchu od dotychczasowego buildu. Zawiera próbę interpolowania pozycji autentycznego pociągu C64 między zapisami źródłowymi oraz regresję renderera dla tej ścieżki. Użytkownik zgłosił, że nie widzi poprawy; nie uznawać ruchu za naprawiony ani nie deklarować wizualnej weryfikacji. Wersja służy do sprawdzenia bieżącego kodu w podglądzie; produkcyjny build wymaga osobnego wdrożenia.
+
 ## Build 50i179 — reuse CRT shader across screen changes
 Potwierdzono w kodzie ścieżkę niezależną od audio: każda nowa canvas menu/gry dostawała osobny `WozzleCrtOverlay`, co ponownie tworzyło WebGL context i kompilowało/linkowało shader podczas przejścia. Renderer używa teraz pojedynczego overlay/contextu przenoszonego między hostami; gdy efekt/paleta są wyłączone (typowy ROBOT HD), nie tworzy WebGL wcale. Dodatkowa regresja sprawdza brak inicjalizacji dla nieaktywnego HD. Build i testy CRT-lazy-init, graphics settings, SID output/sync oraz C64 train renderer przechodzą. To jest konkretna poprawka ścieżki renderującej, a nie potwierdzenie pomiarowe na urządzeniu użytkownika.
 
