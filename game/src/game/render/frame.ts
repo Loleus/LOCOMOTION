@@ -85,29 +85,38 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// Use the same bold sans-serif face as the HD station letters. Per-row
-// advances keep digits evenly spaced and fill the tile without serif glyphs.
+// Draw Squada One digits into fixed glyph boxes. Each ink box gets identical
+// width, height and 1.5px gaps, so neither character shapes nor font metrics
+// change the spacing from digit to digit.
 function drawHdCounterDigits(
   ctx: CanvasRenderingContext2D,
   value: number,
   digits: number,
   left: number,
-  centerY: number,
-  advance: number,
-  scaleY: number,
+  top: number,
+  width: number,
+  height: number,
+  fontSize: number,
   color: string,
 ) {
   const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
-  ctx.font = 'bold 6.5px Arial, sans-serif'
+  const slotWidth = width / digits
+  const inkWidth = slotWidth - 1.5
+  ctx.font = `${fontSize}px "Squada One", sans-serif`
   ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
+  ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = color
-  const baseWidth = ctx.measureText('0').width
-  const scaleX = Math.max(1, (advance - 1.5) / baseWidth)
   for (let i = 0; i < text.length; i++) {
-    const centerX = left + i * advance + advance / 2
+    const metrics = ctx.measureText(text[i])
+    const glyphWidth = Math.max(0.1, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight)
+    const glyphHeight = Math.max(0.1, metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent)
+    const scaleX = inkWidth / glyphWidth
+    const scaleY = height / glyphHeight
+    const centerX = left + (i + 0.5) * slotWidth
+    const baseline = top + metrics.actualBoundingBoxAscent * scaleY
+    const anchorX = centerX + (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) * scaleX / 2
     ctx.save()
-    ctx.translate(centerX, centerY)
+    ctx.translate(anchorX, baseline)
     ctx.scale(scaleX, scaleY)
     ctx.fillText(text[i], 0, 0)
     ctx.restore()
@@ -251,9 +260,9 @@ export function renderFrame(
     ctx.beginPath()
     ctx.rect(x + 1, y + 1, 22, 22)
     ctx.clip()
-    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 6, 9, 1.8, '#94ee9c')
-    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 14.5, 8, 1, '#83cbff')
-    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x, y + 20.5, 8, 1, '#ffdb75')
+    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 1, 18, 10, 14, '#94ee9c')
+    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 12, 15, 5, 8, '#83cbff')
+    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 18, 22, 5, 8, '#ffdb75')
     ctx.restore()
   }
 

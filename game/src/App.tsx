@@ -93,12 +93,13 @@ const startPreloads = () => {
     c64Pct = pct
     applyBootPct()
   })
-  // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
-  // (Palette Mosaic) and the body face (Chelsea Market latin + latin-ext)
+  // Self-hosted UI fonts load as boot assets too: the logo (Palette Mosaic),
+  // body (Chelsea Market latin + latin-ext), and counter digits (Squada One).
   const fontLoads = [
     document.fonts.load('1em "Palette Mosaic"'),
     document.fonts.load('16px "Chelsea Market"', 'Aa'),
     document.fonts.load('16px "Chelsea Market"', 'ąćęłńóśźż'),
+    document.fonts.load('16px "Squada One"', '0123456789'),
   ]
   let done = 0
   for (const p of fontLoads) {
