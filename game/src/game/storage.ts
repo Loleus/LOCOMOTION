@@ -88,6 +88,8 @@ export interface CustomBoard {
 }
 
 export interface SaveData {
+  /** One-time defaults migration for the smooth C64 mouse setting. */
+  cursorDefaultsVersion?: number
   playerName: string // currently selected profile name
   players: PlayerProfile[] // each player owns independent per-bank resume data
   activeBankLock: ActiveBankLock | null // nick stays fixed until that bank is completed
@@ -109,6 +111,7 @@ export interface SaveData {
 const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
+  cursorDefaultsVersion: 1,
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
@@ -172,6 +175,7 @@ export function loadSave(): SaveData {
       players.push(active)
     }
     return {
+      cursorDefaultsVersion: 1,
       // Preserve selected sound modes and graphics across reloads. The session
       // loader below keeps the master audio output off until a user enables it.
       settings: {
@@ -179,7 +183,9 @@ export function loadSave(): SaveData {
         ...storedSettings,
         language: src.settings?.language === 'en' ? 'en' : 'pl',
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
-        smoothC64Mouse: src.settings?.smoothC64Mouse !== false,
+        smoothC64Mouse: (src.cursorDefaultsVersion ?? 0) >= 1
+          ? src.settings?.smoothC64Mouse !== false
+          : true,
         crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
         crtPalette: src.settings?.crtPalette === 'pepto' || src.settings?.crtPalette === 'colodore' || src.settings?.crtPalette === 'vice'
           ? src.settings.crtPalette : 'current',
