@@ -17,7 +17,7 @@ import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles,
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64MouseCursor } from './c64Cursor'
-import { drawC64Hud } from './c64Hud'
+import { c64HudPosition, drawC64Hud, drawC64HudDigits } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
 import { perfStart, perfEnd } from '../perfProbe'
@@ -85,58 +85,17 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// HD board-counter digits use Chelsea Market and source-like size tiers.
-// Position rows by their measured ink bounds (not baseline guesses) so the
-// visible gaps stay even and the entire stack remains inside the cell.
-function drawBoardCounter(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  orders: number,
-  crashes: number,
-  time: number,
-) {
-  const rows = [
-    { value: orders, digits: 2, fontSize: 11, color: '#94ee9c' },
-    { value: crashes, digits: 2, fontSize: 6, color: '#83cbff' },
-    { value: time, digits: 3, fontSize: 6, color: '#ffdb75' },
-  ]
-  const gap = 1
-  const contentTop = y + 1
-  const contentHeight = 20
-  const right = x + 21
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(x + 1, contentTop, 20, contentHeight)
-  ctx.clip()
-  ctx.textAlign = 'right'
-  ctx.textBaseline = 'alphabetic'
-
-  const prepared = rows.map((row) => {
-    const text = String(Math.max(0, Math.floor(row.value))).slice(-row.digits).padStart(row.digits, '0')
-    ctx.font = `${row.fontSize}px "Chelsea Market", Arial, sans-serif`
-    const metrics = ctx.measureText(text)
-    const ascent = metrics.actualBoundingBoxAscent || row.fontSize * 0.75
-    const descent = metrics.actualBoundingBoxDescent
-    return { ...row, text, ascent, height: ascent + descent }
-  })
-  const stackHeight = prepared.reduce((sum, row) => sum + row.height, 0) + gap * (prepared.length - 1)
-  let inkTop = contentTop + Math.max(0, (contentHeight - stackHeight) / 2)
-  for (const row of prepared) {
-    ctx.font = `${row.fontSize}px "Chelsea Market", Arial, sans-serif`
-    ctx.fillStyle = row.color
-    ctx.fillText(row.text, right, inkTop + row.ascent, 20)
-    inkTop += row.height + gap
-  }
-  ctx.restore()
-}
-
 // Fit the compact board counter in a clear patch, preferring the centre.
 // Custom boards get their own graph object, so the cache is safe after edits.
 const counterPositions = new WeakMap<LevelGraph, { x: number; y: number }>()
 export function boardCounterPosition(level: LevelGraph): { x: number; y: number } {
   const cached = counterPositions.get(level)
   if (cached) return cached
+  const sourceCell = isOriginalBoardName(level.name) ? c64HudPosition(level) : null
+  if (sourceCell) {
+    counterPositions.set(level, sourceCell)
+    return sourceCell
+  }
   const w = 22, h = 22, pad = 3
   let best = { x: 1, y: 1 }, bestScore = Infinity
   // The whole panel must fit inside a single 24x24 board tile.
@@ -255,13 +214,15 @@ export function renderFrame(
     const { x, y } = boardCounterPosition(level)
     ctx.save()
     ctx.fillStyle = 'rgba(8, 13, 17, 0.92)'
-    roundRect(ctx, x, y, 22, 22, 2)
+    roundRect(ctx, x, y, 24, 24, 2)
     ctx.fill()
     ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
     ctx.lineWidth = 0.7
     ctx.stroke()
-    drawBoardCounter(ctx, x, y, engine.params.orders - engine.delivered, engine.crashesLeft,
-      opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)))
+    drawC64HudDigits(ctx, x, y, engine.params.orders - engine.delivered, engine.crashesLeft,
+      opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), {
+        orders: '#94ee9c', crashes: '#83cbff', time: '#ffdb75',
+      })
     ctx.restore()
   }
 

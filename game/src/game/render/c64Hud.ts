@@ -42,9 +42,9 @@ function drawCompactNumber(ctx: CanvasRenderingContext2D, value: number, width: 
 /** Large white orders use the separate ten-row source mask table at $C614.
  * Its zero bits are the white strokes; $7643 builds the corresponding
  * doubled-height raster from the $C600/$C60A pointer tables. */
-function drawOrders(ctx: CanvasRenderingContext2D, value: number, left: number, y: number) {
+function drawOrders(ctx: CanvasRenderingContext2D, value: number, left: number, y: number, color = '#ffffff') {
   const text = String(Math.max(0, Math.min(99, Math.floor(value)))).padStart(2, '0')
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = color
   for (let i = 0; i < text.length; i++) {
     const glyph = SOURCE_ORDER_MASKS[Number(text[i])] ?? SOURCE_ORDER_MASKS[0]
     const glyphLeft = left + i * 10
@@ -59,17 +59,28 @@ function drawOrders(ctx: CanvasRenderingContext2D, value: number, left: number, 
   }
 }
 
+/** Draw the source-authentic numeric glyphs in an existing 24x24 HUD cell. */
+export function drawC64HudDigits(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  orders: number,
+  crashes: number,
+  time: number,
+  colors = { orders: '#ffffff', crashes: '#75ddff', time: '#e2e256' },
+) {
+  // Source raster: orders are 8x10 with a 2px gap; collision digits and timer
+  // are 8x5 glyphs. These native slots fill the 24px cell edge-to-edge.
+  drawOrders(ctx, orders, x + 4, y + 1, colors.orders)
+  drawCompactNumber(ctx, crashes, 2, x + 8, y + 12, colors.crashes)
+  drawCompactNumber(ctx, time, 3, x, y + 18, colors.time)
+}
+
 /** Draw live counters only when the board declares its reserved HUD cell. */
 export function drawC64Hud(ctx: CanvasRenderingContext2D, level: Pick<LevelGraph, 'tiles'>, orders: number, crashes: number, time: number) {
   const position = c64HudPosition(level)
   if (!position) return
-  const { x, y } = position
   ctx.fillStyle = '#000000'
-  ctx.fillRect(x, y, 24, 24)
-
-  // Raster A1 capture (source values 05 / 10 / 000): orders are 8x10 with a
-  // 2px inter-digit gap; collision digits and timer are 8x5 multicolor glyphs.
-  drawOrders(ctx, orders, x + 4, y + 1)
-  drawCompactNumber(ctx, crashes, 2, x + 8, y + 12, '#75ddff')
-  drawCompactNumber(ctx, time, 3, x, y + 18, '#e2e256')
+  ctx.fillRect(position.x, position.y, 24, 24)
+  drawC64HudDigits(ctx, position.x, position.y, orders, crashes, time)
 }
