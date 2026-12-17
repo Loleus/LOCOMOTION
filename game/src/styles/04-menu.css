@@ -58,7 +58,7 @@
   z-index: 1;
   width: 100%;
   max-width: 520px;
-  border: 2px solid #c65a11;
+  border: 5px solid #c65a11;
   background: #455447;
   border-radius: 14px;
   padding: 16px;
@@ -961,7 +961,7 @@ display: inline-block;
 .menuStartButton {
   padding: 4px 10px;
   background: var(--accent);
-  color: var(--panel);
+  color: #e5bc1b;
   font-size: 28px;
   letter-spacing: 0.09em;
 }
