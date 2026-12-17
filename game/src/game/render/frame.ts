@@ -17,7 +17,7 @@ import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles,
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64MouseCursor } from './c64Cursor'
-import { c64HudPosition, drawC64Hud, drawC64HudDigits } from './c64Hud'
+import { c64HudPosition, drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
 import { perfStart, perfEnd } from '../perfProbe'
@@ -85,13 +85,42 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
+// Use the same bold monospace glyph face as the HD station letters. The
+// source-like per-row advances keep digits evenly spaced and fill the tile.
+function drawHdCounterDigits(
+  ctx: CanvasRenderingContext2D,
+  value: number,
+  digits: number,
+  left: number,
+  centerY: number,
+  advance: number,
+  scaleY: number,
+  color: string,
+) {
+  const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
+  ctx.font = 'bold 6.5px monospace'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = color
+  const baseWidth = ctx.measureText('0').width
+  const scaleX = Math.max(1, (advance - 1.5) / baseWidth)
+  for (let i = 0; i < text.length; i++) {
+    const centerX = left + i * advance + advance / 2
+    ctx.save()
+    ctx.translate(centerX, centerY)
+    ctx.scale(scaleX, scaleY)
+    ctx.fillText(text[i], 0, 0)
+    ctx.restore()
+  }
+}
+
 // Fit the compact board counter in a clear patch, preferring the centre.
 // Custom boards get their own graph object, so the cache is safe after edits.
 const counterPositions = new WeakMap<LevelGraph, { x: number; y: number }>()
 export function boardCounterPosition(level: LevelGraph): { x: number; y: number } {
   const cached = counterPositions.get(level)
   if (cached) return cached
-  const sourceCell = isOriginalBoardName(level.name) ? c64HudPosition(level) : null
+  const sourceCell = c64HudPosition(level)
   if (sourceCell) {
     counterPositions.set(level, sourceCell)
     return sourceCell
@@ -219,10 +248,12 @@ export function renderFrame(
     ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
     ctx.lineWidth = 0.7
     ctx.stroke()
-    drawC64HudDigits(ctx, x, y, engine.params.orders - engine.delivered, engine.crashesLeft,
-      opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), {
-        orders: '#94ee9c', crashes: '#83cbff', time: '#ffdb75',
-      })
+    ctx.beginPath()
+    ctx.rect(x + 1, y + 1, 22, 22)
+    ctx.clip()
+    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 6, 9, 1.8, '#94ee9c')
+    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 14.5, 8, 1, '#83cbff')
+    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x, y + 20.5, 8, 1, '#ffdb75')
     ctx.restore()
   }
 
