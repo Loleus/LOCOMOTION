@@ -246,7 +246,7 @@ export function renderFrame(
     ctx.beginPath()
     ctx.rect(x + 1, y + 1, 22, 22)
     ctx.clip()
-    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 5.5, 18, 14, '#94ee9c')
+    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 5, y + 5.5, 18, 14, '#94ee9c')
     drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 13.5, 15, 9, '#83cbff')
     drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 20.5, 22, 9, '#ffdb75')
     ctx.restore()

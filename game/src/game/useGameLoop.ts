@@ -2,7 +2,7 @@
  *  interpolated render (60-240Hz displays), jank black-box ring, DOM HUD
  *  writes throttled to 4/s, phase changes only through React state.
  *  Everything arrives as REFS - the rAF closure must not depend on state. */
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { TICK_MS, type Engine, type Phase } from './engine'
 import { renderFrame, type RenderOpts } from './render'
 import type { SaveData } from './storage'
@@ -35,7 +35,7 @@ export interface GameLoopDeps {
 
 export function useGameLoop(d: GameLoopDeps) {
   const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (screen !== 'game' || !run) return
     let last = performance.now()
     let acc = 0
@@ -156,7 +156,9 @@ export function useGameLoop(d: GameLoopDeps) {
         setHudPhase(engine.phase)
       }
     }
-    rafRef.current = requestAnimationFrame(frame)
+    // Paint the initial board synchronously before React reveals the game
+    // screen, so the in-board counters are present on the very first frame.
+    frame(performance.now())
     return () => cancelAnimationFrame(rafRef.current)
   }, [screen, run])
 }

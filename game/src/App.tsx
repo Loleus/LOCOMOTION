@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
 import { c64TurboMultiplier } from './game/engine/Engine'
 import { junctionAtTile } from './game/engine/routing'
@@ -238,8 +238,8 @@ export default function App() {
     else platform.gameplayStop()
   }, [screen])
 
-  // scale board to fit stage
-  useEffect(() => {
+  // scale board to fit stage before the first visible gameplay frame
+  useLayoutEffect(() => {
     const stage = stageRef.current
     const canvas = canvasRef.current
     if (!stage || !canvas || screen !== 'game') return
