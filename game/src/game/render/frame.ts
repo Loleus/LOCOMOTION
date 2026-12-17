@@ -85,6 +85,35 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
+// Render the HD board counter with the C64 HUD's three-row hierarchy while
+// preserving its existing monospace face. Fixed character slots make every
+// row share the same right edge and fill its tile at the source-like scale.
+function drawBoardCounterDigits(
+  ctx: CanvasRenderingContext2D,
+  value: number,
+  digits: number,
+  right: number,
+  centerY: number,
+  advance: number,
+  fontSize: number,
+  horizontalScale: number,
+  color: string,
+) {
+  const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
+  ctx.font = `bold ${fontSize}px monospace`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = color
+  for (let i = 0; i < text.length; i++) {
+    const centerX = right - (text.length - i - 0.5) * advance
+    ctx.save()
+    ctx.translate(centerX, centerY)
+    ctx.scale(horizontalScale, 1)
+    ctx.fillText(text[i], 0, 0)
+    ctx.restore()
+  }
+}
+
 // Fit the compact board counter in a clear patch, preferring the centre.
 // Custom boards get their own graph object, so the cache is safe after edits.
 const counterPositions = new WeakMap<LevelGraph, { x: number; y: number }>()
@@ -214,15 +243,10 @@ export function renderFrame(
     ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
     ctx.lineWidth = 0.7
     ctx.stroke()
-    ctx.font = 'bold 6px monospace'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillStyle = '#94ee9c'
-    ctx.fillText(String(Math.max(0, engine.params.orders - engine.delivered)), x + 11, y + 4, 19)
-    ctx.fillStyle = '#83cbff'
-    ctx.fillText(String(engine.crashesLeft), x + 11, y + 11, 19)
-    ctx.fillStyle = '#ffdb75'
-    ctx.fillText(opts.infiniteTime ? '∞' : String(Math.max(0, Math.ceil(engine.timeLeft))), x + 11, y + 18, 19)
+    const right = x + 22
+    drawBoardCounterDigits(ctx, engine.params.orders - engine.delivered, 2, right, y + 6, 10, 12, 1, '#94ee9c')
+    drawBoardCounterDigits(ctx, engine.crashesLeft, 2, right, y + 14, 8, 6, 2, '#83cbff')
+    drawBoardCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, right, y + 20, 8, 6, 2, '#ffdb75')
     ctx.restore()
   }
 
