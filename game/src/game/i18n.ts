@@ -8,6 +8,16 @@ const COPY: Record<string, readonly [string, string]> = {
   'USTAWIENIA': ['USTAWIENIA', 'SETTINGS'],
   'INSTRUKCJA': ['ZASADY', 'RULES'],
   'WYNIKI': ['WYNIKI', 'SCORES'],
+  'Wybór języka': ['Wybór języka', 'Language selection'],
+  'D-pad': ['D-pad', 'D-pad'],
+  'Góra': ['Góra', 'Up'],
+  'Lewo': ['Lewo', 'Left'],
+  'Prawo': ['Prawo', 'Right'],
+  'Dół': ['Dół', 'Down'],
+  'FIRE — przełącz zwrotnicę': ['FIRE — przełącz zwrotnicę', 'FIRE — toggle switch'],
+  'Wynik nie zmieścił się na liście hi-score.': ['Wynik nie zmieścił się na liście hi-score.', 'Score did not qualify for the hi-score table.'],
+  'TRENER: NIESKOŃCZONY CZAS': ['TRENER: NIESKOŃCZONY CZAS', 'TRAINER: INFINITE TIME'],
+  'GUMKA — wymaż kafel (też prawy przycisk myszy)': ['GUMKA — wymaż kafel (też prawy przycisk myszy)', 'ERASER — remove tile (right-click also works)'],
   'INTRO C64': ['INTRO C64', 'C64 INTRO'],
   'MENU C64': ['MENU C64', 'C64 MENU'],
   'ORIGINAL MENU C64': ['MENU C64', 'C64 MENU'],
@@ -215,6 +225,20 @@ export function translate(language: Language, phrase: string): string {
     if (match) return `AVAILABLE LEVELS IN BANK ${match[1]}: ${match[2]}`
     match = phrase.match(/^BANK ([A-X]) NIE JEST DOSTĘPNY W ZAINSTALOWANYCH DANYCH$/)
     if (match) return `BANK ${match[1]} IS NOT AVAILABLE IN THE INSTALLED GAME DATA`
+    match = phrase.match(/^BANK ([A-L]) UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY$/)
+    if (match) return `BANK ${match[1]} COMPLETE — SCORE WILL BE SAVED`
+    match = phrase.match(/^BANK ([A-L]) UKOŃCZONY!$/)
+    if (match) return `BANK ${match[1]} COMPLETE!`
+    match = phrase.match(/^Bank ([A-L]) ukończony\.$/)
+    if (match) return `Bank ${match[1]} complete.`
+    match = phrase.match(/^Nick zablokowany do ukończenia banku ([A-L])$/)
+    if (match) return `Name locked until bank ${match[1]} is complete`
+    match = phrase.match(/^Wyeksportowano (\d+) plan\(ów\) do JSON\.$/)
+    if (match) return `Exported ${match[1]} board(s) to JSON.`
+    match = phrase.match(/^Zaimportowano (\d+) plan\(ów\)\.$/)
+    if (match) return `Imported ${match[1]} board(s).`
+    match = phrase.match(/^(.+) wczytany do edycji\.$/)
+    if (match) return `${match[1]} loaded for editing.`
   }
   return phrase
 }

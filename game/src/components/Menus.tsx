@@ -178,7 +178,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       return
     }
     if (levelSel > maxSelectableLevel) {
-      showToast(save.settings.language === 'pl' ? `DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}` : `AVAILABLE LEVELS IN BANK ${selectedC64Bank}: 1–${maxSelectableLevel}`)
+      showToast(tx(`DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}`))
       return
     }
     onStartBankLevel(selectedC64Bank, levelSel)
@@ -262,7 +262,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 <input autoFocus className="winput playerRosterInput" value={playerDraft} maxLength={12}
                   disabled={!!save.activeBankLock} placeholder={tx('PLAYER NAME')}
                   aria-label={tx('Wpisz nowego gracza')}
-                  title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Dodaj nowego gracza')}
+                  title={save.activeBankLock ? tx(`Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}`) : tx('Dodaj nowego gracza')}
                   onChange={(event) => setPlayerDraft(event.target.value.slice(0, 12))}
                   onBlur={commitPlayerDraft}
                   onKeyDown={(event) => {
@@ -274,7 +274,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                   <button type="button" className={`playerPickerBtn ${playerDropOpen ? 'open' : ''}`}
                     disabled={!!save.activeBankLock} aria-haspopup="listbox" aria-expanded={playerDropOpen}
                     aria-label={tx('Wybierz gracza')}
-                    title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wybierz gracza')}
+                    title={save.activeBankLock ? tx(`Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}`) : tx('Wybierz gracza')}
                     onClick={() => {
                       if (isEmptyStarterProfile) {
                         setPlayerDraft('')
@@ -381,7 +381,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
 
         {trainer && (
           <div className="wbanner">
-            {save.settings.language === 'pl' ? 'TRENER: NIESKOŃCZONY CZAS' : 'TRAINER: INFINITE TIME'}
+            {tx('TRENER: NIESKOŃCZONY CZAS')}
           </div>
         )}
 
@@ -561,7 +561,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       : save.ownScoresByBank[selectedC64Bank] ?? []
     return <>
       {scoresFromC64 && <button type="button" className="authC64MenuExit" onClick={() => { setScoresFromC64(false); setScreen('menu') }} title={tx('Wróć do mojego menu')} aria-label={tx('Wyjście do mojego menu')}>{tx('MENU')}</button>}
-      {card(`${tx(scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI')} — ${save.settings.language === 'pl' ? 'BANK' : 'BANK'} ${selectedC64Bank}`, null, () => {
+      {card(`${tx(scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI')} — ${tx('Bank')} ${selectedC64Bank}`, null, () => {
       const destination: Screen = scoresFromC64 ? 'c64-menu' : 'menu'
       setScoresFromC64(false)
       setScreen(destination)

@@ -314,7 +314,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
     a.download = 'locobots-plany.json'
     a.click()
     URL.revokeObjectURL(url)
-    showToast(language === 'pl' ? `Wyeksportowano ${boards.length} plan(ów) do JSON.` : `Exported ${boards.length} board(s) to JSON.`)
+    showToast(tx(`Wyeksportowano ${boards.length} plan(ów) do JSON.`))
   }
   const importJson = (file: File) => {
     const rd = new FileReader()
@@ -333,7 +333,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
         }
         if (!valid.length) throw new Error('empty')
         onImportBoards(valid)
-        showToast(language === 'pl' ? `Zaimportowano ${valid.length} plan(ów).` : `Imported ${valid.length} board(s).`)
+        showToast(tx(`Zaimportowano ${valid.length} plan(ów).`))
       } catch {
         showToast(tx('Błędny plik JSON — planów nie zmieniono.'))
       }
@@ -477,7 +477,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
               {groups.flatMap((g) => g.ids).map((id) => palBtn(id))}
               <button
                 className={`pbtn ${piece === PIECE_ERASE && armed ? 'on' : ''}`}
-                title={language === 'pl' ? "GUMKA — wymaż kafel (też prawy przycisk myszy)" : "ERASER — remove tile (right-click also works)"}
+                title={tx('GUMKA — wymaż kafel (też prawy przycisk myszy)')}
                 aria-label={tx("GUMKA")}
                 onClick={() => {
                   setPiece(PIECE_ERASE)
@@ -530,7 +530,7 @@ export function BoardEditor({ initial, draftBank = 'M', onPlay, onSave, onExit, 
                       setParams({ ...DEFAULT_CUSTOM_PARAMS, ...b.params })
                       setName(b.name.slice(2))
                       setVersion((v) => v + 1)
-                      showToast(language === 'pl' ? `${b.name.slice(2)} wczytany do edycji.` : `${b.name.slice(2)} loaded for editing.`)
+                      showToast(tx(`${b.name.slice(2)} wczytany do edycji.`))
                     }}
                   >
                     {tx('EDYTUJ')}

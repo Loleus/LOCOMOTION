@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i188 — centralize remaining bilingual UI copy
+Audited user-facing inline Polish/English branches and moved result-panel, bank warnings/locks, editor notices/tooltips, trainer banner, language-switcher and D-pad labels into the shared translation dictionary. Added tests for static and bank/count-interpolated copy. The only remaining language conditional selects a locale for number formatting; original C64 screenshot/hotspot labels intentionally retain their source wording. `npm run build`, `npm run test:language`, `git diff --check`, and the source scan for inline language ternaries passed.
+
 ## Build 50i187 — use the translation dictionary for result buttons
 Move NEXT LEVEL, NEXT BANK, and RETRY labels into the shared Polish/English copy dictionary and render them through `tx()`. Set the English translation of `JESZCZE RAZ` to `RETRY`, not `TRY AGAIN`; extend the language regression test to cover all six Polish/English labels. `npm run build`, `npm run test:language`, and `git diff --check` passed.
 

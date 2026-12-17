@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { translate, type Language } from '../game/i18n'
 
 interface Props {
   onMove: (dx: number, dy: number) => void
   onToggle: () => void
+  language: Language
 }
 
 const REPEAT_MS = 100 // five PAL IRQ frames, as in the original cursor routine
@@ -32,7 +34,7 @@ function FireIcon() {
   )
 }
 
-export function DPad({ onMove, onToggle }: Props) {
+export function DPad({ onMove, onToggle, language }: Props) {
   const activePointer = useRef<number | null>(null)
   const repeatTimer = useRef<number | null>(null)
   useEffect(() => () => {
@@ -73,15 +75,15 @@ export function DPad({ onMove, onToggle }: Props) {
   })
 
   return (
-    <div className="dpad" aria-label="D-pad">
+    <div className="dpad" aria-label={translate(language, 'D-pad')}>
       <button className="empty" tabIndex={-1} aria-hidden="true" />
-      <button {...directionEvents(0, -1)} aria-label="Góra"><ArrowIcon direction="up" /></button>
+      <button {...directionEvents(0, -1)} aria-label={translate(language, 'Góra')}><ArrowIcon direction="up" /></button>
       <button className="empty" tabIndex={-1} aria-hidden="true" />
-      <button {...directionEvents(-1, 0)} aria-label="Lewo"><ArrowIcon direction="left" /></button>
-      <button onPointerDown={(e) => tap(e, onToggle)} title="FIRE — przełącz zwrotnicę" aria-label="FIRE — przełącz zwrotnicę"><FireIcon /></button>
-      <button {...directionEvents(1, 0)} aria-label="Prawo"><ArrowIcon direction="right" /></button>
+      <button {...directionEvents(-1, 0)} aria-label={translate(language, 'Lewo')}><ArrowIcon direction="left" /></button>
+      <button onPointerDown={(e) => tap(e, onToggle)} title={translate(language, 'FIRE — przełącz zwrotnicę')} aria-label={translate(language, 'FIRE — przełącz zwrotnicę')}><FireIcon /></button>
+      <button {...directionEvents(1, 0)} aria-label={translate(language, 'Prawo')}><ArrowIcon direction="right" /></button>
       <button className="empty" tabIndex={-1} aria-hidden="true" />
-      <button {...directionEvents(0, 1)} aria-label="Dół"><ArrowIcon direction="down" /></button>
+      <button {...directionEvents(0, 1)} aria-label={translate(language, 'Dół')}><ArrowIcon direction="down" /></button>
       <button className="empty" tabIndex={-1} aria-hidden="true" />
     </div>
   )

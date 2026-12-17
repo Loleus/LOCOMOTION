@@ -1116,7 +1116,7 @@ export default function App() {
           </div>
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
-            <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
+            <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} language={save.settings.language} /></div>
           )}
           {hudPhase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>{tx("PAUZA")}</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>{tx("WRÓĆ DO GRY")}</button></div></div>
@@ -1132,7 +1132,7 @@ export default function App() {
                 <p>
                 {run?.bankLetter
                   ? run.levelIdx1 % LEVELS_PER_GAME === 0
-                    ? (save.settings.language === 'pl' ? `BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY` : `BANK ${run.bankLetter} COMPLETE — SCORE WILL BE SAVED`)
+                    ? tx(`BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY`)
                     : `${tx('Następny poziom w banku')} ${run.bankLetter}: ${levelName(run.levelIdx1 + 1)}`
                   : run && !run.scoring ? `${tx('Powrót do kampanii:')} ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
                     ? run.levelIdx1 % 9 === 0
@@ -1149,15 +1149,15 @@ export default function App() {
           {gameOver && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>{gameOver.bankLetter && gameOver.win ? `BANK ${gameOver.bankLetter} ${save.settings.language === 'pl' ? 'UKOŃCZONY!' : 'COMPLETE!'}` : gameOver.win ? tx('KAMPANIA UKOŃCZONA!') : gameOver.newHigh ? tx('NOWY REKORD!') : tx('KONIEC GRY')}</h1>
+                <h1>{gameOver.bankLetter && gameOver.win ? tx(`BANK ${gameOver.bankLetter} UKOŃCZONY!`) : gameOver.win ? tx('KAMPANIA UKOŃCZONA!') : gameOver.newHigh ? tx('NOWY REKORD!') : tx('KONIEC GRY')}</h1>
                 <div className="score">{gameOver.score}</div>
                 <p>{gameOver.bankLetter
-                  ? gameOver.win ? `${tx('Bank ukończony.').replace('Bank', `Bank ${gameOver.bankLetter}`)}` : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
+                  ? gameOver.win ? tx(`Bank ${gameOver.bankLetter} ukończony.`) : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
                   : gameOver.win ? tx('Kampania ukończona — 108/108!') : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')}</p>
                 {gameOver.scoredRun ? (
                   <p>{tx('Zapisano na liście:')} {gameOver.bankLetter ? `${tx('Bank')} ${gameOver.bankLetter} — ` : ''}<b>{gameOver.savedNick}</b> — {gameOver.score}</p>
                 ) : gameOver.bankLetter ? (
-                  <p>{save.settings.language === 'pl' ? 'Wynik nie zmieścił się na liście hi-score.' : 'Score did not qualify for the hi-score table.'}</p>
+                  <p>{tx('Wynik nie zmieścił się na liście hi-score.')}</p>
                 ) : (
                   <p>{tx("Trening — bez listy wyników.")}</p>
                 )}
