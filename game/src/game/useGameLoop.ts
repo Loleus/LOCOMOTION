@@ -99,9 +99,11 @@ export function useGameLoop(d: GameLoopDeps) {
       // PERSISTENT opts object — a fresh literal per frame was GC fodder
       const o = optsRef.current
       o.scale = scaleRef.current
-      const authenticC64Mouse = saveRef.current.settings.graphicsMode === 'c64' &&
-        !saveRef.current.settings.showDpad && /^[A-L][1-3]$/.test(engine.level.name)
-      o.cursor = authenticC64Mouse && !boardCursorVisibleRef.current ? null : cursorRef.current
+      const currentSettings = saveRef.current.settings
+      const authenticC64Mouse = currentSettings.graphicsMode === 'c64' &&
+        !currentSettings.showDpad && /^[A-L][1-3]$/.test(engine.level.name)
+      o.cursor = currentSettings.showDpad || (authenticC64Mouse && !boardCursorVisibleRef.current)
+        ? null : cursorRef.current
       o.hoverJunction = hoverRef.current
       o.graphicsMode = saveRef.current.settings.graphicsMode
       if (o.crt) {

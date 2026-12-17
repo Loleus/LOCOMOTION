@@ -702,8 +702,9 @@ display: inline-block;
 .dpadWrap {
   position: absolute;
   bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 10px;
+  left: auto;
+  transform: none;
   z-index: 9;
   background: rgba(255, 210, 151, 0.6);
   border-radius: 12px;
