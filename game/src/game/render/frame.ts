@@ -85,30 +85,49 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// HD board-counter digits use the menu's Chelsea Market sans-serif face as a
-// single string per row. Size tiers mirror the C64 HUD; shared right alignment,
-// maxWidth and a tile clip keep every value inside the same 24px cell.
-function drawBoardCounterValue(
+// HD board-counter digits use Chelsea Market and source-like size tiers.
+// Position rows by their measured ink bounds (not baseline guesses) so the
+// visible gaps stay even and the entire stack remains inside the cell.
+function drawBoardCounter(
   ctx: CanvasRenderingContext2D,
-  value: number,
-  digits: number,
   x: number,
   y: number,
-  right: number,
-  centerY: number,
-  fontSize: number,
-  color: string,
+  orders: number,
+  crashes: number,
+  time: number,
 ) {
-  const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
+  const rows = [
+    { value: orders, digits: 2, fontSize: 11, color: '#94ee9c' },
+    { value: crashes, digits: 2, fontSize: 6, color: '#83cbff' },
+    { value: time, digits: 3, fontSize: 6, color: '#ffdb75' },
+  ]
+  const gap = 1
+  const contentTop = y + 1
+  const contentHeight = 20
+  const right = x + 21
   ctx.save()
   ctx.beginPath()
-  ctx.rect(x + 1, y + 1, 20, 22)
+  ctx.rect(x + 1, contentTop, 20, contentHeight)
   ctx.clip()
-  ctx.font = `${fontSize}px "Chelsea Market", Arial, sans-serif`
   ctx.textAlign = 'right'
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = color
-  ctx.fillText(text, right, centerY, 20)
+  ctx.textBaseline = 'alphabetic'
+
+  const prepared = rows.map((row) => {
+    const text = String(Math.max(0, Math.floor(row.value))).slice(-row.digits).padStart(row.digits, '0')
+    ctx.font = `${row.fontSize}px "Chelsea Market", Arial, sans-serif`
+    const metrics = ctx.measureText(text)
+    const ascent = metrics.actualBoundingBoxAscent || row.fontSize * 0.75
+    const descent = metrics.actualBoundingBoxDescent
+    return { ...row, text, ascent, height: ascent + descent }
+  })
+  const stackHeight = prepared.reduce((sum, row) => sum + row.height, 0) + gap * (prepared.length - 1)
+  let inkTop = contentTop + Math.max(0, (contentHeight - stackHeight) / 2)
+  for (const row of prepared) {
+    ctx.font = `${row.fontSize}px "Chelsea Market", Arial, sans-serif`
+    ctx.fillStyle = row.color
+    ctx.fillText(row.text, right, inkTop + row.ascent, 20)
+    inkTop += row.height + gap
+  }
   ctx.restore()
 }
 
@@ -241,10 +260,8 @@ export function renderFrame(
     ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
     ctx.lineWidth = 0.7
     ctx.stroke()
-    const right = x + 21
-    drawBoardCounterValue(ctx, engine.params.orders - engine.delivered, 2, x, y, right, y + 6, 12, '#94ee9c')
-    drawBoardCounterValue(ctx, engine.crashesLeft, 2, x, y, right, y + 13, 6, '#83cbff')
-    drawBoardCounterValue(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x, y, right, y + 20, 6, '#ffdb75')
+    drawBoardCounter(ctx, x, y, engine.params.orders - engine.delivered, engine.crashesLeft,
+      opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)))
     ctx.restore()
   }
 
