@@ -64,7 +64,10 @@ export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
     const scale = Math.min(availW / fitWidth, availH / fitHeight, 6)
     const renderStartedAt = perfStart()
     try {
-      renderFrame(canvas, engine, 0, { scale, cursor: null, hoverJunction: -1, graphicsMode, crt })
+      renderFrame(canvas, engine, 0, {
+        scale, cursor: null, hoverJunction: -1, graphicsMode, crt,
+        showBoardCounter: true, infiniteTime: engine.infiniteTime,
+      })
       perfEnd('menu.MenuBoard.render', renderStartedAt, `level=${engine.level.name}, mode=${graphicsMode}, scale=${scale.toFixed(3)}`)
     } catch (err) {
       perfEnd('menu.MenuBoard.render.failed', renderStartedAt, `level=${engine.level.name}`)
