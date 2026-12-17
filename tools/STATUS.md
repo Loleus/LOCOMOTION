@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i181 — roll back the C64 motion interpolation experiment
+Wycofano interpolowanie pozycji pociągu C64 dodane w 50i180 po zgłoszeniu użytkownika, że ruch wyraźniej skacze także na małych ekranach. Przywrócono poprzednie pozycjonowanie sprite'ów z wartości źródłowych VIC; nie oznacza to rozwiązania wcześniejszego szarpania. Nie zmieniano eksperymentalnych warstw kursora. Podniesiono BUILD_ID, aby podgląd branchu jednoznacznie pokazywał rollback. Następny krok to osobno odtworzyć wpływ istniejących zmian renderowania kursora/viewportu, bez dokładania kolejnej interpolacji pozycji.
+
 ## Build 50i180 — identify the current C64 motion branch
 Podniesiono identyfikator klienta z 50i179, aby odróżnić podgląd aktualnego branchu od dotychczasowego buildu. Zawiera próbę interpolowania pozycji autentycznego pociągu C64 między zapisami źródłowymi oraz regresję renderera dla tej ścieżki. Użytkownik zgłosił, że nie widzi poprawy; nie uznawać ruchu za naprawiony ani nie deklarować wizualnej weryfikacji. Wersja służy do sprawdzenia bieżącego kodu w podglądzie; produkcyjny build wymaga osobnego wdrożenia.
 
