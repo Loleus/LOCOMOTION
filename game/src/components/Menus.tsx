@@ -8,6 +8,7 @@ import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
 import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { C64_CRT_PALETTE_LABELS, isC64PaletteModeActive, type C64CrtPalette } from '../game/render/crtPalette'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
 import { BUILD_ID } from '../game/build'
@@ -45,6 +46,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   // The browser menu is bank-first: level choices are local to the selected bank.
   const [levelSel, setLevelSel] = useState(() => Math.min(9, Math.max(1, bankProgress[selectedC64Bank]?.currentLevel ?? 1)))
   const [playerDraft, setPlayerDraft] = useState(save.playerName)
+  const [addingPlayer, setAddingPlayer] = useState(false)
+  const [playerDropOpen, setPlayerDropOpen] = useState(false)
+  const playerDropRef = useRef<HTMLDivElement | null>(null)
   const [levelDropOpen, setLevelDropOpen] = useState(false)
   const levelDropRef = useRef<HTMLDivElement | null>(null)
   const selectedLevelOptionRef = useRef<HTMLButtonElement | null>(null)
@@ -56,12 +60,27 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const editorReturnScreen = useRef<Screen>('menu')
   const onPlayCustom = (b: CustomBoard) => onStart(registerCustomLevel(customRaw(b), { ...DEFAULT_CUSTOM_PARAMS, ...b.params }))
   const tx = (phrase: string) => translate(save.settings.language, phrase)
+  const commitPlayerDraft = () => {
+    const name = normalizePlayerName(playerDraft)
+    if (!name) {
+      setPlayerDraft(save.playerName)
+      setAddingPlayer(false)
+      return
+    }
+    onAddPlayer(name)
+    setPlayerDraft(name)
+    setAddingPlayer(false)
+  }
+  const crtEffectsEnabled = save.settings.crtEnabled
+  const palettePassEnabled = !crtEffectsEnabled && save.settings.crtPalette !== 'current'
   const crt = {
-    enabled: save.settings.crtEnabled,
-    antialiasing: save.settings.crtAntialiasing,
+    enabled: crtEffectsEnabled || palettePassEnabled,
+    effectsEnabled: crtEffectsEnabled,
+    antialiasing: crtEffectsEnabled && save.settings.crtAntialiasing,
     rasterWidth: save.settings.crtRasterWidth,
-    intensity: save.settings.crtIntensity,
-    colorMode: save.settings.crtColorMode,
+    intensity: crtEffectsEnabled ? save.settings.crtIntensity : 0,
+    colorMode: crtEffectsEnabled ? save.settings.crtColorMode : 'color' as const,
+    palette: save.settings.crtPalette,
   }
 
   // Confirmations expire and cannot survive leaving/reopening settings.
@@ -74,6 +93,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
 
   const bankIndex = selectedC64Bank.charCodeAt(0) - 65
   const isGameBank = bankIndex >= 0 && bankIndex < 12
+  const isEmptyStarterProfile = save.players.length === 1 && save.players[0]?.name === 'PLAYER' &&
+    Object.keys(save.players[0].bankProgress).length === 0 && Object.keys(save.players[0].bankUnlocked).length === 0
   const bankLevelStart = isGameBank ? gameStartLevel(bankIndex) : 0
   const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
   const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
@@ -93,7 +114,23 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   }, [selectedC64Bank, save.playerName, currentBankProgress.currentLevel, maxSelectableLevel])
   useEffect(() => {
     setPlayerDraft(save.playerName)
-  }, [save.playerName])
+    setPlayerDropOpen(false)
+  }, [save.playerName, selectedC64Bank])
+  useEffect(() => {
+    if (!playerDropOpen) return
+    const onDown = (event: MouseEvent) => {
+      if (playerDropRef.current && !playerDropRef.current.contains(event.target as Node)) setPlayerDropOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPlayerDropOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [playerDropOpen])
   const resetLevels = () => {
     onResetBankLevels(selectedC64Bank)
     setLevelSel(1)
@@ -141,7 +178,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       return
     }
     if (levelSel > maxSelectableLevel) {
-      showToast(save.settings.language === 'pl' ? `DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}` : `AVAILABLE LEVELS IN BANK ${selectedC64Bank}: 1–${maxSelectableLevel}`)
+      showToast(tx(`DOSTĘPNE POZIOMY BANKU ${selectedC64Bank}: 1–${maxSelectableLevel}`))
       return
     }
     onStartBankLevel(selectedC64Bank, levelSel)
@@ -159,7 +196,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         key={screen === 'settings' && settingsPreviewLevel ? `game-${settingsPreviewLevel}` : `${selectedC64Bank}-${levelSel}`}
         levelIdx1={screen === 'settings' && settingsPreviewLevel ? settingsPreviewLevel : selectedGlobalLevel || 1}
         graphicsMode={save.settings.graphicsMode}
-        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
+        crt={crt}
       />}
       <div className={`wcard ${screen === 'menu' ? 'menuHomeCard' : ''}`}>
         {titleFullWidth ? (
@@ -186,7 +223,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   )
 
   if (screen === 'intro') {
-    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('menu')} crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }} />
+    return <C64IntroPlayer onExit={() => setScreen('menu')} onMenu={() => setScreen('menu')} crt={crt} />
   }
 
   if (screen === 'c64-menu') {
@@ -201,7 +238,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         }}
         initialBank={selectedC64Bank}
         onBankChange={onC64BankChange}
-        crt={{ enabled: save.settings.crtEnabled, antialiasing: save.settings.crtAntialiasing, rasterWidth: save.settings.crtRasterWidth, intensity: save.settings.crtIntensity, colorMode: save.settings.crtColorMode }}
+        crt={crt}
         onEditor={() => {
           editorReturnScreen.current = 'c64-menu'
           setEditBoard(null)
@@ -221,26 +258,63 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <div className="playerProgressRow">
           <div className="playerRosterRow">
             <div className="playerNameControl">
-              <input className="winput playerRosterInput" list="saved-player-list" value={playerDraft} maxLength={12}
-                disabled={!!save.activeBankLock} placeholder={tx('PLAYER NAME')} aria-label={tx('Wybierz lub wpisz nick gracza')}
-                title={save.activeBankLock ? (save.settings.language === 'pl' ? `Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}` : `Name locked until bank ${save.activeBankLock.bank} is complete`) : tx('Wpisz nowy nick albo wybierz zapisany z listy')}
-                onChange={(event) => {
-                  const value = event.target.value.slice(0, 12)
-                  setPlayerDraft(value)
-                  const existing = save.players.find((player) => player.name === normalizePlayerName(value))
-                  if (existing) onSelectPlayer(existing.name)
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && normalizePlayerName(playerDraft)) onAddPlayer(playerDraft)
-                }} />
-              <datalist id="saved-player-list">
-                {save.players.map((player) => <option key={player.name} value={player.name} />)}
-              </datalist>
-              {isGameBank && <span className="playerBankScore" aria-label={save.settings.language === 'pl' ? 'Wynik gracza' : 'Player score'}>{currentBankProgress.score}</span>}
+              {addingPlayer ? (
+                <input autoFocus className="winput playerRosterInput" value={playerDraft} maxLength={12}
+                  placeholder={tx('PLAYER NAME')}
+                  aria-label={tx('Wpisz nowego gracza')}
+                  title={tx('Dodaj nowego gracza')}
+                  onChange={(event) => setPlayerDraft(event.target.value.slice(0, 12))}
+                  onBlur={commitPlayerDraft}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') { event.preventDefault(); commitPlayerDraft() }
+                    if (event.key === 'Escape') { setAddingPlayer(false); setPlayerDraft(save.playerName) }
+                  }} />
+              ) : (
+                <div className="playerPicker" ref={playerDropRef}>
+                  <button type="button" className={`playerPickerBtn ${playerDropOpen ? 'open' : ''}`}
+                    aria-haspopup="listbox" aria-expanded={playerDropOpen}
+                    aria-label={tx('Wybierz gracza')}
+                    title={tx('Wybierz gracza')}
+                    onClick={() => {
+                      if (isEmptyStarterProfile) {
+                        setPlayerDraft('')
+                        setAddingPlayer(true)
+                      } else {
+                        setPlayerDropOpen((open) => !open)
+                      }
+                    }}>
+                    {!isEmptyStarterProfile && <span className="playerPickerArrow" aria-hidden="true">{playerDropOpen ? '▲' : '▼'}</span>}
+                    <span className="playerPickerName">{isEmptyStarterProfile ? tx('Add new player...') : save.playerName}</span>
+                    {isGameBank && !isEmptyStarterProfile && <span className="playerPickerScore">{currentBankProgress.score}</span>}
+                  </button>
+                  {playerDropOpen && <div className="playerPickerList" role="listbox" aria-label={tx('Wybierz gracza')}>
+                    <button type="button" role="option" aria-selected="false"
+                      className="playerPickerOption playerPickerAddOption"
+                      onClick={() => {
+                        setPlayerDropOpen(false)
+                        setPlayerDraft('')
+                        setAddingPlayer(true)
+                      }}>
+                      <span className="playerPickerOptionName">{tx('Add new player...')}</span>
+                    </button>
+                    {save.players.filter((player) => !isEmptyStarterProfile || player.name !== 'PLAYER').map((player) => {
+                      const score = player.bankProgress[selectedC64Bank]?.score ?? 0
+                      const selected = player.name === save.playerName
+                      return <button key={player.name} type="button" role="option" aria-selected={selected}
+                        className={`playerPickerOption ${selected ? 'selected' : ''}`}
+                        onClick={() => {
+                          setPlayerDraft(player.name)
+                          onSelectPlayer(player.name)
+                          setPlayerDropOpen(false)
+                        }}>
+                        <span className="playerPickerOptionName">{player.name}</span>
+                        {isGameBank && <span className="playerPickerOptionScore">{score}</span>}
+                      </button>
+                    })}
+                  </div>}
+                </div>
+              )}
             </div>
-            <button type="button" className="playerAddIcon" aria-label={tx('Dodaj lub wybierz gracza')}
-              title={tx('Dodaj wpisany nick do listy')} disabled={!normalizePlayerName(playerDraft) || !!save.activeBankLock}
-              onClick={() => onAddPlayer(playerDraft)}>+</button>
           </div>
           <div className="bankProgressPicker">
             {isGameBank && <div className="wsel menuSel bankLevelSelect" ref={levelDropRef}>
@@ -307,11 +381,11 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
 
         {trainer && (
           <div className="wbanner">
-            {save.settings.language === 'pl' ? 'TRENER: NIESKOŃCZONY CZAS' : 'TRAINER: INFINITE TIME'}
+            {tx('TRENER: NIESKOŃCZONY CZAS')}
           </div>
         )}
 
-        <button className="wbtn big" onClick={start}>
+        <button className="wbtn menuStartButton" onClick={start}>
           {isGameBank ? tx('START') : tx('OTWÓRZ EDYTOR')}
         </button>
       </>
@@ -343,6 +417,23 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               {tx('ROBOT')} {tx('HD')}
             </button>
           </div>
+          {isC64PaletteModeActive(save.settings.graphicsMode) && <div className="crtPaletteModes" role="group" aria-label={tx('C64 PALETTE')}>
+            {(['pepto', 'colodore', 'vice', 'current'] as const).map((palette: C64CrtPalette) => {
+              const selected = save.settings.crtPalette === palette
+              return <button key={palette} type="button"
+                className={`wbtn ${selected ? 'on-green' : 'muted'}`}
+                aria-pressed={selected}
+                onClick={() => setSettings({ crtPalette: palette })}>
+                <span className="crtPaletteCheck" aria-hidden="true">{selected ? '✓' : ''}</span>
+                {tx(C64_CRT_PALETTE_LABELS[palette])}
+              </button>
+            })}
+          </div>}
+          {save.settings.graphicsMode === 'c64' && <label className="crtSettingToggle">
+            <span>{tx('PŁYNNA MYSZ')}</span>
+            <input type="checkbox" checked={save.settings.smoothC64Mouse}
+              onChange={(e) => setSettings({ smoothC64Mouse: e.target.checked })} />
+          </label>}
           <label className="crtSettingToggle">
             <span>{tx('CRT RASTER SHADER')}</span>
             <input type="checkbox" checked={save.settings.crtEnabled} onChange={(e) => setSettings({ crtEnabled: e.target.checked })} />
@@ -454,7 +545,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <ul className="whelp">
           <li>{tx('Robot wjeżdża sam — doprowadź go do stacji z jego literą.')}</li>
           <li>{tx('Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.')}</li>
-          <li>{tx('Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.')}</li>
+          <li>{tx('Lewy przycisk myszy zmienia zwrotnice, a przytrzymany poza zwrotnicą włącza turbo. Prawy przycisk włącza turbo niezależnie od miejsca; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.')}</li>
           <li>{tx('Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.')}</li>
           <li>{tx('Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.')}</li>
           <li>{tx('Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.')}</li>
@@ -470,7 +561,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
       : save.ownScoresByBank[selectedC64Bank] ?? []
     return <>
       {scoresFromC64 && <button type="button" className="authC64MenuExit" onClick={() => { setScoresFromC64(false); setScreen('menu') }} title={tx('Wróć do mojego menu')} aria-label={tx('Wyjście do mojego menu')}>{tx('MENU')}</button>}
-      {card(`${tx(scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI')} — ${save.settings.language === 'pl' ? 'BANK' : 'BANK'} ${selectedC64Bank}`, null, () => {
+      {card(`${tx(scoresFromC64 ? 'WYNIKI C64' : 'WYNIKI')} — ${tx('Bank')} ${selectedC64Bank}`, null, () => {
       const destination: Screen = scoresFromC64 ? 'c64-menu' : 'menu'
       setScoresFromC64(false)
       setScreen(destination)

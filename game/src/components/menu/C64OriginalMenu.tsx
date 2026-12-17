@@ -175,7 +175,7 @@ export function C64OriginalMenu({ onExit, onStartBank, onScores, onEditor, initi
 
     // Apply once, after the selected screen and any source-authored overlays.
     renderC64Crt(canvas, crt)
-  }, [image, view, initialBank, frameToRender, notice, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [image, view, initialBank, frameToRender, notice, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode, crt.palette])
 
   const onKeys = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {

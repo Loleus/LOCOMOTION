@@ -173,7 +173,7 @@ export function C64IntroPlayer({ onExit, onMenu, crt }: Props) {
     }
 
     renderC64Crt(canvas, crt)
-  }, [assetsReady, images, phase.kind, phase.kind === 'text' ? phase.card : phase.kind === 'bitmap' ? phase.path : '', view.textStep, textOpacity, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [assetsReady, images, phase.kind, phase.kind === 'text' ? phase.card : phase.kind === 'bitmap' ? phase.path : '', view.textStep, textOpacity, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode, crt.palette])
 
   return (
     <main className="c64IntroShell" onMouseDown={onExit}>

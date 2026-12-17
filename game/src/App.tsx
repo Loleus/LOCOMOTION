@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Engine, type EngineEvents, type Phase } from './game/engine'
 import { c64TurboMultiplier } from './game/engine/Engine'
 import { junctionAtTile } from './game/engine/routing'
@@ -14,10 +14,12 @@ import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, type SaveData, type Settings } from './game/storage'
+import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
-import { LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
+import { resolveAudioSettingsPatch } from './game/audioSettings'
+import { CELL, LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
+import { gridCellCenter, snapGridCursor, stepGridCursor } from './game/engine/cursorGrid'
 import { Menus } from './components/Menus'
 import { DPad } from './components/DPad'
 import { FsButton } from './components/FsButton'
@@ -25,8 +27,13 @@ import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { LevelScoreBreakdown, type LevelScoreSummary } from './components/LevelScoreBreakdown'
 import { platform } from './platform'
 import { translate } from './game/i18n'
+import { perfStart, perfEnd } from './game/perfProbe'
 
 type Screen = 'menu' | 'game' | 'scores' | 'settings' | 'help' | 'editor' | 'intro' | 'c64-menu'
+
+function scoreQualifies(scores: Array<{ score: number }>, score: number): boolean {
+  return score > 0 && (scores.length < 10 || score > scores[scores.length - 1].score)
+}
 
 interface RunState {
   levelIdx1: number
@@ -90,12 +97,13 @@ const startPreloads = () => {
     c64Pct = pct
     applyBootPct()
   })
-  // the self-hosted UI fonts load as boot assets too: the LOBOTS logo face
-  // (Palette Mosaic) and the body face (Chelsea Market latin + latin-ext)
+  // Self-hosted UI fonts load as boot assets too: the logo (Palette Mosaic),
+  // body (Chelsea Market latin + latin-ext), and counter digits (Squada One).
   const fontLoads = [
     document.fonts.load('1em "Palette Mosaic"'),
     document.fonts.load('16px "Chelsea Market"', 'Aa'),
     document.fonts.load('16px "Chelsea Market"', 'ąćęłńóśźż'),
+    document.fonts.load('16px "Squada One"', '0123456789'),
   ]
   let done = 0
   for (const p of fontLoads) {
@@ -147,10 +155,11 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.7, colorMode: 'color' as const } })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, graphicsMode: 'hd' as 'hd' | 'c64', crt: { enabled: true, effectsEnabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.75, colorMode: 'color' as const, palette: 'current' as const } })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
+  const turboLeftMouseRef = useRef(false)
   // The original turbo gate ($37): a switch change closes it.
   const turboGateRef = useRef(new TurboGate())
   const [summary, setSummary] = useState<LevelScoreSummary | null>(null)
@@ -160,6 +169,8 @@ export default function App() {
   // concern, when the situation actually happens; each shows once
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const c64PointerOverlayRef = useRef<HTMLDivElement>(null)
+  const boardCursorVisibleRef = useRef(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
   // $6C0F/$6C10 are not cleared by C64 level initialization. Keep this
@@ -208,7 +219,7 @@ export default function App() {
       window.removeEventListener('pointerdown', unlockAudio)
       window.removeEventListener('keydown', unlockAudio)
       if (saveRef.current.settings.musicOn) music.start()
-      else if (saveRef.current.settings.sfxOn) music.unlockSfx()
+      if (saveRef.current.settings.sfxOn) music.unlockSfx()
     }
     window.addEventListener('pointerdown', unlockAudio)
     window.addEventListener('keydown', unlockAudio)
@@ -233,8 +244,8 @@ export default function App() {
     else platform.gameplayStop()
   }, [screen])
 
-  // scale board to fit stage
-  useEffect(() => {
+  // scale board to fit stage before the first visible gameplay frame
+  useLayoutEffect(() => {
     const stage = stageRef.current
     const canvas = canvasRef.current
     if (!stage || !canvas || screen !== 'game') return
@@ -273,19 +284,40 @@ export default function App() {
     onCrash: () => {},
     onLevelClear: (s) => {
       const finished = engineRef.current!
-      setSummary({ ...s, remainingTime: Math.floor(finished.timeLeft), remainingCrashes: finished.crashesLeft })
       let newSave = { ...saveRef.current }
       if (runState.bankLetter) {
         const bankStart = gameStartLevel(runState.bankLetter.charCodeAt(0) - 65)
         const localLevel = runState.levelIdx1 - bankStart + 1
-        newSave = recordBankProgress(newSave, runState.bankLetter, localLevel, engineRef.current?.score ?? 0)
+        const score = finished.score
+        newSave = recordBankProgress(newSave, runState.bankLetter, localLevel, score)
+        if (localLevel >= LEVELS_PER_GAME) {
+          const nick = runState.playerName
+          const priorTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+          const oldEntries = [...(priorTable[runState.bankLetter] ?? [])]
+          const prior = oldEntries.find((entry) => entry.name === nick)?.score ?? 0
+          const savedToTable = scoreQualifies(oldEntries, score)
+          newSave = runState.ownBank
+            ? submitOwnBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, nick)
+            : submitBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, nick)
+          const updatedTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
+          const newHigh = score > prior && (updatedTable[runState.bankLetter]?.some((entry) => entry.name === nick && entry.score === score) ?? false)
+          newSave = completeBankProgress(newSave, runState.bankLetter)
+          saveRef.current = newSave
+          setSave(newSave)
+          persist(newSave)
+          setSummary(null)
+          setGameOver({ score, newHigh, win: true, scoredRun: savedToTable, savedNick: nick, bankLetter: runState.bankLetter })
+          finished.setPhase('levelclear')
+          return
+        }
       } else if (runState.scoring && isCampaignLevel(runState.levelIdx1, newSave.progress.level, LEVEL_COUNT)) {
-        newSave = recordLevelBest(newSave, runState.levelIdx1, engineRef.current?.score ?? 0)
-        newSave = advanceCampaign(newSave, runState.levelIdx1, engineRef.current?.score ?? 0, LEVEL_COUNT)
+        newSave = recordLevelBest(newSave, runState.levelIdx1, finished.score)
+        newSave = advanceCampaign(newSave, runState.levelIdx1, finished.score, LEVEL_COUNT)
       }
+      setSummary({ ...s, remainingTime: Math.floor(finished.timeLeft), remainingCrashes: finished.crashesLeft })
       setSave(newSave)
       persist(newSave)
-      engineRef.current!.setPhase('levelclear')
+      finished.setPhase('levelclear')
     },
     onGameOver: (score) => {
       let newSave = { ...saveRef.current }
@@ -296,15 +328,18 @@ export default function App() {
       if (runState.bankLetter) {
         const bankStart = gameStartLevel(runState.bankLetter.charCodeAt(0) - 65)
         const localLevel = runState.levelIdx1 - bankStart + 1
-        newSave = checkpointBankProgress(newSave, runState.bankLetter, localLevel, score)
+        // A failed attempt may keep the resume level, but its carried points
+        // reset to zero. The high-score table below remains an independent best.
+        newSave = checkpointBankProgress(newSave, runState.bankLetter, localLevel, 0)
         savedNick = runState.playerName
         const priorTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
-        const previous = priorTable[runState.bankLetter]?.find((entry) => entry.name === savedNick)?.score ?? 0
+        const oldEntries = [...(priorTable[runState.bankLetter] ?? [])]
+        const previous = oldEntries.find((entry) => entry.name === savedNick)?.score ?? 0
+        scoredRun = scoreQualifies(oldEntries, score)
         if (runState.ownBank) newSave = submitOwnBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, runState.playerName)
         else newSave = submitBankScore(newSave, runState.bankLetter, score, runState.levelIdx1, runState.playerName)
         const updatedTable = runState.ownBank ? newSave.ownScoresByBank : newSave.scoresByBank
         isHigh = score > previous && (updatedTable[runState.bankLetter]?.some((entry) => entry.name === savedNick && entry.score === score) ?? false)
-        scoredRun = score > 0
       } else if (runState.scoring) {
         // The ordinary campaign keeps its existing global leaderboard.
         newSave = submitScore(newSave, score, runState.levelIdx1, runState.playerName)
@@ -316,6 +351,7 @@ export default function App() {
       } else {
         persist(newSave)
       }
+      saveRef.current = newSave
       setSave(newSave)
       setGameOver({ score, newHigh: isHigh, scoredRun, savedNick, bankLetter: runState.bankLetter })
     },
@@ -327,6 +363,7 @@ export default function App() {
     // fixed for every level in this run.
     const scoring = bankLetter ? true : isCampaignLevel(levelIdx1, saveRef.current.progress.level, LEVEL_COUNT)
     const runState: RunState = { levelIdx1, score, startScore: score, scoring, bankLetter, ownBank, playerName: saveRef.current.playerName }
+    const engineStartedAt = perfStart()
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       ...effectiveTrainers(saveRef.current.settings, scoring),
       trafficWarningMemory: trafficWarningMemory.current,
@@ -335,7 +372,10 @@ export default function App() {
       onSourceSpawn: (count) => { sourceSpawnCount.current = count },
       scoring,
     })
+    perfEnd('startLevel.Engine', engineStartedAt, `level=${levelIdx1}`)
     engineRef.current = engine
+    cursorRef.current = gridCellCenter(0, 0, CELL)
+    hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
     turboPointerRef.current = null
     setSpeedMultiplier(1)
     // A new run always begins in the running phase. Keep the HUD's cached
@@ -346,13 +386,18 @@ export default function App() {
     engine.sfxEnabled = saveRef.current.settings.sfxOn
     // No invented C64 level-number card: begin the board immediately until a
     // source-faithful intro screen can be ported from original memory/code.
+    const phaseStartedAt = perfStart()
     engine.setPhase('running')
+    perfEnd('startLevel.setPhase', phaseStartedAt, `level=${levelIdx1}`)
     setSummary(null)
     setGameOver(null)
     setRun(runState)
     hudOrders.current = engineRef.current?.params.orders ?? 1
     setScreen('game')
-    invalidateStatic()
+    // Campaign boards are immutable: preserve their already-baked menu/game
+    // rasters across START and MENU. User-authored boards can change topology,
+    // so discard cached rasters when entering one.
+    if (levelIdx1 > LEVEL_COUNT) invalidateStatic()
   }, [makeEvents])
 
   const startC64Bank = useCallback((bank: string) => {
@@ -458,19 +503,23 @@ export default function App() {
   }, [run, startLevel])
 
   const restartRun = useCallback(() => {
-    // Bank retries preserve this player's bank-local checkpoint and carried score.
+    // On bank loss the checkpoint is the level where play stopped, with score
+    // already reset to zero by onGameOver. Resume exactly from that checkpoint.
     if (run?.bankLetter) {
       const bankStart = gameStartLevel(run.bankLetter.charCodeAt(0) - 65)
       const saved = saveRef.current.bankProgress[run.bankLetter] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
-      startLevel(bankStart + saved.currentLevel - 1, saved.score, run.bankLetter, run.ownBank)
+      startLevel(bankStart + saved.currentLevel - 1, 0, run.bankLetter, run.ownBank)
       return
     }
-    // a finished (lost/won) scoring run is DEAD: the fresh run starts at
-    // A1 with the ZERO state (progress was reset at game over)
     startLevel(1, 0)
   }, [run, startLevel])
 
   const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
+    if (saveRef.current.activeBankLock) {
+      const nextSave = unlockBankPlayer({ ...saveRef.current })
+      saveRef.current = nextSave
+      setSave(nextSave)
+    }
     // Commit the navigation first and detach the engine before touching audio.
     // A train-loop cleanup error must never swallow the MENU button click or
     // leave the running engine able to enqueue another loop chunk.
@@ -493,8 +542,18 @@ export default function App() {
   // The corner logo is an explicit escape to the app's main menu, even when
   // this run was launched from the original C64 bank selector.
   const backToMainMenu = useCallback(() => leaveGame('menu'), [leaveGame])
-  // Result actions retain the bank flow so players can choose another C64 bank.
-  const backToMenu = useCallback(() => leaveGame(run?.bankLetter ? 'c64-menu' : 'menu'), [leaveGame, run?.bankLetter])
+  // Every exit from gameplay returns to the app's own menu. The C64 menu is
+  // opened only by the explicit MENU C64 control in the main menu.
+  const backToMenu = useCallback(() => leaveGame('menu'), [leaveGame])
+  const continueNextBank = useCallback(() => {
+    if (!run?.bankLetter) return
+    const nextIndex = run.bankLetter.charCodeAt(0) - 64
+    if (nextIndex >= 12) {
+      leaveGame('menu')
+      return
+    }
+    startC64Bank(String.fromCharCode(65 + nextIndex))
+  }, [run, startC64Bank, leaveGame])
 
   // Settings unmounts the game-loop hook, which freezes simulation time while
   // the settings screen is visible. Keep the engine phase unchanged: pausing it
@@ -519,7 +578,7 @@ export default function App() {
   // ===== main loop: fixed 60Hz logic + interpolated render (in
   // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
   // keeps zero state dependencies =====
-  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
+  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders, boardCursorVisibleRef })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
   // seen; Chrome suspends rAF in occluded/hidden pages — without this the
@@ -544,9 +603,16 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
 
-  // keyboard input
+  // Keyboard cursor movement shares the source's cell-grid repeat cadence.
   useEffect(() => {
     if (screen !== 'game') return
+    let moveKey: string | null = null
+    let moveTimer: number | null = null
+    const stopMove = () => {
+      moveKey = null
+      if (moveTimer !== null) window.clearInterval(moveTimer)
+      moveTimer = null
+    }
     const onKey = (e: KeyboardEvent) => {
       const engine = engineRef.current
       if (!engine) return
@@ -562,21 +628,41 @@ export default function App() {
         else if (engine.phase === 'paused') engine.setPhase('running')
         return
       }
-      const move = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] }[e.key]
-      if (move) {
-        e.preventDefault()
-        const c = cursorRef.current ?? { x: engine.level.widthPx / 2, y: engine.level.heightPx / 2 }
-        cursorRef.current = {
-          x: Math.max(0, Math.min(engine.level.widthPx, c.x + move[0])),
-          y: Math.max(0, Math.min(engine.level.heightPx, c.y + move[1])),
-        }
-        // snap to nearest junction for hover
-        hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
+      const move = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]
+      if (!move) return
+      e.preventDefault()
+      boardCursorVisibleRef.current = true
+      if (!saveRef.current.settings.showDpad && c64PointerOverlayRef.current) {
+        c64PointerOverlayRef.current.style.display = 'none'
       }
+      if (moveKey === e.key) return
+      stopMove()
+      moveKey = e.key
+      const [dx, dy] = move
+      moveTimer = window.setInterval(() => {
+        const active = engineRef.current
+        if (!active || active.phase !== 'running') return
+        cursorRef.current = stepGridCursor(cursorRef.current, active.level.W, active.level.H, dx, dy, CELL)
+        hoverRef.current = junctionAtTile(active.level, cursorRef.current.x, cursorRef.current.y)
+        if (saveRef.current.settings.showDpad) drawC64PointerOverlay(cursorRef.current, hoverRef.current)
+      }, 100)
     }
+    const onKeyUp = (e: KeyboardEvent) => { if (e.key === moveKey) stopMove() }
+    const onBlur = () => stopMove()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      stopMove()
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
+    }
   }, [screen])
+
+  const isDpadCursorMode = useCallback(() => {
+    return !!engineRef.current && saveRef.current.settings.showDpad
+  }, [])
 
   const pointerToBoard = useCallback((clientX: number, clientY: number) => {
     const canvas = canvasRef.current
@@ -597,12 +683,68 @@ export default function App() {
     // target area. Non-C64/custom boards retain their original coordinate map.
     if (level && c64Active &&
       (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
+    if (level && c64Active && !saveRef.current.settings.smoothC64Mouse) {
+      return snapGridCursor({ x, y }, level.W, level.H, CELL)
+    }
     return { x, y }
   }, [])
+
+  // One CSS-only pointer layer: pointer movement updates two positioned spans,
+  // never creates or redraws another canvas/context.
+  const drawC64PointerOverlay = useCallback((point: { x: number; y: number } | null, hoverJunction: number) => {
+    const overlay = c64PointerOverlayRef.current
+    const canvas = canvasRef.current
+    const engine = engineRef.current
+    const settings = saveRef.current.settings
+    const authenticC64 = settings.graphicsMode === 'c64' && !!engine && /^[A-L][1-3]$/.test(engine.level.name)
+    const enabled = !!engine && (settings.showDpad || authenticC64)
+    const renderWidth = authenticC64 ? C64_ACTIVE_WIDTH : engine?.level.widthPx ?? C64_ACTIVE_WIDTH
+    const renderHeight = authenticC64 ? C64_ACTIVE_HEIGHT : engine?.level.heightPx ?? C64_ACTIVE_HEIGHT
+    if (!overlay || !canvas) return
+    const cursor = overlay.children[0] as HTMLSpanElement | undefined
+    const hover = overlay.children[1] as HTMLSpanElement | undefined
+    if (!cursor || !hover) return
+    if (!point || !enabled) {
+      overlay.style.display = 'none'
+      canvas.style.cursor = authenticC64 && !settings.showDpad ? 'auto' : 'none'
+      return
+    }
+    const rect = canvas.getBoundingClientRect()
+    const scaleX = rect.width / renderWidth
+    const scaleY = rect.height / renderHeight
+    cursor.style.left = `${point.x / renderWidth * 100}%`
+    cursor.style.top = `${point.y / renderHeight * 100}%`
+    cursor.style.width = `${16 * scaleX}px`
+    cursor.style.height = `${16 * scaleY}px`
+    cursor.style.setProperty('--line-x', `${Math.max(0.6, scaleX)}px`)
+    cursor.style.setProperty('--line-y', `${Math.max(0.6, scaleY)}px`)
+    const junction = engine && hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
+    if (junction) {
+      hover.style.display = 'block'
+      hover.style.left = `${junction.vertex.px / renderWidth * 100}%`
+      hover.style.top = `${junction.vertex.py / renderHeight * 100}%`
+      hover.style.width = `${20 * scaleX}px`
+      hover.style.height = `${20 * scaleY}px`
+    } else hover.style.display = 'none'
+    overlay.style.display = 'block'
+    canvas.style.cursor = 'none'
+  }, [])
+
+  useLayoutEffect(() => {
+    const engine = engineRef.current
+    if (save.settings.showDpad && engine && cursorRef.current) {
+      cursorRef.current = snapGridCursor(cursorRef.current, engine.level.W, engine.level.H, CELL)
+      hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
+      drawC64PointerOverlay(cursorRef.current, hoverRef.current)
+    } else {
+      drawC64PointerOverlay(null, -1)
+    }
+  }, [drawC64PointerOverlay, save.settings.graphicsMode, save.settings.smoothC64Mouse, save.settings.showDpad, screen, run?.levelIdx1])
 
   const stopTurbo = useCallback(() => {
     turboPointerRef.current = null
     turboMouseRef.current = false
+    turboLeftMouseRef.current = false
     if (engineRef.current) engineRef.current.speedMultiplier = 1
     setSpeedMultiplier(1)
   }, [])
@@ -622,8 +764,10 @@ export default function App() {
   const applyTurbo = useCallback((active: boolean) => {
     const engine = engineRef.current
     if (!engine) return
-    engine.speedMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
-    setSpeedMultiplier(engine.speedMultiplier)
+    const nextMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
+    if (engine.speedMultiplier === nextMultiplier) return
+    engine.speedMultiplier = nextMultiplier
+    setSpeedMultiplier(nextMultiplier)
   }, [])
 
   // Original $717E: with the cursor over a switch tile the press toggles the
@@ -652,42 +796,40 @@ export default function App() {
   const endTurbo = useCallback((e: React.PointerEvent<HTMLElement>) => {
     if (turboPointerRef.current !== e.pointerId) return
     turboPointerRef.current = null
-    applyTurbo(turboMouseRef.current)
+    applyTurbo(turboMouseRef.current || turboLeftMouseRef.current)
   }, [applyTurbo])
 
-  // The right mouse button is turbo and nothing else. It is held down, so
-  // the release is watched on the window: the pointer may be released
-  // outside the board.
-  const beginMouseTurbo = useCallback(() => {
+  // Mouse turbo can be held with the right button anywhere, or with left
+  // fire away from a switch. Track each button separately so releasing one
+  // while the other is still down does not cancel turbo.
+  const beginMouseTurbo = useCallback((button: 0 | 2) => {
     const engine = engineRef.current
-    if (!engine || engine.phase !== 'running' || turboMouseRef.current) return
+    const alreadyHeld = button === 0 ? turboLeftMouseRef.current : turboMouseRef.current
+    if (!engine || engine.phase !== 'running' || alreadyHeld) return
     // A fresh press opens the original turbo gate ($37 = $FF).
     turboGateRef.current.turboPressed()
-    turboMouseRef.current = true
+    if (button === 0) turboLeftMouseRef.current = true
+    else turboMouseRef.current = true
     applyTurbo(true)
   }, [applyTurbo])
 
-  const endMouseTurbo = useCallback(() => {
-    if (!turboMouseRef.current) return
-    turboMouseRef.current = false
-    applyTurbo(turboPointerRef.current !== null)
+  const syncMouseTurbo = useCallback((buttons: number) => {
+    if (turboLeftMouseRef.current && !(buttons & 1)) turboLeftMouseRef.current = false
+    if (turboMouseRef.current && !(buttons & 2)) turboMouseRef.current = false
+    applyTurbo(turboLeftMouseRef.current || turboMouseRef.current || turboPointerRef.current !== null)
   }, [applyTurbo])
 
   useEffect(() => {
-    // The right button is held down, so the release may happen outside the
-    // board. The button mask of any mouse event tells whether it is still
-    // pressed, which also repairs the state after a release outside the
-    // window (the browser delivers no mouseup in that case).
-    const stillHeld = (e: MouseEvent) => (e.buttons & 2) !== 0
-    const onUp = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
-    const onMove = (e: MouseEvent) => { if (isTouchGeneratedMouse(e)) return; if (!stillHeld(e)) endMouseTurbo() }
-    window.addEventListener('mouseup', onUp)
-    window.addEventListener('mousemove', onMove)
+    // Check the button mask on releases and movement: this also repairs state
+    // if release occurs outside the board or browser window.
+    const sync = (e: MouseEvent) => { if (!isTouchGeneratedMouse(e)) syncMouseTurbo(e.buttons) }
+    window.addEventListener('mouseup', sync)
+    window.addEventListener('mousemove', sync)
     return () => {
-      window.removeEventListener('mouseup', onUp)
-      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('mouseup', sync)
+      window.removeEventListener('mousemove', sync)
     }
-  }, [endMouseTurbo])
+  }, [syncMouseTurbo])
 
   // Touch and pen: a switch toggles on tap, holding anywhere else is turbo.
   const onPointerDown = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -695,8 +837,9 @@ export default function App() {
     if (!engine || engine.phase !== 'running') return
     // The mouse is handled by the mouse events: a mouse reports pointerdown
     // only for the FIRST button that goes down, so the second button would
-    // never be seen here.
-    if (e.pointerType === 'mouse') return
+    // never be seen here. In authentic C64 D-pad mode the board cursor is
+    // fixed to the grid and is controlled only by arrows/D-pad controls.
+    if (e.pointerType === 'mouse' || isDpadCursorMode()) return
     const action = resolvePointerAction(e.pointerType, e.button)
     if (action === 'none') return
     e.preventDefault()
@@ -709,10 +852,10 @@ export default function App() {
       // touch: holding away from a switch is turbo
       startTurbo: () => beginTurbo(e),
     })
-  }, [pointerToBoard, beginTurbo, toggleSwitchAt])
+  }, [pointerToBoard, beginTurbo, toggleSwitchAt, isDpadCursorMode])
 
-  // The mouse: the left button changes the switches, the right button is
-  // the held turbo. One event per button, so both work at the same time.
+  // Left fire toggles a switch, or holds turbo away from switches; right
+  // mouse remains a turbo-only hold anywhere on the board.
   const onMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
@@ -720,60 +863,74 @@ export default function App() {
     if (isTouchGeneratedMouse(e.nativeEvent)) return
     const action = resolveMouseAction(e.button)
     if (action === 'none') return
-    const p = pointerToBoard(e.clientX, e.clientY)
-    if (!p) return
-    e.preventDefault()
     if (action === 'turbo') {
-      beginMouseTurbo()
+      if (!pointerToBoard(e.clientX, e.clientY)) return
+      e.preventDefault()
+      beginMouseTurbo(2)
       return
     }
+    e.preventDefault()
+    const p = pointerToBoard(e.clientX, e.clientY)
+    if (!p) return
     cursorRef.current = p
-    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    boardCursorVisibleRef.current = false
+    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
+    drawC64PointerOverlay(p, hoverRef.current)
+    const onSwitch = hoverRef.current >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
-      startTurbo: () => beginMouseTurbo(),
+      startTurbo: () => beginMouseTurbo(0),
     })
-  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, drawC64PointerOverlay])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine) return
     const p = pointerToBoard(e.clientX, e.clientY)
-    if (!p) return
+    if (!p) {
+      cursorRef.current = null
+      hoverRef.current = -1
+      boardCursorVisibleRef.current = false
+      drawC64PointerOverlay(null, -1)
+      return
+    }
     hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
-    if (e.pointerType === 'mouse') cursorRef.current = p
-  }, [pointerToBoard])
+    if (e.pointerType === 'mouse') {
+      cursorRef.current = p
+      boardCursorVisibleRef.current = false
+      drawC64PointerOverlay(p, hoverRef.current)
+    }
+  }, [pointerToBoard, drawC64PointerOverlay])
+
+  const onPointerLeave = useCallback(() => {
+    if (isDpadCursorMode()) return
+    cursorRef.current = null
+    hoverRef.current = -1
+    boardCursorVisibleRef.current = false
+    drawC64PointerOverlay(null, -1)
+  }, [isDpadCursorMode, drawC64PointerOverlay])
 
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
     if (!engine) return
-    const c = cursorRef.current ?? { x: engine.level.widthPx / 2, y: engine.level.heightPx / 2 }
-    cursorRef.current = {
-      x: Math.max(0, Math.min(engine.level.widthPx, c.x + dx * 24)),
-      y: Math.max(0, Math.min(engine.level.heightPx, c.y + dy * 24)),
-    }
+    cursorRef.current = snapGridCursor(cursorRef.current ?? gridCellCenter(0, 0, CELL), engine.level.W, engine.level.H, CELL)
+    cursorRef.current = stepGridCursor(cursorRef.current, engine.level.W, engine.level.H, dx, dy, CELL)
+    boardCursorVisibleRef.current = true
     hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
-  }, [])
+    drawC64PointerOverlay(cursorRef.current, hoverRef.current)
+  }, [drawC64PointerOverlay])
 
   const dpadToggle = useCallback(() => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
     if (cursorRef.current) engine.toggleAt(cursorRef.current.x, cursorRef.current.y)
-  }, [])
+    if (cursorRef.current) drawC64PointerOverlay(cursorRef.current, junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y))
+  }, [drawC64PointerOverlay])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
-    // Music and effects are mutually exclusive. Keep the clicked option ON
-    // and atomically turn the other mode OFF.
-    const patch = { ...s }
-    const togglingMasterAudio = patch.audioOn !== undefined
-    if (patch.musicOn === true) patch.sfxOn = false
-    if (patch.sfxOn === true) patch.musicOn = false
-    // AUDIO is a separate master switch. Turning it on must not revive a
-    // previously selected channel; MUSIC or FX requires its own click.
-    if (togglingMasterAudio) {
-      patch.musicOn = false
-      patch.sfxOn = false
-    }
+    // Music and FX are independent channels. The shared resolver handles the
+    // master-output reset and the C64-switch rule without coupling MUSIC to FX.
+    const patch = resolveAudioSettingsPatch(s)
 
     // Commit the controlled checkbox/settings state before calling WebAudio.
     // A browser audio error must not leave the C64 SOUND checkbox stuck ON
@@ -806,7 +963,6 @@ export default function App() {
       } else applyAudio(() => music.stop())
     }
     if (patch.sfxOn === true) {
-      applyAudio(() => music.stop())
       applyAudio(() => music.unlockSfx())
       audioPrefsUnlockedRef.current = true
     } else if (patch.sfxOn === false) {
@@ -893,13 +1049,9 @@ export default function App() {
 
   return (
     <div className={`app appGame ${save.settings.graphicsMode === 'c64' ? 'appGameC64' : 'appGameHd'}`}>
-      {/* WOZZLE HEADER: fixed transparent controls over the board. In HD the
-          logo exits on the left; in C64 the MENU action sits beside settings.
-          Exit and settings stay available for the active run. */}
+      {/* Fixed transparent controls share one order in HD and authentic C64. */}
       <div className="gameTop">
-        <div className="gtLeft">
-          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} title={tx("MENU")} aria-label={tx("MENU")}><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
-        </div>
+        <div className="gtLeft" />
         <div className="gtRight">
           <button
             className="chip"
@@ -915,7 +1067,7 @@ export default function App() {
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
           <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title={tx("RESTART POZIOMU")} aria-label={tx("RESTART POZIOMU")}>↻</button>
-          {save.settings.graphicsMode === 'c64' && <button type="button" className="chip gtMenuExit" onClick={backToMainMenu} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
+          <button type="button" className="chip gtMenuExit" onClick={backToMainMenu} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>
           <button type="button" className="chip" onClick={openSettings} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
           <FsButton inline />
         </div>
@@ -938,18 +1090,24 @@ export default function App() {
       <div className="stage" ref={stageRef}>
           <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
+            style={{ cursor: save.settings.graphicsMode === 'c64' && !save.settings.showDpad && !!engineRef.current && /^[A-L][1-3]$/.test(engineRef.current.level.name) ? 'auto' : 'none' }}
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onMouseDown={onMouseDown}
             onPointerMove={onPointerMove}
+            onPointerLeave={onPointerLeave}
             onPointerUp={endTurbo}
             onPointerCancel={endTurbo}
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
           />
+          <div ref={c64PointerOverlayRef} className="c64PointerOverlay" aria-hidden="true">
+            <span className="c64CursorMark"><i /></span>
+            <span className="c64HoverMark" />
+          </div>
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
-            <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
+            <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} language={save.settings.language} /></div>
           )}
           {hudPhase === 'paused' && (
             <div className="overlay"><div className="panelbox bigmsg"><h1>{tx("PAUZA")}</h1><button className="primary" onClick={() => engineRef.current?.setPhase('running')}>{tx("WRÓĆ DO GRY")}</button></div></div>
@@ -965,7 +1123,7 @@ export default function App() {
                 <p>
                 {run?.bankLetter
                   ? run.levelIdx1 % LEVELS_PER_GAME === 0
-                    ? (save.settings.language === 'pl' ? `BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY` : `BANK ${run.bankLetter} COMPLETE — SCORE WILL BE SAVED`)
+                    ? tx(`BANK ${run.bankLetter} UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY`)
                     : `${tx('Następny poziom w banku')} ${run.bankLetter}: ${levelName(run.levelIdx1 + 1)}`
                   : run && !run.scoring ? `${tx('Powrót do kampanii:')} ${levelName(save.progress.level)}` : run && run.levelIdx1 < LEVEL_COUNT
                     ? run.levelIdx1 % 9 === 0
@@ -974,29 +1132,37 @@ export default function App() {
                     : tx('KAMPANIA UKOŃCZONA!')}
               </p>
                 {run && (run.bankLetter || !run.scoring || run.levelIdx1 < LEVEL_COUNT)
-                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? tx('ZAKOŃCZ BANK →') : tx('DALEJ →')}</button>
+                  ? <button className="primary" onClick={nextLevel}>{tx('NASTĘPNY POZIOM')}</button>
                   : <button className="primary" onClick={backToMenu}>{tx("DO MENU")}</button>}
-                {' '}<button onClick={retryLevel}>{tx("POWTÓRZ")}</button>
               </div>
             </div>
           )}
           {gameOver && (
             <div className="overlay">
               <div className="panelbox bigmsg">
-                <h1>{gameOver.bankLetter && gameOver.win ? `BANK ${gameOver.bankLetter} ${save.settings.language === 'pl' ? 'UKOŃCZONY!' : 'COMPLETE!'}` : gameOver.win ? tx('KAMPANIA UKOŃCZONA!') : gameOver.newHigh ? tx('NOWY REKORD!') : tx('KONIEC GRY')}</h1>
+                <h1>{gameOver.bankLetter && gameOver.win ? tx(`BANK ${gameOver.bankLetter} UKOŃCZONY!`) : gameOver.win ? tx('KAMPANIA UKOŃCZONA!') : gameOver.newHigh ? tx('NOWY REKORD!') : tx('KONIEC GRY')}</h1>
                 <div className="score">{gameOver.score}</div>
                 <p>{gameOver.bankLetter
-                  ? gameOver.win ? `${tx('Bank ukończony.').replace('Bank', `Bank ${gameOver.bankLetter}`)}` : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
+                  ? gameOver.win ? tx(`Bank ${gameOver.bankLetter} ukończony.`) : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')
                   : gameOver.win ? tx('Kampania ukończona — 108/108!') : engineRef.current?.overCause === 'crashes' ? tx('Licznik kolizji spadł do zera.') : tx('Czas minął.')}</p>
                 {gameOver.scoredRun ? (
-                  <p>{gameOver.bankLetter ? `Bank ${gameOver.bankLetter} —` : tx('Zapisano na liście:')} <b>{gameOver.savedNick}</b> — {gameOver.score}</p>
+                  <p>{tx('Zapisano na liście:')} {gameOver.bankLetter ? `${tx('Bank')} ${gameOver.bankLetter} — ` : ''}<b>{gameOver.savedNick}</b> — {gameOver.score}</p>
+                ) : gameOver.bankLetter ? (
+                  <p>{tx('Wynik nie zmieścił się na liście hi-score.')}</p>
                 ) : (
                   <p>{tx("Trening — bez listy wyników.")}</p>
                 )}
-                {gameOver.scoredRun ? (
+                {gameOver.bankLetter && gameOver.win ? (
                   <>
-                    <button className="primary" onClick={restartRun}>{gameOver.bankLetter ? `${tx('KONTYNUUJ BANK')} ${gameOver.bankLetter}` : tx('OD NOWA')}</button>
-                    {' '}<button onClick={backToMenu}>{gameOver.bankLetter ? tx('WYBÓR BANKU') : 'MENU'}</button>
+                    {gameOver.bankLetter !== 'L' && <button className="primary" onClick={continueNextBank}>{tx('NASTĘPNA PULA')}</button>}
+                    {' '}<button onClick={backToMenu}>{tx('DO MENU')}</button>
+                  </>
+                ) : !gameOver.win ? (
+                  <button className="primary" onClick={gameOver.bankLetter ? restartRun : retryLevel}>{tx('JESZCZE RAZ')}</button>
+                ) : gameOver.scoredRun ? (
+                  <>
+                    <button className="primary" onClick={restartRun}>{tx('OD NOWA')}</button>
+                    {' '}<button onClick={backToMenu}>{tx('DO MENU')}</button>
                   </>
                 ) : (
                   <>

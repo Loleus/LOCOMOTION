@@ -2,19 +2,24 @@
 // Inspired by reference CRT post-processing (scanlines synced to native C64 200-line pixel grid,
 // beam-width bloom, staggered rectangular RGB slot mask, horizontal phosphor halation & bezel vignette).
 // Runs strictly on-demand on Phaser's POST_RENDER (0% GPU/CPU when idle, <0.3ms per active frame).
+import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, paletteUniformData, type C64CrtPalette } from './crtPalette'
+import { perfStart, perfEnd } from '../perfProbe'
 
 export interface CrtShaderParams {
   enabled: boolean;
+  /** Keep CRT glass effects independently switchable from palette remapping. */
+  effectsEnabled?: boolean;
   /** Gamma-aware edge smoothing in the existing CRT render pass. */
   antialiasing?: boolean;
   colorMode?: 'color' | 'bw' | 'mono';
+  palette?: C64CrtPalette;
   /**
    * Raster width multiplier relative to 1 native C64 pixel line (0.5 .. 2.5, default 1.4).
    * At 1.0x on a 900-1000px display, each C64 pixel line (~4.5-5.0px) gets one crisp CRT scanline
    * with zero moire interference.
    */
   rasterWidth: number;
-  /** Overall CRT raster & phosphor intensity (0.0 .. 1.0, default 0.70) */
+  /** Overall CRT raster & phosphor intensity (0.0 .. 1.0, default 0.75) */
   intensity: number;
   /** Current CSS-pixel height of 1 native C64 pixel (computed by WozzleScene layout) */
   c64PixelSize?: number;
@@ -54,6 +59,19 @@ void main() {
 }
 `;
 
+const CURRENT_PALETTE_MATCHES = CURRENT_C64_PALETTE.map((hex, index) => {
+  const component = (shift: number) => (((hex >>> shift) & 0xff) / 255).toFixed(8)
+  return `  {
+    vec3 delta = color - vec3(${component(16)}, ${component(8)}, ${component(0)});
+    float paletteDistance = dot(delta, delta);
+    if (paletteDistance < 0.000001) return u_targetPalette[${index}];
+    if (paletteDistance < bestDistance) {
+      bestDistance = paletteDistance;
+      mapped = u_targetPalette[${index}];
+    }
+  }`
+}).join('\n')
+
 const FRAGMENT_SHADER_SRC = `
 precision mediump float;
 
@@ -63,6 +81,7 @@ uniform vec2 u_sourceResolution;
 uniform float u_scanPitchPx;
 uniform float u_originYPx;
 uniform float u_intensity;
+uniform float u_effectsEnabled;
 uniform float u_colorMode;
 uniform float u_antialiasing;
 uniform vec2 u_aaStep;
@@ -74,8 +93,18 @@ uniform float u_maskStrength;
 uniform float u_halationStrength;
 uniform float u_vignetteStrength;
 uniform float u_brightnessGain;
+uniform vec3 u_targetPalette[16];
+uniform float u_paletteEnabled;
 
 varying vec2 v_uv;
+
+vec3 mapC64Palette(vec3 color) {
+  if (u_paletteEnabled < 0.5) return color;
+  float bestDistance = 0.002;
+  vec3 mapped = color;
+  ${CURRENT_PALETTE_MATCHES}
+  return mapped;
+}
 
 vec2 applyCurvature(vec2 uv, float amount) {
   vec2 centered = uv * 2.0 - 1.0;
@@ -88,7 +117,7 @@ void main() {
   // Flip Y: HTML canvas origin is top-left while WebGL texture origin is bottom-left
   vec2 screenUv = vec2(v_uv.x, 1.0 - v_uv.y);
 
-  float k = clamp(u_intensity, 0.0, 1.0);
+  float k = clamp(u_intensity, 0.0, 1.0) * u_effectsEnabled;
   vec2 uv = applyCurvature(screenUv, u_curvature * k);
 
   // Clean dark CRT bezel outside curved glass
@@ -101,19 +130,19 @@ void main() {
   float pitch = max(2.0, u_scanPitchPx);
 
   // Crisp center pixel + 5-tap horizontal phosphor halation (warm 1084S glow)
-  vec3 c0 = texture2D(u_tex, uv).rgb;
-  vec3 cL1 = texture2D(u_tex, vec2(max(0.0, uv.x - texel.x * 1.25), uv.y)).rgb;
-  vec3 cR1 = texture2D(u_tex, vec2(min(1.0, uv.x + texel.x * 1.25), uv.y)).rgb;
-  vec3 cL2 = texture2D(u_tex, vec2(max(0.0, uv.x - texel.x * 2.60), uv.y)).rgb;
-  vec3 cR2 = texture2D(u_tex, vec2(min(1.0, uv.x + texel.x * 2.60), uv.y)).rgb;
+  vec3 c0 = mapC64Palette(texture2D(u_tex, uv).rgb);
+  vec3 cL1 = mapC64Palette(texture2D(u_tex, vec2(max(0.0, uv.x - texel.x * 1.25), uv.y)).rgb);
+  vec3 cR1 = mapC64Palette(texture2D(u_tex, vec2(min(1.0, uv.x + texel.x * 1.25), uv.y)).rgb);
+  vec3 cL2 = mapC64Palette(texture2D(u_tex, vec2(max(0.0, uv.x - texel.x * 2.60), uv.y)).rgb);
+  vec3 cR2 = mapC64Palette(texture2D(u_tex, vec2(min(1.0, uv.x + texel.x * 2.60), uv.y)).rgb);
   vec3 glow = c0 * 0.44 + (cL1 + cR1) * 0.20 + (cL2 + cR2) * 0.08;
   // Smooth source edges before scanlines/mask, never blur the glass pattern.
   // Uniform branch costs no extra texture reads while AA is disabled.
   if (u_antialiasing > 0.5) {
-    vec3 a = texture2D(u_tex, clamp(uv + vec2(u_aaStep.x, u_aaStep.y), 0.0, 1.0)).rgb;
-    vec3 b = texture2D(u_tex, clamp(uv + vec2(-u_aaStep.x, u_aaStep.y), 0.0, 1.0)).rgb;
-    vec3 c = texture2D(u_tex, clamp(uv + vec2(u_aaStep.x, -u_aaStep.y), 0.0, 1.0)).rgb;
-    vec3 d = texture2D(u_tex, clamp(uv - u_aaStep, 0.0, 1.0)).rgb;
+    vec3 a = mapC64Palette(texture2D(u_tex, clamp(uv + vec2(u_aaStep.x, u_aaStep.y), 0.0, 1.0)).rgb);
+    vec3 b = mapC64Palette(texture2D(u_tex, clamp(uv + vec2(-u_aaStep.x, u_aaStep.y), 0.0, 1.0)).rgb);
+    vec3 c = mapC64Palette(texture2D(u_tex, clamp(uv + vec2(u_aaStep.x, -u_aaStep.y), 0.0, 1.0)).rgb);
+    vec3 d = mapC64Palette(texture2D(u_tex, clamp(uv - u_aaStep, 0.0, 1.0)).rgb);
     vec3 lo = min(c0, min(min(a, b), min(c, d)));
     vec3 hi = max(c0, max(max(a, b), max(c, d)));
     float edge = smoothstep(0.04, 0.22, max(max(hi.r - lo.r, hi.g - lo.g), hi.b - lo.b));
@@ -215,7 +244,10 @@ export class WozzleCrtOverlay {
     scanPitchPx: WebGLUniformLocation | null;
     originYPx: WebGLUniformLocation | null;
     intensity: WebGLUniformLocation | null;
+    effectsEnabled: WebGLUniformLocation | null;
     colorMode: WebGLUniformLocation | null;
+    targetPalette: WebGLUniformLocation | null;
+    paletteEnabled: WebGLUniformLocation | null;
     antialiasing: WebGLUniformLocation | null;
     aaStep: WebGLUniformLocation | null;
     curvature: WebGLUniformLocation | null;
@@ -245,8 +277,10 @@ export class WozzleCrtOverlay {
     this.sourceCanvas = sourceCanvas;
     this.params = {
       enabled: initialParams.enabled,
+      effectsEnabled: initialParams.effectsEnabled ?? initialParams.enabled,
       antialiasing: initialParams.antialiasing ?? false,
       colorMode: initialParams.colorMode ?? 'color',
+      palette: initialParams.palette ?? 'current',
       rasterWidth: Math.max(0.5, Math.min(2.5, initialParams.rasterWidth)),
       intensity: Math.max(0, Math.min(1, initialParams.intensity)),
       c64PixelSize: Math.max(2, initialParams.c64PixelSize ?? 4.5),
@@ -261,6 +295,23 @@ export class WozzleCrtOverlay {
     if (!this.initWebGL()) {
       this.initCssFallback();
     }
+    this.applyVisibility();
+  }
+
+  /** Move the persistent GL overlay to a newly mounted game/menu canvas. This
+   * avoids recompiling/linking the CRT program on every screen transition. */
+  public retarget(host: HTMLElement, sourceCanvas: HTMLCanvasElement): void {
+    if (this.host === host && this.sourceCanvas === sourceCanvas) return;
+    this.sourceCanvas.style.filter = '';
+    this.host = host;
+    this.sourceCanvas = sourceCanvas;
+    if (window.getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    if (this.glCanvas && this.glCanvas.parentElement !== host) host.appendChild(this.glCanvas);
+    if (this.cssFallbackEl && this.cssFallbackEl.parentElement !== host) host.appendChild(this.cssFallbackEl);
+    this.lastW = 0;
+    this.lastH = 0;
+    this.lastSourceW = 0;
+    this.lastSourceH = 0;
     this.applyVisibility();
   }
 
@@ -337,7 +388,10 @@ export class WozzleCrtOverlay {
       scanPitchPx: gl.getUniformLocation(program, 'u_scanPitchPx'),
       originYPx: gl.getUniformLocation(program, 'u_originYPx'),
       intensity: gl.getUniformLocation(program, 'u_intensity'),
+      effectsEnabled: gl.getUniformLocation(program, 'u_effectsEnabled'),
       colorMode: gl.getUniformLocation(program, 'u_colorMode'),
+      targetPalette: gl.getUniformLocation(program, 'u_targetPalette[0]'),
+      paletteEnabled: gl.getUniformLocation(program, 'u_paletteEnabled'),
       antialiasing: gl.getUniformLocation(program, 'u_antialiasing'),
       aaStep: gl.getUniformLocation(program, 'u_aaStep'),
       curvature: gl.getUniformLocation(program, 'u_curvature'),
@@ -376,7 +430,16 @@ export class WozzleCrtOverlay {
     this.texture = texture;
     this.buffer = buffer;
     this.host.appendChild(canvas);
+    this.uploadPaletteUniforms();
     return true;
+  }
+
+  private uploadPaletteUniforms(): void {
+    if (!this.gl || !this.program || !this.uniforms) return;
+    this.gl.useProgram(this.program);
+    this.gl.uniform3fv(this.uniforms.targetPalette, paletteUniformData(C64_CRT_PALETTES[this.params.palette]));
+    this.gl.uniform1f(this.uniforms.paletteEnabled,
+      this.params.palette !== 'current' && this.params.colorMode === 'color' ? 1 : 0);
   }
 
   private initCssFallback(): void {
@@ -410,7 +473,9 @@ export class WozzleCrtOverlay {
   }
 
   private applyVisibility(): void {
-    const active = this.params.enabled && (this.params.intensity > 0.005 || this.params.colorMode !== 'color');
+    const crtActive = this.params.effectsEnabled && (this.params.intensity > 0.005 || this.params.colorMode !== 'color');
+    const paletteActive = this.params.palette !== 'current' && this.params.colorMode === 'color';
+    const active = this.params.enabled && (crtActive || paletteActive);
     // Browser-composited fallback only; never read pixels on the CPU.
     this.sourceCanvas.style.filter = !this.gl && this.params.enabled
       ? (this.params.colorMode === 'bw' ? 'grayscale(1)' : this.params.colorMode === 'mono'
@@ -426,28 +491,35 @@ export class WozzleCrtOverlay {
   }
 
   public updateParams(next: Partial<CrtShaderParams>): void {
+    const paletteChanged = next.palette !== undefined && next.palette !== this.params.palette;
+    const colorModeChanged = next.colorMode !== undefined && next.colorMode !== this.params.colorMode;
     this.params = {
       enabled: next.enabled ?? this.params.enabled,
+      effectsEnabled: next.effectsEnabled ?? this.params.effectsEnabled,
       antialiasing: next.antialiasing ?? this.params.antialiasing,
       colorMode: next.colorMode ?? this.params.colorMode,
+      palette: next.palette ?? this.params.palette,
       rasterWidth: Math.max(0.5, Math.min(2.5, next.rasterWidth ?? this.params.rasterWidth)),
       intensity: Math.max(0, Math.min(1, next.intensity ?? this.params.intensity)),
       c64PixelSize: Math.max(2, next.c64PixelSize ?? this.params.c64PixelSize),
       c64OriginY: next.c64OriginY ?? this.params.c64OriginY,
     };
+    if (paletteChanged || colorModeChanged) this.uploadPaletteUniforms();
     this.applyVisibility();
     if (this.gl && this.texture) {
       this.gl.bindTexture(this.gl.TEXTURE_2D, this.texture);
       this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER,
         this.params.antialiasing ? this.gl.LINEAR : this.gl.NEAREST);
     }
-    if (this.params.enabled && (this.params.intensity > 0.005 || this.params.colorMode !== 'color')) {
-      this.render();
-    }
+    const crtActive = this.params.effectsEnabled && (this.params.intensity > 0.005 || this.params.colorMode !== 'color');
+    const paletteActive = this.params.palette !== 'current' && this.params.colorMode === 'color';
+    if (this.params.enabled && (crtActive || paletteActive)) this.render();
   }
 
   public render(): void {
-    if (this.destroyed || !this.params.enabled || (this.params.intensity <= 0.005 && this.params.colorMode === 'color')) return;
+    const crtActive = this.params.effectsEnabled && (this.params.intensity > 0.005 || this.params.colorMode !== 'color');
+    const paletteActive = this.params.palette !== 'current' && this.params.colorMode === 'color';
+    if (this.destroyed || !this.params.enabled || (!crtActive && !paletteActive)) return;
     if (!this.gl || !this.glCanvas || !this.uniforms || !this.texture) return;
 
     const srcW = this.sourceCanvas.width;
@@ -491,9 +563,10 @@ export class WozzleCrtOverlay {
     // Radius in CSS pixels: visible edge coverage independent of DPR/source size.
     const aaRadius = Math.max(0.75, Math.min(1.5, this.params.c64PixelSize * 0.35));
     gl.uniform2f(this.uniforms.aaStep, aaRadius * dpr / outW, aaRadius * dpr / outH);
-    gl.uniform1f(this.uniforms.antialiasing, this.params.antialiasing ? 1 : 0);
+    gl.uniform1f(this.uniforms.antialiasing, this.params.effectsEnabled && this.params.antialiasing ? 1 : 0);
     gl.uniform1f(this.uniforms.intensity, this.params.intensity);
-    gl.uniform1f(this.uniforms.colorMode, this.params.colorMode === 'bw' ? 1 : this.params.colorMode === 'mono' ? 2 : 0);
+    gl.uniform1f(this.uniforms.effectsEnabled, this.params.effectsEnabled ? 1 : 0);
+    gl.uniform1f(this.uniforms.colorMode, !this.params.effectsEnabled ? 0 : this.params.colorMode === 'bw' ? 1 : this.params.colorMode === 'mono' ? 2 : 0);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -526,9 +599,13 @@ export class WozzleCrtOverlay {
 
 type CachedCrtInstance = {
   effect: WozzleCrtOverlay
+  canvas: HTMLCanvasElement
+  host: HTMLElement
   enabled: boolean
+  effectsEnabled: boolean
   antialiasing: boolean
   colorMode: 'color' | 'bw' | 'mono'
+  palette: C64CrtPalette
   rasterWidth: number
   intensity: number
   c64PixelSize: number
@@ -538,27 +615,44 @@ type CachedCrtInstance = {
   viewportWidth: number
   viewportHeight: number
 }
-const crtInstances = new WeakMap<HTMLCanvasElement, CachedCrtInstance>()
+// Menu and gameplay replace their source canvas when the screen changes. Keep
+// one shader program/context and move its output canvas to the active host.
+let crtEffect: WozzleCrtOverlay | null = null
+let crtTarget: HTMLCanvasElement | null = null
+let crtInstance: CachedCrtInstance | null = null
 
-/** Apply the same CRT pass to an existing C64 source canvas, reusing its GL context. */
+/** Apply CRT/palette processing while retaining one WebGL program across
+ *  menu/game canvas swaps. Inactive HD passes do not allocate WebGL at all. */
 export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams): void {
   const host = canvas.parentElement
   if (!host) return
-  let instance = crtInstances.get(canvas)
   const sourceClientWidth = canvas.clientWidth
   const sourceClientHeight = canvas.clientHeight
   const viewportWidth = window.innerWidth
   const viewportHeight = window.innerHeight
-  const measureLayout = !instance ||
-    (params.c64PixelSize === undefined && sourceClientHeight !== instance.sourceClientHeight) ||
+  const effectsEnabled = params.effectsEnabled ?? params.enabled
+  const antialiasing = params.antialiasing ?? false
+  const colorMode = params.colorMode ?? 'color'
+  const palette = params.palette ?? 'current'
+  const wantsPass = params.enabled && (
+    (effectsEnabled && (params.intensity > 0.005 || colorMode !== 'color')) ||
+    (palette !== 'current' && colorMode === 'color')
+  )
+  // ROBOT HD passes current colors with effects disabled. Do not compile a
+  // hidden WebGL shader for a pass that has no visible effect.
+  if (!crtEffect && !wantsPass) return
+
+  const targetChanged = crtTarget !== canvas || crtInstance?.host !== host
+  const measureLayout = targetChanged || !crtInstance ||
+    (params.c64PixelSize === undefined && sourceClientHeight !== crtInstance.sourceClientHeight) ||
     (params.c64OriginY === undefined && (
-      sourceClientWidth !== instance.sourceClientWidth ||
-      sourceClientHeight !== instance.sourceClientHeight ||
-      viewportWidth !== instance.viewportWidth ||
-      viewportHeight !== instance.viewportHeight
+      sourceClientWidth !== crtInstance.sourceClientWidth ||
+      sourceClientHeight !== crtInstance.sourceClientHeight ||
+      viewportWidth !== crtInstance.viewportWidth ||
+      viewportHeight !== crtInstance.viewportHeight
     ))
-  let measuredTop = instance?.c64OriginY ?? 0
-  let measuredPixelSize = instance?.c64PixelSize ?? 0
+  let measuredTop = crtInstance?.c64OriginY ?? 0
+  let measuredPixelSize = crtInstance?.c64PixelSize ?? 0
   if (measureLayout) {
     const bounds = canvas.getBoundingClientRect()
     measuredTop = bounds.top
@@ -566,56 +660,53 @@ export function renderC64Crt(canvas: HTMLCanvasElement, params: CrtShaderParams)
   }
   const c64PixelSize = params.c64PixelSize ?? measuredPixelSize
   const c64OriginY = params.c64OriginY ?? measuredTop
-  const antialiasing = params.antialiasing ?? false
-  const colorMode = params.colorMode ?? 'color'
-  if (!instance) {
-    const resolved = { ...params, antialiasing, colorMode, c64PixelSize, c64OriginY }
-    const effect = new WozzleCrtOverlay(host, canvas, resolved)
-    instance = {
-      effect,
-      enabled: params.enabled,
-      antialiasing,
-      colorMode,
-      rasterWidth: params.rasterWidth,
-      intensity: params.intensity,
-      c64PixelSize,
-      c64OriginY,
-      sourceClientWidth,
-      sourceClientHeight,
-      viewportWidth,
-      viewportHeight,
-    }
-    crtInstances.set(canvas, instance)
-  } else {
-    const changed = instance.enabled !== params.enabled ||
-      instance.antialiasing !== antialiasing ||
-      instance.colorMode !== colorMode ||
-      instance.rasterWidth !== params.rasterWidth ||
-      instance.intensity !== params.intensity ||
-      instance.c64PixelSize !== c64PixelSize ||
-      instance.c64OriginY !== c64OriginY
-    if (changed) {
-      instance.effect.updateParams({
-        enabled: params.enabled,
-        antialiasing,
-        colorMode,
-        rasterWidth: params.rasterWidth,
-        intensity: params.intensity,
-        c64PixelSize,
-        c64OriginY,
-      })
-      instance.enabled = params.enabled
-      instance.antialiasing = antialiasing
-      instance.colorMode = colorMode
-      instance.rasterWidth = params.rasterWidth
-      instance.intensity = params.intensity
-      instance.c64PixelSize = c64PixelSize
-      instance.c64OriginY = c64OriginY
-    }
-    instance.sourceClientWidth = sourceClientWidth
-    instance.sourceClientHeight = sourceClientHeight
-    instance.viewportWidth = viewportWidth
-    instance.viewportHeight = viewportHeight
+  const resolved = {
+    ...params,
+    effectsEnabled,
+    antialiasing,
+    colorMode,
+    palette,
+    c64PixelSize,
+    c64OriginY,
   }
-  instance.effect.render()
+
+  if (!crtEffect) {
+    const shaderStartedAt = perfStart()
+    crtEffect = new WozzleCrtOverlay(host, canvas, resolved)
+    perfEnd('crt.initialize', shaderStartedAt, `canvas=${canvas.className}, palette=${palette}`)
+  } else if (targetChanged) {
+    crtEffect.retarget(host, canvas)
+  }
+  crtTarget = canvas
+
+  const changed = targetChanged || !crtInstance ||
+    crtInstance.enabled !== params.enabled ||
+    crtInstance.effectsEnabled !== effectsEnabled ||
+    crtInstance.antialiasing !== antialiasing ||
+    crtInstance.colorMode !== colorMode ||
+    crtInstance.palette !== palette ||
+    crtInstance.rasterWidth !== params.rasterWidth ||
+    crtInstance.intensity !== params.intensity ||
+    crtInstance.c64PixelSize !== c64PixelSize ||
+    crtInstance.c64OriginY !== c64OriginY
+  if (changed && crtInstance) crtEffect.updateParams(resolved)
+  crtInstance = {
+    effect: crtEffect,
+    canvas,
+    host,
+    enabled: params.enabled,
+    effectsEnabled,
+    antialiasing,
+    colorMode,
+    palette,
+    rasterWidth: params.rasterWidth,
+    intensity: params.intensity,
+    c64PixelSize,
+    c64OriginY,
+    sourceClientWidth,
+    sourceClientHeight,
+    viewportWidth,
+    viewportHeight,
+  }
+  crtEffect.render()
 }

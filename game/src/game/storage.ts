@@ -1,3 +1,5 @@
+import type { C64CrtPalette } from './render/crtPalette'
+
 export interface Settings {
   language: 'pl' | 'en'
   musicOn: boolean
@@ -10,11 +12,13 @@ export interface Settings {
   trainerTime: boolean // TRAINER: timer frozen
   trainerNoCollisions: boolean // TRAINER: trains cannot crash
   graphicsMode: 'hd' | 'c64'
+  smoothC64Mouse: boolean
   crtEnabled: boolean
   crtAntialiasing: boolean
   crtRasterWidth: number
   crtIntensity: number
   crtColorMode: 'color' | 'bw' | 'mono'
+  crtPalette: C64CrtPalette
 }
 
 export interface ScoreEntry {
@@ -59,7 +63,7 @@ export interface CustomBoardParams {
 }
 
 export const CRT_MODE_DEFAULTS = {
-  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7 },
+  color: { crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75 },
   bw: { crtAntialiasing: true, crtRasterWidth: 1.9, crtIntensity: 0.95 },
   mono: { crtAntialiasing: false, crtRasterWidth: 1, crtIntensity: 0.45 },
 } as const
@@ -84,9 +88,11 @@ export interface CustomBoard {
 }
 
 export interface SaveData {
+  /** One-time defaults migration for the smooth C64 mouse setting. */
+  cursorDefaultsVersion?: number
   playerName: string // currently selected profile name
   players: PlayerProfile[] // each player owns independent per-bank resume data
-  activeBankLock: ActiveBankLock | null // nick stays fixed until that bank is completed
+  activeBankLock: ActiveBankLock | null // current bank run, retargeted when a player starts another bank
   settings: Settings
   maxLevel: number // highest unlocked level (1-based)
   progress: Progress // campaign frontier (level + carried score)
@@ -105,10 +111,11 @@ export interface SaveData {
 const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
+  cursorDefaultsVersion: 1,
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.7, crtColorMode: 'color' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', smoothC64Mouse: true, crtEnabled: true, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75, crtColorMode: 'color', crtPalette: 'current' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -168,6 +175,7 @@ export function loadSave(): SaveData {
       players.push(active)
     }
     return {
+      cursorDefaultsVersion: 1,
       // Preserve selected sound modes and graphics across reloads. The session
       // loader below keeps the master audio output off until a user enables it.
       settings: {
@@ -175,15 +183,19 @@ export function loadSave(): SaveData {
         ...storedSettings,
         language: src.settings?.language === 'en' ? 'en' : 'pl',
         graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
+        smoothC64Mouse: (src.cursorDefaultsVersion ?? 0) >= 1
+          ? src.settings?.smoothC64Mouse !== false
+          : true,
         crtColorMode: src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono' ? src.settings.crtColorMode : 'color',
+        crtPalette: src.settings?.crtPalette === 'pepto' || src.settings?.crtPalette === 'colodore' || src.settings?.crtPalette === 'vice'
+          ? src.settings.crtPalette : 'current',
         crtEnabled: src.settings?.crtEnabled !== false,
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),
-        crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.7),
-        // A saved profile can contain both legacy toggles. Prefer music on
-        // migration so the two audio modes are never active together.
+        crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.75),
+        // Music and effects are independent channels and may be enabled together.
         musicOn: src.settings?.musicOn === true,
-        sfxOn: src.settings?.musicOn === true ? false : src.settings?.sfxOn === true,
+        sfxOn: src.settings?.sfxOn === true,
         audioOn: src.settings?.audioOn === undefined
           ? src.settings?.musicOn === true || src.settings?.sfxOn === true
           : src.settings.audioOn === true,
@@ -227,8 +239,6 @@ export function loadSessionSave(): SaveData {
   return { ...data, settings: { ...data.settings, audioOn: false, musicOn: false, sfxOn: false } }
 }
 
-/** valid entries only (positive score), ONE best entry per nick — the old
- *  retry-exploit spammed duplicates/junk; the list stays clean */
 function sanitizeBankLetter(value: unknown): string | null {
   return typeof value === 'string' && /^[A-X]$/.test(value) ? value : null
 }
@@ -299,9 +309,10 @@ function syncActivePlayer(data: SaveData): void {
 
 export function selectPlayer(data: SaveData, name: string): SaveData {
   const normalized = normalizePlayerName(name)
-  if (data.activeBankLock && normalized !== data.activeBankLock.playerName) return data
   const selected = data.players.find((player) => player.name === normalized)
   if (!selected) return data
+  syncActivePlayer(data)
+  if (normalized !== data.playerName) data.activeBankLock = null
   data.playerName = selected.name
   data.bankProgress = structuredClone(selected.bankProgress)
   data.bankUnlocked = structuredClone(selected.bankUnlocked)
@@ -311,10 +322,17 @@ export function selectPlayer(data: SaveData, name: string): SaveData {
 
 export function addPlayer(data: SaveData, name: string): SaveData {
   const normalized = normalizePlayerName(name)
-  if (!normalized || (data.activeBankLock && normalized !== data.activeBankLock.playerName)) return data
+  if (!normalized) return data
   const existing = data.players.find((player) => player.name === normalized)
   if (existing) return selectPlayer(data, normalized)
   syncActivePlayer(data)
+  // PLAYER is only a starter placeholder. Replace it with the first real nick
+  // while it has no bank progress, instead of keeping a phantom profile forever.
+  const placeholder = data.players.find((player) => player.name === 'PLAYER')
+  if (normalized !== 'PLAYER' && placeholder &&
+      Object.keys(placeholder.bankProgress).length === 0 && Object.keys(placeholder.bankUnlocked).length === 0) {
+    data.players = data.players.filter((player) => player !== placeholder)
+  }
   const profile: PlayerProfile = { name: normalized, bankProgress: {}, bankUnlocked: {} }
   data.players = [...data.players, profile]
   return selectPlayer(data, normalized)
@@ -323,7 +341,7 @@ export function addPlayer(data: SaveData, name: string): SaveData {
 /** Last stage and carried points to restore after a reload or game-over. */
 export function lockBankPlayer(data: SaveData, bank: string): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
-  if (!data.activeBankLock) data.activeBankLock = { playerName: data.playerName, bank }
+  data.activeBankLock = { playerName: data.playerName, bank }
   persist(data)
   return data
 }
@@ -340,16 +358,17 @@ export function checkpointBankProgress(data: SaveData, bank: string, localLevel:
   return data
 }
 
+/** Preserve each positive-score run as its own row, even when nicknames
+ *  repeat; order by score and retain only the top ten entries. */
 function sanitizeScores(raw: unknown): ScoreEntry[] {
   if (!Array.isArray(raw)) return []
-  const byName = new Map<string, ScoreEntry>()
+  const entries: ScoreEntry[] = []
   for (const e of raw as ScoreEntry[]) {
     if (!e || typeof e.score !== 'number' || e.score <= 0) continue
     const name = String(e.name ?? '').slice(0, 12)
-    const prev = byName.get(name)
-    if (!prev || e.score > prev.score) byName.set(name, { ...e, name })
+    entries.push({ ...e, name })
   }
-  return [...byName.values()].sort((a, b) => b.score - a.score).slice(0, 10)
+  return entries.sort((a, b) => b.score - a.score).slice(0, 10)
 }
 
 function sanitizeScoresByBank(raw: unknown): Record<string, ScoreEntry[]> {
@@ -451,19 +470,10 @@ export function submitScore(data: SaveData, score: number, level: number, name: 
     persist(data)
     return data
   }
-  // the nick comes from the MENU field (default Player): ONE best entry per
-  // nick — a beaten record REPLACES the old one, never appends junk
+  // Every scored run gets its own immutable row. A player may occupy multiple
+  // places in the top ten with the same nick; later runs never rewrite a row.
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-  const existing = data.scores.find((e) => e.name === nick)
-  if (existing) {
-    if (score > existing.score) {
-      existing.score = score
-      existing.level = level
-      existing.date = Date.now()
-    }
-  } else {
-    data.scores.push({ score, level, date: Date.now(), name: nick })
-  }
+  data.scores.push({ score, level, date: Date.now(), name: nick })
   data.scores.sort((a, b) => b.score - a.score)
   data.scores = data.scores.slice(0, 10)
   persist(data)
@@ -482,16 +492,7 @@ export function submitBankScore(
   }
   const entries = data.scoresByBank[bank] ?? []
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-  const existing = entries.find((entry) => entry.name === nick)
-  if (existing) {
-    if (score > existing.score) {
-      existing.score = score
-      existing.level = level
-      existing.date = Date.now()
-    }
-  } else {
-    entries.push({ score, level, date: Date.now(), name: nick })
-  }
+  entries.push({ score, level, date: Date.now(), name: nick })
   entries.sort((a, b) => b.score - a.score)
   data.scoresByBank[bank] = entries.slice(0, 10)
   persist(data)
@@ -508,14 +509,7 @@ export function submitOwnBankScore(data: SaveData, bank: string, score: number, 
   }
   const entries = data.ownScoresByBank[bank] ?? []
   const nick = (name.trim() || 'GRACZ').toUpperCase().slice(0, 12)
-  const existing = entries.find((entry) => entry.name === nick)
-  if (existing) {
-    if (score > existing.score) {
-      existing.score = score
-      existing.level = level
-      existing.date = Date.now()
-    }
-  } else entries.push({ score, level, date: Date.now(), name: nick })
+  entries.push({ score, level, date: Date.now(), name: nick })
   entries.sort((a, b) => b.score - a.score)
   data.ownScoresByBank[bank] = entries.slice(0, 10)
   persist(data)
@@ -533,6 +527,12 @@ export function recordBankProgress(data: SaveData, bank: string, localLevel: num
     score: Math.max(0, Math.floor(score)),
   }
   if (cleared >= 9) data.bankUnlocked[bank] = true
+  persist(data)
+  return data
+}
+
+export function unlockBankPlayer(data: SaveData): SaveData {
+  data.activeBankLock = null
   persist(data)
   return data
 }

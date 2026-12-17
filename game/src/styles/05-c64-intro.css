@@ -48,7 +48,7 @@
   padding: 0 3px;
   border: 1px solid #c65a11;
   border-radius: 6px;
-  background: rgba(255, 227, 191, 0.94);
+  background: var(--panel);
   color: #6d1703;
   font: 700 9px/1 var(--mono, monospace);
   letter-spacing: 0.02em;
@@ -109,6 +109,49 @@
   line-height: 0;
   isolation: isolate;
 }
+.c64PointerOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  pointer-events: none;
+}
+.c64CursorMark,
+.c64HoverMark {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.c64CursorMark {
+  min-width: 6px;
+  min-height: 6px;
+}
+.c64CursorMark::before,
+.c64CursorMark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(255,255,255,.75);
+  transform: translate(-50%, -50%);
+}
+.c64CursorMark::before { width: 100%; height: var(--line-y, 1px); }
+.c64CursorMark::after { width: var(--line-x, 1px); height: 100%; }
+.c64CursorMark i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62.5%;
+  height: 62.5%;
+  border: var(--line-x, 1px) solid rgba(255,255,255,.75);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.c64HoverMark {
+  border: 2px solid rgba(255,211,77,.9);
+  border-radius: 50%;
+}
 
 /* Warm settings-window colors; no extra divider above ANTIALIASING. */
 .crtSettingToggle,
@@ -121,7 +164,7 @@
   font: 11px/1.3 var(--mono, monospace);
   letter-spacing: .06em;
 }
-.crtSettingToggle { margin: 0; padding: 0; }
+.crtSettingToggle { margin: 0; padding: 0; font: 14px/1.3 var(--mono, monospace); }
 .crtSettingToggle input { accent-color: #c65a11; width: 17px; height: 17px; }
 .crtSettingsPanel {
   display: grid;
@@ -132,10 +175,25 @@
 }
 .crtRangeSetting { display: grid; gap: 5px; }
 .crtRangeSetting span { display: flex; justify-content: space-between; }
-.crtRangeSetting b { color: #c65a11; }
+.crtRangeSetting b { color: #cbcbcb; }
 .crtRangeSetting input { width: 100%; accent-color: #c65a11; }
 .crtColorModes { gap: 4px; }
 .crtColorModes .wbtn { min-width: 0; padding-inline: 3px; font-size: 11px; }
+.crtPaletteModes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.crtPaletteModes .wbtn {
+  min-width: 0;
+  padding-inline: 3px;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.crtPaletteCheck { width: 10px; flex: 0 0 10px; }
 
 .graphicsSettingsGroup .crtSettingsPanel {
   grid-template-columns: minmax(0, 1fr);

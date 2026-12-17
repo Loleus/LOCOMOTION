@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { gridCellCenter, snapGridCursor, stepGridCursor } from '../src/game/engine/cursorGrid'
 import {
   resolvePointerAction,
   resolveMouseAction,
@@ -8,10 +9,20 @@ import {
   TurboGate,
 } from '../src/game/engine/pointerInput'
 
-// The C64 board uses the LEFT mouse button for the switches and the RIGHT
-// button for the momentary turbo. Nothing else: the right button must never
-// change a switch, the left button must never accelerate.
-assert.equal(resolveMouseAction(0), 'switch')
+// Tile cursor movement is discrete and lands at cell centers, clamped to the board.
+assert.deepEqual(gridCellCenter(0, 0), { x: 12, y: 12 })
+assert.deepEqual(snapGridCursor({ x: 35, y: 15 }, 10, 8), { x: 36, y: 12 },
+  'authentic pointer movement sticks to the center of each tile')
+assert.deepEqual(stepGridCursor(null, 10, 8, 1, 0), { x: 36, y: 12 },
+  'the source cursor starts at cell 0,0 and moves one centered cell per repeat')
+assert.deepEqual(stepGridCursor({ x: 130, y: 102 }, 10, 8, 1, -1), { x: 156, y: 84 },
+  'off-center pointer input snaps the next d-pad step to the destination cell center')
+assert.deepEqual(stepGridCursor({ x: 12, y: 12 }, 10, 8, -1, 0), { x: 12, y: 12 },
+  'cursor remains centered and clamped at the board edge')
+
+// Left fire toggles switches or holds turbo away from them; right mouse is
+// an alternate turbo-only control.
+assert.equal(resolveMouseAction(0), 'switch-or-turbo')
 assert.equal(resolveMouseAction(2), 'turbo')
 assert.equal(resolveMouseAction(1), 'none')
 
@@ -24,7 +35,9 @@ assert.equal(resolvePointerAction('touch', 2), 'none')
 assert.equal(resolvePointerAction('mouse', 0), 'none')
 assert.equal(resolvePointerAction('mouse', 2), 'none')
 
-// Left button: toggles a switch under the pointer, and never starts turbo.
+// Left fire: toggles a switch under the pointer; away from a switch it holds turbo.
+assert.deepEqual(boardPointerEffects(resolveMouseAction(0), true), ['toggle-switch'])
+assert.deepEqual(boardPointerEffects(resolveMouseAction(0), false), ['turbo'])
 assert.deepEqual(pointerEffects('switch', true), ['toggle-switch'])
 assert.deepEqual(pointerEffects('switch', false), [])
 
@@ -65,4 +78,4 @@ assert.equal(gate.isGated, true, 'a switch change closes the gate')
 gate.turboPressed()
 assert.equal(gate.isGated, false, 'a fresh press opens the gate again')
 
-console.log('Pointer routing: left button switches only, right button turbo only')
+console.log('Pointer routing: left fire switches or turbo; right button turbo only')

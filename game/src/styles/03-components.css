@@ -18,14 +18,25 @@
 .gameCanvas { touch-action: none; }
 
 /* Nick chooser and bank progress/level selector are one compact paired row. */
-.playerProgressRow { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); gap: 6px; align-items: stretch; height: 30px; min-height: 0; }
+.playerProgressRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; height: 30px; min-height: 0; }
 .playerProgressRow > * { min-height: 0; }
 .playerRosterRow { display: contents; }
-.playerNameControl { position: relative; min-width: 0; min-height: 0; height: 100%; }
-.playerProgressRow .playerRosterInput { width: 100%; min-width: 0; min-height: 0; height: 100%; padding: 2px 36px 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
-.playerBankScore { position: absolute; top: 50%; right: 6px; max-width: 36px; overflow: hidden; color: #6d1703; font: 700 12px/1 var(--mono, monospace); text-align: right; text-overflow: ellipsis; white-space: nowrap; transform: translateY(-50%); pointer-events: none; }
-.playerProgressRow .playerAddIcon { display: flex; align-items: center; justify-content: center; flex: none; width: 30px; min-width: 30px; height: 100%; padding: 0; border: 2px solid #c65a11; border-radius: 6px; background: #ffe3bf; color: #6d1703; font: 800 21px/1 var(--mono, monospace); text-align: center; cursor: pointer; }
-.playerAddIcon:disabled { opacity: .5; cursor: not-allowed; }
+.playerNameControl { display: flex; align-items: stretch; gap: 4px; min-width: 0; min-height: 0; height: 100%; }
+.playerProgressRow .playerRosterInput { flex: 1; width: auto; min-width: 0; min-height: 0; height: 100%; padding: 2px 7px; font-size: 12px; line-height: 1.1; border-radius: 7px; }
+.playerPicker { position: relative; flex: 1; min-width: 0; height: 100%; }
+.playerPickerBtn { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 100%; padding: 2px 7px; border: 2px solid #c65a11; border-radius: 7px; background: var(--panel); color: #6d1703; font: 700 12px/1.1 var(--mono, monospace); letter-spacing: .04em; cursor: pointer; }
+.playerPickerBtn.open { border-color: #e79041; }
+.playerPickerBtn:disabled { opacity: .5; cursor: not-allowed; }
+.playerPickerName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playerPickerArrow { flex: none; font-size: inherit; }
+.playerPickerScore { flex: none; min-width: 3ch; margin-left: auto; font-variant-numeric: tabular-nums; text-align: right; }
+.playerPickerList { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 80; max-height: min(240px, 45vh); overflow-y: auto; padding: 4px; border: 2px solid #c65a11; border-radius: 8px; background: var(--panel); box-shadow: 0 10px 24px rgba(109, 23, 3, .35); scrollbar-color: #c65a11 var(--panel); scrollbar-width: thin; }
+.playerPickerOption { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; padding: 5px 7px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #6d1703; font: 700 12px/1.2 var(--mono, monospace); letter-spacing: .03em; text-align: left; cursor: pointer; }
+.playerPickerOption:hover { background: #e79041; }
+.playerPickerOption.selected { border-color: #c65a11; background: #e79041; }
+.playerPickerOptionName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playerPickerOptionScore { flex: none; min-width: 3ch; margin-left: auto; font-variant-numeric: tabular-nums; text-align: right; }
+.playerPickerAddOption { border-bottom-color: rgba(198, 90, 17, .45); border-radius: 4px 4px 0 0; margin-bottom: 3px; }
 .bankProgressPicker { display: flex; align-items: stretch; min-width: 0; min-height: 0; height: 100%; }
 .bankLevelSelect { width: 100%; min-width: 0; min-height: 0; height: 100%; }
 .playerProgressRow .bankLevelSelect .wselBtn { min-height: 0; height: 100%; line-height: 1.1; }
@@ -63,10 +74,10 @@
 .scoreScreen { min-width: 0; }
 .scoreScreen .scoreboard { flex: 1; min-width: 0; }
 .scoreboard { display: flex; flex-direction: column; gap: 4px; margin: 10px 2px; }
-.scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: #6d1703; }
-.scoreboard-row .rank { min-width: 2em; color: var(--dim); }
+.scoreboard-row { display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; color: var(--panel2); }
+.scoreboard-row .rank { min-width: 2em; color: #cbcbcb; }
 .scoreboard-row .name { flex: 1; letter-spacing: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scoreboard-row .value { font-variant-numeric: tabular-nums; color: #c65a11; }
+.scoreboard-row .value { font-variant-numeric: tabular-nums; color: #cbcbcb; }
 .scoreboard-row .lvl { color: var(--dim); font-size: 10.5px; }
 .scoreboard-row.empty { opacity: 0.4; }
 
@@ -86,7 +97,7 @@
 .edPal {
   position: absolute; top: 52px; left: 12px; bottom: auto; z-index: 6;
   display: grid; grid-template-columns: repeat(4, 64px); grid-auto-rows: 64px; gap: 6px;
-  background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; border-radius: 12px;
+  background: var(--panel); border: 2px solid #c65a11; border-radius: 12px;
   padding: 9px; box-shadow: 0 8px 28px rgba(109, 23, 3, 0.4);
   max-height: calc(100vh - 250px); overflow-y: auto;
 }
@@ -109,7 +120,7 @@
 .edOps {
   position: absolute; left: 12px; bottom: 12px; z-index: 7;
   display: flex; flex-direction: column; align-items: stretch; gap: 5px;
-  background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; border-radius: 12px;
+  background: var(--panel); border: 2px solid #c65a11; border-radius: 12px;
   padding: 8px; width: 216px; box-sizing: border-box;
   max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin;
 }
@@ -142,12 +153,12 @@
 .edPalShow {
   position: absolute; right: 8px; bottom: 8px; z-index: 6;
   font-size: 11px; letter-spacing: 0.1em; padding: 5px 9px;
-  background: rgba(255, 210, 151, 0.95); border: 2px solid #c65a11; color: var(--dim); border-radius: 6px; cursor: pointer;
+  background: var(--panel); border: 2px solid #c65a11; color: var(--dim); border-radius: 6px; cursor: pointer;
 }
 
 /* game-over name entry (leaderboard join, like the password box) */
 .nameInput {
-  background: #ffe3bf; border: 1px solid #c65a11; color: var(--accent);
+  background: var(--panel); border: 1px solid #c65a11; color: var(--accent);
   font-family: var(--mono); font-size: 16px; letter-spacing: 3px;
   padding: 8px; border-radius: 6px; width: 14ch; text-transform: uppercase;
   text-align: center;
@@ -157,7 +168,7 @@
 
 .toast {
   position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-  background: rgba(255,210,151,0.95); border: none; border-radius: 0;
+  background: var(--panel); border: none; border-radius: 0;
   padding: 6px 14px; font-size: 14px; color: var(--dim); pointer-events: none;
 }
 
@@ -172,7 +183,7 @@
   position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
   max-width: min(92%, 640px);
   display: flex; align-items: center; gap: 10px;
-  background: rgba(255,210,151,0.95); border: 1px solid var(--accent); border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 10px;
   padding: 8px 12px; font-size: 12.5px; color: var(--ink);
   box-shadow: 0 4px 18px rgba(109,23,3,0.35);
   z-index: 5;

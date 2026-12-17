@@ -2,7 +2,7 @@
   /* WARM PASTELS (user palette): cream paper, orange accents, dark red-brown
    * ink, purple-grey secondary — LIGHT backgrounds, DARK text (inverted) */
   --bg: #6d1703;
-  --panel: #ffe3bf;
+  --panel: #d6d3c1;
   --panel2: #e79041;
   --ink: #6d1703;
   --dim: #63405c;
@@ -97,7 +97,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .boardhint {
   position: absolute;
   transform: translate(-50%, -100%);
-  background: rgba(255, 210, 151, 0.95);
+  background: var(--panel);
   border: none;
   border-radius: 0;
   color: var(--ink);
@@ -133,8 +133,43 @@ button:disabled { opacity: 0.4; cursor: default; }
   grid-template-columns: repeat(3, 44px);
   grid-template-rows: repeat(3, 44px);
   gap: 4px;
+  justify-content: center;
+  margin: 0;
 }
-.dpad button { padding: 0; font-size: 16px; }
+.dpad button:not(.empty) {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #ffd34d;
+  border-radius: 50%;
+  background: #7b2c12;
+  color: #fff;
+  font-size: 32px;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+}
+.dpad button:not(.empty):hover { background: #a84316; }
+.dpad button:not(.empty):active { background: #ffd34d; color: #4b1505; }
+.dpad button:not(.empty):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dpadIcon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.dpadIcon circle { fill: currentColor; stroke: none; }
+.dpadIcon .dpadFireDot { fill: #f2262e; stroke: #8f1116; stroke-width: 1.25; }
 .dpad .empty { visibility: hidden; }
 
 .overlay {
@@ -166,7 +201,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .scores td:nth-child(2) { color: var(--ink); }
 
 .passinput {
-  background: #ffe3bf; border: 1px solid #c65a11; color: var(--accent);
+  background: var(--panel); border: 1px solid #c65a11; color: var(--accent);
   font-family: var(--mono); font-size: 18px; letter-spacing: 6px;
   padding: 8px; border-radius: 6px; width: 10ch; text-transform: uppercase;
   text-align: center;

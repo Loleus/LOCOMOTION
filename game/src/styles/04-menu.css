@@ -58,8 +58,8 @@
   z-index: 1;
   width: 100%;
   max-width: 520px;
-  border: 2px solid #c65a11;
-  background: #444;
+  border: 5px solid #c65a11;
+  background: #455447;
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -107,14 +107,10 @@
   }
 
   .wbtn {
-    font-size: 12.5px;
+    font-size: 15px;
     padding: 2px 7px;
     letter-spacing: 0.04em;
     min-width: 0;
-  }
-
-  .wbtn.big {
-    font-size: 14px;
   }
 
   .wgrid3 {
@@ -131,9 +127,9 @@
   }
 
   .playerProgressRow { gap: 4px; height: 23px; }
-  .playerProgressRow .playerRosterInput { font-size: 11px; padding: 1px 34px 1px 4px; }
-  .playerBankScore { right: 5px; max-width: 28px; font-size: 11px; }
-  .playerProgressRow .playerAddIcon { width: 30px; min-width: 30px; font-size: 18px; }
+  .playerProgressRow .playerRosterInput { font-size: 11px; padding: 1px 4px; }
+  .playerPickerBtn, .playerPickerOption { font-size: 11px; }
+  .playerPickerList { max-height: 180px; }
   .playerProgressRow .bankLevelSelect .wselBtn { padding: 0 5px; font-size: 11px; }
 
   .scoreboard-row {
@@ -173,11 +169,7 @@
   }
 
   .wbtn {
-    font-size: 11.5px;
-  }
-
-  .wbtn.big {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .menuSel .wselBtn {
@@ -214,7 +206,7 @@
   font-size: 26px;
   font-weight: 900;
   letter-spacing: 0.12em;
-  color: #ccc;
+  color: var(--panel2);
   line-height: 1.1;
 }
 
@@ -225,7 +217,6 @@
   height: auto;
   aspect-ratio: 245 / 45;
   margin-inline: auto;
-  background: #444;
   image-rendering: pixelated;
   object-fit: contain;
 }
@@ -342,12 +333,12 @@ display: inline-block;
   justify-content: center;
   gap: 6px;
   border: 2px solid #c65a11;
-  background: #ffe3bf;
-  color: #6d1703;
+  background: var(--panel);
+  color: var(--dim);
   border-radius: 8px;
   padding: 3px 10px;
   font-weight: 800;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.2;
   letter-spacing: 0.07em;
   cursor: pointer;
@@ -361,12 +352,6 @@ display: inline-block;
 
 .wbtn:active {
   transform: scale(0.98);
-}
-
-.wbtn.big {
-  padding: 4px 10px;
-  font-size: 21px;
-  letter-spacing: 0.09em;
 }
 
 .wbtn.small {
@@ -432,10 +417,10 @@ display: inline-block;
   background: #e79041;
   color: #6d1703;
   box-shadow: 1px 1px 0 #30252b;
-  font: 700 12px/1 'Chelsea Market', Arial, sans-serif;
+  font: 700 21px/1 'Chelsea Market', Arial, sans-serif;
   cursor: pointer;
 }
-.bankSelectButton.editorBank { background: #ffe3bf; }
+.bankSelectButton.editorBank { background: var(--panel); }
 .bankSelectButton.selected {
   background: #c65a11;
   border-color: #6d1703;
@@ -450,14 +435,14 @@ display: inline-block;
   flex-direction: column;
   gap: 6px;
   border: 2px solid rgba(198, 90, 17, 0.6);
-  background: rgba(109, 23, 3, 0.06);
+  background: rgb(69, 84, 80);
   border-radius: 8px;
   padding: 8px;
 }
 
 .wgroupTitle {
   text-align: center;
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.14em;
   color: #ccc;
@@ -504,7 +489,7 @@ display: inline-block;
   align-items: center;
   gap: 8px;
   border: 2px solid #c65a11;
-  background: #ffe3bf;
+  background: var(--panel);
   color: #6d1703;
   border-radius: 10px;
   padding: 12px;
@@ -533,7 +518,7 @@ display: inline-block;
   border-radius: 10px;
   padding: 4px;
   box-shadow: 0 12px 32px rgba(109, 23, 3, 0.5);
-  scrollbar-color: #c65a11 #ffe3bf;
+  scrollbar-color: #c65a11 var(--panel);
   scrollbar-width: thin;
 }
 
@@ -616,7 +601,7 @@ display: inline-block;
   flex: 1;
   min-width: 0;
   border: 2px solid #c65a11;
-  background: #ffe3bf;
+  background: var(--panel);
   color: #6d1703;
   border-radius: 10px;
   padding: 10px 12px;
@@ -632,7 +617,7 @@ display: inline-block;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #6d1703;
+  color: var(--panel);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
@@ -667,7 +652,7 @@ display: inline-block;
   align-items: center;
   justify-content: center;
   border: 1px solid #c65a11;
-  background: rgba(255, 227, 191, 0.94);
+  background: var(--panel);
   color: #6d1703;
   border-radius: 6px;
   font-size: 13px;
@@ -717,9 +702,16 @@ display: inline-block;
 .dpadWrap {
   position: absolute;
   bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: 10px;
+  left: auto;
+  transform: none;
   z-index: 9;
+  display: flex;
+  width: 152px;
+  height: 152px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
   background: rgba(255, 210, 151, 0.6);
   border-radius: 12px;
   padding: 6px;
@@ -759,7 +751,7 @@ display: inline-block;
   min-width: 28px;
   padding: 0 8px;
   border: 1px solid #c65a11;
-  background: rgba(255, 227, 191, 0.94);
+  background: var(--panel);
   color: #6d1703;
   border-radius: 6px;
   font-family: var(--mono);
@@ -790,7 +782,7 @@ display: inline-block;
   height: 28px;
   padding: 0;
   border: 1px solid #c65a11;
-  background: rgba(255, 227, 191, 0.94);
+  background: var(--panel);
   border-radius: 6px;
   font-size: 14px;
 }
@@ -854,7 +846,7 @@ display: inline-block;
   box-sizing: border-box;
   padding: 6px 9px;
   pointer-events: none;
-  background: rgba(255, 210, 151, 0.94);
+  background: var(--panel);
   border: 2px solid #c65a11;
   border-radius: 8px;
 }
@@ -940,7 +932,7 @@ display: inline-block;
   padding: 0;
   border: 1px solid #c65a11;
   border-radius: 6px;
-  background: rgba(255, 227, 191, 0.94);
+  background: var(--panel);
   color: #6d1703;
   font-size: 13px;
   line-height: 1;
@@ -952,7 +944,7 @@ display: inline-block;
 
 /* Original C64 logo artwork used in the menu header. */
 .wsubLink {
-  color: #c65a11;
+  color: #cbcbcb;
   text-decoration: none;
   letter-spacing: 1px;
 }
@@ -968,5 +960,20 @@ display: inline-block;
 
 .wsubLink:hover {
   text-decoration: underline;
-  color: #6d1703;
+  color: var(--panel);
+}
+
+/* Main menu start control: keep its palette and size isolated from generic
+   button and responsive menu rules. */
+.menuStartButton {
+  padding: 4px 10px;
+  background: var(--accent);
+  color: #e5bc1b;
+  font-size: 28px;
+  letter-spacing: 0.09em;
+}
+
+.menuStartButton:hover {
+  background: var(--accent);
+  color: var(--panel2);
 }

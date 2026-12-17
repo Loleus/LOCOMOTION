@@ -2,7 +2,7 @@
  *  interpolated render (60-240Hz displays), jank black-box ring, DOM HUD
  *  writes throttled to 4/s, phase changes only through React state.
  *  Everything arrives as REFS - the rAF closure must not depend on state. */
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { TICK_MS, type Engine, type Phase } from './engine'
 import { renderFrame, type RenderOpts } from './render'
 import type { SaveData } from './storage'
@@ -30,12 +30,13 @@ export interface GameLoopDeps {
   jankRef: { current: HTMLElement | null }
   fpsRefEl: { current: HTMLElement | null }
   hudOrders: { current: number }
+  boardCursorVisibleRef: { current: boolean }
 }
 
 
 export function useGameLoop(d: GameLoopDeps) {
-  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders } = d
-  useEffect(() => {
+  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders, boardCursorVisibleRef } = d
+  useLayoutEffect(() => {
     if (screen !== 'game' || !run) return
     let last = performance.now()
     let acc = 0
@@ -98,15 +99,23 @@ export function useGameLoop(d: GameLoopDeps) {
       // PERSISTENT opts object — a fresh literal per frame was GC fodder
       const o = optsRef.current
       o.scale = scaleRef.current
-      o.cursor = cursorRef.current
+      const currentSettings = saveRef.current.settings
+      const authenticC64Mouse = currentSettings.graphicsMode === 'c64' &&
+        !currentSettings.showDpad && /^[A-L][1-3]$/.test(engine.level.name)
+      o.cursor = currentSettings.showDpad || (authenticC64Mouse && !boardCursorVisibleRef.current)
+        ? null : cursorRef.current
       o.hoverJunction = hoverRef.current
       o.graphicsMode = saveRef.current.settings.graphicsMode
       if (o.crt) {
-        o.crt.enabled = saveRef.current.settings.crtEnabled
-        o.crt.antialiasing = saveRef.current.settings.crtAntialiasing
-        o.crt.rasterWidth = saveRef.current.settings.crtRasterWidth
-        o.crt.intensity = saveRef.current.settings.crtIntensity
-        o.crt.colorMode = saveRef.current.settings.crtColorMode
+        const settings = saveRef.current.settings
+        const effectsEnabled = settings.crtEnabled
+        o.crt.enabled = effectsEnabled || settings.crtPalette !== 'current'
+        o.crt.effectsEnabled = effectsEnabled
+        o.crt.antialiasing = effectsEnabled && settings.crtAntialiasing
+        o.crt.rasterWidth = settings.crtRasterWidth
+        o.crt.intensity = effectsEnabled ? settings.crtIntensity : 0
+        o.crt.colorMode = effectsEnabled ? settings.crtColorMode : 'color'
+        o.crt.palette = settings.crtPalette
       }
       o.showBoardCounter = true
       o.infiniteTime = engine.infiniteTime
@@ -152,7 +161,9 @@ export function useGameLoop(d: GameLoopDeps) {
         setHudPhase(engine.phase)
       }
     }
-    rafRef.current = requestAnimationFrame(frame)
+    // Paint the initial board synchronously before React reveals the game
+    // screen, so the in-board counters are present on the very first frame.
+    frame(performance.now())
     return () => cancelAnimationFrame(rafRef.current)
   }, [screen, run])
 }

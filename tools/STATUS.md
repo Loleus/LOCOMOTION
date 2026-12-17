@@ -1,5 +1,56 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i191 — allow MUSIC and FX together outside C64 output
+MUSIC and FX are now independent persisted toggles and both WebAudio/SID effect paths can run alongside their music channel. Switching the C64 SOUND output on forces MUSIC off but leaves FX selected. Switching the master AUDIO gate still clears both channels. Added settings regression coverage for simultaneous MUSIC/FX and the C64 handoff. `npm run build`, `npm run test:graphics-settings`, `npm run test:sid-effects`, and `git diff --check` passed.
+
+## Build 50i190 — keep bank unlocks and progress profile-specific
+Regression checks verify a new player starts with empty bank progress/unlocks (menu therefore exposes only level 1), while another player's unlocked levels and resume progress remain isolated and restore when switching back. `npm run build`, `npm run test:bank-scores`, campaign progression test (bundled with the `.sid` loader), and `git diff --check` passed.
+
+## Build 50i189 — keep player selection available from the menu
+Removed disabled states and lock tooltips from the player picker and add-player input. Storage no longer rejects profile changes/additions during an unfinished bank; switching profiles saves the current profile, clears the old active-bank marker, and selecting a bank retargets that marker to the current player. Updated bank-score regression to verify switching/adding during a lock while preserving each player's bank checkpoint. `npm run build`, `npm run test:bank-scores`, `npm run test:language`, and `git diff --check` passed.
+
+## Build 50i188 — centralize remaining bilingual UI copy
+Audited user-facing inline Polish/English branches and moved result-panel, bank warnings/locks, editor notices/tooltips, trainer banner, language-switcher and D-pad labels into the shared translation dictionary. Added tests for static and bank/count-interpolated copy. The only remaining language conditional selects a locale for number formatting; original C64 screenshot/hotspot labels intentionally retain their source wording. `npm run build`, `npm run test:language`, `git diff --check`, and the source scan for inline language ternaries passed.
+
+## Build 50i187 — use the translation dictionary for result buttons
+Move NEXT LEVEL, NEXT BANK, and RETRY labels into the shared Polish/English copy dictionary and render them through `tx()`. Set the English translation of `JESZCZE RAZ` to `RETRY`, not `TRY AGAIN`; extend the language regression test to cover all six Polish/English labels. `npm run build`, `npm run test:language`, and `git diff --check` passed.
+
+## Build 50i186 — simplify level and loss result actions
+A bank loss now has one overlay action, RETRY, resuming at the failed level with zero carried score. Ordinary completed levels show only NEXT LEVEL (final campaign completion retains its menu exit); bank completion keeps NEXT BANK plus the existing menu exit. Level-clear panels no longer offer retry. `npm run build`, campaign progression, route execution (575 routes, no mismatches), and `git diff --check` passed.
+
+## Build 50i185 — keep bank results and exits in the main menu flow
+At the end of a bank's final level, save its score and completion immediately into one results overlay; remove the extra level-clear step before that overlay. The result offers only the next bank (A–K) or the app's main menu (L has only the menu exit). Losing a bank offers resume at the checkpoint level with zero score, restart from bank start with zero score, or the main menu; score is reported as listed only if it qualifies for the top-ten table. All gameplay result exits now target the app's own menu; `MENU C64` is only entered from its explicit main-menu button. Verified `npm run build`, campaign progression test (bundled with the `.sid` file loader), route execution (575 routes, no mismatches), and `git diff --check`. Verify the flow visually in the browser.
+
+## Build 50i184 — match the HD counter to the C64 tile
+HD board counter now uses the same 24x24 source HUD raster as authentic C64: delivery digits occupy the 10px top row, collisions and time use their 5px rows, and the rounded frame/stroke was removed. The regression compares the HD helper with the C64 raster pixel-for-pixel and checks row bounds and unframed edges. The visuals are source-proportioned; verify locally in HD after build.
+
+## Build 50i183 — stabilize C64 train color and output footprint
+Naprawiono aliasy cache sprite'ów: klucz koloru korzysta teraz z rzeczywistego koloru VIC, nie z surowego numeru spawnu modulo 16, podczas gdy źródłowy pierścień kolorów ma okres 13. Wymiar sprite'a na wyjściowym rastrze jest stały podczas ruchu; niezbuforowany fallback mapuje pary pikseli względem stałego początku sprite'a, zamiast zaokrąglać ruchome końce niezależnie. Test regresyjny obejmuje spawn 2/18 i kilka ułamkowych pozycji. Zweryfikowano build, kotwiczenie pociągu, skręty i animację kolizji; nadal potrzebna lokalna kontrola A7 i ruchu.
+
+## Build 50i182 — render C64 motion at output pixel resolution
+W trybie authentic C64 źródłowe ramki sprite'ów i logika symulacji pozostają bez zmian, ale widoczny pociąg korzysta z ciągłej pozycji silnika i jest rysowany w istniejącym canvasie na backing-pixel grid, zamiast być kwantowany do natywnego rastra 312×192. C64 pointer overlay zmieniono z pełnowymiarowego drugiego canvasa na elementy CSS aktualizowane zdarzeniami wskaźnika. Główne game canvas pozostaje to samo podczas przełączeń HD/C64; sprite bitmap cache jest współdzielony, bez przebudowy planszy przy ruchu. Przechodzą `npm run build`, `test:c64:train-anchor`, `test:c64:train-turn`, `test:pointer`, `test:board-pointer` oraz `git diff --check`. `test:c64:graphics` przekroczył limit 180 s, więc nie ma potwierdzenia tego pełnego audytu. Wymaga lokalnej weryfikacji użytkownika; nie ogłaszać naprawy przed nią.
+
+## Build 50i181 — roll back the C64 motion interpolation experiment
+Wycofano interpolowanie pozycji pociągu C64 dodane w 50i180 po zgłoszeniu użytkownika, że ruch wyraźniej skacze także na małych ekranach. Przywrócono poprzednie pozycjonowanie sprite'ów z wartości źródłowych VIC; nie oznacza to rozwiązania wcześniejszego szarpania. Nie zmieniano eksperymentalnych warstw kursora. Podniesiono BUILD_ID, aby podgląd branchu jednoznacznie pokazywał rollback. Następny krok to osobno odtworzyć wpływ istniejących zmian renderowania kursora/viewportu, bez dokładania kolejnej interpolacji pozycji.
+
+## Build 50i180 — identify the current C64 motion branch
+Podniesiono identyfikator klienta z 50i179, aby odróżnić podgląd aktualnego branchu od dotychczasowego buildu. Zawiera próbę interpolowania pozycji autentycznego pociągu C64 między zapisami źródłowymi oraz regresję renderera dla tej ścieżki. Użytkownik zgłosił, że nie widzi poprawy; nie uznawać ruchu za naprawiony ani nie deklarować wizualnej weryfikacji. Wersja służy do sprawdzenia bieżącego kodu w podglądzie; produkcyjny build wymaga osobnego wdrożenia.
+
+## Build 50i179 — reuse CRT shader across screen changes
+Potwierdzono w kodzie ścieżkę niezależną od audio: każda nowa canvas menu/gry dostawała osobny `WozzleCrtOverlay`, co ponownie tworzyło WebGL context i kompilowało/linkowało shader podczas przejścia. Renderer używa teraz pojedynczego overlay/contextu przenoszonego między hostami; gdy efekt/paleta są wyłączone (typowy ROBOT HD), nie tworzy WebGL wcale. Dodatkowa regresja sprawdza brak inicjalizacji dla nieaktywnego HD. Build i testy CRT-lazy-init, graphics settings, SID output/sync oraz C64 train renderer przechodzą. To jest konkretna poprawka ścieżki renderującej, a nie potwierdzenie pomiarowe na urządzeniu użytkownika.
+
+## Build 50i178 — gate C64 palettes and avoid redundant SID sync
+C64 palette controls appear only while `C64 AUTHENTIC` is the active graphics mode; `ROBOT HD` hides all four choices. Audited the gameplay loop/SID path: `Engine.step()` called `music.setTrainCount()` at every fixed step, even when train occupancy was unchanged. `syncTrainSound()` now suppresses identical count writes and sends updates only when occupancy changes; regression covers unchanged ticks and 0→1 count changes. This removes needless polling but is not yet evidence that it resolves the reported long stall. SID loop generation itself is already worker-based; the gain change in 50i176 only modifies PCM amplitude. Build, graphics settings, SID output calibration, and SID sync tests pass.
+
+## Build 50i177 — measure unresolved START/MENU stalls
+Użytkownik potwierdził, że raster-cache change nie zmienił odczuwanego zacięcia na buildzie 50i176; nie traktować cache jako przyczyny ani uznawać zgłoszenia za rozwiązane. Dodano probe `locoPerf()` z wpisami dla długich zadań głównego wątku oraz pomiarami Engine construction, menu preview render, static-layer bake i inicjalizacji CRT. Następny krok: odtworzyć na tym buildzie i odczytać `locoPerf()` z konsoli, aby wskazać kosztowny etap; sama instrumentacja nie jest fixem. Podniesiono BUILD_ID, aby klient mógł potwierdzić aktualny bundle.
+
+## Build 50i176 — match the original train-loop volume curve
+A controlled VICE capture of the original `$7D03` driver, with voices 2/3 ungated and `$D406` set by `$7D06`, measured count 1→2 loop RMS as 0.003087→0.005247 (about 1.70×, +4.6 dB), not 2×. Count 2→3 remains about 1.5× in the longer natural VICE capture. The old uniform `2×count` worker gain made the first step exactly twice as loud; it now uses 2.35× for one reservation, 4× for two, and 6× for three, keeping the already-matched 2/3 absolute levels while fixing the relative jump. Regression compares RMS for counts 1–3 and checks the measured 1→2 ratio.
+
+## Build 50i175 — palette selection independent of CRT effects
+COLOR settings show a four-choice palette row (Pepto, Colodore, VICE, ORG C64) before the CRT toggle. The current renderer palette remains the default fourth choice; palette remapping runs immediately on native C64 output even when CRT effects are switched off. With CRT disabled, the shader does only color remapping—no curvature, scanlines, mask, vignette, antialiasing, or monochrome conversion. HD/custom-board rendering and the editor's own palette remain untouched. The VICE entries match the RGB values in the linked C64-Wiki color table; ORG C64 intentionally retains the previous renderer palette.
+
 ## Build 50i173 — update build tooling and clear npm audit
 Vite/esbuild/@vitejs/plugin-react podniesiono do wersji kompatybilnych z Vite 8; archiver pozostaje na v8, a override `readdir-glob` v4 usuwa podatne wersje glob/minimatch z jego łańcucha zależności. `npm audit` zgłasza 0 podatności. Dodano zatwierdzenie skryptu instalacyjnego dokładnego `esbuild@0.28.2` w `allowScripts`, aby npm 11/12 nie blokował postinstallu i nie emitował ostrzeżenia. Wymagany Node: `^20.19.0 || >=22.12.0` (wymaganie Vite 8). Build, pakowanie PWA, testy ustawień/SID/języka/pointera i audyt przechodzą. Główny bundle JS to 516 kB przed gzipem i 184 kB po gzipie; limit informacyjnego ostrzeżenia Vite ustawiono na 550 kB, więc build nie emituje warningu dla akceptowalnego rozmiaru.
 

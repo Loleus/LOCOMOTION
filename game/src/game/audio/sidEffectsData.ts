@@ -76,11 +76,19 @@ export const C64_PAL_CYCLES_PER_FRAME = 312 * 63
 export const TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE = 25
 export const TRAIN_LOOP_PLAYBACK_HZ = C64_PAL_CPU_CYCLES_PER_SECOND / C64_PAL_CYCLES_PER_FRAME *
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length / TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE
-/** Per-reservation output gain; the worker uses a fixed one-train SID envelope. */
-export const TRAIN_AMBIENT_GAIN_PER_RESERVATION = 2
+/**
+ * PCM gain calibrated to the original SID loop's non-additive count response.
+ * VICE RMS for one vs. two reservations is about 1.70x; the old linear gain
+ * made it exactly 2x. Count 2+ retains the measured 2-unit steps.
+ */
+export const TRAIN_AMBIENT_GAIN_SINGLE_RESERVATION = 2.35
+export const TRAIN_AMBIENT_GAIN_PER_ADDITIONAL_RESERVATION = 2
 
 export function trainAmbientGainForCount(count: number): number {
-  return Math.max(0, Math.min(15, Math.floor(count))) * TRAIN_AMBIENT_GAIN_PER_RESERVATION
+  const reservations = Math.max(0, Math.min(15, Math.floor(count)))
+  if (reservations === 0) return 0
+  if (reservations === 1) return TRAIN_AMBIENT_GAIN_SINGLE_RESERVATION
+  return 4 + (reservations - 2) * TRAIN_AMBIENT_GAIN_PER_ADDITIONAL_RESERVATION
 }
 
 export interface TrainPcmGainState {

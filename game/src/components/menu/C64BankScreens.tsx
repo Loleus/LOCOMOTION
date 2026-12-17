@@ -57,7 +57,7 @@ export function C64BankSelection({ selectedBank, bankAvailable, onSelectBank, on
     }
     ctx.putImageData(pixels, 0, 0)
     renderC64Crt(canvas, crt)
-  }, [image, selectedBank, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode])
+  }, [image, selectedBank, crt.enabled, crt.antialiasing, crt.rasterWidth, crt.intensity, crt.colorMode, crt.palette])
 
   const onKeys = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {

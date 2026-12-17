@@ -8,6 +8,16 @@ const COPY: Record<string, readonly [string, string]> = {
   'USTAWIENIA': ['USTAWIENIA', 'SETTINGS'],
   'INSTRUKCJA': ['ZASADY', 'RULES'],
   'WYNIKI': ['WYNIKI', 'SCORES'],
+  'Wybór języka': ['Wybór języka', 'Language selection'],
+  'D-pad': ['D-pad', 'D-pad'],
+  'Góra': ['Góra', 'Up'],
+  'Lewo': ['Lewo', 'Left'],
+  'Prawo': ['Prawo', 'Right'],
+  'Dół': ['Dół', 'Down'],
+  'FIRE — przełącz zwrotnicę': ['FIRE — przełącz zwrotnicę', 'FIRE — toggle switch'],
+  'Wynik nie zmieścił się na liście hi-score.': ['Wynik nie zmieścił się na liście hi-score.', 'Score did not qualify for the hi-score table.'],
+  'TRENER: NIESKOŃCZONY CZAS': ['TRENER: NIESKOŃCZONY CZAS', 'TRAINER: INFINITE TIME'],
+  'GUMKA — wymaż kafel (też prawy przycisk myszy)': ['GUMKA — wymaż kafel (też prawy przycisk myszy)', 'ERASER — remove tile (right-click also works)'],
   'INTRO C64': ['INTRO C64', 'C64 INTRO'],
   'MENU C64': ['MENU C64', 'C64 MENU'],
   'ORIGINAL MENU C64': ['MENU C64', 'C64 MENU'],
@@ -24,10 +34,16 @@ const COPY: Record<string, readonly [string, string]> = {
   'HD': ['HD', 'HD'],
   'ROBOT': ['ROBOT', 'ROBOT'],
   'CRT RASTER SHADER': ['EFEKT CRT', 'CRT SCANLINES'],
+  'PŁYNNA MYSZ': ['PŁYNNA MYSZ', 'SMOOTH MOUSE'],
   'ANTIALIASING': ['WYGŁADZANIE', 'ANTIALIASING'],
   'RASTER WIDTH': ['SZEROKOŚĆ RASTRA', 'RASTER WIDTH'],
   'CRT INTENSITY': ['INTENSYWNOŚĆ CRT', 'CRT INTENSITY'],
   'DISPLAY COLOR': ['KOLOR OBRAZU', 'DISPLAY COLOR'],
+  'C64 PALETTE': ['PALETA C64', 'C64 PALETTE'],
+  'ORG C64': ['ORG C64', 'ORG C64'],
+  'PEPTO': ['PEPTO', 'PEPTO'],
+  'COLODORE': ['COLODORE', 'COLODORE'],
+  'VICE': ['VICE', 'VICE'],
   'COLOR': ['KOLOR', 'COLOR'],
   'B/W': ['CZARNO-BIAŁY', 'B/W'],
   'GREEN': ['ZIELONY', 'GREEN'],
@@ -63,11 +79,14 @@ const COPY: Record<string, readonly [string, string]> = {
   'KAMPANIA UKOŃCZONA!': ['KAMPANIA UKOŃCZONA!', 'CAMPAIGN COMPLETE!'],
   'NOWY REKORD!': ['NOWY REKORD!', 'NEW HIGH SCORE!'],
   'KONIEC GRY': ['KONIEC GRY', 'GAME OVER'],
+  'ZAMKNIJ': ['ZAMKNIJ', 'CLOSE'],
   'Czas minął.': ['Czas minął.', 'Time is up.'],
   'Licznik kolizji spadł do zera.': ['Licznik kolizji spadł do zera.', 'No collisions remain.'],
   'Kampania ukończona — 108/108!': ['Kampania ukończona — 108/108!', 'Campaign complete — 108/108!'],
   'Trening — bez listy wyników.': ['Trening — bez listy wyników.', 'Practice — no leaderboard entry.'],
   'Następny poziom:': ['Następny poziom:', 'Next level:'],
+  'NASTĘPNY POZIOM': ['NASTĘPNY POZIOM', 'NEXT LEVEL'],
+  'NASTĘPNA PULA': ['NASTĘPNA PULA', 'NEXT BANK'],
   'Powrót do kampanii:': ['Powrót do kampanii:', 'Return to campaign:'],
   'BANK UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY': ['BANK UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY', 'BANK COMPLETE — SCORE WILL BE SAVED'],
   'KONTYNUUJ BANK': ['KONTYNUUJ BANK', 'CONTINUE BANK'],
@@ -78,7 +97,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'Bank': ['Bank', 'Bank'],
   'OD NOWA': ['OD NOWA', 'RESTART'],
   'WYBÓR BANKU': ['WYBÓR BANKU', 'SELECT BANK'],
-  'JESZCZE RAZ': ['JESZCZE RAZ', 'TRY AGAIN'],
+  'JESZCZE RAZ': ['JESZCZE RAZ', 'RETRY'],
   'DO MENU': ['DO MENU', 'BACK TO MENU'],
   'POWTÓRZ': ['POWTÓRZ', 'RETRY'],
 
@@ -147,6 +166,11 @@ const COPY: Record<string, readonly [string, string]> = {
   'Wróć do mojego menu': ['Wróć do mojego menu', 'Return to my menu'],
   'Wyjście do mojego menu': ['Wyjście do mojego menu', 'Exit to my menu'],
   'Wybierz lub wpisz nick gracza': ['Wybierz lub wpisz nick gracza', 'Choose or enter a player name'],
+  'Wybierz gracza': ['Wybierz gracza', 'Select player'],
+  'Wpisz nowego gracza': ['Wpisz nowego gracza', 'Enter a new player'],
+  'Dodaj nowego gracza': ['Dodaj nowego gracza', 'Add a new player'],
+  'Add new player...': ['Dodaj nowego gracza...', 'Add new player...'],
+  'Zapisz nowego gracza': ['Zapisz nowego gracza', 'Save new player'],
   'Dodaj lub wybierz gracza': ['Dodaj lub wybierz gracza', 'Add or select player'],
   'Dodaj wpisany nick do listy': ['Dodaj wpisany nick do listy', 'Add this name to the list'],
   'Wpisz nowy nick albo wybierz zapisany z listy': ['Wpisz nowy nick albo wybierz zapisany z listy', 'Enter a new name or choose a saved one'],
@@ -154,7 +178,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'Dostępne poziomy banku': ['Dostępne poziomy banku', 'Available bank levels'],
   'Robot wjeżdża sam — doprowadź go do stacji z jego literą.': ['Robot wjeżdża sam — doprowadź go do stacji z jego literą.', 'Trains move automatically. Guide each one to the station marked with its letter.'],
   'Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.': ['Zwrotnica (3 odnogi): klik cykluje. Zamknięta odnoga = przerwa w szynach.', 'Three-way switches cycle when clicked. A closed branch leaves a gap in the track.'],
-  'Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.': ['Lewy przycisk myszy zmienia zwrotnice. Prawy przycisk to wyłącznie turbo: przytrzymaj go, aby przyspieszyć; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.', 'Use the left mouse button to change switches. The right button is turbo: hold it to speed up and release to return to normal speed. Turbo speed follows the original C64 level rate; the TURBO button also works on touch screens.'],
+  'Lewy przycisk myszy zmienia zwrotnice, a przytrzymany poza zwrotnicą włącza turbo. Prawy przycisk włącza turbo niezależnie od miejsca; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.': ['Lewy przycisk myszy zmienia zwrotnice, a przytrzymany poza zwrotnicą włącza turbo. Prawy przycisk włącza turbo niezależnie od miejsca; puszczenie przywraca normalne tempo. Turbo ma tempo C64 zależne od poziomu; przycisk TURBO działa także na ekranie dotykowym.', 'Left-click a switch to change it; hold left-click away from switches to turbo. The right button also activates turbo anywhere. Release to return to normal speed. Turbo speed follows the original C64 level rate; the TURBO button also works on touch screens.'],
   'Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.': ['Licznik na planszy pokazuje pozostałe dostawy, pulę kolizji i pozostały czas.', 'The board counter shows remaining deliveries, collision allowance and time.'],
   'Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.': ['Skrzyżowanie (4 odnogi): klik przełącza kierunek poziomy lub pionowy.', 'Four-way crossings switch between horizontal and vertical routes when clicked.'],
   'Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.': ['Zderzenie usuwa oba roboty i zmniejsza pulę kolizji.', 'A collision removes both trains and reduces the collision allowance.'],
@@ -201,6 +225,18 @@ export function translate(language: Language, phrase: string): string {
     if (match) return `AVAILABLE LEVELS IN BANK ${match[1]}: ${match[2]}`
     match = phrase.match(/^BANK ([A-X]) NIE JEST DOSTĘPNY W ZAINSTALOWANYCH DANYCH$/)
     if (match) return `BANK ${match[1]} IS NOT AVAILABLE IN THE INSTALLED GAME DATA`
+    match = phrase.match(/^BANK ([A-L]) UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY$/)
+    if (match) return `BANK ${match[1]} COMPLETE — SCORE WILL BE SAVED`
+    match = phrase.match(/^BANK ([A-L]) UKOŃCZONY!$/)
+    if (match) return `BANK ${match[1]} COMPLETE!`
+    match = phrase.match(/^Bank ([A-L]) ukończony\.$/)
+    if (match) return `Bank ${match[1]} complete.`
+    match = phrase.match(/^Wyeksportowano (\d+) plan\(ów\) do JSON\.$/)
+    if (match) return `Exported ${match[1]} board(s) to JSON.`
+    match = phrase.match(/^Zaimportowano (\d+) plan\(ów\)\.$/)
+    if (match) return `Imported ${match[1]} board(s).`
+    match = phrase.match(/^(.+) wczytany do edycji\.$/)
+    if (match) return `${match[1]} loaded for editing.`
   }
   return phrase
 }

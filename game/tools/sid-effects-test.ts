@@ -6,7 +6,7 @@ import {
   TRAIN_LOOP_SOURCE_FRAMES_PER_CYCLE,
   ORIGINAL_TRAIN_LOOP_FILTER_PATTERN,
   TRAIN_LOOP_PLAYBACK_HZ,
-  TRAIN_AMBIENT_GAIN_PER_RESERVATION,
+  TRAIN_AMBIENT_GAIN_SINGLE_RESERVATION,
   trainAmbientGainForCount,
   setTrainPcmGainTarget,
   applyTrainPcmGain,
@@ -114,9 +114,10 @@ if (!(trainPeak > 0.01) || !(trainRms > 0.001)) {
 }
 console.log(`SID train loop $7F59: ${ORIGINAL_TRAIN_LOOP_FILTER_PATTERN.length} steps at ${TRAIN_LOOP_PLAYBACK_HZ} Hz = ${trainLoopSeconds.toFixed(3)}s/cycle, peak ${trainPeak.toFixed(3)}, RMS ${trainRms.toFixed(3)}`)
 
-// VICE gameplay PCM, averaged over stable intervals where the other SID voices
-// had no gate: count 2 -> RMS 0.005386, count 3 -> RMS 0.008078. Render the
-// same source registers through WebSID and the app's master/train gains.
+// VICE gameplay PCM with voices 2/3 ungated: a controlled original-driver
+// capture measured count 1 -> RMS 0.003087 and count 2 -> 0.005247 (about
+// 1.70x, not 2x); the longer natural capture measured count 2 -> 0.005386 and
+// count 3 -> 0.008078. Render the same loop through WebSID and app gains.
 async function renderTrainCountRms(count: number): Promise<number> {
   const sid = await WebSid6581Core.create(SAMPLE_RATE, silentPsid, trainFrameSamples)
   sid.selectSubtune(1)
@@ -151,13 +152,21 @@ async function renderTrainCountRms(count: number): Promise<number> {
   return Math.sqrt(energy / measuredCycle.length)
 }
 
+const trainCount1Rms = await renderTrainCountRms(1)
 const trainCount2Rms = await renderTrainCountRms(2)
 const trainCount3Rms = await renderTrainCountRms(3)
-const viceTrainCount2Rms = 0.0053858
-const viceTrainCount3Rms = 0.0080775
+const viceTrainCount1Rms = 0.0030873
+const viceTrainCount2Rms = 0.0052471
+const viceTrainCount3Rms = 0.0078940
 const withinViceCalibration = (actual: number, expected: number) => Math.abs(actual / expected - 1) <= 0.08
-if (!withinViceCalibration(trainCount2Rms, viceTrainCount2Rms) || !withinViceCalibration(trainCount3Rms, viceTrainCount3Rms)) {
-  throw new Error(`Train loop output is not VICE-level matched: count 2 RMS ${trainCount2Rms}, count 3 RMS ${trainCount3Rms}`)
+if (!withinViceCalibration(trainCount1Rms, viceTrainCount1Rms) ||
+    !withinViceCalibration(trainCount2Rms, viceTrainCount2Rms) ||
+    !withinViceCalibration(trainCount3Rms, viceTrainCount3Rms)) {
+  throw new Error(`Train loop output is not VICE-level matched: count 1 RMS ${trainCount1Rms}, count 2 RMS ${trainCount2Rms}, count 3 RMS ${trainCount3Rms}`)
+}
+const trainCount2Over1 = trainCount2Rms / trainCount1Rms
+if (Math.abs(trainCount2Over1 - 1.70) > 0.04) {
+  throw new Error(`Original VICE count 1→2 loop RMS should rise about 1.70x, got ${trainCount2Over1}x`)
 }
 if (trainCount3Rms >= Math.min(...effectRmsAtSharedBus)) {
   throw new Error(`Train loop count-3 RMS ${trainCount3Rms} should remain below the quietest rendered SFX RMS ${Math.min(...effectRmsAtSharedBus)}`)
@@ -166,9 +175,9 @@ const trainPerCountRatio = trainCount3Rms / trainCount2Rms
 if (Math.abs(trainPerCountRatio - 1.5) > 0.05) {
   throw new Error(`Train reservation-to-level slope should match source $D406 sustain scaling (1.5x from 2 to 3), got ${trainPerCountRatio}x`)
 }
-if (TRAIN_AMBIENT_GAIN_PER_RESERVATION !== 2 || trainAmbientGainForCount(0) !== 0 ||
-    trainAmbientGainForCount(2) !== 4 || trainAmbientGainForCount(3) !== 6) {
-  throw new Error('Train reservation changes must map to the VICE-calibrated smooth output gains')
+if (TRAIN_AMBIENT_GAIN_SINGLE_RESERVATION !== 2.35 || trainAmbientGainForCount(0) !== 0 ||
+    trainAmbientGainForCount(1) !== 2.35 || trainAmbientGainForCount(2) !== 4 || trainAmbientGainForCount(3) !== 6) {
+  throw new Error('Train reservation changes must follow the measured nonlinear VICE output curve')
 }
 const transitionGain = { current: 0, target: 0, remainingSamples: 0 }
 setTrainPcmGainTarget(transitionGain, 2, SAMPLE_RATE, true)
@@ -179,4 +188,4 @@ if (!(transitionSamples[0] > 4 && transitionSamples[0] < 4.01) ||
     Math.abs(transitionSamples[transitionSamples.length - 1] - 6) > 1e-5) {
   throw new Error('Live count 2→3 must produce a smooth 1.5x PCM gain increase over 45 ms')
 }
-console.log(`SID train level after app gains: count 2 RMS ${trainCount2Rms.toFixed(5)}, count 3 RMS ${trainCount3Rms.toFixed(5)}; VICE targets ${viceTrainCount2Rms}/${viceTrainCount3Rms}; per-reservation gain ${TRAIN_AMBIENT_GAIN_PER_RESERVATION}x`)
+console.log(`SID train RMS after VICE-calibrated gains: count 1 ${trainCount1Rms.toFixed(5)}, count 2 ${trainCount2Rms.toFixed(5)}, count 3 ${trainCount3Rms.toFixed(5)}; count 1→2 ratio ${trainCount2Over1.toFixed(2)}x (VICE ≈1.70x)`)

@@ -1,4 +1,4 @@
-import { chooseLanguage, type Language } from '../game/i18n'
+import { chooseLanguage, translate, type Language } from '../game/i18n'
 
 interface Props {
   language: Language
@@ -39,7 +39,7 @@ const FLAGS = [
 
 export function LanguageSwitcher({ language, onChange }: Props) {
   return (
-    <nav className="languageSwitcher" aria-label={language === 'pl' ? 'Wybór języka' : 'Language selection'}>
+    <nav className="languageSwitcher" aria-label={translate(language, 'Wybór języka')}>
       {FLAGS.map(({ language: target, label, Flag }) => (
         <button
           key={target}
