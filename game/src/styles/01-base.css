@@ -156,6 +156,19 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dpad button:not(.empty):hover { background: #a84316; }
 .dpad button:not(.empty):active { background: #ffd34d; color: #4b1505; }
 .dpad button:not(.empty):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.dpadIcon {
+  display: block;
+  width: 28px;
+  height: 28px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.dpadIcon circle { fill: currentColor; stroke: none; }
 .dpad .empty { visibility: hidden; }
 
 .overlay {
