@@ -165,6 +165,8 @@ export default function App() {
   // concern, when the situation actually happens; each shows once
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const c64PointerOverlayRef = useRef<HTMLCanvasElement>(null)
+  const c64PointerPreviousRef = useRef<{ x: number; y: number; hoverX: number; hoverY: number } | null>(null)
   const boardCursorVisibleRef = useRef(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
@@ -596,6 +598,12 @@ export default function App() {
       if (!move) return
       e.preventDefault()
       boardCursorVisibleRef.current = true
+      const pointerOverlay = c64PointerOverlayRef.current
+      if (pointerOverlay) {
+        pointerOverlay.getContext('2d')?.clearRect(0, 0, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
+        pointerOverlay.style.display = 'none'
+        c64PointerPreviousRef.current = null
+      }
       if (moveKey === e.key) return
       stopMove()
       moveKey = e.key
@@ -650,6 +658,68 @@ export default function App() {
     }
     return { x, y }
   }, [])
+
+  // Mouse feedback lives on a small, independent overlay rather than in the
+  // train raster. Its shape matches the HD crosshair and highlights the exact
+  // junction tile that a click would toggle.
+  const drawC64PointerOverlay = useCallback((point: { x: number; y: number } | null, hoverJunction: number) => {
+    const overlay = c64PointerOverlayRef.current
+    const canvas = canvasRef.current
+    const engine = engineRef.current
+    const settings = saveRef.current.settings
+    const authenticC64 = settings.graphicsMode === 'c64' && !!engine && /^[A-L][1-3]$/.test(engine.level.name)
+    const enabled = authenticC64 && !settings.showDpad
+    if (!overlay || !canvas) return
+    const ctx = overlay.getContext('2d')
+    if (!ctx) return
+    const hide = () => {
+      ctx.clearRect(0, 0, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
+      overlay.style.display = 'none'
+      c64PointerPreviousRef.current = null
+      canvas.style.cursor = enabled ? 'auto' : 'none'
+    }
+    if (!point || !enabled) {
+      hide()
+      return
+    }
+
+    const previous = c64PointerPreviousRef.current
+    if (previous) {
+      // Clear only the old crosshair and switch halo, never the full board.
+      ctx.clearRect(previous.x - 12, previous.y - 12, 24, 24)
+      if (previous.hoverX >= 0) ctx.clearRect(previous.hoverX - 12, previous.hoverY - 12, 24, 24)
+    }
+    let hoverX = -1
+    let hoverY = -1
+    const junction = hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
+    if (junction) {
+      hoverX = junction.vertex.px
+      hoverY = junction.vertex.py
+      ctx.strokeStyle = 'rgba(255,211,77,0.9)'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(hoverX, hoverY, 10, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(point.x - 8, point.y)
+    ctx.lineTo(point.x + 8, point.y)
+    ctx.moveTo(point.x, point.y - 8)
+    ctx.lineTo(point.x, point.y + 8)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2)
+    ctx.stroke()
+    c64PointerPreviousRef.current = { x: point.x, y: point.y, hoverX, hoverY }
+    overlay.style.display = 'block'
+    canvas.style.cursor = 'none'
+  }, [])
+
+  useLayoutEffect(() => {
+    drawC64PointerOverlay(null, -1)
+  }, [drawC64PointerOverlay, save.settings.graphicsMode, save.settings.smoothC64Mouse, save.settings.showDpad])
 
   const stopTurbo = useCallback(() => {
     turboPointerRef.current = null
@@ -785,12 +855,14 @@ export default function App() {
     if (!p) return
     cursorRef.current = p
     boardCursorVisibleRef.current = false
-    const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
+    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
+    drawC64PointerOverlay(p, hoverRef.current)
+    const onSwitch = hoverRef.current >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       startTurbo: () => beginMouseTurbo(0),
     })
-  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isC64DpadCursorMode])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isC64DpadCursorMode, drawC64PointerOverlay])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
@@ -800,23 +872,24 @@ export default function App() {
       cursorRef.current = null
       hoverRef.current = -1
       boardCursorVisibleRef.current = false
+      drawC64PointerOverlay(null, -1)
       return
     }
-    if (saveRef.current.settings.graphicsMode !== 'c64') {
-      hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
-    }
+    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
     if (e.pointerType === 'mouse') {
       cursorRef.current = p
       boardCursorVisibleRef.current = false
+      drawC64PointerOverlay(p, hoverRef.current)
     }
-  }, [pointerToBoard, isC64DpadCursorMode])
+  }, [pointerToBoard, isC64DpadCursorMode, drawC64PointerOverlay])
 
   const onPointerLeave = useCallback(() => {
     if (isC64DpadCursorMode()) return
     cursorRef.current = null
     hoverRef.current = -1
     boardCursorVisibleRef.current = false
-  }, [isC64DpadCursorMode])
+    drawC64PointerOverlay(null, -1)
+  }, [isC64DpadCursorMode, drawC64PointerOverlay])
 
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
@@ -1009,7 +1082,7 @@ export default function App() {
       <div className="stage" ref={stageRef}>
           <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
-            style={{ cursor: save.settings.graphicsMode === 'c64' && save.settings.showDpad ? 'none' : gameCanvasCursor(save.settings.graphicsMode) }}
+            style={{ cursor: save.settings.graphicsMode === 'c64' && !save.settings.showDpad && !!engineRef.current && /^[A-L][1-3]$/.test(engineRef.current.level.name) ? 'auto' : gameCanvasCursor('hd') }}
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onMouseDown={onMouseDown}
@@ -1019,6 +1092,13 @@ export default function App() {
             onPointerCancel={endTurbo}
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
+          />
+          <canvas
+            ref={c64PointerOverlayRef}
+            className="c64PointerOverlay"
+            width={C64_ACTIVE_WIDTH}
+            height={C64_ACTIVE_HEIGHT}
+            aria-hidden="true"
           />
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
