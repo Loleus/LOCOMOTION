@@ -85,33 +85,31 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// Render the HD board counter with the C64 HUD's three-row hierarchy while
-// preserving its existing monospace face. Fixed character slots make every
-// row share the same right edge and fill its tile at the source-like scale.
-function drawBoardCounterDigits(
+// HD board-counter digits use the menu's Chelsea Market sans-serif face as a
+// single string per row. Size tiers mirror the C64 HUD; shared right alignment,
+// maxWidth and a tile clip keep every value inside the same 24px cell.
+function drawBoardCounterValue(
   ctx: CanvasRenderingContext2D,
   value: number,
   digits: number,
+  x: number,
+  y: number,
   right: number,
   centerY: number,
-  advance: number,
   fontSize: number,
-  horizontalScale: number,
   color: string,
 ) {
   const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
-  ctx.font = `bold ${fontSize}px monospace`
-  ctx.textAlign = 'center'
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x + 1, y + 1, 20, 20)
+  ctx.clip()
+  ctx.font = `bold ${fontSize}px "Chelsea Market", Arial, sans-serif`
+  ctx.textAlign = 'right'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = color
-  for (let i = 0; i < text.length; i++) {
-    const centerX = right - (text.length - i - 0.5) * advance
-    ctx.save()
-    ctx.translate(centerX, centerY)
-    ctx.scale(horizontalScale, 1)
-    ctx.fillText(text[i], 0, 0)
-    ctx.restore()
-  }
+  ctx.fillText(text, right, centerY, 20)
+  ctx.restore()
 }
 
 // Fit the compact board counter in a clear patch, preferring the centre.
@@ -243,10 +241,10 @@ export function renderFrame(
     ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
     ctx.lineWidth = 0.7
     ctx.stroke()
-    const right = x + 22
-    drawBoardCounterDigits(ctx, engine.params.orders - engine.delivered, 2, right, y + 6, 10, 12, 1, '#94ee9c')
-    drawBoardCounterDigits(ctx, engine.crashesLeft, 2, right, y + 14, 8, 6, 2, '#83cbff')
-    drawBoardCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, right, y + 20, 8, 6, 2, '#ffdb75')
+    const right = x + 21
+    drawBoardCounterValue(ctx, engine.params.orders - engine.delivered, 2, x, y, right, y + 6, 11, '#94ee9c')
+    drawBoardCounterValue(ctx, engine.crashesLeft, 2, x, y, right, y + 14, 6, '#83cbff')
+    drawBoardCounterValue(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x, y, right, y + 20, 6, '#ffdb75')
     ctx.restore()
   }
 
