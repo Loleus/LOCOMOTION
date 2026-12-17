@@ -30,12 +30,12 @@ export interface GameLoopDeps {
   jankRef: { current: HTMLElement | null }
   fpsRefEl: { current: HTMLElement | null }
   hudOrders: { current: number }
-  smoothC64CursorVisibleRef: { current: boolean }
+  boardCursorVisibleRef: { current: boolean }
 }
 
 
 export function useGameLoop(d: GameLoopDeps) {
-  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders, smoothC64CursorVisibleRef } = d
+  const { screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders, boardCursorVisibleRef } = d
   useLayoutEffect(() => {
     if (screen !== 'game' || !run) return
     let last = performance.now()
@@ -99,7 +99,8 @@ export function useGameLoop(d: GameLoopDeps) {
       // PERSISTENT opts object — a fresh literal per frame was GC fodder
       const o = optsRef.current
       o.scale = scaleRef.current
-      o.cursor = cursorRef.current
+      o.cursor = saveRef.current.settings.graphicsMode === 'c64' && !saveRef.current.settings.showDpad &&
+        !boardCursorVisibleRef.current ? null : cursorRef.current
       o.hoverJunction = hoverRef.current
       o.graphicsMode = saveRef.current.settings.graphicsMode
       if (o.crt) {
@@ -114,9 +115,6 @@ export function useGameLoop(d: GameLoopDeps) {
         o.crt.palette = settings.crtPalette
       }
       o.showBoardCounter = true
-      o.cursorOverlay = saveRef.current.settings.graphicsMode === 'c64' &&
-        saveRef.current.settings.smoothC64Mouse && !saveRef.current.settings.showDpad &&
-        /^[A-L][1-3]$/.test(engine.level.name) && smoothC64CursorVisibleRef.current
       o.infiniteTime = engine.infiniteTime
       const d0 = performance.now()
       renderFrame(canvas, engine, alpha, o)
