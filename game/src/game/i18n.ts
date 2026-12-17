@@ -75,6 +75,8 @@ const COPY: Record<string, readonly [string, string]> = {
   'Kampania ukończona — 108/108!': ['Kampania ukończona — 108/108!', 'Campaign complete — 108/108!'],
   'Trening — bez listy wyników.': ['Trening — bez listy wyników.', 'Practice — no leaderboard entry.'],
   'Następny poziom:': ['Następny poziom:', 'Next level:'],
+  'NASTĘPNY POZIOM': ['NASTĘPNY POZIOM', 'NEXT LEVEL'],
+  'NASTĘPNA PULA': ['NASTĘPNA PULA', 'NEXT BANK'],
   'Powrót do kampanii:': ['Powrót do kampanii:', 'Return to campaign:'],
   'BANK UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY': ['BANK UKOŃCZONY — WYNIK ZOSTANIE ZAPISANY', 'BANK COMPLETE — SCORE WILL BE SAVED'],
   'KONTYNUUJ BANK': ['KONTYNUUJ BANK', 'CONTINUE BANK'],
@@ -85,7 +87,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'Bank': ['Bank', 'Bank'],
   'OD NOWA': ['OD NOWA', 'RESTART'],
   'WYBÓR BANKU': ['WYBÓR BANKU', 'SELECT BANK'],
-  'JESZCZE RAZ': ['JESZCZE RAZ', 'TRY AGAIN'],
+  'JESZCZE RAZ': ['JESZCZE RAZ', 'RETRY'],
   'DO MENU': ['DO MENU', 'BACK TO MENU'],
   'POWTÓRZ': ['POWTÓRZ', 'RETRY'],
 

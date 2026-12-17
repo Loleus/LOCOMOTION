@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i187 — use the translation dictionary for result buttons
+Move NEXT LEVEL, NEXT BANK, and RETRY labels into the shared Polish/English copy dictionary and render them through `tx()`. Set the English translation of `JESZCZE RAZ` to `RETRY`, not `TRY AGAIN`; extend the language regression test to cover all six Polish/English labels. `npm run build`, `npm run test:language`, and `git diff --check` passed.
+
 ## Build 50i186 — simplify level and loss result actions
 A bank loss now has one overlay action, RETRY, resuming at the failed level with zero carried score. Ordinary completed levels show only NEXT LEVEL (final campaign completion retains its menu exit); bank completion keeps NEXT BANK plus the existing menu exit. Level-clear panels no longer offer retry. `npm run build`, campaign progression, route execution (575 routes, no mismatches), and `git diff --check` passed.
 

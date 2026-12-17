@@ -1141,7 +1141,7 @@ export default function App() {
                     : tx('KAMPANIA UKOŃCZONA!')}
               </p>
                 {run && (run.bankLetter || !run.scoring || run.levelIdx1 < LEVEL_COUNT)
-                  ? <button className="primary" onClick={nextLevel}>{save.settings.language === 'pl' ? 'NASTĘPNY POZIOM' : 'NEXT LEVEL'}</button>
+                  ? <button className="primary" onClick={nextLevel}>{tx('NASTĘPNY POZIOM')}</button>
                   : <button className="primary" onClick={backToMenu}>{tx("DO MENU")}</button>}
               </div>
             </div>
@@ -1163,11 +1163,11 @@ export default function App() {
                 )}
                 {gameOver.bankLetter && gameOver.win ? (
                   <>
-                    {gameOver.bankLetter !== 'L' && <button className="primary" onClick={continueNextBank}>{save.settings.language === 'pl' ? 'NASTĘPNA PULA' : 'NEXT BANK'}</button>}
+                    {gameOver.bankLetter !== 'L' && <button className="primary" onClick={continueNextBank}>{tx('NASTĘPNA PULA')}</button>}
                     {' '}<button onClick={backToMenu}>{tx('DO MENU')}</button>
                   </>
                 ) : !gameOver.win ? (
-                  <button className="primary" onClick={gameOver.bankLetter ? restartRun : retryLevel}>{save.settings.language === 'pl' ? 'JESZCZE RAZ' : 'RETRY'}</button>
+                  <button className="primary" onClick={gameOver.bankLetter ? restartRun : retryLevel}>{tx('JESZCZE RAZ')}</button>
                 ) : gameOver.scoredRun ? (
                   <>
                     <button className="primary" onClick={restartRun}>{tx('OD NOWA')}</button>
