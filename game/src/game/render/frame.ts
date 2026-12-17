@@ -232,6 +232,10 @@ export function renderFrame(
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
   }
+  const hdC64LayoutShift = !c64Mode && isOriginalBoardName(level.name)
+    ? (C64_ACTIVE_WIDTH - renderWidth) * scale / 2
+    : 0
+  canvas.style.transform = hdC64LayoutShift ? `translateX(${-hdC64LayoutShift}px)` : ''
   // The cache key includes scale, backing-store DPR, and graphics mode: menu
   // and gameplay can keep their own baked rasters without stealing or forcing
   // a synchronous rebuild when their canvases are swapped.
@@ -274,9 +278,9 @@ export function renderFrame(
     ctx.beginPath()
     ctx.rect(x + 1, y + 1, 22, 22)
     ctx.clip()
-    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 1, 18, 10, 17, '#94ee9c')
-    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 12, 15, 5, 14, '#83cbff')
-    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 18, 22, 5, 13, '#ffdb75')
+    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 1.5, 18, 9.5, 17, '#94ee9c')
+    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 11.5, 15, 5, 14, '#83cbff')
+    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 17, 22, 5, 13, '#ffdb75')
     ctx.restore()
   }
 
