@@ -4,7 +4,7 @@ import { Engine } from '../src/game/engine/Engine'
 import { buildLevel } from '../src/game/level'
 import { renderFrame, stationRenderPosition } from '../src/game/render/frame'
 import { preloadC64Art } from '../src/game/render/c64Art'
-import { C64_PALETTE_RGB, C64_TRAIN_RENDER_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train } from '../src/game/render/c64Train'
+import { C64_PALETTE_RGB, C64_TRAIN_RENDER_FRAMES, C64_TRAIN_GLYPHS, c64TrainColor, c64TrainFrameForHeading, drawC64Train, drawC64TrainAtScale } from '../src/game/render/c64Train'
 
 class TestImage extends Image {
   set src(value: string) { super.src = resolve(process.cwd(), 'public', value.split('?')[0]) }
@@ -142,6 +142,36 @@ if (!differs(fractionalStartPose, fractionalMiddlePose) || !differs(fractionalMi
 }
 console.log('Fractional-scale C64 train and glyph advance over successive render alpha values')
 topRobot.t = 0.02
+
+// Moving sprites keep a fixed physical footprint at fractional scales, and
+// cached sprite colors key by the resolved VIC color (not raw spawn modulo 16).
+const measureScaledSprite = (x: number, spawnOrder: number) => {
+  const canvas = createCanvas(128, 96)
+  const ctx = canvas.getContext('2d')
+  const robot = { id: 1, c64PaletteIndex: spawnOrder, dest: 0, destLetter: 'A' } as never
+  drawC64TrainAtScale(ctx as unknown as CanvasRenderingContext2D, robot, x, 48, 1.27, 1.13,
+    1, 0, false, true, 0x2a)
+  const pixels = ctx.getImageData(0, 0, 128, 96).data
+  let minX = 128, minY = 96, maxX = -1, maxY = -1
+  const expected = c64TrainColor(spawnOrder).slice(1).match(/.{2}/g)!.map(v => Number.parseInt(v, 16))
+  let hasTrainColor = false
+  for (let y = 0; y < 96; y++) for (let px = 0; px < 128; px++) {
+    const i = (y * 128 + px) * 4
+    if (pixels[i + 3] === 0) continue
+    minX = Math.min(minX, px); minY = Math.min(minY, y)
+    maxX = Math.max(maxX, px); maxY = Math.max(maxY, y)
+    if (pixels[i] === expected[0] && pixels[i + 1] === expected[1] && pixels[i + 2] === expected[2]) hasTrainColor = true
+  }
+  return { width: maxX - minX + 1, height: maxY - minY + 1, hasTrainColor }
+}
+const footprintWidths = [32, 32.2, 32.4, 32.6, 32.8].map(x => measureScaledSprite(x, 2).width)
+if (!footprintWidths.every(width => width === footprintWidths[0])) {
+  throw new Error(`fractional-scale train width must remain fixed while moving: ${footprintWidths.join(',')}`)
+}
+if (c64TrainColor(2) === c64TrainColor(18)) throw new Error('selected spawn-ring entries must exercise different VIC colors')
+if (!measureScaledSprite(32, 2).hasTrainColor) throw new Error('spawn order 2 must keep its resolved C64 color in the sprite cache')
+if (!measureScaledSprite(32, 18).hasTrainColor) throw new Error('spawn order 18 must not reuse order 2 color despite matching modulo 16')
+console.log('Fractional C64 sprite footprint stays constant and cached colors match the 13-entry source ring')
 
 // Next source-visible frame: the body origin is still y=-1, so row 0 must be
 // clipped while the glyph remains on-screen. Compare every final pixel against

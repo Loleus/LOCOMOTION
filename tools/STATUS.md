@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i183 — stabilize C64 train color and output footprint
+Naprawiono aliasy cache sprite'ów: klucz koloru korzysta teraz z rzeczywistego koloru VIC, nie z surowego numeru spawnu modulo 16, podczas gdy źródłowy pierścień kolorów ma okres 13. Wymiar sprite'a na wyjściowym rastrze jest stały podczas ruchu; niezbuforowany fallback mapuje pary pikseli względem stałego początku sprite'a, zamiast zaokrąglać ruchome końce niezależnie. Test regresyjny obejmuje spawn 2/18 i kilka ułamkowych pozycji. Zweryfikowano build, kotwiczenie pociągu, skręty i animację kolizji; nadal potrzebna lokalna kontrola A7 i ruchu.
+
 ## Build 50i182 — render C64 motion at output pixel resolution
 W trybie authentic C64 źródłowe ramki sprite'ów i logika symulacji pozostają bez zmian, ale widoczny pociąg korzysta z ciągłej pozycji silnika i jest rysowany w istniejącym canvasie na backing-pixel grid, zamiast być kwantowany do natywnego rastra 312×192. C64 pointer overlay zmieniono z pełnowymiarowego drugiego canvasa na elementy CSS aktualizowane zdarzeniami wskaźnika. Główne game canvas pozostaje to samo podczas przełączeń HD/C64; sprite bitmap cache jest współdzielony, bez przebudowy planszy przy ruchu. Przechodzą `npm run build`, `test:c64:train-anchor`, `test:c64:train-turn`, `test:pointer`, `test:board-pointer` oraz `git diff --check`. `test:c64:graphics` przekroczył limit 180 s, więc nie ma potwierdzenia tego pełnego audytu. Wymaga lokalnej weryfikacji użytkownika; nie ogłaszać naprawy przed nią.
 
