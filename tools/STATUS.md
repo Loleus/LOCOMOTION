@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i185 — keep bank results and exits in the main menu flow
+At the end of a bank's final level, save its score and completion immediately into one results overlay; remove the extra level-clear step before that overlay. The result offers only the next bank (A–K) or the app's main menu (L has only the menu exit). Losing a bank offers resume at the checkpoint level with zero score, restart from bank start with zero score, or the main menu; score is reported as listed only if it qualifies for the top-ten table. All gameplay result exits now target the app's own menu; `MENU C64` is only entered from its explicit main-menu button. Verified `npm run build`, campaign progression test (bundled with the `.sid` file loader), route execution (575 routes, no mismatches), and `git diff --check`. Verify the flow visually in the browser.
+
 ## Build 50i184 — match the HD counter to the C64 tile
 HD board counter now uses the same 24x24 source HUD raster as authentic C64: delivery digits occupy the 10px top row, collisions and time use their 5px rows, and the rounded frame/stroke was removed. The regression compares the HD helper with the C64 raster pixel-for-pixel and checks row bounds and unframed edges. The visuals are source-proportioned; verify locally in HD after build.
 
