@@ -17,7 +17,7 @@ import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles,
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrainAtScale, drawC64StationMarker, drawC64TrainAtScale } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawBoardPointer, drawJunctionHover } from './boardPointer'
-import { c64HudPosition, drawC64Hud } from './c64Hud'
+import { c64HudPosition, drawC64Hud, drawC64HudAtPosition } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
 import { perfStart, perfEnd } from '../perfProbe'
@@ -84,30 +84,6 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // robot list replaces the old per-junction scan over robots (O(j x r) ->
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
-
-// Use one natural Squada One text run per row: no per-digit resizing or
-// baseline transforms. Explicit letter spacing stays stable and the right/
-// vertical bounds are kept inside the 24px counter window.
-function drawHdCounterDigits(
-  ctx: CanvasRenderingContext2D,
-  value: number,
-  digits: number,
-  left: number,
-  centerY: number,
-  width: number,
-  fontSize: number,
-  color: string,
-) {
-  const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
-  ctx.save()
-  ctx.font = `${fontSize}px "Squada One", sans-serif`
-  ctx.textAlign = 'right'
-  ctx.textBaseline = 'middle'
-  ctx.letterSpacing = '1.5px'
-  ctx.fillStyle = color
-  ctx.fillText(text, left + width, centerY, width)
-  ctx.restore()
-}
 
 // Fit the compact board counter in a clear patch, preferring the centre.
 // Custom boards get their own graph object, so the cache is safe after edits.
@@ -236,20 +212,10 @@ export function renderFrame(
 
   if (opts.showBoardCounter && !c64Mode) {
     const { x, y } = boardCounterPosition(level)
-    ctx.save()
-    ctx.fillStyle = 'rgba(8, 13, 17, 0.92)'
-    roundRect(ctx, x, y, 24, 24, 2)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(235, 240, 220, 0.6)'
-    ctx.lineWidth = 0.7
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.rect(x + 1, y + 1, 22, 22)
-    ctx.clip()
-    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 5, y + 5.5, 18, 14, '#94ee9c')
-    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 13.5, 15, 9, '#83cbff')
-    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 20.5, 22, 9, '#ffdb75')
-    ctx.restore()
+    // HD uses the exact C64 24x24 counter raster and row proportions. This
+    // avoids font-metric clipping and removes the invented rounded border.
+    drawC64HudAtPosition(ctx, x, y, engine.params.orders - engine.delivered,
+      engine.crashesLeft, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)))
   }
 
   // STATION NAMEPLATE CHIP: small plate on the FAR face of the depot —

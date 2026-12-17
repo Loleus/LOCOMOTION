@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i184 — match the HD counter to the C64 tile
+HD board counter now uses the same 24x24 source HUD raster as authentic C64: delivery digits occupy the 10px top row, collisions and time use their 5px rows, and the rounded frame/stroke was removed. The regression compares the HD helper with the C64 raster pixel-for-pixel and checks row bounds and unframed edges. The visuals are source-proportioned; verify locally in HD after build.
+
 ## Build 50i183 — stabilize C64 train color and output footprint
 Naprawiono aliasy cache sprite'ów: klucz koloru korzysta teraz z rzeczywistego koloru VIC, nie z surowego numeru spawnu modulo 16, podczas gdy źródłowy pierścień kolorów ma okres 13. Wymiar sprite'a na wyjściowym rastrze jest stały podczas ruchu; niezbuforowany fallback mapuje pary pikseli względem stałego początku sprite'a, zamiast zaokrąglać ruchome końce niezależnie. Test regresyjny obejmuje spawn 2/18 i kilka ułamkowych pozycji. Zweryfikowano build, kotwiczenie pociągu, skręty i animację kolizji; nadal potrzebna lokalna kontrola A7 i ruchu.
 

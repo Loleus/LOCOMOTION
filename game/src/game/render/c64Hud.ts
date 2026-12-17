@@ -59,11 +59,9 @@ function drawOrders(ctx: CanvasRenderingContext2D, value: number, left: number, 
   }
 }
 
-/** Draw live counters only when the board declares its reserved HUD cell. */
-export function drawC64Hud(ctx: CanvasRenderingContext2D, level: Pick<LevelGraph, 'tiles'>, orders: number, crashes: number, time: number) {
-  const position = c64HudPosition(level)
-  if (!position) return
-  const { x, y } = position
+/** Draw the exact 24x24 source HUD cell at a caller-selected position. */
+export function drawC64HudAtPosition(ctx: CanvasRenderingContext2D, x: number, y: number,
+  orders: number, crashes: number, time: number): void {
   ctx.fillStyle = '#000000'
   ctx.fillRect(x, y, 24, 24)
 
@@ -72,4 +70,11 @@ export function drawC64Hud(ctx: CanvasRenderingContext2D, level: Pick<LevelGraph
   drawOrders(ctx, orders, x + 4, y + 1)
   drawCompactNumber(ctx, crashes, 2, x + 8, y + 12, '#75ddff')
   drawCompactNumber(ctx, time, 3, x, y + 18, '#e2e256')
+}
+
+/** Draw live counters only when the board declares its reserved HUD cell. */
+export function drawC64Hud(ctx: CanvasRenderingContext2D, level: Pick<LevelGraph, 'tiles'>, orders: number, crashes: number, time: number) {
+  const position = c64HudPosition(level)
+  if (!position) return
+  drawC64HudAtPosition(ctx, position.x, position.y, orders, crashes, time)
 }
