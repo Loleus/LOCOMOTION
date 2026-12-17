@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i190 — keep bank unlocks and progress profile-specific
+Regression checks verify a new player starts with empty bank progress/unlocks (menu therefore exposes only level 1), while another player's unlocked levels and resume progress remain isolated and restore when switching back. `npm run build`, `npm run test:bank-scores`, campaign progression test (bundled with the `.sid` loader), and `git diff --check` passed.
+
 ## Build 50i189 — keep player selection available from the menu
 Removed disabled states and lock tooltips from the player picker and add-player input. Storage no longer rejects profile changes/additions during an unfinished bank; switching profiles saves the current profile, clears the old active-bank marker, and selecting a bank retargets that marker to the current player. Updated bank-score regression to verify switching/adding during a lock while preserving each player's bank checkpoint. `npm run build`, `npm run test:bank-scores`, `npm run test:language`, and `git diff --check` passed.
 
