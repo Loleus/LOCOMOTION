@@ -104,7 +104,7 @@ function drawBoardCounterValue(
   ctx.beginPath()
   ctx.rect(x + 1, y + 1, 20, 20)
   ctx.clip()
-  ctx.font = `bold ${fontSize}px "Chelsea Market", Arial, sans-serif`
+  ctx.font = `${fontSize}px "Chelsea Market", Arial, sans-serif`
   ctx.textAlign = 'right'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = color
@@ -242,9 +242,9 @@ export function renderFrame(
     ctx.lineWidth = 0.7
     ctx.stroke()
     const right = x + 21
-    drawBoardCounterValue(ctx, engine.params.orders - engine.delivered, 2, x, y, right, y + 6, 11, '#94ee9c')
-    drawBoardCounterValue(ctx, engine.crashesLeft, 2, x, y, right, y + 14, 6, '#83cbff')
-    drawBoardCounterValue(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x, y, right, y + 20, 6, '#ffdb75')
+    drawBoardCounterValue(ctx, engine.params.orders - engine.delivered, 2, x, y, right, y + 6, 12, '#94ee9c')
+    drawBoardCounterValue(ctx, engine.crashesLeft, 2, x, y, right, y + 12.5, 6, '#83cbff')
+    drawBoardCounterValue(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x, y, right, y + 18.5, 6, '#ffdb75')
     ctx.restore()
   }
 
