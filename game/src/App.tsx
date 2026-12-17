@@ -513,15 +513,6 @@ export default function App() {
     startLevel(1, 0)
   }, [run, startLevel])
 
-  const restartBank = useCallback(() => {
-    if (!run?.bankLetter) return
-    const bankStart = gameStartLevel(run.bankLetter.charCodeAt(0) - 65)
-    const nextSave = checkpointBankProgress({ ...saveRef.current }, run.bankLetter, 1, 0)
-    saveRef.current = nextSave
-    setSave(nextSave)
-    startLevel(bankStart, 0, run.bankLetter, run.ownBank)
-  }, [run, startLevel])
-
   const leaveGame = useCallback((destination: 'menu' | 'c64-menu') => {
     if (saveRef.current.activeBankLock) {
       const nextSave = unlockBankPlayer({ ...saveRef.current })
@@ -1150,9 +1141,8 @@ export default function App() {
                     : tx('KAMPANIA UKOŃCZONA!')}
               </p>
                 {run && (run.bankLetter || !run.scoring || run.levelIdx1 < LEVEL_COUNT)
-                  ? <button className="primary" onClick={nextLevel}>{run.bankLetter && run.levelIdx1 % LEVELS_PER_GAME === 0 ? tx('ZAKOŃCZ BANK →') : tx('DALEJ →')}</button>
+                  ? <button className="primary" onClick={nextLevel}>{save.settings.language === 'pl' ? 'NASTĘPNY POZIOM' : 'NEXT LEVEL'}</button>
                   : <button className="primary" onClick={backToMenu}>{tx("DO MENU")}</button>}
-                {' '}<button onClick={retryLevel}>{tx("POWTÓRZ")}</button>
               </div>
             </div>
           )}
@@ -1173,17 +1163,11 @@ export default function App() {
                 )}
                 {gameOver.bankLetter && gameOver.win ? (
                   <>
-                    {gameOver.bankLetter !== 'L' && <button className="primary" onClick={continueNextBank}>{save.settings.language === 'pl' ? `NASTĘPNY BANK ${String.fromCharCode(gameOver.bankLetter.charCodeAt(0) + 1)}` : `NEXT BANK ${String.fromCharCode(gameOver.bankLetter.charCodeAt(0) + 1)}`}</button>}
-                    {' '}<button onClick={backToMenu}>{tx('DO MENU')}</button>
-                  </>
-                ) : gameOver.bankLetter ? (
-                  <>
-                    <button className="primary" onClick={restartRun}>{save.settings.language === 'pl' ? 'KONTYNUUJ OD POZIOMU' : 'CONTINUE FROM LEVEL'}</button>
-                    {' '}<button onClick={restartBank}>{save.settings.language === 'pl' ? 'OD POCZĄTKU BANKU' : 'RESTART BANK'}</button>
+                    {gameOver.bankLetter !== 'L' && <button className="primary" onClick={continueNextBank}>{save.settings.language === 'pl' ? 'NASTĘPNA PULA' : 'NEXT BANK'}</button>}
                     {' '}<button onClick={backToMenu}>{tx('DO MENU')}</button>
                   </>
                 ) : !gameOver.win ? (
-                  <button className="primary" onClick={() => leaveGame('menu')}>{tx('ZAMKNIJ')}</button>
+                  <button className="primary" onClick={gameOver.bankLetter ? restartRun : retryLevel}>{save.settings.language === 'pl' ? 'JESZCZE RAZ' : 'RETRY'}</button>
                 ) : gameOver.scoredRun ? (
                   <>
                     <button className="primary" onClick={restartRun}>{tx('OD NOWA')}</button>

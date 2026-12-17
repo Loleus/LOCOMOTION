@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i186 — simplify level and loss result actions
+A bank loss now has one overlay action, RETRY, resuming at the failed level with zero carried score. Ordinary completed levels show only NEXT LEVEL (final campaign completion retains its menu exit); bank completion keeps NEXT BANK plus the existing menu exit. Level-clear panels no longer offer retry. `npm run build`, campaign progression, route execution (575 routes, no mismatches), and `git diff --check` passed.
+
 ## Build 50i185 — keep bank results and exits in the main menu flow
 At the end of a bank's final level, save its score and completion immediately into one results overlay; remove the extra level-clear step before that overlay. The result offers only the next bank (A–K) or the app's main menu (L has only the menu exit). Losing a bank offers resume at the checkpoint level with zero score, restart from bank start with zero score, or the main menu; score is reported as listed only if it qualifies for the top-ten table. All gameplay result exits now target the app's own menu; `MENU C64` is only entered from its explicit main-menu button. Verified `npm run build`, campaign progression test (bundled with the `.sid` file loader), route execution (575 routes, no mismatches), and `git diff --check`. Verify the flow visually in the browser.
 
