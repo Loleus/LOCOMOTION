@@ -12,7 +12,6 @@ import {
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
-import { gameCanvasCursor } from './game/render/c64Cursor'
 import { drawBoardPointer, drawJunctionHover } from './game/render/boardPointer'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
@@ -1088,7 +1087,7 @@ export default function App() {
       <div className="stage" ref={stageRef}>
           <div className="gameCrtScreen" data-graphics-mode={save.settings.graphicsMode}>
           <canvas className="gameCanvas"
-            style={{ cursor: save.settings.graphicsMode === 'c64' && !save.settings.showDpad && !!engineRef.current && /^[A-L][1-3]$/.test(engineRef.current.level.name) ? 'auto' : gameCanvasCursor('hd') }}
+            style={{ cursor: save.settings.graphicsMode === 'c64' && !save.settings.showDpad && !!engineRef.current && /^[A-L][1-3]$/.test(engineRef.current.level.name) ? 'auto' : 'none' }}
             ref={canvasRef}
             onPointerDown={onPointerDown}
             onMouseDown={onMouseDown}

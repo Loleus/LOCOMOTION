@@ -16,7 +16,6 @@ import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
-import { drawC64MouseCursor } from './c64Cursor'
 import { drawBoardPointer, drawJunctionHover } from './boardPointer'
 import { c64HudPosition, drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
@@ -560,9 +559,6 @@ export function renderFrame(
     }
     const crashFraction = engine.c64RenderTickFraction(alpha)
     for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(spriteCtx, sprite, crashFraction)
-    // The original pointer is part of the native C64 raster too, so it remains
-    // visible and pixel-aligned at every canvas scale (not a browser cursor icon).
-    drawC64MouseCursor(spriteCtx, opts.cursor)
     blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height, {
       x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
     })
