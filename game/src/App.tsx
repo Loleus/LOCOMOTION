@@ -13,6 +13,7 @@ import {
 import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { gameCanvasCursor } from './game/render/c64Cursor'
+import { drawBoardPointer, drawJunctionHover } from './game/render/boardPointer'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
@@ -659,9 +660,9 @@ export default function App() {
     return { x, y }
   }, [])
 
-  // Mouse feedback lives on a small, independent overlay rather than in the
-  // train raster. Its shape matches the HD crosshair and highlights the exact
-  // junction tile that a click would toggle.
+  // Mouse feedback lives on an independent overlay at the game's backing
+  // resolution, so its antialiasing matches the HD pointer without touching
+  // the train raster. It highlights the exact junction a click would toggle.
   const drawC64PointerOverlay = useCallback((point: { x: number; y: number } | null, hoverJunction: number) => {
     const overlay = c64PointerOverlayRef.current
     const canvas = canvasRef.current
@@ -670,8 +671,16 @@ export default function App() {
     const authenticC64 = settings.graphicsMode === 'c64' && !!engine && /^[A-L][1-3]$/.test(engine.level.name)
     const enabled = authenticC64 && !settings.showDpad
     if (!overlay || !canvas) return
+    if (overlay.width !== canvas.width || overlay.height !== canvas.height) {
+      overlay.width = canvas.width
+      overlay.height = canvas.height
+      c64PointerPreviousRef.current = null
+    }
     const ctx = overlay.getContext('2d')
     if (!ctx) return
+    const scaleX = canvas.width / C64_ACTIVE_WIDTH
+    const scaleY = canvas.height / C64_ACTIVE_HEIGHT
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0)
     const hide = () => {
       ctx.clearRect(0, 0, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
       overlay.style.display = 'none'
@@ -689,30 +698,15 @@ export default function App() {
       ctx.clearRect(previous.x - 12, previous.y - 12, 24, 24)
       if (previous.hoverX >= 0) ctx.clearRect(previous.hoverX - 12, previous.hoverY - 12, 24, 24)
     }
-    let hoverX = -1
-    let hoverY = -1
     const junction = hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
-    if (junction) {
-      hoverX = junction.vertex.px
-      hoverY = junction.vertex.py
-      ctx.strokeStyle = 'rgba(255,211,77,0.9)'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.arc(hoverX, hoverY, 10, 0, Math.PI * 2)
-      ctx.stroke()
+    drawJunctionHover(ctx, junction)
+    drawBoardPointer(ctx, point)
+    c64PointerPreviousRef.current = {
+      x: point.x,
+      y: point.y,
+      hoverX: junction?.vertex.px ?? -1,
+      hoverY: junction?.vertex.py ?? -1,
     }
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)'
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.moveTo(point.x - 8, point.y)
-    ctx.lineTo(point.x + 8, point.y)
-    ctx.moveTo(point.x, point.y - 8)
-    ctx.lineTo(point.x, point.y + 8)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(point.x, point.y, 5, 0, Math.PI * 2)
-    ctx.stroke()
-    c64PointerPreviousRef.current = { x: point.x, y: point.y, hoverX, hoverY }
     overlay.style.display = 'block'
     canvas.style.cursor = 'none'
   }, [])

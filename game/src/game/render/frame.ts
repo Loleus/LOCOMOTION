@@ -17,6 +17,7 @@ import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles,
 import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawC64MouseCursor } from './c64Cursor'
+import { drawBoardPointer, drawJunctionHover } from './boardPointer'
 import { c64HudPosition, drawC64Hud } from './c64Hud'
 import { blitC64Raster, c64RasterBackingSize } from './c64Raster'
 import { renderC64Crt, type CrtShaderParams } from './crtShader'
@@ -542,28 +543,9 @@ export function renderFrame(
 
   // cursor / hover
   if (!c64Mode && opts.hoverJunction !== undefined && opts.hoverJunction >= 0) {
-    const j = level.junctions[opts.hoverJunction]
-    if (j) {
-      ctx.strokeStyle = 'rgba(255,211,77,0.9)'
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.arc(j.vertex.px, j.vertex.py, 10, 0, Math.PI * 2)
-      ctx.stroke()
-    }
+    drawJunctionHover(ctx, level.junctions[opts.hoverJunction])
   }
-  if (!c64Mode && opts.cursor) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)'
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.moveTo(opts.cursor.x - 8, opts.cursor.y)
-    ctx.lineTo(opts.cursor.x + 8, opts.cursor.y)
-    ctx.moveTo(opts.cursor.x, opts.cursor.y - 8)
-    ctx.lineTo(opts.cursor.x, opts.cursor.y + 8)
-    ctx.stroke()
-    ctx.beginPath()
-    ctx.arc(opts.cursor.x, opts.cursor.y, 5, 0, Math.PI * 2)
-    ctx.stroke()
-  }
+  if (!c64Mode && opts.cursor) drawBoardPointer(ctx, opts.cursor)
 
   if (c64Mode && c64Raster) {
     // Keep all moving source sprites on the same 312x192 pixel grid as the
