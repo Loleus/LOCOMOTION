@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i191 — allow MUSIC and FX together outside C64 output
+MUSIC and FX are now independent persisted toggles and both WebAudio/SID effect paths can run alongside their music channel. Switching the C64 SOUND output on forces MUSIC off but leaves FX selected. Switching the master AUDIO gate still clears both channels. Added settings regression coverage for simultaneous MUSIC/FX and the C64 handoff. `npm run build`, `npm run test:graphics-settings`, `npm run test:sid-effects`, and `git diff --check` passed.
+
 ## Build 50i190 — keep bank unlocks and progress profile-specific
 Regression checks verify a new player starts with empty bank progress/unlocks (menu therefore exposes only level 1), while another player's unlocked levels and resume progress remain isolated and restore when switching back. `npm run build`, `npm run test:bank-scores`, campaign progression test (bundled with the `.sid` loader), and `git diff --check` passed.
 

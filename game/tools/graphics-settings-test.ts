@@ -1,4 +1,5 @@
 import { CRT_MODE_DEFAULTS, loadSave, loadSessionSave } from '../src/game/storage'
+import { resolveAudioSettingsPatch } from '../src/game/audioSettings'
 import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
 import trainGlyphData from '../src/data/c64TrainGlyphs.json'
 
@@ -15,7 +16,7 @@ if (!isC64PaletteModeActive('c64') || isC64PaletteModeActive('hd')) {
 }
 
 const defaults = loadSave()
-if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
+if (defaults.settings.graphicsMode !== 'c64' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.75 || defaults.settings.crtPalette !== 'current' ||
     defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
     JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify({
@@ -25,6 +26,17 @@ if (defaults.settings.graphicsMode !== 'c64' || defaults.settings.smoothC64Mouse
     })) {
   throw new Error(`Unexpected default graphics/audio settings: ${JSON.stringify(defaults.settings)}`)
 }
+const customAudioSettings = { ...defaults.settings, audioOn: true, c64SoundOn: false, musicOn: true, sfxOn: true }
+const enablingMusic = { ...customAudioSettings, ...resolveAudioSettingsPatch({ musicOn: true }) }
+const enablingFx = { ...customAudioSettings, ...resolveAudioSettingsPatch({ sfxOn: true }) }
+const switchingToC64 = { ...customAudioSettings, ...resolveAudioSettingsPatch({ c64SoundOn: true }) }
+const resettingMaster = { ...customAudioSettings, ...resolveAudioSettingsPatch({ audioOn: true }) }
+if (!enablingMusic.musicOn || !enablingMusic.sfxOn || !enablingFx.musicOn || !enablingFx.sfxOn ||
+    switchingToC64.musicOn || !switchingToC64.sfxOn || !switchingToC64.c64SoundOn ||
+    resettingMaster.musicOn || resettingMaster.sfxOn) {
+  throw new Error('Music and FX must remain independent; switching to C64 turns music off but keeps FX')
+}
+
 const rendererPalette = trainGlyphData.paletteRgb.map(([red, green, blue]) => (red << 16) | (green << 8) | blue)
 const c64WikiVicePalette = [
   0x000000, 0xffffff, 0x880000, 0xaaffee, 0xcc44cc, 0x00cc55, 0x0000aa, 0xeeee77,
@@ -50,7 +62,7 @@ store.set('locobots-save-v2', JSON.stringify({
 const saved = loadSave().settings
 if (saved.graphicsMode !== 'hd' || !saved.smoothC64Mouse || saved.crtEnabled ||
     !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35 ||
-    saved.crtColorMode !== 'mono' || saved.crtPalette !== 'pepto' || !saved.musicOn || saved.sfxOn || !saved.audioOn || !saved.c64SoundOn ||
+    saved.crtColorMode !== 'mono' || saved.crtPalette !== 'pepto' || !saved.musicOn || !saved.sfxOn || !saved.audioOn || !saved.c64SoundOn ||
     saved.sidProfile !== '8580' || 'graphicsPalette' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
@@ -67,10 +79,10 @@ if (audioOff.audioOn || !audioOff.musicOn || audioOff.sfxOn) {
 
 store.set('locobots-save-v2', JSON.stringify({ settings: { smoothC64Mouse: 'yes', crtRasterWidth: 99, crtIntensity: -2, crtColorMode: 'weird', crtPalette: 'retro', graphicsPalette: 'green', sidProfile: 'bad', c64SoundOn: 'yes' } }))
 const clamped = loadSave().settings
-if (clamped.smoothC64Mouse || clamped.crtRasterWidth !== 2.5 || clamped.crtIntensity !== 0 ||
+if (!clamped.smoothC64Mouse || clamped.crtRasterWidth !== 2.5 || clamped.crtIntensity !== 0 ||
     clamped.crtColorMode !== 'color' || clamped.crtPalette !== 'current' || clamped.audioOn || !clamped.c64SoundOn || clamped.sidProfile !== '6581-r2' ||
     'graphicsPalette' in clamped) {
   throw new Error(`Invalid CRT values were not sanitized: ${JSON.stringify(clamped)}`)
 }
 
-console.log('Graphics/audio settings ok: defaults, persistence, audio exclusivity, and range clamps')
+console.log('Graphics/audio settings ok: persistence, independent MUSIC/FX, C64 handoff, and range clamps')

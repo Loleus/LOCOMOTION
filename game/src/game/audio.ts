@@ -24,7 +24,7 @@ class MusicEngine {
       soundEngine.setSfxEnabled(false)
       soundEngine.setMusicEnabled(false)
       soundEngine.stopMusic()
-      const playEffects = this.sfxEnabled && !this.musicEnabled
+      const playEffects = this.sfxEnabled
       // Tearing down the gameplay/train FX loop must not prevent the selected
       // SID music backend from starting. WebAudio cleanup can fail while a
       // context is suspended; isolate that failure from music playback.
@@ -41,7 +41,7 @@ class MusicEngine {
 
     sidMusic.stop()
     sidEffects.setEnabled(false)
-    soundEngine.setSfxEnabled(this.sfxEnabled && !this.musicEnabled)
+    soundEngine.setSfxEnabled(this.sfxEnabled)
     soundEngine.setMusicEnabled(this.musicEnabled)
     if (this.musicEnabled) {
       soundEngine.setMuted(false)
@@ -78,7 +78,6 @@ class MusicEngine {
   start() {
     if (!this.audioEnabled) return
     this.musicEnabled = true
-    this.sfxEnabled = false
     this.syncMusicMode()
   }
 
@@ -88,6 +87,9 @@ class MusicEngine {
   }
 
   setC64SoundEnabled(enabled: boolean) {
+    // Switching to the C64 output silences only music. Effects stay selected
+    // and are routed through the SID effects path.
+    if (enabled) this.musicEnabled = false
     // Always re-sync even when the selection already matches. A prior backend
     // call may have updated this flag before a browser WebAudio operation
     // threw; the settings screen can retry the selected output path on commit.
@@ -103,7 +105,6 @@ class MusicEngine {
   // Enable the selected effect path in the same user-gesture stack.
   unlockSfx() {
     if (!this.audioEnabled) return
-    this.musicEnabled = false
     this.sfxEnabled = true
     soundEngine.setMuted(false)
     if (this.c64SoundEnabled) sidEffects.unlockFromUserGesture()
@@ -126,7 +127,7 @@ class MusicEngine {
   }
 
   private playGameplayEffect(effect: SidEffectId, legacy: () => void) {
-    if (!this.audioEnabled || !this.sfxEnabled || this.musicEnabled) return
+    if (!this.audioEnabled || !this.sfxEnabled) return
     if (this.c64SoundEnabled) sidEffects.play(effect)
     else legacy()
   }

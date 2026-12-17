@@ -193,10 +193,9 @@ export function loadSave(): SaveData {
         crtAntialiasing: src.settings?.crtAntialiasing === true,
         crtRasterWidth: clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, 1.4),
         crtIntensity: clampSettingNumber(src.settings?.crtIntensity, 0, 1, 0.75),
-        // A saved profile can contain both legacy toggles. Prefer music on
-        // migration so the two audio modes are never active together.
+        // Music and effects are independent channels and may be enabled together.
         musicOn: src.settings?.musicOn === true,
-        sfxOn: src.settings?.musicOn === true ? false : src.settings?.sfxOn === true,
+        sfxOn: src.settings?.sfxOn === true,
         audioOn: src.settings?.audioOn === undefined
           ? src.settings?.musicOn === true || src.settings?.sfxOn === true
           : src.settings.audioOn === true,

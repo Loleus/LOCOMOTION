@@ -17,6 +17,7 @@ import { music } from './game/audio'
 import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
+import { resolveAudioSettingsPatch } from './game/audioSettings'
 import { CELL, LEVEL_COUNT, LEVELS_PER_GAME, PASSWORDS, gameLetterOf, gameStartLevel, levelName } from './game/level'
 import { gridCellCenter, snapGridCursor, stepGridCursor } from './game/engine/cursorGrid'
 import { Menus } from './components/Menus'
@@ -218,7 +219,7 @@ export default function App() {
       window.removeEventListener('pointerdown', unlockAudio)
       window.removeEventListener('keydown', unlockAudio)
       if (saveRef.current.settings.musicOn) music.start()
-      else if (saveRef.current.settings.sfxOn) music.unlockSfx()
+      if (saveRef.current.settings.sfxOn) music.unlockSfx()
     }
     window.addEventListener('pointerdown', unlockAudio)
     window.addEventListener('keydown', unlockAudio)
@@ -927,18 +928,9 @@ export default function App() {
   }, [drawC64PointerOverlay])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
-    // Music and effects are mutually exclusive. Keep the clicked option ON
-    // and atomically turn the other mode OFF.
-    const patch = { ...s }
-    const togglingMasterAudio = patch.audioOn !== undefined
-    if (patch.musicOn === true) patch.sfxOn = false
-    if (patch.sfxOn === true) patch.musicOn = false
-    // AUDIO is a separate master switch. Turning it on must not revive a
-    // previously selected channel; MUSIC or FX requires its own click.
-    if (togglingMasterAudio) {
-      patch.musicOn = false
-      patch.sfxOn = false
-    }
+    // Music and FX are independent channels. The shared resolver handles the
+    // master-output reset and the C64-switch rule without coupling MUSIC to FX.
+    const patch = resolveAudioSettingsPatch(s)
 
     // Commit the controlled checkbox/settings state before calling WebAudio.
     // A browser audio error must not leave the C64 SOUND checkbox stuck ON
@@ -971,7 +963,6 @@ export default function App() {
       } else applyAudio(() => music.stop())
     }
     if (patch.sfxOn === true) {
-      applyAudio(() => music.stop())
       applyAudio(() => music.unlockSfx())
       audioPrefsUnlockedRef.current = true
     } else if (patch.sfxOn === false) {
