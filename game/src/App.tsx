@@ -654,7 +654,7 @@ export default function App() {
     // target area. Non-C64/custom boards retain their original coordinate map.
     if (level && c64Active &&
       (x < 0 || y < 0 || x >= level.widthPx || y >= level.heightPx)) return null
-    if (level && c64Active && !saveRef.current.settings.showDpad && !saveRef.current.settings.smoothC64Mouse) {
+    if (level && c64Active && !saveRef.current.settings.smoothC64Mouse) {
       return snapGridCursor({ x, y }, level.W, level.H, CELL)
     }
     return { x, y }
@@ -853,7 +853,6 @@ export default function App() {
       return
     }
     e.preventDefault()
-    if (isDpadCursorMode()) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
@@ -865,11 +864,11 @@ export default function App() {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       startTurbo: () => beginMouseTurbo(0),
     })
-  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isDpadCursorMode, drawC64PointerOverlay])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, drawC64PointerOverlay])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
-    if (!engine || isDpadCursorMode()) return
+    if (!engine) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) {
       cursorRef.current = null
@@ -884,7 +883,7 @@ export default function App() {
       boardCursorVisibleRef.current = false
       drawC64PointerOverlay(p, hoverRef.current)
     }
-  }, [pointerToBoard, isDpadCursorMode, drawC64PointerOverlay])
+  }, [pointerToBoard, drawC64PointerOverlay])
 
   const onPointerLeave = useCallback(() => {
     if (isDpadCursorMode()) return
@@ -897,6 +896,7 @@ export default function App() {
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
     if (!engine) return
+    cursorRef.current = snapGridCursor(cursorRef.current ?? gridCellCenter(0, 0, CELL), engine.level.W, engine.level.H, CELL)
     cursorRef.current = stepGridCursor(cursorRef.current, engine.level.W, engine.level.H, dx, dy, CELL)
     boardCursorVisibleRef.current = true
     hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)

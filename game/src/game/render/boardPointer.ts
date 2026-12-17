@@ -4,7 +4,7 @@ export function drawJunctionHover(
   junction: { vertex: { px: number; py: number } } | undefined,
 ): void {
   if (!junction) return
-  ctx.strokeStyle = 'rgba(255,211,77,0.9)'
+  ctx.strokeStyle = '#ffd34d'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.arc(junction.vertex.px, junction.vertex.py, 10, 0, Math.PI * 2)
@@ -16,7 +16,7 @@ export function drawBoardPointer(
   cursor: { x: number; y: number } | null | undefined,
 ): void {
   if (!cursor) return
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)'
+  ctx.strokeStyle = '#fff'
   ctx.lineWidth = 1.5
   ctx.beginPath()
   ctx.moveTo(cursor.x - 8, cursor.y)
