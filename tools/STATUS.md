@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i189 — keep player selection available from the menu
+Removed disabled states and lock tooltips from the player picker and add-player input. Storage no longer rejects profile changes/additions during an unfinished bank; switching profiles saves the current profile, clears the old active-bank marker, and selecting a bank retargets that marker to the current player. Updated bank-score regression to verify switching/adding during a lock while preserving each player's bank checkpoint. `npm run build`, `npm run test:bank-scores`, `npm run test:language`, and `git diff --check` passed.
+
 ## Build 50i188 — centralize remaining bilingual UI copy
 Audited user-facing inline Polish/English branches and moved result-panel, bank warnings/locks, editor notices/tooltips, trainer banner, language-switcher and D-pad labels into the shared translation dictionary. Added tests for static and bank/count-interpolated copy. The only remaining language conditional selects a locale for number formatting; original C64 screenshot/hotspot labels intentionally retain their source wording. `npm run build`, `npm run test:language`, `git diff --check`, and the source scan for inline language ternaries passed.
 

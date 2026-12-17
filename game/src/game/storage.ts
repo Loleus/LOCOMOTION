@@ -92,7 +92,7 @@ export interface SaveData {
   cursorDefaultsVersion?: number
   playerName: string // currently selected profile name
   players: PlayerProfile[] // each player owns independent per-bank resume data
-  activeBankLock: ActiveBankLock | null // nick stays fixed until that bank is completed
+  activeBankLock: ActiveBankLock | null // current bank run, retargeted when a player starts another bank
   settings: Settings
   maxLevel: number // highest unlocked level (1-based)
   progress: Progress // campaign frontier (level + carried score)
@@ -310,9 +310,10 @@ function syncActivePlayer(data: SaveData): void {
 
 export function selectPlayer(data: SaveData, name: string): SaveData {
   const normalized = normalizePlayerName(name)
-  if (data.activeBankLock && normalized !== data.activeBankLock.playerName) return data
   const selected = data.players.find((player) => player.name === normalized)
   if (!selected) return data
+  syncActivePlayer(data)
+  if (normalized !== data.playerName) data.activeBankLock = null
   data.playerName = selected.name
   data.bankProgress = structuredClone(selected.bankProgress)
   data.bankUnlocked = structuredClone(selected.bankUnlocked)
@@ -322,7 +323,7 @@ export function selectPlayer(data: SaveData, name: string): SaveData {
 
 export function addPlayer(data: SaveData, name: string): SaveData {
   const normalized = normalizePlayerName(name)
-  if (!normalized || (data.activeBankLock && normalized !== data.activeBankLock.playerName)) return data
+  if (!normalized) return data
   const existing = data.players.find((player) => player.name === normalized)
   if (existing) return selectPlayer(data, normalized)
   syncActivePlayer(data)
@@ -341,7 +342,7 @@ export function addPlayer(data: SaveData, name: string): SaveData {
 /** Last stage and carried points to restore after a reload or game-over. */
 export function lockBankPlayer(data: SaveData, bank: string): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
-  if (!data.activeBankLock) data.activeBankLock = { playerName: data.playerName, bank }
+  data.activeBankLock = { playerName: data.playerName, bank }
   persist(data)
   return data
 }

@@ -260,9 +260,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
             <div className="playerNameControl">
               {addingPlayer ? (
                 <input autoFocus className="winput playerRosterInput" value={playerDraft} maxLength={12}
-                  disabled={!!save.activeBankLock} placeholder={tx('PLAYER NAME')}
+                  placeholder={tx('PLAYER NAME')}
                   aria-label={tx('Wpisz nowego gracza')}
-                  title={save.activeBankLock ? tx(`Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}`) : tx('Dodaj nowego gracza')}
+                  title={tx('Dodaj nowego gracza')}
                   onChange={(event) => setPlayerDraft(event.target.value.slice(0, 12))}
                   onBlur={commitPlayerDraft}
                   onKeyDown={(event) => {
@@ -272,9 +272,9 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
               ) : (
                 <div className="playerPicker" ref={playerDropRef}>
                   <button type="button" className={`playerPickerBtn ${playerDropOpen ? 'open' : ''}`}
-                    disabled={!!save.activeBankLock} aria-haspopup="listbox" aria-expanded={playerDropOpen}
+                    aria-haspopup="listbox" aria-expanded={playerDropOpen}
                     aria-label={tx('Wybierz gracza')}
-                    title={save.activeBankLock ? tx(`Nick zablokowany do ukończenia banku ${save.activeBankLock.bank}`) : tx('Wybierz gracza')}
+                    title={tx('Wybierz gracza')}
                     onClick={() => {
                       if (isEmptyStarterProfile) {
                         setPlayerDraft('')

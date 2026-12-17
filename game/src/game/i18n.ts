@@ -231,8 +231,6 @@ export function translate(language: Language, phrase: string): string {
     if (match) return `BANK ${match[1]} COMPLETE!`
     match = phrase.match(/^Bank ([A-L]) ukończony\.$/)
     if (match) return `Bank ${match[1]} complete.`
-    match = phrase.match(/^Nick zablokowany do ukończenia banku ([A-L])$/)
-    if (match) return `Name locked until bank ${match[1]} is complete`
     match = phrase.match(/^Wyeksportowano (\d+) plan\(ów\) do JSON\.$/)
     if (match) return `Exported ${match[1]} board(s) to JSON.`
     match = phrase.match(/^Zaimportowano (\d+) plan\(ów\)\.$/)

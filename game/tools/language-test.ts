@@ -16,7 +16,6 @@ const cases: [Parameters<typeof translate>[0], string, string][] = [
   ['en', 'BANK B UKOŃCZONY!', 'BANK B COMPLETE!'],
   ['en', 'Bank B ukończony.', 'Bank B complete.'],
   ['en', 'Wynik nie zmieścił się na liście hi-score.', 'Score did not qualify for the hi-score table.'],
-  ['en', 'Nick zablokowany do ukończenia banku C', 'Name locked until bank C is complete'],
   ['en', 'Wyeksportowano 2 plan(ów) do JSON.', 'Exported 2 board(s) to JSON.'],
   ['en', 'Zaimportowano 3 plan(ów).', 'Imported 3 board(s).'],
   ['en', 'Mój tor wczytany do edycji.', 'Mój tor loaded for editing.'],
