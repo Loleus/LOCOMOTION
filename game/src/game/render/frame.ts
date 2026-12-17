@@ -149,6 +149,8 @@ export interface RenderOpts {
   levelPreviewLabel?: string
   /** Gameplay only: remaining deliveries, crashes and time on the board. */
   showBoardCounter?: boolean
+  /** Smooth C64 mouse sprite is moved in a lightweight DOM overlay instead. */
+  cursorOverlay?: boolean
   infiniteTime?: boolean
   graphicsMode?: 'hd' | 'c64'
   crt?: CrtShaderParams
@@ -580,7 +582,7 @@ export function renderFrame(
     for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(spriteCtx, sprite, crashFraction)
     // The original pointer is part of the native C64 raster too, so it remains
     // visible and pixel-aligned at every canvas scale (not a browser cursor icon).
-    drawC64MouseCursor(spriteCtx, opts.cursor)
+    if (!opts.cursorOverlay) drawC64MouseCursor(spriteCtx, opts.cursor)
     blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height, {
       x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
     })

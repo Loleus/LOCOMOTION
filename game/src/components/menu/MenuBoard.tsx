@@ -66,7 +66,7 @@ export function MenuBoard({ levelIdx1, graphicsMode, crt }: Props) {
     try {
       renderFrame(canvas, engine, 0, {
         scale, cursor: null, hoverJunction: -1, graphicsMode, crt,
-        showBoardCounter: true, infiniteTime: engine.infiniteTime,
+        showBoardCounter: true,
       })
       perfEnd('menu.MenuBoard.render', renderStartedAt, `level=${engine.level.name}, mode=${graphicsMode}, scale=${scale.toFixed(3)}`)
     } catch (err) {

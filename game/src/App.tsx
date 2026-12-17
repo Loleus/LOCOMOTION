@@ -12,7 +12,7 @@ import {
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
-import { gameCanvasCursor } from './game/render/c64Cursor'
+import { C64_MOUSE_HOTSPOT_X, C64_MOUSE_HOTSPOT_Y, C64_MOUSE_SPRITE_HEIGHT, C64_MOUSE_SPRITE_WIDTH, drawC64MouseCursor, gameCanvasCursor } from './game/render/c64Cursor'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
@@ -165,6 +165,8 @@ export default function App() {
   // concern, when the situation actually happens; each shows once
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const c64CursorOverlayRef = useRef<HTMLCanvasElement>(null)
+  const smoothC64CursorVisibleRef = useRef(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
   // $6C0F/$6C10 are not cleared by C64 level initialization. Keep this
@@ -541,7 +543,7 @@ export default function App() {
   // ===== main loop: fixed 60Hz logic + interpolated render (in
   // game/useGameLoop.ts); every dependency is a ref, so the rAF closure
   // keeps zero state dependencies =====
-  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders })
+  useGameLoop({ screen, run, engineRef, canvasRef, rafRef, fpsRef, optsRef, scaleRef, cursorRef, hoverRef, saveRef, phaseRef, setHudPhase, scoreRef, turboRef, timeRef, delRef, botsRef, kolRef, jankRef, fpsRefEl, hudOrders, smoothC64CursorVisibleRef })
 
   // HIDDEN TAB = AUTO-PAUSE (sim + clock freeze when the board cannot be
   // seen; Chrome suspends rAF in occluded/hidden pages — without this the
@@ -594,6 +596,8 @@ export default function App() {
       const move = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.key]
       if (!move) return
       e.preventDefault()
+      smoothC64CursorVisibleRef.current = false
+      if (c64CursorOverlayRef.current) c64CursorOverlayRef.current.style.display = 'none'
       if (moveKey === e.key) return
       stopMove()
       moveKey = e.key
@@ -649,6 +653,43 @@ export default function App() {
     return { x, y }
   }, [])
 
+  const placeSmoothC64Cursor = useCallback((point: { x: number; y: number } | null) => {
+    const overlay = c64CursorOverlayRef.current
+    const canvas = canvasRef.current
+    const settings = saveRef.current.settings
+    const engine = engineRef.current
+    const enabled = settings.graphicsMode === 'c64' && settings.smoothC64Mouse && !settings.showDpad &&
+      !!engine && /^[A-L][1-3]$/.test(engine.level.name)
+    if (!overlay || !canvas || !point || !enabled) {
+      smoothC64CursorVisibleRef.current = false
+      if (overlay) overlay.style.display = 'none'
+      return
+    }
+    const rect = canvas.getBoundingClientRect()
+    const scaleX = rect.width / C64_ACTIVE_WIDTH
+    const scaleY = rect.height / C64_ACTIVE_HEIGHT
+    overlay.style.left = `${(point.x - C64_MOUSE_HOTSPOT_X) * scaleX}px`
+    overlay.style.top = `${(point.y - C64_MOUSE_HOTSPOT_Y) * scaleY}px`
+    overlay.style.width = `${C64_MOUSE_SPRITE_WIDTH * scaleX}px`
+    overlay.style.height = `${C64_MOUSE_SPRITE_HEIGHT * scaleY}px`
+    overlay.style.display = 'block'
+    smoothC64CursorVisibleRef.current = true
+  }, [])
+
+  useLayoutEffect(() => {
+    const overlay = c64CursorOverlayRef.current
+    if (!overlay) {
+      smoothC64CursorVisibleRef.current = false
+      return
+    }
+    const ctx = overlay.getContext('2d')
+    if (!ctx) return
+    ctx.clearRect(0, 0, C64_MOUSE_SPRITE_WIDTH, C64_MOUSE_SPRITE_HEIGHT)
+    drawC64MouseCursor(ctx, { x: C64_MOUSE_HOTSPOT_X, y: C64_MOUSE_HOTSPOT_Y })
+    overlay.style.display = 'none'
+    smoothC64CursorVisibleRef.current = false
+  }, [save.settings.graphicsMode, save.settings.smoothC64Mouse, save.settings.showDpad])
+
   const stopTurbo = useCallback(() => {
     turboPointerRef.current = null
     turboMouseRef.current = false
@@ -672,8 +713,10 @@ export default function App() {
   const applyTurbo = useCallback((active: boolean) => {
     const engine = engineRef.current
     if (!engine) return
-    engine.speedMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
-    setSpeedMultiplier(engine.speedMultiplier)
+    const nextMultiplier = active ? c64TurboMultiplier(engine.params.tick) : 1
+    if (engine.speedMultiplier === nextMultiplier) return
+    engine.speedMultiplier = nextMultiplier
+    setSpeedMultiplier(nextMultiplier)
   }, [])
 
   // Original $717E: with the cursor over a switch tile the press toggles the
@@ -780,27 +823,39 @@ export default function App() {
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
+    placeSmoothC64Cursor(p)
     const onSwitch = junctionAtTile(engine.level, p.x, p.y) >= 0
     applyPointerEffects(boardPointerEffects(action, onSwitch), {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       startTurbo: () => beginMouseTurbo(0),
     })
-  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isC64DpadCursorMode])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isC64DpadCursorMode, placeSmoothC64Cursor])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
     if (!engine || isC64DpadCursorMode()) return
     const p = pointerToBoard(e.clientX, e.clientY)
-    if (!p) return
-    hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
-    if (e.pointerType === 'mouse') cursorRef.current = p
-  }, [pointerToBoard, isC64DpadCursorMode])
+    if (!p) {
+      cursorRef.current = null
+      hoverRef.current = -1
+      placeSmoothC64Cursor(null)
+      return
+    }
+    if (saveRef.current.settings.graphicsMode !== 'c64') {
+      hoverRef.current = junctionAtTile(engine.level, p.x, p.y)
+    }
+    if (e.pointerType === 'mouse') {
+      cursorRef.current = p
+      placeSmoothC64Cursor(p)
+    }
+  }, [pointerToBoard, isC64DpadCursorMode, placeSmoothC64Cursor])
 
   const onPointerLeave = useCallback(() => {
     if (isC64DpadCursorMode()) return
     cursorRef.current = null
     hoverRef.current = -1
-  }, [isC64DpadCursorMode])
+    placeSmoothC64Cursor(null)
+  }, [isC64DpadCursorMode, placeSmoothC64Cursor])
 
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
@@ -1003,6 +1058,16 @@ export default function App() {
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
           />
+          {save.settings.graphicsMode === 'c64' && save.settings.smoothC64Mouse && !save.settings.showDpad &&
+            !!engineRef.current && /^[A-L][1-3]$/.test(engineRef.current.level.name) && (
+            <canvas
+              ref={c64CursorOverlayRef}
+              className="c64SmoothCursorOverlay"
+              width={C64_MOUSE_SPRITE_WIDTH}
+              height={C64_MOUSE_SPRITE_HEIGHT}
+              aria-hidden="true"
+            />
+          )}
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>
