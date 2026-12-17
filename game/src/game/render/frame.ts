@@ -85,8 +85,8 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// Use the same bold monospace glyph face as the HD station letters. The
-// source-like per-row advances keep digits evenly spaced and fill the tile.
+// Use the same bold sans-serif face as the HD station letters. Per-row
+// advances keep digits evenly spaced and fill the tile without serif glyphs.
 function drawHdCounterDigits(
   ctx: CanvasRenderingContext2D,
   value: number,
@@ -98,7 +98,7 @@ function drawHdCounterDigits(
   color: string,
 ) {
   const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
-  ctx.font = 'bold 6.5px monospace'
+  ctx.font = 'bold 6.5px Arial, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = color
@@ -267,7 +267,7 @@ export function renderFrame(
   // text state for the chip letters: hoisted OUT of the loop (the values are
   // identical for every station — setting canvas font per station per frame
   // re-validated the state for nothing)
-  ctx.font = 'bold 6.5px monospace'
+  ctx.font = 'bold 6.5px Arial, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   if (!c64Mode) for (const st of level.stations) {
