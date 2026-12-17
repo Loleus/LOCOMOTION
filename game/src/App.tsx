@@ -599,11 +599,13 @@ export default function App() {
       if (!move) return
       e.preventDefault()
       boardCursorVisibleRef.current = true
-      const pointerOverlay = c64PointerOverlayRef.current
-      if (pointerOverlay) {
-        pointerOverlay.getContext('2d')?.clearRect(0, 0, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
-        pointerOverlay.style.display = 'none'
-        c64PointerPreviousRef.current = null
+      if (!saveRef.current.settings.showDpad) {
+        const pointerOverlay = c64PointerOverlayRef.current
+        if (pointerOverlay) {
+          pointerOverlay.getContext('2d')?.clearRect(0, 0, pointerOverlay.width, pointerOverlay.height)
+          pointerOverlay.style.display = 'none'
+          c64PointerPreviousRef.current = null
+        }
       }
       if (moveKey === e.key) return
       stopMove()
@@ -614,6 +616,7 @@ export default function App() {
         if (!active || active.phase !== 'running') return
         cursorRef.current = stepGridCursor(cursorRef.current, active.level.W, active.level.H, dx, dy, CELL)
         hoverRef.current = junctionAtTile(active.level, cursorRef.current.x, cursorRef.current.y)
+        if (saveRef.current.settings.showDpad) drawC64PointerOverlay(cursorRef.current, hoverRef.current)
       }, 100)
     }
     const onKeyUp = (e: KeyboardEvent) => { if (e.key === moveKey) stopMove() }
@@ -629,10 +632,8 @@ export default function App() {
     }
   }, [screen])
 
-  const isC64DpadCursorMode = useCallback(() => {
-    const engine = engineRef.current
-    return !!engine && saveRef.current.settings.showDpad &&
-      saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+  const isDpadCursorMode = useCallback(() => {
+    return !!engineRef.current && saveRef.current.settings.showDpad
   }, [])
 
   const pointerToBoard = useCallback((clientX: number, clientY: number) => {
@@ -669,7 +670,9 @@ export default function App() {
     const engine = engineRef.current
     const settings = saveRef.current.settings
     const authenticC64 = settings.graphicsMode === 'c64' && !!engine && /^[A-L][1-3]$/.test(engine.level.name)
-    const enabled = authenticC64 && !settings.showDpad
+    const enabled = !!engine && (settings.showDpad || authenticC64)
+    const renderWidth = authenticC64 ? C64_ACTIVE_WIDTH : engine?.level.widthPx ?? C64_ACTIVE_WIDTH
+    const renderHeight = authenticC64 ? C64_ACTIVE_HEIGHT : engine?.level.heightPx ?? C64_ACTIVE_HEIGHT
     if (!overlay || !canvas) return
     if (overlay.width !== canvas.width || overlay.height !== canvas.height) {
       overlay.width = canvas.width
@@ -678,14 +681,14 @@ export default function App() {
     }
     const ctx = overlay.getContext('2d')
     if (!ctx) return
-    const scaleX = canvas.width / C64_ACTIVE_WIDTH
-    const scaleY = canvas.height / C64_ACTIVE_HEIGHT
+    const scaleX = canvas.width / renderWidth
+    const scaleY = canvas.height / renderHeight
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0)
     const hide = () => {
-      ctx.clearRect(0, 0, C64_ACTIVE_WIDTH, C64_ACTIVE_HEIGHT)
+      ctx.clearRect(0, 0, renderWidth, renderHeight)
       overlay.style.display = 'none'
       c64PointerPreviousRef.current = null
-      canvas.style.cursor = enabled ? 'auto' : 'none'
+      canvas.style.cursor = authenticC64 && !settings.showDpad ? 'auto' : 'none'
     }
     if (!point || !enabled) {
       hide()
@@ -698,7 +701,7 @@ export default function App() {
       ctx.clearRect(previous.x - 12, previous.y - 12, 24, 24)
       if (previous.hoverX >= 0) ctx.clearRect(previous.hoverX - 12, previous.hoverY - 12, 24, 24)
     }
-    const junction = hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
+    const junction = engine && hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
     drawJunctionHover(ctx, junction)
     drawBoardPointer(ctx, point)
     c64PointerPreviousRef.current = {
@@ -712,8 +715,15 @@ export default function App() {
   }, [])
 
   useLayoutEffect(() => {
-    drawC64PointerOverlay(null, -1)
-  }, [drawC64PointerOverlay, save.settings.graphicsMode, save.settings.smoothC64Mouse, save.settings.showDpad])
+    const engine = engineRef.current
+    if (save.settings.showDpad && engine && cursorRef.current) {
+      cursorRef.current = snapGridCursor(cursorRef.current, engine.level.W, engine.level.H, CELL)
+      hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
+      drawC64PointerOverlay(cursorRef.current, hoverRef.current)
+    } else {
+      drawC64PointerOverlay(null, -1)
+    }
+  }, [drawC64PointerOverlay, save.settings.graphicsMode, save.settings.smoothC64Mouse, save.settings.showDpad, screen, run?.levelIdx1])
 
   const stopTurbo = useCallback(() => {
     turboPointerRef.current = null
@@ -813,7 +823,7 @@ export default function App() {
     // only for the FIRST button that goes down, so the second button would
     // never be seen here. In authentic C64 D-pad mode the board cursor is
     // fixed to the grid and is controlled only by arrows/D-pad controls.
-    if (e.pointerType === 'mouse' || isC64DpadCursorMode()) return
+    if (e.pointerType === 'mouse' || isDpadCursorMode()) return
     const action = resolvePointerAction(e.pointerType, e.button)
     if (action === 'none') return
     e.preventDefault()
@@ -826,7 +836,7 @@ export default function App() {
       // touch: holding away from a switch is turbo
       startTurbo: () => beginTurbo(e),
     })
-  }, [pointerToBoard, beginTurbo, toggleSwitchAt, isC64DpadCursorMode])
+  }, [pointerToBoard, beginTurbo, toggleSwitchAt, isDpadCursorMode])
 
   // Left fire toggles a switch, or holds turbo away from switches; right
   // mouse remains a turbo-only hold anywhere on the board.
@@ -844,7 +854,7 @@ export default function App() {
       return
     }
     e.preventDefault()
-    if (isC64DpadCursorMode()) return
+    if (isDpadCursorMode()) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) return
     cursorRef.current = p
@@ -856,11 +866,11 @@ export default function App() {
       toggleSwitch: () => toggleSwitchAt(p.x, p.y),
       startTurbo: () => beginMouseTurbo(0),
     })
-  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isC64DpadCursorMode, drawC64PointerOverlay])
+  }, [pointerToBoard, beginMouseTurbo, toggleSwitchAt, isDpadCursorMode, drawC64PointerOverlay])
 
   const onPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
     const engine = engineRef.current
-    if (!engine || isC64DpadCursorMode()) return
+    if (!engine || isDpadCursorMode()) return
     const p = pointerToBoard(e.clientX, e.clientY)
     if (!p) {
       cursorRef.current = null
@@ -875,15 +885,15 @@ export default function App() {
       boardCursorVisibleRef.current = false
       drawC64PointerOverlay(p, hoverRef.current)
     }
-  }, [pointerToBoard, isC64DpadCursorMode, drawC64PointerOverlay])
+  }, [pointerToBoard, isDpadCursorMode, drawC64PointerOverlay])
 
   const onPointerLeave = useCallback(() => {
-    if (isC64DpadCursorMode()) return
+    if (isDpadCursorMode()) return
     cursorRef.current = null
     hoverRef.current = -1
     boardCursorVisibleRef.current = false
     drawC64PointerOverlay(null, -1)
-  }, [isC64DpadCursorMode, drawC64PointerOverlay])
+  }, [isDpadCursorMode, drawC64PointerOverlay])
 
   const dpadMove = useCallback((dx: number, dy: number) => {
     const engine = engineRef.current
@@ -891,13 +901,15 @@ export default function App() {
     cursorRef.current = stepGridCursor(cursorRef.current, engine.level.W, engine.level.H, dx, dy, CELL)
     boardCursorVisibleRef.current = true
     hoverRef.current = junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y)
-  }, [])
+    drawC64PointerOverlay(cursorRef.current, hoverRef.current)
+  }, [drawC64PointerOverlay])
 
   const dpadToggle = useCallback(() => {
     const engine = engineRef.current
     if (!engine || engine.phase !== 'running') return
     if (cursorRef.current) engine.toggleAt(cursorRef.current.x, cursorRef.current.y)
-  }, [])
+    if (cursorRef.current) drawC64PointerOverlay(cursorRef.current, junctionAtTile(engine.level, cursorRef.current.x, cursorRef.current.y))
+  }, [drawC64PointerOverlay])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
     // Music and effects are mutually exclusive. Keep the clicked option ON
