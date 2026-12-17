@@ -85,56 +85,28 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// Draw Squada One using its natural glyph widths: never stretch a narrow '1'
-// to the width of an '8'. Position measured ink bounds with a fixed 1.5px gap;
-// only compress the row vertically to fit the source-like HUD bands.
+// Use one natural Squada One text run per row: no per-digit resizing or
+// baseline transforms. Explicit letter spacing stays stable and the right/
+// vertical bounds are kept inside the 24px counter window.
 function drawHdCounterDigits(
   ctx: CanvasRenderingContext2D,
   value: number,
   digits: number,
   left: number,
-  top: number,
+  centerY: number,
   width: number,
-  height: number,
   fontSize: number,
   color: string,
 ) {
   const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
-  const gap = 1.5
-  const measure = (size: number) => {
-    ctx.font = `${size}px "Squada One", sans-serif`
-    return [...text].map((digit) => {
-      const metrics = ctx.measureText(digit)
-      return {
-        digit,
-        metrics,
-        inkWidth: Math.max(0.1, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight),
-        inkHeight: Math.max(0.1, metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent),
-      }
-    })
-  }
-  let glyphs = measure(fontSize)
-  const usedWidth = () => glyphs.reduce((sum, glyph) => sum + glyph.inkWidth, 0) + gap * (glyphs.length - 1)
-  if (usedWidth() > width) {
-    fontSize *= width / usedWidth()
-    glyphs = measure(fontSize)
-  }
-  const scaleY = height / Math.max(...glyphs.map((glyph) => glyph.inkHeight))
-  let penX = left + width - usedWidth()
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'alphabetic'
+  ctx.save()
+  ctx.font = `${fontSize}px "Squada One", sans-serif`
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  ctx.letterSpacing = '1.5px'
   ctx.fillStyle = color
-  for (const glyph of glyphs) {
-    const { metrics } = glyph
-    const baseline = top + (height - glyph.inkHeight * scaleY) / 2 + metrics.actualBoundingBoxAscent * scaleY
-    const anchorX = penX + metrics.actualBoundingBoxLeft
-    ctx.save()
-    ctx.translate(anchorX, baseline)
-    ctx.scale(1, scaleY)
-    ctx.fillText(glyph.digit, 0, 0)
-    ctx.restore()
-    penX += glyph.inkWidth + gap
-  }
+  ctx.fillText(text, left + width, centerY, width)
+  ctx.restore()
 }
 
 // Fit the compact board counter in a clear patch, preferring the centre.
@@ -232,10 +204,6 @@ export function renderFrame(
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
   }
-  const hdC64LayoutShift = !c64Mode && isOriginalBoardName(level.name)
-    ? (C64_ACTIVE_WIDTH - renderWidth) * scale / 2
-    : 0
-  canvas.style.transform = hdC64LayoutShift ? `translateX(${-hdC64LayoutShift}px)` : ''
   // The cache key includes scale, backing-store DPR, and graphics mode: menu
   // and gameplay can keep their own baked rasters without stealing or forcing
   // a synchronous rebuild when their canvases are swapped.
@@ -278,9 +246,9 @@ export function renderFrame(
     ctx.beginPath()
     ctx.rect(x + 1, y + 1, 22, 22)
     ctx.clip()
-    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 1.5, 18, 9.5, 17, '#94ee9c')
-    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 11.5, 15, 5, 14, '#83cbff')
-    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 17, 22, 5, 13, '#ffdb75')
+    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 5.5, 18, 14, '#94ee9c')
+    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 13.5, 15, 9, '#83cbff')
+    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 20.5, 22, 9, '#ffdb75')
     ctx.restore()
   }
 

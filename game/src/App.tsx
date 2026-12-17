@@ -252,12 +252,9 @@ export default function App() {
       // Fit the board proportionally within the available stage. C64's source
       // border has already been cropped; this preserves its 312x192 aspect and
       // avoids introducing any letterbox inside the active game raster.
-      // Original C64 boards reserve a 13-column screen even in HD, where the
-      // playable artwork is only 10 columns wide. Keep a shared scale so the
-      // same HUD cell lands at the same screen position in either graphics mode.
-      const hasC64Layout = /^[A-L][1-3]$/.test(engine.level.name)
-      const fitWidth = hasC64Layout ? C64_ACTIVE_WIDTH : engine.level.widthPx
-      const fitHeight = hasC64Layout ? C64_ACTIVE_HEIGHT : engine.level.heightPx
+      const c64Screen = saveRef.current.settings.graphicsMode === 'c64' && /^[A-L][1-3]$/.test(engine.level.name)
+      const fitWidth = c64Screen ? C64_ACTIVE_WIDTH : engine.level.widthPx
+      const fitHeight = c64Screen ? C64_ACTIVE_HEIGHT : engine.level.heightPx
       const s = Math.max(0.35, Math.min(availH / fitHeight, availW / fitWidth))
       if (Math.abs(s - scaleRef.current) > 1e-9) scaleRef.current = s
     }
