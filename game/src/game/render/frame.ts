@@ -85,9 +85,9 @@ export function stationRenderPosition(level: LevelGraph, x: number, y: number, c
 // O(r + j)); array-order "first match" semantics preserved via !has()
 const committedAt = new Map<Vertex, Robot>()
 
-// Draw Squada One digits into fixed glyph boxes. Each ink box gets identical
-// width, height and 1.5px gaps, so neither character shapes nor font metrics
-// change the spacing from digit to digit.
+// Draw Squada One using its natural glyph widths: never stretch a narrow '1'
+// to the width of an '8'. Position measured ink bounds with a fixed 1.5px gap;
+// only compress the row vertically to fit the source-like HUD bands.
 function drawHdCounterDigits(
   ctx: CanvasRenderingContext2D,
   value: number,
@@ -100,26 +100,40 @@ function drawHdCounterDigits(
   color: string,
 ) {
   const text = String(Math.max(0, Math.floor(value))).slice(-digits).padStart(digits, '0')
-  const slotWidth = width / digits
-  const inkWidth = slotWidth - 1.5
-  ctx.font = `${fontSize}px "Squada One", sans-serif`
+  const gap = 1.5
+  const measure = (size: number) => {
+    ctx.font = `${size}px "Squada One", sans-serif`
+    return [...text].map((digit) => {
+      const metrics = ctx.measureText(digit)
+      return {
+        digit,
+        metrics,
+        inkWidth: Math.max(0.1, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight),
+        inkHeight: Math.max(0.1, metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent),
+      }
+    })
+  }
+  let glyphs = measure(fontSize)
+  const usedWidth = () => glyphs.reduce((sum, glyph) => sum + glyph.inkWidth, 0) + gap * (glyphs.length - 1)
+  if (usedWidth() > width) {
+    fontSize *= width / usedWidth()
+    glyphs = measure(fontSize)
+  }
+  const scaleY = height / Math.max(...glyphs.map((glyph) => glyph.inkHeight))
+  let penX = left + width - usedWidth()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = color
-  for (let i = 0; i < text.length; i++) {
-    const metrics = ctx.measureText(text[i])
-    const glyphWidth = Math.max(0.1, metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight)
-    const glyphHeight = Math.max(0.1, metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent)
-    const scaleX = inkWidth / glyphWidth
-    const scaleY = height / glyphHeight
-    const centerX = left + (i + 0.5) * slotWidth
-    const baseline = top + metrics.actualBoundingBoxAscent * scaleY
-    const anchorX = centerX + (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) * scaleX / 2
+  for (const glyph of glyphs) {
+    const { metrics } = glyph
+    const baseline = top + (height - glyph.inkHeight * scaleY) / 2 + metrics.actualBoundingBoxAscent * scaleY
+    const anchorX = penX + metrics.actualBoundingBoxLeft
     ctx.save()
     ctx.translate(anchorX, baseline)
-    ctx.scale(scaleX, scaleY)
-    ctx.fillText(text[i], 0, 0)
+    ctx.scale(1, scaleY)
+    ctx.fillText(glyph.digit, 0, 0)
     ctx.restore()
+    penX += glyph.inkWidth + gap
   }
 }
 
@@ -260,9 +274,9 @@ export function renderFrame(
     ctx.beginPath()
     ctx.rect(x + 1, y + 1, 22, 22)
     ctx.clip()
-    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 1, 18, 10, 14, '#94ee9c')
-    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 12, 15, 5, 8, '#83cbff')
-    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 18, 22, 5, 8, '#ffdb75')
+    drawHdCounterDigits(ctx, engine.params.orders - engine.delivered, 2, x + 4, y + 1, 18, 10, 17, '#94ee9c')
+    drawHdCounterDigits(ctx, engine.crashesLeft, 2, x + 8, y + 12, 15, 5, 14, '#83cbff')
+    drawHdCounterDigits(ctx, opts.infiniteTime ? 999 : Math.max(0, Math.ceil(engine.timeLeft)), 3, x + 1, y + 18, 22, 5, 13, '#ffdb75')
     ctx.restore()
   }
 
