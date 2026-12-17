@@ -109,6 +109,17 @@
   line-height: 0;
   isolation: isolate;
 }
+.c64SmoothCursorOverlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 6;
+  display: none;
+  pointer-events: none;
+  image-rendering: pixelated;
+  transform-origin: top left;
+  will-change: transform;
+}
 
 /* Warm settings-window colors; no extra divider above ANTIALIASING. */
 .crtSettingToggle,
