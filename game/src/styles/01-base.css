@@ -169,6 +169,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   pointer-events: none;
 }
 .dpadIcon circle { fill: currentColor; stroke: none; }
+.dpadIcon .dpadFireDot { fill: #f2262e; stroke: #8f1116; stroke-width: 1.25; }
 .dpad .empty { visibility: hidden; }
 
 .overlay {
