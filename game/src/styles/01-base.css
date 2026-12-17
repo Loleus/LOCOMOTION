@@ -136,7 +136,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   justify-content: center;
   margin: 0;
 }
-.dpad button {
+.dpad button:not(.empty) {
   display: flex;
   width: 44px;
   height: 44px;
@@ -144,11 +144,18 @@ button:disabled { opacity: 0.4; cursor: default; }
   align-items: center;
   justify-content: center;
   padding: 0;
+  border: 1px solid #ffd34d;
+  border-radius: 50%;
+  background: #7b2c12;
+  color: #fff;
   font-size: 32px;
   text-align: center;
   touch-action: none;
   user-select: none;
 }
+.dpad button:not(.empty):hover { background: #a84316; }
+.dpad button:not(.empty):active { background: #ffd34d; color: #4b1505; }
+.dpad button:not(.empty):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .dpad .empty { visibility: hidden; }
 
 .overlay {

@@ -1042,13 +1042,9 @@ export default function App() {
 
   return (
     <div className={`app appGame ${save.settings.graphicsMode === 'c64' ? 'appGameC64' : 'appGameHd'}`}>
-      {/* WOZZLE HEADER: fixed transparent controls over the board. In HD the
-          logo exits on the left; in C64 the MENU action sits beside settings.
-          Exit and settings stay available for the active run. */}
+      {/* Fixed transparent controls share one order in HD and authentic C64. */}
       <div className="gameTop">
-        <div className="gtLeft">
-          {save.settings.graphicsMode !== 'c64' && <button type="button" className="logoChip gtLogo" onClick={backToMainMenu} title={tx("MENU")} aria-label={tx("MENU")}><img className="brandChipImage" src={gfxUrl('gfx/c64/menu-title-logo.png')} alt="LOCOMOTION" /></button>}
-        </div>
+        <div className="gtLeft" />
         <div className="gtRight">
           <button
             className="chip"
@@ -1064,7 +1060,7 @@ export default function App() {
             {hudPhase === 'paused' ? '▶' : '⏸'}
           </button>
           <button className="chip" onClick={retryLevel} disabled={hudPhase === 'paused'} title={tx("RESTART POZIOMU")} aria-label={tx("RESTART POZIOMU")}>↻</button>
-          {save.settings.graphicsMode === 'c64' && <button type="button" className="chip gtMenuExit" onClick={backToMainMenu} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>}
+          <button type="button" className="chip gtMenuExit" onClick={backToMainMenu} title={tx("WYJŚCIE DO MENU")} aria-label={tx("WYJŚCIE DO MENU")}>{tx('MENU')}</button>
           <button type="button" className="chip" onClick={openSettings} title={tx("USTAWIENIA")} aria-label={tx("Ustawienia")}>⚙</button>
           <FsButton inline />
         </div>
