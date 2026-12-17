@@ -14,7 +14,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
+import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, c64TrainRenderCoordinate, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawBoardPointer, drawJunctionHover } from './boardPointer'
 import { c64HudPosition, drawC64Hud } from './c64Hud'
@@ -477,20 +477,31 @@ export function renderFrame(
     }
     // Shared arc projection keeps HD drawing and collision geometry aligned.
     const projected = projectRobotOnCurve(level, r, x, y, hdx, hdy)
-    // Keep the source-authored frame and the last VIC-projected integer
-    // position together. The original updates sprite coordinates at source
-    // IRQ boundaries; using the smooth HD interpolation here makes the sprite
-    // edge land on different physical pixels as it moves, visibly changing
-    // its apparent width at fractional output scales.
+    // Keep source-authored bitmap frames, but interpolate position along the
+    // track between VIC register writes. Otherwise authentic C64 holds each
+    // source coordinate until the slower logic IRQ and jumps several pixels.
+    // HD follows its existing path; the source pose is retained before the
+    // VIC has positioned a newly spawned sprite.
+    const sourceX = r.c64SpriteX ?? projected.x
+    const sourceY = r.c64SpriteY ?? projected.y
+    const sourceProjection = c64Mode && r.c64SpriteX !== undefined && r.c64SpriteY !== undefined
+      ? projectRobotOnCurve(level, r, sourceX, sourceY, hdx, hdy)
+      : projected
     const sourceTurnFrame = c64Mode
-      ? r.c64SpriteFrame ?? (projected.curved
-        ? c64TrainFrameForCurve(projected.incomingX, projected.incomingY,
-            projected.outgoingX, projected.outgoingY, projected.progress)
+      ? r.c64SpriteFrame ?? (sourceProjection.curved
+        ? c64TrainFrameForCurve(sourceProjection.incomingX, sourceProjection.incomingY,
+            sourceProjection.outgoingX, sourceProjection.outgoingY, sourceProjection.progress)
         : undefined)
       : undefined
-    x = c64Mode && r.c64SpriteX !== undefined ? r.c64SpriteX : projected.x
-    y = c64Mode && r.c64SpriteY !== undefined ? r.c64SpriteY : projected.y
-    hdx = projected.ux; hdy = projected.uy
+    const smoothlyPositionedC64 = c64Mode && r.c64SpritePositioned !== false
+    x = c64Mode
+      ? c64TrainRenderCoordinate(sourceX, projected.x, smoothlyPositionedC64)
+      : projected.x
+    y = c64Mode
+      ? c64TrainRenderCoordinate(sourceY, projected.y, smoothlyPositionedC64)
+      : projected.y
+    hdx = smoothlyPositionedC64 ? projected.ux : sourceProjection.ux
+    hdy = smoothlyPositionedC64 ? projected.uy : sourceProjection.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
     const dy = hdy

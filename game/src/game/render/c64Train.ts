@@ -195,6 +195,13 @@ export function drawC64StationMarker(ctx: CanvasRenderingContext2D, letter: stri
   drawC64StationGlyph(ctx, letter, centerX, centerY, color)
 }
 
+/** Keep authentic sprite coordinates source-anchored before the VIC sprite is
+ * positioned; once positioned, render at the interpolated track pose between
+ * source register writes. HD rendering does not use this selector. */
+export function c64TrainRenderCoordinate(source: number, interpolated: number, positioned: boolean): number {
+  return positioned ? interpolated : source
+}
+
 /** Draw one original 24x21 VIC collision frame without rotation. $7053
  * changes the sprite bitmap itself while the two trains move in opposite
  * source-selected diagonal directions. */
