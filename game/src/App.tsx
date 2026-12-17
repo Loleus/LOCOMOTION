@@ -12,7 +12,6 @@ import {
 } from './game/engine/pointerInput'
 import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
-import { drawBoardPointer, drawJunctionHover } from './game/render/boardPointer'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
 import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
@@ -165,8 +164,7 @@ export default function App() {
   // concern, when the situation actually happens; each shows once
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const c64PointerOverlayRef = useRef<HTMLCanvasElement>(null)
-  const c64PointerPreviousRef = useRef<{ x: number; y: number; hoverX: number; hoverY: number } | null>(null)
+  const c64PointerOverlayRef = useRef<HTMLDivElement>(null)
   const boardCursorVisibleRef = useRef(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const engineRef = useRef<Engine | null>(null)
@@ -598,13 +596,8 @@ export default function App() {
       if (!move) return
       e.preventDefault()
       boardCursorVisibleRef.current = true
-      if (!saveRef.current.settings.showDpad) {
-        const pointerOverlay = c64PointerOverlayRef.current
-        if (pointerOverlay) {
-          pointerOverlay.getContext('2d')?.clearRect(0, 0, pointerOverlay.width, pointerOverlay.height)
-          pointerOverlay.style.display = 'none'
-          c64PointerPreviousRef.current = null
-        }
+      if (!saveRef.current.settings.showDpad && c64PointerOverlayRef.current) {
+        c64PointerOverlayRef.current.style.display = 'none'
       }
       if (moveKey === e.key) return
       stopMove()
@@ -660,9 +653,8 @@ export default function App() {
     return { x, y }
   }, [])
 
-  // Mouse feedback lives on an independent overlay at the game's backing
-  // resolution, so its antialiasing matches the HD pointer without touching
-  // the train raster. It highlights the exact junction a click would toggle.
+  // One CSS-only pointer layer: pointer movement updates two positioned spans,
+  // never creates or redraws another canvas/context.
   const drawC64PointerOverlay = useCallback((point: { x: number; y: number } | null, hoverJunction: number) => {
     const overlay = c64PointerOverlayRef.current
     const canvas = canvasRef.current
@@ -673,42 +665,31 @@ export default function App() {
     const renderWidth = authenticC64 ? C64_ACTIVE_WIDTH : engine?.level.widthPx ?? C64_ACTIVE_WIDTH
     const renderHeight = authenticC64 ? C64_ACTIVE_HEIGHT : engine?.level.heightPx ?? C64_ACTIVE_HEIGHT
     if (!overlay || !canvas) return
-    if (overlay.width !== canvas.width || overlay.height !== canvas.height) {
-      overlay.width = canvas.width
-      overlay.height = canvas.height
-      c64PointerPreviousRef.current = null
-    }
-    const ctx = overlay.getContext('2d')
-    if (!ctx) return
-    const scaleX = canvas.width / renderWidth
-    const scaleY = canvas.height / renderHeight
-    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0)
-    const hide = () => {
-      ctx.clearRect(0, 0, renderWidth, renderHeight)
-      overlay.style.display = 'none'
-      c64PointerPreviousRef.current = null
-      canvas.style.cursor = authenticC64 && !settings.showDpad ? 'auto' : 'none'
-    }
+    const cursor = overlay.children[0] as HTMLSpanElement | undefined
+    const hover = overlay.children[1] as HTMLSpanElement | undefined
+    if (!cursor || !hover) return
     if (!point || !enabled) {
-      hide()
+      overlay.style.display = 'none'
+      canvas.style.cursor = authenticC64 && !settings.showDpad ? 'auto' : 'none'
       return
     }
-
-    const previous = c64PointerPreviousRef.current
-    if (previous) {
-      // Clear only the old crosshair and switch halo, never the full board.
-      ctx.clearRect(previous.x - 12, previous.y - 12, 24, 24)
-      if (previous.hoverX >= 0) ctx.clearRect(previous.hoverX - 12, previous.hoverY - 12, 24, 24)
-    }
+    const rect = canvas.getBoundingClientRect()
+    const scaleX = rect.width / renderWidth
+    const scaleY = rect.height / renderHeight
+    cursor.style.left = `${point.x / renderWidth * 100}%`
+    cursor.style.top = `${point.y / renderHeight * 100}%`
+    cursor.style.width = `${16 * scaleX}px`
+    cursor.style.height = `${16 * scaleY}px`
+    cursor.style.setProperty('--line-x', `${Math.max(0.6, scaleX)}px`)
+    cursor.style.setProperty('--line-y', `${Math.max(0.6, scaleY)}px`)
     const junction = engine && hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
-    drawJunctionHover(ctx, junction)
-    drawBoardPointer(ctx, point)
-    c64PointerPreviousRef.current = {
-      x: point.x,
-      y: point.y,
-      hoverX: junction?.vertex.px ?? -1,
-      hoverY: junction?.vertex.py ?? -1,
-    }
+    if (junction) {
+      hover.style.display = 'block'
+      hover.style.left = `${junction.vertex.px / renderWidth * 100}%`
+      hover.style.top = `${junction.vertex.py / renderHeight * 100}%`
+      hover.style.width = `${20 * scaleX}px`
+      hover.style.height = `${20 * scaleY}px`
+    } else hover.style.display = 'none'
     overlay.style.display = 'block'
     canvas.style.cursor = 'none'
   }, [])
@@ -1094,13 +1075,10 @@ export default function App() {
             onLostPointerCapture={endTurbo}
             onContextMenu={(e) => e.preventDefault()}
           />
-          <canvas
-            ref={c64PointerOverlayRef}
-            className="c64PointerOverlay"
-            width={C64_ACTIVE_WIDTH}
-            height={C64_ACTIVE_HEIGHT}
-            aria-hidden="true"
-          />
+          <div ref={c64PointerOverlayRef} className="c64PointerOverlay" aria-hidden="true">
+            <span className="c64CursorMark"><i /></span>
+            <span className="c64HoverMark" />
+          </div>
           </div>
           {save.settings.showDpad && hudPhase === 'running' && (
             <div className="dpadWrap"><DPad onMove={dpadMove} onToggle={dpadToggle} /></div>

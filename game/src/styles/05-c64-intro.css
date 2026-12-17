@@ -114,10 +114,43 @@
   inset: 0;
   z-index: 6;
   display: none;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
-  image-rendering: auto;
+}
+.c64CursorMark,
+.c64HoverMark {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.c64CursorMark {
+  min-width: 6px;
+  min-height: 6px;
+}
+.c64CursorMark::before,
+.c64CursorMark::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(255,255,255,.75);
+  transform: translate(-50%, -50%);
+}
+.c64CursorMark::before { width: 100%; height: var(--line-y, 1px); }
+.c64CursorMark::after { width: var(--line-x, 1px); height: 100%; }
+.c64CursorMark i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62.5%;
+  height: 62.5%;
+  border: var(--line-x, 1px) solid rgba(255,255,255,.75);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.c64HoverMark {
+  border: 2px solid rgba(255,211,77,.9);
+  border-radius: 50%;
 }
 
 /* Warm settings-window colors; no extra divider above ANTIALIASING. */

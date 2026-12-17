@@ -106,36 +106,41 @@ if (trainDelta.length !== 24 || Math.min(...trainDelta.map(([x]) => x)) !== 238 
 }
 console.log('Full C64 render at top-edge A station adds exactly 24 destination-glyph pixels at x=238..243,y=0..5; static screen and dynamic layer stay aligned')
 
-// A live HD interpolation may already be beyond the next integer pixel while
-// the source IRQ still holds the previous VIC registers. C64 rendering must
-// remain on its latched source coordinate until Engine commits the next tick.
+// Keep the source-authored frame but move the visible train between slower
+// source IRQ position writes, matching the continuous engine track pose.
 topRobot.t = 0.5
+renderFrame(fullFrameCanvas, topEdgeEngine, 0, { scale: 1, graphicsMode: 'c64' })
+const betweenSourceIrqsStart = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data.slice()
+renderFrame(fullFrameCanvas, topEdgeEngine, 0.5, { scale: 1, graphicsMode: 'c64' })
+const betweenSourceIrqsMiddle = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data.slice()
 renderFrame(fullFrameCanvas, topEdgeEngine, 1, { scale: 1, graphicsMode: 'c64' })
-const betweenSourceIrqs = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
-if (!betweenSourceIrqs.every((value, index) => value === withTrain[index])) {
-  throw new Error('C64 sprite/glyph must not follow continuous HD interpolation between source IRQ position writes')
+const betweenSourceIrqsEnd = fullFrameCanvas.getContext('2d').getImageData(0, 0, 320, 200).data
+const differs = (a: Uint8ClampedArray, b: Uint8ClampedArray) => a.some((value, index) => value !== b[index])
+if (!differs(betweenSourceIrqsStart, betweenSourceIrqsMiddle) || !differs(betweenSourceIrqsMiddle, betweenSourceIrqsEnd)) {
+  throw new Error('positioned C64 sprite/glyph must advance across render alpha between source IRQ writes')
 }
 topRobot.t = 0.02
 
-// At a fractional output scale, the committed VIC pose must still be stable
-// while smooth gameplay interpolation advances between source IRQ writes.
-// This specifically guards against per-sprite endpoint rounding, which made
-// the train and its destination glyph alternate in apparent width by a pixel.
+// At fractional scale the sprite is rasterized on the output pixel grid, so
+// the pose also advances there without rebuilding or resizing the game canvas.
 const fractionalScaleCanvas: any = createCanvas(1, 1)
 fractionalScaleCanvas.dataset = {}; fractionalScaleCanvas.style = {}
 topRobot.c64SpritePositioned = true
 topRobot.c64BodyVisible = true
-renderFrame(fractionalScaleCanvas, topEdgeEngine, 0, { scale: 1.25, graphicsMode: 'c64' })
-const fractionalSourcePose = fractionalScaleCanvas.getContext('2d').getImageData(
-  0, 0, fractionalScaleCanvas.width, fractionalScaleCanvas.height).data.slice()
 topRobot.t = 0.5
+renderFrame(fractionalScaleCanvas, topEdgeEngine, 0, { scale: 1.25, graphicsMode: 'c64' })
+const fractionalStartPose = fractionalScaleCanvas.getContext('2d').getImageData(
+  0, 0, fractionalScaleCanvas.width, fractionalScaleCanvas.height).data.slice()
+renderFrame(fractionalScaleCanvas, topEdgeEngine, 0.5, { scale: 1.25, graphicsMode: 'c64' })
+const fractionalMiddlePose = fractionalScaleCanvas.getContext('2d').getImageData(
+  0, 0, fractionalScaleCanvas.width, fractionalScaleCanvas.height).data.slice()
 renderFrame(fractionalScaleCanvas, topEdgeEngine, 1, { scale: 1.25, graphicsMode: 'c64' })
-const fractionalInterpolatedPose = fractionalScaleCanvas.getContext('2d').getImageData(
+const fractionalEndPose = fractionalScaleCanvas.getContext('2d').getImageData(
   0, 0, fractionalScaleCanvas.width, fractionalScaleCanvas.height).data
-if (!fractionalInterpolatedPose.every((value, index) => value === fractionalSourcePose[index])) {
-  throw new Error('fractional-scale C64 train/glyph must keep its exact width and position between source IRQ writes')
+if (!differs(fractionalStartPose, fractionalMiddlePose) || !differs(fractionalMiddlePose, fractionalEndPose)) {
+  throw new Error('fractional-scale C64 train/glyph must advance across render alpha between source IRQ writes')
 }
-console.log('Fractional-scale C64 train and glyph remain pixel-identical while smooth interpolation advances between source IRQ writes')
+console.log('Fractional-scale C64 train and glyph advance over successive render alpha values')
 topRobot.t = 0.02
 
 // Next source-visible frame: the body origin is still y=-1, so row 0 must be

@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i182 — render C64 motion at output pixel resolution
+W trybie authentic C64 źródłowe ramki sprite'ów i logika symulacji pozostają bez zmian, ale widoczny pociąg korzysta z ciągłej pozycji silnika i jest rysowany w istniejącym canvasie na backing-pixel grid, zamiast być kwantowany do natywnego rastra 312×192. C64 pointer overlay zmieniono z pełnowymiarowego drugiego canvasa na elementy CSS aktualizowane zdarzeniami wskaźnika. Główne game canvas pozostaje to samo podczas przełączeń HD/C64; sprite bitmap cache jest współdzielony, bez przebudowy planszy przy ruchu. Przechodzą `npm run build`, `test:c64:train-anchor`, `test:c64:train-turn`, `test:pointer`, `test:board-pointer` oraz `git diff --check`. `test:c64:graphics` przekroczył limit 180 s, więc nie ma potwierdzenia tego pełnego audytu. Wymaga lokalnej weryfikacji użytkownika; nie ogłaszać naprawy przed nią.
+
 ## Build 50i181 — roll back the C64 motion interpolation experiment
 Wycofano interpolowanie pozycji pociągu C64 dodane w 50i180 po zgłoszeniu użytkownika, że ruch wyraźniej skacze także na małych ekranach. Przywrócono poprzednie pozycjonowanie sprite'ów z wartości źródłowych VIC; nie oznacza to rozwiązania wcześniejszego szarpania. Nie zmieniano eksperymentalnych warstw kursora. Podniesiono BUILD_ID, aby podgląd branchu jednoznacznie pokazywał rollback. Następny krok to osobno odtworzyć wpływ istniejących zmian renderowania kursora/viewportu, bez dokładania kolejnej interpolacji pozycji.
 

@@ -14,7 +14,7 @@ import { roundRect } from './util'
 import { drawRobot } from './robot'
 import { projectRobotOnCurve } from './robotPath'
 import { c64BoardImage, C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, drawC64SwitchTiles, isOriginalBoardName } from './c64Art'
-import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrain, drawC64StationMarker, drawC64Train } from './c64Train'
+import { C64_PALETTE_RGB, c64StationMarkerPosition, c64StationWarningColor, c64TrainFrameForCurve, drawC64CrashTrainAtScale, drawC64StationMarker, drawC64TrainAtScale } from './c64Train'
 import { c64DestinationGlyphVisible } from './c64DestinationGlyph'
 import { drawBoardPointer, drawJunctionHover } from './boardPointer'
 import { c64HudPosition, drawC64Hud } from './c64Hud'
@@ -477,19 +477,20 @@ export function renderFrame(
     }
     // Shared arc projection keeps HD drawing and collision geometry aligned.
     const projected = projectRobotOnCurve(level, r, x, y, hdx, hdy)
-    // Keep the source-authored frame and the last VIC-projected integer
-    // position together. The original updates sprite coordinates at source
-    // IRQ boundaries; using the smooth HD interpolation here makes the sprite
-    // edge land on different physical pixels as it moves, visibly changing
-    // its apparent width at fractional output scales.
+    // Keep the source-authored bitmap/turn frame, but place an already-visible
+    // train along the engine's continuous track interpolation. Rasterize it
+    // directly onto the output pixel grid below (not the 312x192 backing
+    // raster), so fractional output scales do not quantize motion to source
+    // pixels or rebuild the board/canvas.
     const sourceTurnFrame = c64Mode
       ? r.c64SpriteFrame ?? (projected.curved
         ? c64TrainFrameForCurve(projected.incomingX, projected.incomingY,
             projected.outgoingX, projected.outgoingY, projected.progress)
         : undefined)
       : undefined
-    x = c64Mode && r.c64SpriteX !== undefined ? r.c64SpriteX : projected.x
-    y = c64Mode && r.c64SpriteY !== undefined ? r.c64SpriteY : projected.y
+    const useContinuousC64Position = c64Mode && r.c64SpritePositioned !== false
+    x = useContinuousC64Position || !c64Mode || r.c64SpriteX === undefined ? projected.x : r.c64SpriteX
+    y = useContinuousC64Position || !c64Mode || r.c64SpriteY === undefined ? projected.y : r.c64SpriteY
     hdx = projected.ux; hdy = projected.uy
     const len = Math.hypot(hdx, hdy) || 1
     const dx = hdx
@@ -547,21 +548,24 @@ export function renderFrame(
   if (!c64Mode && opts.cursor) drawBoardPointer(ctx, opts.cursor)
 
   if (c64Mode && c64Raster) {
-    // Keep all moving source sprites on the same 312x192 pixel grid as the
-    // other dynamic artwork. Scaling each sprite separately at its moving
-    // world position makes its backing width alternate by a pixel whenever
-    // the rounded fractional endpoints straddle a physical-pixel boundary.
-    const spriteCtx = c64Raster.getContext('2d')!
-    for (let i = 0; i < c64TrainDrawCount; i++) {
-      const draw = c64TrainDraws[i]
-      drawC64Train(spriteCtx, draw.robot, draw.x, draw.y, draw.headingX, draw.headingY,
-        draw.showDestination, draw.showBody, draw.sourceFrame)
-    }
-    const crashFraction = engine.c64RenderTickFraction(alpha)
-    for (const sprite of engine.c64CrashSprites) drawC64CrashTrain(spriteCtx, sprite, crashFraction)
+    // Composite the cached board raster once, then draw only moving sprites at
+    // output-pixel resolution. This keeps the same game canvas and source
+    // sprite frames, while avoiding 1..N-frame jumps at 50/60 Hz and fractional
+    // display scales. Sprite rasters are cached by frame/palette/glyph.
     blitC64Raster(outputCtx, c64Raster, canvas.width, canvas.height, {
       x: 0, y: 0, width: C64_ACTIVE_WIDTH, height: C64_ACTIVE_HEIGHT,
     })
+    const scaleX = canvas.width / C64_ACTIVE_WIDTH
+    const scaleY = canvas.height / C64_ACTIVE_HEIGHT
+    for (let i = 0; i < c64TrainDrawCount; i++) {
+      const draw = c64TrainDraws[i]
+      drawC64TrainAtScale(outputCtx, draw.robot, draw.x, draw.y, scaleX, scaleY,
+        draw.headingX, draw.headingY, draw.showDestination, draw.showBody, draw.sourceFrame)
+    }
+    const crashFraction = engine.c64RenderTickFraction(alpha)
+    for (const sprite of engine.c64CrashSprites) {
+      drawC64CrashTrainAtScale(outputCtx, sprite, scaleX, scaleY, crashFraction)
+    }
   }
   if (opts.crt) renderC64Crt(canvas, c64Mode ? opts.crt : { ...opts.crt, palette: 'current' })
 }
