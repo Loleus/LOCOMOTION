@@ -38,6 +38,7 @@ export interface BankProgress {
   furthestLevel: number // highest cleared level within this bank (1–9); 0 = not started
   currentLevel: number // level to resume (1–9)
   score: number // carried bank score at the resume point
+  clearedThisRun?: number[] // levels passed in the current attempt; cleared on game over
 }
 
 export interface PlayerProfile {
@@ -264,6 +265,9 @@ function sanitizeBankProgress(raw: unknown): Record<string, BankProgress> {
         : Math.max(1, Math.min(9, (typeof row.furthestLevel === 'number' ? Math.floor(row.furthestLevel) : 0) + 1)),
       score: typeof row.score === 'number' && Number.isFinite(row.score)
         ? Math.max(0, Math.floor(row.score)) : 0,
+      clearedThisRun: Array.isArray(row.clearedThisRun)
+        ? [...new Set(row.clearedThisRun.map((level) => Math.floor(Number(level))).filter((level) => Number.isFinite(level) && level >= 1 && level <= 9))]
+        : [],
     }
   }
   return out
@@ -354,6 +358,17 @@ export function lockBankPlayer(data: SaveData, bank: string): SaveData {
   return data
 }
 
+export function isBankLevelCompleted(data: SaveData, bank: string, localLevel: number): boolean {
+  return /^[A-L]$/.test(bank) && localLevel >= 1 && localLevel <= 9 &&
+    localLevel <= (data.bankProgress[bank]?.furthestLevel ?? 0)
+}
+
+export function maxPlayableBankLevel(data: SaveData, bank: string): number {
+  if (!/^[A-L]$/.test(bank)) return 0
+  if (data.bankUnlocked[bank]) return 9
+  return Math.max(1, Math.min(9, (data.bankProgress[bank]?.furthestLevel ?? 0) + 1))
+}
+
 export function checkpointBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
   const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
@@ -362,6 +377,27 @@ export function checkpointBankProgress(data: SaveData, bank: string, localLevel:
     currentLevel: Math.max(1, Math.min(9, Math.floor(localLevel))),
     score: Math.max(0, Math.floor(score)),
   }
+  persist(data)
+  return data
+}
+
+/** Mark a stage cleared during the active run; game over removes these badges. */
+export function markBankLevelCleared(data: SaveData, bank: string, localLevel: number): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+  const level = Math.max(1, Math.min(9, Math.floor(localLevel)))
+  data.bankProgress[bank] = {
+    ...previous,
+    clearedThisRun: [...new Set([...(previous.clearedThisRun ?? []), level])].sort((a, b) => a - b),
+  }
+  persist(data)
+  return data
+}
+
+export function clearBankRunBadges(data: SaveData, bank: string): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  const previous = data.bankProgress[bank]
+  if (previous) data.bankProgress[bank] = { ...previous, clearedThisRun: [] }
   persist(data)
   return data
 }
@@ -533,6 +569,7 @@ export function recordBankProgress(data: SaveData, bank: string, localLevel: num
     furthestLevel: Math.max(previous.furthestLevel, cleared),
     currentLevel: Math.min(9, cleared + 1),
     score: Math.max(0, Math.floor(score)),
+    clearedThisRun: [...new Set([...(previous.clearedThisRun ?? []), cleared])].sort((a, b) => a - b),
   }
   if (cleared >= 9) data.bankUnlocked[bank] = true
   persist(data)
@@ -548,7 +585,7 @@ export function unlockBankPlayer(data: SaveData): SaveData {
 export function completeBankProgress(data: SaveData, bank: string): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
   const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
-  data.bankProgress[bank] = { ...previous, currentLevel: 1, score: 0 }
+  data.bankProgress[bank] = { ...previous, currentLevel: 1, score: 0, clearedThisRun: [] }
   if (data.activeBankLock?.playerName === data.playerName && data.activeBankLock.bank === bank) data.activeBankLock = null
   persist(data)
   return data

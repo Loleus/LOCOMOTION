@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress, markBankLevelCleared, clearBankRunBadges, isBankLevelCompleted, maxPlayableBankLevel } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -61,14 +61,32 @@ assert.deepEqual(save.scoresByBank.B.map((row) => [row.name, row.score]), [['MIR
 assert.equal(save.bankProgress.B.score, 0, 'the next run starts at zero carried points')
 assert.equal(save.bankProgress.B.currentLevel, 4, 'the player can continue from the saved bank level')
 
+assert.equal(maxPlayableBankLevel(save, 'A'), 1, 'a fresh profile can select only its first level')
+assert.equal(isBankLevelCompleted(save, 'A', 1), false)
 recordBankProgress(save, 'A', 1, 50)
+assert.equal(maxPlayableBankLevel(save, 'A'), 2, 'clearing a stage unlocks exactly the next stage')
+assert.equal(isBankLevelCompleted(save, 'A', 1), true)
+assert.equal(isBankLevelCompleted(save, 'A', 2), false)
+assert.deepEqual(save.bankProgress.A.clearedThisRun, [1], 'a cleared level gets a temporary in-run badge')
 assert.equal(save.bankProgress.A.furthestLevel, 1)
 assert.equal(save.bankUnlocked.A, undefined, 'one cleared level does not unlock level selection')
 recordBankProgress(save, 'A', 9, 900)
+assert.deepEqual(save.bankProgress.A.clearedThisRun, [1, 9], 'replaying clears marks the stage without losing earlier run badges')
 assert.equal(save.bankUnlocked.A, true, 'clearing the ninth level unlocks the bank levels')
+clearBankRunBadges(save, 'A')
+assert.deepEqual(save.bankProgress.A.clearedThisRun, [], 'game over removes temporary badges but preserves permanent progress')
+assert.equal(save.bankProgress.A.furthestLevel, 9)
 assert.equal(save.bankProgress.A.score, 900)
+markBankLevelCleared(save, 'A', 2)
+assert.deepEqual(save.bankProgress.A.clearedThisRun, [2], 'replaying a cleared level adds only its temporary badge')
+assert.equal(save.bankProgress.A.furthestLevel, 9, 'replay does not alter permanent progress')
+clearBankRunBadges(save, 'A')
 assert.equal(save.bankProgress.B.currentLevel, 4, 'the failed-run checkpoint remains bank-local')
 assert.equal(save.bankProgress.B.score, 0, 'bank B carries no points after a loss')
+unlockBankLevels(save, 'C')
+assert.equal(maxPlayableBankLevel(save, 'C'), 9, 'explicit level unlock opens the entire bank')
+resetBankLevels(save, 'C')
+assert.equal(maxPlayableBankLevel(save, 'C'), 1, 'Reset Leveli restores availability to the active player progress')
 resetBankProgress(save, 'A')
 assert.equal(save.bankProgress.A.furthestLevel, 0)
 assert.equal(save.bankUnlocked.A, true, 'progress reset does not silently relock levels')

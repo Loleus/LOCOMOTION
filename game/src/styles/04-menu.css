@@ -557,6 +557,40 @@ display: inline-block;
   opacity: 0.6;
 }
 
+.wopt .levelBadge {
+  min-width: 1.25em;
+  text-align: center;
+  color: #27843e;
+  font-size: 1.2em;
+  font-weight: 900;
+}
+
+.wopt.cleared:not(.sel) { background: rgba(51, 159, 76, 0.12); }
+.wopt.cleared.sel { background: #27843e; border-color: rgba(255,255,255,.75); color: #fff; }
+.wopt.cleared.sel .levelBadge { color: #fff; }
+
+.levelInfoPanel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 2px solid rgba(198, 90, 17, 0.7);
+  border-radius: 8px;
+  background: rgba(231, 144, 65, 0.24);
+  color: #6d1703;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.levelInfoPanel.cleared {
+  background: #27843e;
+  border-color: #17642b;
+  color: #fff;
+}
+.levelInfoPanel strong { white-space: nowrap; }
+
 .wbanner {
   display: flex;
   justify-content: center;
