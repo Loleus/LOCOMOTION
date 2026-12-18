@@ -151,6 +151,7 @@ export class Engine {
   infiniteTime: boolean
   collisionsEnabled: boolean
   private ghost: boolean
+  private readonly hdPresentation: boolean
   /** false = practice: score stays 0 and campaign progress is unchanged. */
   scoring = true
   /** SFX master switch (App mirrors the EFEKTY setting here): the ENGINE owns
@@ -217,6 +218,7 @@ export class Engine {
     this.infiniteTime = !!opts.infiniteTime
     this.collisionsEnabled = opts.collisionsEnabled !== false
     this.ghost = !!opts.ghost
+    this.hdPresentation = opts.graphicsMode !== 'c64'
     this.scoring = opts.scoring !== false
     this.stationCooldown = this.level.stations.map((_, i) => 1.5 + i * 0.7)
     // board starts EMPTY (C64 $6C24=0); first announcement after ~2 s
@@ -587,7 +589,7 @@ export class Engine {
     live.length = 0
     for (const r of this.robots) if (!r.dead) live.push(r)
     for (const r of live) {
-      r.wobble += dt * 9
+      if (!this.hdPresentation) r.wobble += dt * 9
       // Interpolation spans the entire outer 60 Hz step, not just the last
       // PAL slice. Accumulate any bends across slices so turns remain smooth.
       if (firstSlice) {
@@ -603,7 +605,7 @@ export class Engine {
       if ((r.holdT ?? 0) > 0) {
         const held = Math.min(r.holdT!, dt)
         r.holdT = Math.max(0, r.holdT! - held)
-        r.wobble += held * 3
+        if (!this.hdPresentation) r.wobble += held * 3
         moveDt -= held
         if (moveDt <= 1e-10) continue
       }
@@ -630,6 +632,9 @@ export class Engine {
       }
 
       const stepLen = c64SmoothTravelDistance(this.level, r, moveDt) // graph units; HD arc stays smooth
+      // HD treads advance only while the robot actually moves; preserve the
+      // existing C64 animation clock and freeze HD frames during every stop.
+      if (this.hdPresentation && stepLen > 0) r.wobble += moveDt * 9
 
       // $75B6/$75CA: the original selects a route when the train reaches the
       // tile boundary. A null route leaves it at that boundary and retries;
@@ -983,23 +988,40 @@ export class Engine {
         }
         return
       }
-      // Every non-destination station reverses into a backward retreat. A
-      // newly spawned robot has already left its home before it can arrive at
-      // this vertex, so `justSpawned` must not exempt its first wrong station.
-      r.justSpawned = false
-      this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
-      const back = r.from
-      r.from = v
-      r.to = back
-      r.backingUp = true
-      // $7559 skips the station marker and immediately executes the
-      // outgoing instruction when the destination does not match. The
-      // caller already subtracted the incoming edge, leaving any fractional
-      // movement in r.t; retain it instead of inserting a 60 Hz pause.
-      r.committed = false
-      r.forcedExit = undefined
-      r.previousVertex = undefined
-      return
+      if (!this.hdPresentation) {
+        // Preserve the original C64 engine path exactly; HD-only reverse
+        // presentation and station pause must not alter its timing.
+        if (r.justSpawned) r.justSpawned = false
+        else {
+          this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
+          const back = r.from
+          r.from = v
+          r.to = back
+          r.committed = false
+          r.forcedExit = undefined
+          r.previousVertex = undefined
+          return
+        }
+      } else {
+        // Every HD robot backs away from every non-destination station. A
+        // newly spawned robot has left home before it can arrive here, so
+        // `justSpawned` must not exempt its first wrong station.
+        r.justSpawned = false
+        this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
+        r.backingUpArrivalAngle = r.angle ?? (Math.atan2(v.py - r.from.py, v.px - r.from.px) + (r.backingUp ? Math.PI : 0))
+        const back = r.from
+        r.from = v
+        r.to = back
+        r.t = 0
+        r.holdT = Math.max(r.holdT ?? 0, 2 / 60)
+        r.backingUp = true
+        // Stop exactly at the station, then resume backward along the incoming
+        // edge. The hold also freezes the HD tread frames until motion resumes.
+        r.committed = false
+        r.forcedExit = undefined
+        r.previousVertex = undefined
+        return
+      }
     }
     r.justSpawned = false
 

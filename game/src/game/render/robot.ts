@@ -121,15 +121,17 @@ export function robotDrawHeading(r: Robot, ux: number, uy: number): number {
   // changes at vertices and would make the rover snap to each 90-degree leg.
   let ang: number
   if (r.backingUp) {
-    // On the arrival frame, render interpolation can still supply the incoming
-    // (pre-reversal) tangent while the engine has already swapped from/to.
-    // Do not invert that stale tangent: doing so produces a one-frame 180° flash.
+    // Hold the captured facing while stopped at the station. On the arrival
+    // frame, interpolation can still supply the incoming tangent after the
+    // engine has reversed from/to, so detect and preserve that facing too.
     const segmentX = r.to.px - r.from.px
     const segmentY = r.to.py - r.from.py
-    if (Math.hypot(ux, uy) < 0.5) ang = r.angle ?? tangent
+    if (!moving || Math.hypot(ux, uy) < 0.5) ang = r.backingUpArrivalAngle ?? r.angle ?? tangent
     else {
       const tangentIsStale = ux * segmentX + uy * segmentY < 0
-      ang = tangent + (tangentIsStale ? 0 : Math.PI)
+      ang = tangentIsStale
+        ? (r.backingUpArrivalAngle ?? tangent)
+        : tangent + Math.PI
     }
   } else {
     ang = moving && Math.hypot(ux, uy) > 0.5 ? tangent : (r.angle ?? tangent)
