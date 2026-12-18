@@ -7,7 +7,7 @@ import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
-import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, isBankLevelCompleted, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { C64_CRT_PALETTE_LABELS, isC64PaletteModeActive, type C64CrtPalette } from '../game/render/crtPalette'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -102,8 +102,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const maxSelectableLevel = isGameBank
     ? allLevelsUnlocked ? 9 : Math.max(1, Math.min(9, currentBankProgress.furthestLevel + 1))
     : 0
-  const selectedLevelClearedThisRun = (currentBankProgress.clearedThisRun ?? []).includes(levelSel)
-  const selectedLevelCompleted = isBankLevelCompleted(save, selectedC64Bank, levelSel)
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
   const formatLevelOption = (localLevel: number) => {
     const meta = levelMeta(bankLevelStart + localLevel - 1)
@@ -326,24 +324,20 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 <span>{formatLevelOption(levelSel)}</span><span aria-hidden="true">{levelDropOpen ? '▲' : '▼'}</span>
               </button>
               {levelDropOpen && <div className="wlist" role="listbox" aria-label={`${tx('Poziomy banku')} ${selectedC64Bank}`}>
-                {Array.from({ length: maxSelectableLevel }, (_, index) => index + 1).map((local) => {
+                {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
+                  const locked = local > maxSelectableLevel
                   const selected = local === levelSel
-                  const cleared = (currentBankProgress.clearedThisRun ?? []).includes(local)
                   return <button key={local} ref={selected ? selectedLevelOptionRef : undefined} type="button" role="option"
-                    aria-selected={selected}
-                    className={`wopt ${selected ? 'sel' : ''} ${cleared ? 'cleared' : ''}`}
+                    aria-selected={selected} disabled={locked}
+                    className={`wopt ${selected ? 'sel' : ''} ${locked ? 'lock' : ''}`}
                     onClick={() => { setLevelSel(local); setLevelDropOpen(false) }}>
-                    <span>{formatLevelOption(local)}</span><span className="levelBadge" aria-label={cleared ? 'Ukończony w tej grze' : undefined}>{cleared ? '✓' : ''}</span>
+                    <span>{formatLevelOption(local)}</span>{locked && <span aria-hidden="true">🔒</span>}
                   </button>
                 })}
               </div>}
             </div>}
           </div>
         </div>
-        {isGameBank && <div className={`levelInfoPanel ${selectedLevelCompleted ? 'cleared' : ''}`}>
-          <span>{formatLevelOption(levelSel)}</span>
-          <strong>{selectedLevelCompleted ? 'NO SCORING' : `${currentBankProgress.score} ${tx('WYNIK').toLocaleLowerCase(save.settings.language === 'pl' ? 'pl-PL' : 'en-US')}`}</strong>
-        </div>}
 
         <div className="bankSelectGrid" role="group" aria-label={tx('Wybór banku A–X')}>
           {'ABCDEFGHIJKLMNOPQRSTUVWX'.split('').map((bank, index) => (
