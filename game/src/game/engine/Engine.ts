@@ -983,24 +983,23 @@ export class Engine {
         }
         return
       }
-      // wrong station — reverse (unless just spawned here)
-      if (r.justSpawned) {
-        r.justSpawned = false
-      } else {
-        this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
-        const back = r.from
-        r.from = v
-        r.to = back
-        r.backingUp = true
-        // $7559 skips the station marker and immediately executes the
-        // outgoing instruction when the destination does not match. The
-        // caller already subtracted the incoming edge, leaving any fractional
-        // movement in r.t; retain it instead of inserting a 60 Hz pause.
-        r.committed = false
-        r.forcedExit = undefined
-        r.previousVertex = undefined
-        return
-      }
+      // Every non-destination station reverses into a backward retreat. A
+      // newly spawned robot has already left its home before it can arrive at
+      // this vertex, so `justSpawned` must not exempt its first wrong station.
+      r.justSpawned = false
+      this.vertexPass.set(v, r.id * 1e7 + Math.round(this.time * 1000))
+      const back = r.from
+      r.from = v
+      r.to = back
+      r.backingUp = true
+      // $7559 skips the station marker and immediately executes the
+      // outgoing instruction when the destination does not match. The
+      // caller already subtracted the incoming edge, leaving any fractional
+      // movement in r.t; retain it instead of inserting a 60 Hz pause.
+      r.committed = false
+      r.forcedExit = undefined
+      r.previousVertex = undefined
+      return
     }
     r.justSpawned = false
 
