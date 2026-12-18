@@ -46,8 +46,6 @@ export interface Robot {
   dead: boolean
   wobble: number // animation phase
   angle?: number // displayed heading (radians) — lerped for smooth turns
-  backingUp?: boolean // HD presentation: keep facing opposite travel until the destination is reached
-  backingUpArrivalAngle?: number // facing captured at a wrong station, for the stale arrival interpolation frame
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
   previousVertex?: Vertex // previous edge, for the outgoing half of a curved tile
@@ -133,8 +131,6 @@ export interface PendingEntry {
 }
 
 export interface EngineOptions {
-  /** Presentation mode; HD-only robot movement/animation fixes stay out of C64 mode. */
-  graphicsMode?: 'hd' | 'c64'
   /** Warning phase/last station persist between in-session source levels. */
   trafficWarningMemory?: C64WarningMemory
   /** Independent entropy for the source-derived station scheduler. */

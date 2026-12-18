@@ -375,7 +375,6 @@ export default function App() {
     const engineStartedAt = perfStart()
     const engine = new Engine(levelIdx1, score, makeEvents(runState), Math.random, {
       ...effectiveTrainers(saveRef.current.settings, scoring),
-      graphicsMode: saveRef.current.settings.graphicsMode,
       trafficWarningMemory: trafficWarningMemory.current,
       c64CollisionGeometry: true,
       sourceSpawnCount: sourceSpawnCount.current,

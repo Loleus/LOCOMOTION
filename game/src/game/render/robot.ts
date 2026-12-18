@@ -111,38 +111,13 @@ export function robotSprite(hue: number, blocked: boolean, destLetter: string, t
   return cv
 }
 
-/** Display heading for the HD robot. Backing-up keeps its stored facing
- * while the track tangent points in the opposite direction. */
-export function robotDrawHeading(r: Robot, ux: number, uy: number): number {
-  const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
-  const tangent = Math.atan2(uy, ux)
-  // During reverse travel, use the renderer's projected rail tangent (which
-  // eases through the curve) and face against it. The engine's segment angle
-  // changes at vertices and would make the rover snap to each 90-degree leg.
-  let ang: number
-  if (r.backingUp) {
-    // Hold the captured facing while stopped at the station. On the arrival
-    // frame, interpolation can still supply the incoming tangent after the
-    // engine has reversed from/to, so detect and preserve that facing too.
-    const segmentX = r.to.px - r.from.px
-    const segmentY = r.to.py - r.from.py
-    if (!moving || Math.hypot(ux, uy) < 0.5) ang = r.backingUpArrivalAngle ?? r.angle ?? tangent
-    else {
-      const tangentIsStale = ux * segmentX + uy * segmentY < 0
-      ang = tangentIsStale
-        ? (r.backingUpArrivalAngle ?? tangent)
-        : tangent + Math.PI
-    }
-  } else {
-    ang = moving && Math.hypot(ux, uy) > 0.5 ? tangent : (r.angle ?? tangent)
-  }
-  return ang + (moving ? Math.sin(r.wobble) * 0.025 : 0)
-}
-
 /** Draw one derelict robot — sprite blit + the live rolling tread marks. */
 export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number, showDestination = true) {
+  // Tangent comes from the visible rail curve; subtle oscillation never
+  // changes which way the front faces. Keep the stored heading while parked.
   const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
-  const ang = robotDrawHeading(r, ux, uy)
+  const ang = (moving && Math.hypot(ux, uy) > 0.5 ? Math.atan2(uy, ux) : (r.angle ?? Math.atan2(uy, ux)))
+    + (moving ? Math.sin(r.wobble) * 0.025 : 0)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
@@ -178,8 +153,9 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
   }
 
-  // Keep the badge upright and at a fixed upper-right offset from the robot
-  // center; do not let heading wobble rotate the badge around the sprite.
+  // destination letter — small corner sticker, UPRIGHT (screen-aligned, as
+  // before): drawn live on top of the sprite, un-rotated; robots are NOT
+  // the signalling layer — the STATION carries the state
   ctx.rotate(-ang)
   if (showDestination) {
     ctx.fillStyle = 'rgba(10,6,3,0.94)'
