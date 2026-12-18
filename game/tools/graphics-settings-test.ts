@@ -52,6 +52,7 @@ if (JSON.stringify(C64_CRT_PALETTES.vice) !== JSON.stringify(c64WikiVicePalette)
 }
 
 store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 1,
   settings: {
     graphicsMode: 'hd', smoothC64Mouse: true, crtEnabled: false,
     crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35,
@@ -66,6 +67,20 @@ if (saved.graphicsMode !== 'hd' || !saved.smoothC64Mouse || saved.crtEnabled ||
     saved.sidProfile !== '8580' || 'graphicsPalette' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
+store.set('locobots-save-v2', JSON.stringify({
+  settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 1 },
+}))
+const migratedColorPreset = loadSave().settings
+if (migratedColorPreset.crtRasterWidth !== 1.4 || migratedColorPreset.crtIntensity !== 0.75) {
+  throw new Error(`First-run color preset should migrate to 1.4x and 75%: ${JSON.stringify(migratedColorPreset)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({ settings: { crtColorMode: 'bw', crtRasterWidth: 2.5, crtIntensity: 0 } }))
+const migratedBwPreset = loadSave().settings
+if (migratedBwPreset.crtRasterWidth !== 1.9 || migratedBwPreset.crtIntensity !== 0.95) {
+  throw new Error(`First-run B/W preset should apply its width/intensity values: ${JSON.stringify(migratedBwPreset)}`)
+}
+
+store.set('locobots-save-v2', JSON.stringify({ crtPresetDefaultsVersion: 1, settings: { crtColorMode: 'color', crtRasterWidth: 1.4, crtIntensity: 0.75, crtPalette: 'pepto', smoothC64Mouse: true } }))
 const freshSession = loadSessionSave().settings
 if (freshSession.audioOn || freshSession.musicOn || freshSession.sfxOn || !freshSession.c64SoundOn || !freshSession.smoothC64Mouse || freshSession.crtPalette !== 'pepto') {
   throw new Error(`Fresh sessions must start with master audio, music, and FX OFF while preserving non-audio settings: ${JSON.stringify(freshSession)}`)
@@ -77,7 +92,7 @@ if (audioOff.audioOn || !audioOff.musicOn || audioOff.sfxOn) {
   throw new Error(`Audio master OFF should preserve selected sound mode without enabling playback: ${JSON.stringify(audioOff)}`)
 }
 
-store.set('locobots-save-v2', JSON.stringify({ settings: { smoothC64Mouse: 'yes', crtRasterWidth: 99, crtIntensity: -2, crtColorMode: 'weird', crtPalette: 'retro', graphicsPalette: 'green', sidProfile: 'bad', c64SoundOn: 'yes' } }))
+store.set('locobots-save-v2', JSON.stringify({ crtPresetDefaultsVersion: 1, settings: { smoothC64Mouse: 'yes', crtRasterWidth: 99, crtIntensity: -2, crtColorMode: 'weird', crtPalette: 'retro', graphicsPalette: 'green', sidProfile: 'bad', c64SoundOn: 'yes' } }))
 const clamped = loadSave().settings
 if (!clamped.smoothC64Mouse || clamped.crtRasterWidth !== 2.5 || clamped.crtIntensity !== 0 ||
     clamped.crtColorMode !== 'color' || clamped.crtPalette !== 'current' || clamped.audioOn || !clamped.c64SoundOn || clamped.sidProfile !== '6581-r2' ||

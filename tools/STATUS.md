@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i192 — apply CRT preset defaults on first install/migration
+A one-time `crtPresetDefaultsVersion` migration now derives scanline width/intensity and antialiasing from the selected color/BW/mono preset instead of preserving stale pre-preset slider values. New Color defaults stay at 1.4x/75%; later user edits remain persisted. Added regression coverage for Color and BW preset migration plus preservation of versioned custom settings. `npm run build`, `npm run test:graphics-settings`, and `git diff --check` passed.
+
 ## Build 50i191 — allow MUSIC and FX together outside C64 output
 MUSIC and FX are now independent persisted toggles and both WebAudio/SID effect paths can run alongside their music channel. Switching the C64 SOUND output on forces MUSIC off but leaves FX selected. Switching the master AUDIO gate still clears both channels. Added settings regression coverage for simultaneous MUSIC/FX and the C64 handoff. `npm run build`, `npm run test:graphics-settings`, `npm run test:sid-effects`, and `git diff --check` passed.
 
