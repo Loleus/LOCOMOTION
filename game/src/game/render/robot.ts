@@ -111,13 +111,21 @@ export function robotSprite(hue: number, blocked: boolean, destLetter: string, t
   return cv
 }
 
+/** Display heading for the HD robot. Backing-up keeps its stored facing
+ * while the track tangent points in the opposite direction. */
+export function robotDrawHeading(r: Robot, ux: number, uy: number): number {
+  const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
+  const tangent = Math.atan2(uy, ux)
+  const ang = r.backingUp
+    ? (r.angle ?? tangent)
+    : (moving && Math.hypot(ux, uy) > 0.5 ? tangent : (r.angle ?? tangent))
+  return ang + (moving ? Math.sin(r.wobble) * 0.025 : 0)
+}
+
 /** Draw one derelict robot — sprite blit + the live rolling tread marks. */
 export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y: number, ux: number, uy: number, alpha: number, time: number, showDestination = true) {
-  // Tangent comes from the visible rail curve; subtle oscillation never
-  // changes which way the front faces. Keep the stored heading while parked.
   const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
-  const ang = (moving && Math.hypot(ux, uy) > 0.5 ? Math.atan2(uy, ux) : (r.angle ?? Math.atan2(uy, ux)))
-    + (moving ? Math.sin(r.wobble) * 0.025 : 0)
+  const ang = robotDrawHeading(r, ux, uy)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
@@ -153,13 +161,13 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
   }
 
-  // destination letter — small corner sticker, UPRIGHT (screen-aligned, as
-  // before): drawn live on top of the sprite, un-rotated; robots are NOT
-  // the signalling layer — the STATION carries the state
+  // Destination glyph: keep it upright and outside the robot body, to the
+  // right like the reserved glyph area in the C64 train sprite. It is a
+  // separate HD overlay rather than a sticker painted over the rover.
   ctx.rotate(-ang)
   if (showDestination) {
     ctx.fillStyle = 'rgba(10,6,3,0.94)'
-    roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
+    roundRect(ctx, 12, -5.2, 9.4, 8.6, 2)
     ctx.fill()
     ctx.strokeStyle = r.paintBorder
     ctx.lineWidth = 1
@@ -168,7 +176,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.font = 'bold 9px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
+    ctx.fillText(r.destLetter ?? '?', 16.7, -0.9)
   }
   ctx.rotate(ang)
 

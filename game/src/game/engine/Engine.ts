@@ -613,8 +613,10 @@ export class Engine {
         continue
       }
 
-      // smooth turning: chase the current segment heading (max ~8.6 rad/s)
-      {
+      // smooth turning: chase the current segment heading (max ~8.6 rad/s).
+      // After a wrong-station arrival, keep the previous facing while the
+      // robot backs along the incoming track instead of turning around.
+      if (!r.backingUp) {
         const dir = Math.atan2(r.to.py - r.from.py, r.to.px - r.from.px)
         if (r.angle === undefined) r.angle = dir
         else {
@@ -988,6 +990,7 @@ export class Engine {
         const back = r.from
         r.from = v
         r.to = back
+        r.backingUp = true
         // $7559 skips the station marker and immediately executes the
         // outgoing instruction when the destination does not match. The
         // caller already subtracted the incoming edge, leaving any fractional
@@ -999,6 +1002,9 @@ export class Engine {
       }
     }
     r.justSpawned = false
+    // The backing-up presentation only applies to the immediate retreat from
+    // a wrong station; at the next ordinary vertex, resume facing the route.
+    r.backingUp = false
 
     // dead end — reverse
     if (v.deg <= 1) {
