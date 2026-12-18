@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, markBankLevelCleared, isBankLevelCompleted, shouldScoreBankLevel, isBankComplete, maxPlayableBankLevel, nextIncompleteBankLevel, getBankScore, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -18,7 +18,14 @@ store.set('locobots-save-v2', JSON.stringify({
 }))
 const migrated = loadSave()
 assert.equal(migrated.bankProgress.B.currentLevel, 5, 'legacy cleared-level progress migrates to the next resume level')
+assert.deepEqual(migrated.bankProgress.B.completedLevels, [1, 2, 3, 4], 'legacy sequential progress migrates to per-level completion marks')
 assert.equal(migrated.players[0].name, 'OLD PLAYER', 'legacy save becomes a selectable player profile')
+store.clear()
+store.set('locobots-save-v2', JSON.stringify({
+  playerName: 'UNLOCKED', bankProgress: { A: { furthestLevel: 4, currentLevel: 5, score: 400 } }, bankUnlocked: { A: true },
+}))
+assert.deepEqual(loadSave().bankProgress.A.completedLevels, [4],
+  'legacy all-unlocked progress cannot falsely mark unplayed lower levels as completed')
 store.clear()
 
 const firstRegistration = loadSave()
@@ -60,15 +67,46 @@ assert.deepEqual(save.scoresByBank.B.map((row) => [row.name, row.score]), [['MIR
   'new run appends a row and leaves previous hiscore rows untouched')
 assert.equal(save.bankProgress.B.score, 0, 'the next run starts at zero carried points')
 assert.equal(save.bankProgress.B.currentLevel, 4, 'the player can continue from the saved bank level')
+checkpointBankProgress(save, 'D', 2, 1250)
+const carriedScore = getBankScore(save, 'D')
+checkpointBankProgress(save, 'D', 8, carriedScore)
+assert.equal(getBankScore(save, 'D'), 1250, 'changing to another level preserves the bank score')
 
+assert.equal(maxPlayableBankLevel(save, 'A'), 1, 'the first play exposes only the first level')
+assert.equal(nextIncompleteBankLevel(save, 'A'), 1)
 recordBankProgress(save, 'A', 1, 50)
 assert.equal(save.bankProgress.A.furthestLevel, 1)
+assert.equal(maxPlayableBankLevel(save, 'A'), 2, 'the first run reveals the next level sequentially')
+assert.equal(nextIncompleteBankLevel(save, 'A'), 2)
+assert.deepEqual(save.bankProgress.A.completedLevels, [1])
+assert.equal(shouldScoreBankLevel(save, 'A', 1), false, 'a completed level can be replayed without scoring')
+assert.equal(shouldScoreBankLevel(save, 'A', 2), true, 'the next uncleared level remains scoreable')
+assert.equal(isBankLevelCompleted(save, 'A', 1), true)
+assert.equal(isBankComplete(save, 'A'), false)
 assert.equal(save.bankUnlocked.A, undefined, 'one cleared level does not unlock level selection')
 recordBankProgress(save, 'A', 9, 900)
 assert.equal(save.bankUnlocked.A, true, 'clearing the ninth level unlocks the bank levels')
+assert.deepEqual(save.bankProgress.A.completedLevels, [1, 9], 'clears may be recorded out of order after unlock')
+assert.equal(maxPlayableBankLevel(save, 'A'), 9)
+assert.equal(nextIncompleteBankLevel(save, 'A'), 2, 'when all stages are revealed, progression can skip already-cleared stages')
+assert.equal(isBankComplete(save, 'A'), false, 'one or more missing clears keep the bank incomplete')
+assert.equal(shouldScoreBankLevel(save, 'A', 9), false)
 assert.equal(save.bankProgress.A.score, 900)
+markBankLevelCleared(save, 'A', 1)
+assert.equal(save.bankProgress.A.score, 900, 'replaying a completed level does not alter the carried score')
 assert.equal(save.bankProgress.B.currentLevel, 4, 'the failed-run checkpoint remains bank-local')
 assert.equal(save.bankProgress.B.score, 0, 'bank B carries no points after a loss')
+unlockBankLevels(save, 'C')
+recordBankProgress(save, 'C', 7, 700)
+assert.equal(isBankComplete(save, 'C'), false, 'clearing an unlocked stage out of order does not complete the bank')
+assert.equal(nextIncompleteBankLevel(save, 'C'), 1)
+for (let level = 1; level <= 9; level++) recordBankProgress(save, 'C', level, level * 100)
+assert.equal(isBankComplete(save, 'C'), true, 'the bank completes only after all nine distinct levels are cleared')
+assert.equal(nextIncompleteBankLevel(save, 'C'), null)
+completeBankProgress(save, 'C')
+assert.equal(isBankComplete(save, 'C'), true, 'bank completion remains visible after the result screen')
+resetBankProgress(save, 'C')
+assert.equal(isBankComplete(save, 'C'), false, 'resetting bank progress clears its completion set')
 resetBankProgress(save, 'A')
 assert.equal(save.bankProgress.A.furthestLevel, 0)
 assert.equal(save.bankUnlocked.A, true, 'progress reset does not silently relock levels')

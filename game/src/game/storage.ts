@@ -35,9 +35,10 @@ export interface Progress {
 }
 
 export interface BankProgress {
-  furthestLevel: number // highest cleared level within this bank (1–9); 0 = not started
+  furthestLevel: number // highest unlocked frontier within this bank (1–9); 0 = not started
   currentLevel: number // level to resume (1–9)
-  score: number // carried bank score at the resume point
+  score: number // carried bank score, preserved when changing selected levels
+  completedLevels?: number[] // durable clears for this player and bank
 }
 
 export interface PlayerProfile {
@@ -168,8 +169,8 @@ export function loadSave(): SaveData {
     delete storedSettings.graphicsPalette
     delete (storedSettings as Partial<Settings> & { trainerShowTargets?: unknown }).trainerShowTargets
     const playerName = normalizePlayerName(src.playerName) || 'PLAYER'
-    const legacyProgress = sanitizeBankProgress(src.bankProgress)
     const legacyUnlocked = sanitizeBankUnlocked(src.bankUnlocked)
+    const legacyProgress = sanitizeBankProgress(src.bankProgress, legacyUnlocked)
     const players = sanitizePlayers(src.players)
     const activeBankLock = sanitizeActiveBankLock(src.activeBankLock)
     let active = players.find((player) => player.name === playerName)
@@ -250,20 +251,33 @@ export function loadSessionSave(): SaveData {
 function sanitizeBankLetter(value: unknown): string | null {
   return typeof value === 'string' && /^[A-X]$/.test(value) ? value : null
 }
-function sanitizeBankProgress(raw: unknown): Record<string, BankProgress> {
+function sanitizeBankProgress(raw: unknown, unlockedRaw?: unknown): Record<string, BankProgress> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+  const unlocked = sanitizeBankUnlocked(unlockedRaw)
   const out: Record<string, BankProgress> = {}
   for (const [bank, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!/^[A-X]$/.test(bank) || !value || typeof value !== 'object') continue
     const row = value as Partial<BankProgress>
+    const furthestLevel = typeof row.furthestLevel === 'number' && Number.isFinite(row.furthestLevel)
+      ? Math.max(0, Math.min(9, Math.floor(row.furthestLevel))) : 0
+    const normalizeLevels = (value: unknown): number[] => Array.isArray(value)
+      ? [...new Set(value.map((level) => Math.floor(Number(level))).filter((level) => Number.isFinite(level) && level >= 1 && level <= 9))].sort((a, b) => a - b)
+      : []
     out[bank] = {
-      furthestLevel: typeof row.furthestLevel === 'number' && Number.isFinite(row.furthestLevel)
-        ? Math.max(0, Math.min(9, Math.floor(row.furthestLevel))) : 0,
+      furthestLevel,
       currentLevel: typeof row.currentLevel === 'number' && Number.isFinite(row.currentLevel)
         ? Math.max(1, Math.min(9, Math.floor(row.currentLevel)))
-        : Math.max(1, Math.min(9, (typeof row.furthestLevel === 'number' ? Math.floor(row.furthestLevel) : 0) + 1)),
+        : Math.max(1, Math.min(9, furthestLevel + 1)),
       score: typeof row.score === 'number' && Number.isFinite(row.score)
         ? Math.max(0, Math.floor(row.score)) : 0,
+      // Before per-level storage existed, progress was strictly sequential.
+      completedLevels: row.completedLevels === undefined
+        ? unlocked[bank]
+          ? furthestLevel === 9 && row.currentLevel === 1 && row.score === 0
+            ? Array.from({ length: 9 }, (_, index) => index + 1)
+            : furthestLevel > 0 ? [furthestLevel] : []
+          : Array.from({ length: furthestLevel }, (_, index) => index + 1)
+        : normalizeLevels(row.completedLevels),
     }
   }
   return out
@@ -297,10 +311,11 @@ function sanitizePlayers(raw: unknown): PlayerProfile[] {
     const row = item as Partial<PlayerProfile>
     const name = normalizePlayerName(row.name)
     if (!name) continue
+    const bankUnlocked = sanitizeBankUnlocked(row.bankUnlocked)
     players.set(name, {
       name,
-      bankProgress: sanitizeBankProgress(row.bankProgress),
-      bankUnlocked: sanitizeBankUnlocked(row.bankUnlocked),
+      bankProgress: sanitizeBankProgress(row.bankProgress, bankUnlocked),
+      bankUnlocked,
     })
   }
   return [...players.values()]
@@ -352,6 +367,38 @@ export function lockBankPlayer(data: SaveData, bank: string): SaveData {
   data.activeBankLock = { playerName: data.playerName, bank }
   persist(data)
   return data
+}
+
+export function isBankLevelCompleted(data: SaveData, bank: string, localLevel: number): boolean {
+  return /^[A-L]$/.test(bank) && (data.bankProgress[bank]?.completedLevels ?? []).includes(localLevel)
+}
+
+export function shouldScoreBankLevel(data: SaveData, bank: string, localLevel: number): boolean {
+  return /^[A-L]$/.test(bank) && localLevel >= 1 && localLevel <= 9 &&
+    !isBankLevelCompleted(data, bank, localLevel)
+}
+
+export function isBankComplete(data: SaveData, bank: string): boolean {
+  return /^[A-L]$/.test(bank) && (data.bankProgress[bank]?.completedLevels ?? []).length === 9
+}
+
+export function maxPlayableBankLevel(data: SaveData, bank: string): number {
+  if (!/^[A-L]$/.test(bank)) return 0
+  return data.bankUnlocked[bank]
+    ? 9
+    : Math.max(1, Math.min(9, (data.bankProgress[bank]?.furthestLevel ?? 0) + 1))
+}
+
+export function nextIncompleteBankLevel(data: SaveData, bank: string): number | null {
+  const max = maxPlayableBankLevel(data, bank)
+  if (max === 0) return null
+  const completed = data.bankProgress[bank]?.completedLevels ?? []
+  return Array.from({ length: max }, (_, index) => index + 1).find((level) => !completed.includes(level)) ?? null
+}
+
+/** Keep the carried score when the player selects a different stage. */
+export function getBankScore(data: SaveData, bank: string): number {
+  return Math.max(0, Math.floor(data.bankProgress[bank]?.score ?? 0))
 }
 
 export function checkpointBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
@@ -524,6 +571,19 @@ export function submitOwnBankScore(data: SaveData, bank: string, score: number, 
   return data
 }
 
+/** Persist a cleared level without changing the carried score/frontier. */
+export function markBankLevelCleared(data: SaveData, bank: string, localLevel: number): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+  const cleared = Math.max(1, Math.min(9, Math.floor(localLevel)))
+  data.bankProgress[bank] = {
+    ...previous,
+    completedLevels: [...new Set([...(previous.completedLevels ?? []), cleared])].sort((a, b) => a - b),
+  }
+  persist(data)
+  return data
+}
+
 /** Persist level-clearing progress only in the selected bank. */
 export function recordBankProgress(data: SaveData, bank: string, localLevel: number, score: number): SaveData {
   if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
@@ -533,6 +593,7 @@ export function recordBankProgress(data: SaveData, bank: string, localLevel: num
     furthestLevel: Math.max(previous.furthestLevel, cleared),
     currentLevel: Math.min(9, cleared + 1),
     score: Math.max(0, Math.floor(score)),
+    completedLevels: [...new Set([...(previous.completedLevels ?? []), cleared])].sort((a, b) => a - b),
   }
   if (cleared >= 9) data.bankUnlocked[bank] = true
   persist(data)
@@ -563,7 +624,7 @@ export function unlockBankLevels(data: SaveData, bank: string): SaveData {
 
 export function resetBankProgress(data: SaveData, bank: string): SaveData {
   if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid bank: ${bank}`)
-  data.bankProgress[bank] = { furthestLevel: 0, currentLevel: 1, score: 0 }
+  data.bankProgress[bank] = { furthestLevel: 0, currentLevel: 1, score: 0, completedLevels: [] }
   persist(data)
   return data
 }

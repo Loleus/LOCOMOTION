@@ -557,6 +557,15 @@ display: inline-block;
   opacity: 0.6;
 }
 
+.wopt .levelBadge {
+  min-width: 1.25em;
+  text-align: center;
+  font-size: 1.15em;
+  font-weight: 900;
+}
+.wopt .levelBadge.blue { color: #1688d4; }
+.wopt .levelBadge.green { color: #268c3c; }
+
 .wbanner {
   display: flex;
   justify-content: center;
