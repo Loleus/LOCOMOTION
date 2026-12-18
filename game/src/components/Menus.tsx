@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
 import { translate } from '../game/i18n'
+import { resolveGraphicsModePatch } from '../game/graphicsSettings'
 import { BoardEditor } from './menu/BoardEditor'
 import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
@@ -413,10 +414,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <div className="wgroup graphicsSettingsGroup">
           <div className="wgroupTitle">{tx("GRAFIKA")}</div>
           <div className="wgrid2">
-            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64', crtEnabled: true })}>
+            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch('c64'))}>
               {tx('C64 AUTHENTIC')}
             </button>
-            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd', crtEnabled: false })}>
+            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch('hd'))}>
               {tx('ROBOT')} {tx('HD')}
             </button>
           </div>

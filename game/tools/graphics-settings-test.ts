@@ -1,5 +1,6 @@
 import { CRT_MODE_DEFAULTS, loadSave, loadSessionSave } from '../src/game/storage'
 import { resolveAudioSettingsPatch } from '../src/game/audioSettings'
+import { resolveGraphicsModePatch } from '../src/game/graphicsSettings'
 import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
 import trainGlyphData from '../src/data/c64TrainGlyphs.json'
 
@@ -16,6 +17,16 @@ if (!isC64PaletteModeActive('c64') || isC64PaletteModeActive('hd')) {
 }
 
 const defaults = loadSave()
+for (const crtEnabled of [true, false]) {
+  const hdPrefs = { ...defaults.settings, graphicsMode: 'hd' as const, crtEnabled, crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35 }
+  const c64Prefs = { ...hdPrefs, ...resolveGraphicsModePatch('c64') }
+  const returnedToHd = { ...c64Prefs, ...resolveGraphicsModePatch('hd') }
+  if (c64Prefs.crtEnabled !== crtEnabled || returnedToHd.crtEnabled !== crtEnabled ||
+      returnedToHd.crtAntialiasing !== hdPrefs.crtAntialiasing || returnedToHd.crtRasterWidth !== hdPrefs.crtRasterWidth ||
+      returnedToHd.crtIntensity !== hdPrefs.crtIntensity) {
+    throw new Error(`Switching HD → C64 → HD must preserve CRT preferences: ${JSON.stringify(returnedToHd)}`)
+  }
+}
 if (defaults.settings.graphicsMode !== 'c64' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.75 || defaults.settings.crtPalette !== 'current' ||
     defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||

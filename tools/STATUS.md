@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i196 — preserve graphics preferences when switching renderer
+The C64/HD buttons now update only `graphicsMode`; they no longer force the shared CRT toggle on or off. A regression test switches HD → C64 → HD with CRT both enabled and disabled and verifies that the toggle, antialiasing, raster width and intensity remain unchanged. `npm run test:graphics-settings`, `npm run build`, and `git diff --check` pass.
+
 ## Build 50i195 — preserve bank score and track level completion
 Selecting another available level now carries forward the current bank score. Replaying a previously cleared level starts with scoring disabled and cannot change the carried score or submit a new bank result. Completion is tracked per player and bank; the first-time frontier remains sequential, but an explicit all-level unlock allows clears in any order. Existing locked rows remain, with a persistent blue right-edge check on each completed level and green checks across all nine after bank completion. The bank-score regression covers score preservation, replay scoring, legacy migration, unlock order, out-of-order completion, player isolation, temporary badges and full-bank completion. `npm run test:bank-scores`, the campaign progression regression (bundled with the SID file loader), `npm run build`, and `git diff --check` all pass. Visual verification in the browser remains for the user.
 
