@@ -176,12 +176,14 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
   }
 
-  // Keep the existing styled badge upright; only its position changes so it
-  // sits just above the sprite's upper-right corner like the C64 glyph.
-  ctx.rotate(-ang)
+  // Keep the badge upright, but rotate its anchor around the robot so it stays
+  // attached to the sprite's upper-right corner instead of sliding on turns.
+  ctx.save()
   if (showDestination) {
+    ctx.translate(16.7, -14.7)
+    ctx.rotate(-ang)
     ctx.fillStyle = 'rgba(10,6,3,0.94)'
-    roundRect(ctx, 12, -19, 9.4, 8.6, 2)
+    roundRect(ctx, -4.7, -4.3, 9.4, 8.6, 2)
     ctx.fill()
     ctx.strokeStyle = r.paintBorder
     ctx.lineWidth = 1
@@ -190,9 +192,9 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.font = 'bold 9px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(r.destLetter ?? '?', 16.7, -14.7)
+    ctx.fillText(r.destLetter ?? '?', 0, 0)
   }
-  ctx.rotate(ang)
+  ctx.restore()
 
   // exhaust smoke puffs
   ctx.restore()
