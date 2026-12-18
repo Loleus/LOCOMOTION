@@ -1,7 +1,7 @@
 import { CRT_MODE_DEFAULTS, loadSave, loadSessionSave } from '../src/game/storage'
 import { resolveAudioSettingsPatch } from '../src/game/audioSettings'
 import { resolveGraphicsModePatch } from '../src/game/graphicsSettings'
-import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
+import { C64_CRT_PALETTES, C64_CRT_PALETTE_LABELS, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
 import trainGlyphData from '../src/data/c64TrainGlyphs.json'
 
 const store = new Map<string, string>()
@@ -14,6 +14,9 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: l
 
 if (!isC64PaletteModeActive('c64') || isC64PaletteModeActive('hd')) {
   throw new Error('C64 palette controls must be visible only in Authentic C64 mode, never ROBOT HD')
+}
+if (C64_CRT_PALETTE_LABELS.vice !== 'ORG C64' || C64_CRT_PALETTE_LABELS.current !== 'BROWSER') {
+  throw new Error(`C64 palette labels are reversed: ${JSON.stringify(C64_CRT_PALETTE_LABELS)}`)
 }
 
 const defaults = loadSave()
