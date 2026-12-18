@@ -79,6 +79,31 @@ if (saved.graphicsMode !== 'hd' || !saved.smoothC64Mouse || saved.crtEnabled ||
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
 store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 1,
+  settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 0.4, crtAntialiasing: true },
+}))
+const normalizedLegacyMaxWidth = loadSave().settings
+if (normalizedLegacyMaxWidth.crtRasterWidth !== CRT_MODE_DEFAULTS.color.crtRasterWidth ||
+    normalizedLegacyMaxWidth.crtIntensity !== 0.4 || !normalizedLegacyMaxWidth.crtAntialiasing) {
+  throw new Error(`Legacy max-width CRT value should migrate to the selected preset while preserving other preferences: ${JSON.stringify(normalizedLegacyMaxWidth)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 1,
+  settings: { crtColorMode: 'bw', crtRasterWidth: 2.5, crtIntensity: 0.4 },
+}))
+const normalizedLegacyBwWidth = loadSave().settings
+if (normalizedLegacyBwWidth.crtRasterWidth !== CRT_MODE_DEFAULTS.bw.crtRasterWidth) {
+  throw new Error(`Legacy max-width B/W setting should migrate to its preset width: ${JSON.stringify(normalizedLegacyBwWidth)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 2,
+  settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 1 },
+}))
+const intentionalMaxWidth = loadSave().settings
+if (intentionalMaxWidth.crtRasterWidth !== 2.5) {
+  throw new Error(`Current-version custom max width should remain saved: ${JSON.stringify(intentionalMaxWidth)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({
   settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 1 },
 }))
 const migratedColorPreset = loadSave().settings

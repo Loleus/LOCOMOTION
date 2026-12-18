@@ -91,7 +91,7 @@ export interface CustomBoard {
 export interface SaveData {
   /** One-time defaults migration for the smooth C64 mouse setting. */
   cursorDefaultsVersion?: number
-  /** One-time migration to the selected CRT preset's width/intensity values. */
+  /** One-time CRT preset defaults migration; version 2 normalizes old max-width defaults. */
   crtPresetDefaultsVersion?: number
   playerName: string // currently selected profile name
   players: PlayerProfile[] // each player owns independent per-bank resume data
@@ -115,7 +115,7 @@ const KEY = 'locobots-save-v2'
 
 const DEFAULTS: SaveData = {
   cursorDefaultsVersion: 1,
-  crtPresetDefaultsVersion: 1,
+  crtPresetDefaultsVersion: 2,
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
@@ -180,11 +180,13 @@ export function loadSave(): SaveData {
     }
     const crtColorMode = src.settings?.crtColorMode === 'bw' || src.settings?.crtColorMode === 'mono'
       ? src.settings.crtColorMode : 'color'
-    const migrateCrtPreset = src.crtPresetDefaultsVersion !== 1
+    const crtDefaultsVersion = typeof src.crtPresetDefaultsVersion === 'number' ? src.crtPresetDefaultsVersion : 0
+    const migrateCrtPreset = crtDefaultsVersion < 1
+    const migrateCrtMaxRasterWidth = crtDefaultsVersion < 2 && src.settings?.crtRasterWidth === 2.5
     const crtPreset = CRT_MODE_DEFAULTS[crtColorMode]
     return {
       cursorDefaultsVersion: 1,
-      crtPresetDefaultsVersion: 1,
+      crtPresetDefaultsVersion: 2,
       // Preserve selected sound modes and graphics across reloads. The session
       // loader below keeps the master audio output off until a user enables it.
       settings: {
@@ -200,7 +202,9 @@ export function loadSave(): SaveData {
           ? src.settings.crtPalette : 'current',
         crtEnabled: src.settings?.crtEnabled !== false,
         crtAntialiasing: migrateCrtPreset ? crtPreset.crtAntialiasing : src.settings?.crtAntialiasing === true,
-        crtRasterWidth: migrateCrtPreset ? crtPreset.crtRasterWidth : clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, crtPreset.crtRasterWidth),
+        crtRasterWidth: migrateCrtPreset || migrateCrtMaxRasterWidth
+          ? crtPreset.crtRasterWidth
+          : clampSettingNumber(src.settings?.crtRasterWidth, 0.5, 2.5, crtPreset.crtRasterWidth),
         crtIntensity: migrateCrtPreset ? crtPreset.crtIntensity : clampSettingNumber(src.settings?.crtIntensity, 0, 1, crtPreset.crtIntensity),
         // Music and effects are independent channels and may be enabled together.
         musicOn: src.settings?.musicOn === true,

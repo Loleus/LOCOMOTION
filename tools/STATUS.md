@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i197 — migrate legacy max CRT raster width to its preset
+A one-time CRT settings migration normalizes the old saved x2.5 maximum to the selected Color/BW/Mono preset width, which was an accidental legacy default. It preserves intensity, antialiasing, and other user preferences; saves on migration version 2 keep a deliberate custom x2.5 value. Regression coverage includes both legacy normalization and current-version custom-value retention. `npm run test:graphics-settings`, `npm run build`, and `git diff --check` pass.
+
 ## Build 50i196 — preserve graphics preferences when switching renderer
 The C64/HD buttons now update only `graphicsMode`; they no longer force the shared CRT toggle on or off. A regression test switches HD → C64 → HD with CRT both enabled and disabled and verifies that the toggle, antialiasing, raster width and intensity remain unchanged. `npm run test:graphics-settings`, `npm run build`, and `git diff --check` pass.
 
