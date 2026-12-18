@@ -119,9 +119,21 @@ export function robotDrawHeading(r: Robot, ux: number, uy: number): number {
   // During reverse travel, use the renderer's projected rail tangent (which
   // eases through the curve) and face against it. The engine's segment angle
   // changes at vertices and would make the rover snap to each 90-degree leg.
-  const ang = r.backingUp
-    ? tangent + Math.PI
-    : (moving && Math.hypot(ux, uy) > 0.5 ? tangent : (r.angle ?? tangent))
+  let ang: number
+  if (r.backingUp) {
+    // On the arrival frame, render interpolation can still supply the incoming
+    // (pre-reversal) tangent while the engine has already swapped from/to.
+    // Do not invert that stale tangent: doing so produces a one-frame 180° flash.
+    const segmentX = r.to.px - r.from.px
+    const segmentY = r.to.py - r.from.py
+    if (Math.hypot(ux, uy) < 0.5) ang = r.angle ?? tangent
+    else {
+      const tangentIsStale = ux * segmentX + uy * segmentY < 0
+      ang = tangent + (tangentIsStale ? 0 : Math.PI)
+    }
+  } else {
+    ang = moving && Math.hypot(ux, uy) > 0.5 ? tangent : (r.angle ?? tangent)
+  }
   return ang + (moving ? Math.sin(r.wobble) * 0.025 : 0)
 }
 

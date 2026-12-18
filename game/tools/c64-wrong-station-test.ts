@@ -33,13 +33,16 @@ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
  assert.equal(e.delivered,0);assert.ok(!r.dead)
  assert.equal(r.backingUp,true)
  assert.ok(Math.abs((r.angle??0)-incomingAngle)<1e-10,'wrong-station retreat must preserve the original facing')
+ assert.ok(angleError(robotDrawHeading(r,dx,dy),incomingAngle+Math.sin(r.wobble)*0.025)<1e-10,'stale arrival-frame tangent must not trigger a one-frame reversal flash')
  assert.ok(angleError(robotDrawHeading(r,-dx,-dy),incomingAngle+Math.sin(r.wobble)*0.025)<1e-10,'HD sprite must face forward while moving backwards')
  e.step(1/60)
  assert.ok(Math.abs((r.angle??0)-incomingAngle)<1e-10,'heading must not turn during the backward retreat')
  assert.ok(Math.abs(r.t-expected-r.speed/60)<1e-10,`preserve reverse movement at ${dx},${dy}: ${r.t} vs ${expected+r.speed/60}`)
  r.angle=0;r.wobble=0
- const diagonal=Math.SQRT1_2
- assert.ok(angleError(robotDrawHeading(r,diagonal,diagonal),5*Math.PI/4)<1e-10,'backing sprite must follow the projected curve tangent, not snap to the stored straight-segment angle')
+ const reverseX=-dx,reverseY=-dy
+ const diagonalX=(reverseX-reverseY)*Math.SQRT1_2,diagonalY=(reverseX+reverseY)*Math.SQRT1_2
+ const expectedCurveHeading=Math.atan2(diagonalY,diagonalX)+Math.PI
+ assert.ok(angleError(robotDrawHeading(r,diagonalX,diagonalY),expectedCurveHeading)<1e-10,'backing sprite must follow the projected curve tangent, not snap to the stored straight-segment angle')
 }
 // The backward-facing state must survive the next ordinary track vertex too;
 // otherwise the rover simply turns around one segment later.
