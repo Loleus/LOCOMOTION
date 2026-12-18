@@ -46,7 +46,7 @@ export interface Robot {
   dead: boolean
   wobble: number // animation phase
   angle?: number // displayed heading (radians) — lerped for smooth turns
-  backingUp?: boolean // HD presentation: moving opposite the robot's facing after a wrong-station arrival
+  backingUp?: boolean // HD presentation: keep facing opposite travel until the destination is reached
   committed?: boolean // already inside the switch tile: its state was read at the boundary
   forcedExit?: Edge // exit branch chosen at the commit boundary — mid-tile toggles cannot reroute
   previousVertex?: Vertex // previous edge, for the outgoing half of a curved tile

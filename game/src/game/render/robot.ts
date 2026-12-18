@@ -161,24 +161,16 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.drawImage(sprite, ROBOT_BX, ROBOT_BY, ROBOT_BW, ROBOT_BH)
   }
 
-  // Destination glyph: keep it upright and outside the robot body, to the
-  // right like the reserved glyph area in the C64 train sprite. It is a
-  // separate HD overlay rather than a sticker painted over the rover.
-  ctx.rotate(-ang)
+  // Destination glyph: a plain, train-colored character just beyond the
+  // sprite's upper-right corner, like the C64 sprite's reserved glyph area.
+  // Keep it in robot-local coordinates so it follows the same orientation.
   if (showDestination) {
-    ctx.fillStyle = 'rgba(10,6,3,0.94)'
-    roundRect(ctx, 12, -5.2, 9.4, 8.6, 2)
-    ctx.fill()
-    ctx.strokeStyle = r.paintBorder
-    ctx.lineWidth = 1
-    ctx.stroke()
     ctx.fillStyle = r.paintLetter
     ctx.font = 'bold 9px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(r.destLetter ?? '?', 16.7, -0.9)
+    ctx.fillText(r.destLetter ?? '?', 12.8, -14.7)
   }
-  ctx.rotate(ang)
 
   // exhaust smoke puffs
   ctx.restore()

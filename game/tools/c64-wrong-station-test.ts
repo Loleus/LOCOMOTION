@@ -37,4 +37,19 @@ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
  assert.ok(Math.abs((r.angle??0)-incomingAngle)<1e-10,'heading must not turn during the backward retreat')
  assert.ok(Math.abs(r.t-expected-r.speed/60)<1e-10,`preserve reverse movement at ${dx},${dy}: ${r.t} vs ${expected+r.speed/60}`)
 }
-console.log('Wrong-station retreat preserves HD facing while robots move backwards in all four directions')
+// The backward-facing state must survive the next ordinary track vertex too;
+// otherwise the rover simply turns around one segment later.
+{
+ const origin:[number,number]=[1.5,2.5],middle:[number,number]=[2.5,2.5],target:[number,number]=[3.5,2.5]
+ const graph=buildGraph(-1,{name:'U:wrong-station-chain',W:5,H:5,tiles:[],edges:[[...origin,...middle],[...middle,...target]],junctions:[],crossings:[],deadends:[],stations:[target,origin]})
+ const e=new Engine(1,0,ev,()=>0,{infiniteTime:true,ghost:true});assert.ok(e.spawnRobot());e.level=graph;e.sourceTrafficEnabled=false;e.spawnTimer=1e6;e.setPhase('running')
+ const r=e.robots[0],wrong=graph.stations[0].vertex,home=graph.stations[1].vertex,via=graph.vertices.find(v=>v.stationIdx<0&&v.deg===2)
+ assert.ok(via,'the route needs an ordinary vertex between its stations')
+ r.edge=wrong.edges.find(edge=>edge.a===via||edge.b===via)!;r.from=via;r.to=wrong;r.t=.999;r.dest=-1;r.holdT=0;r.justSpawned=false;r.angle=0
+ e.step(1/60)
+ for(let i=0;i<120&&!(r.from===via&&r.to===home);i++)e.step(1/60)
+ assert.equal(r.from,via);assert.equal(r.to,home)
+ assert.equal(r.backingUp,true,'robot must remain in reverse-facing mode after the intermediate vertex')
+ assert.ok(Math.abs(r.angle??0)<1e-6,'robot must keep facing back toward the wrong station while reversing toward home')
+}
+console.log('Wrong-station retreat preserves HD facing through all directions and the next track vertex')
