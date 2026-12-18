@@ -1,5 +1,8 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i193 — match the C64 CSS pointer to the HD pointer
+C64's CSS cursor cross/circle now uses fully opaque white and the HD pointer's 1.5px source stroke. The yellow junction ring remains 20 source pixels wide and now scales its 2px border with the board, matching the HD-rendered ring instead of staying a thin fixed CSS border. `npm run build`, `npm run test:pointer`, and `git diff --check` passed; visual verification in C64 mode is still needed.
+
 ## Build 50i192 — apply CRT preset defaults on first install/migration
 A one-time `crtPresetDefaultsVersion` migration now derives scanline width/intensity and antialiasing from the selected color/BW/mono preset instead of preserving stale pre-preset slider values. New Color defaults stay at 1.4x/75%; later user edits remain persisted. Added regression coverage for Color and BW preset migration plus preservation of versioned custom settings. `npm run build`, `npm run test:graphics-settings`, and `git diff --check` passed.
 

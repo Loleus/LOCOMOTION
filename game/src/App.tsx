@@ -716,8 +716,8 @@ export default function App() {
     cursor.style.top = `${point.y / renderHeight * 100}%`
     cursor.style.width = `${16 * scaleX}px`
     cursor.style.height = `${16 * scaleY}px`
-    cursor.style.setProperty('--line-x', `${Math.max(0.6, scaleX)}px`)
-    cursor.style.setProperty('--line-y', `${Math.max(0.6, scaleY)}px`)
+    cursor.style.setProperty('--line-x', `${Math.max(0.6, 1.5 * scaleX)}px`)
+    cursor.style.setProperty('--line-y', `${Math.max(0.6, 1.5 * scaleY)}px`)
     const junction = engine && hoverJunction >= 0 ? engine.level.junctions[hoverJunction] : undefined
     if (junction) {
       hover.style.display = 'block'
@@ -725,6 +725,7 @@ export default function App() {
       hover.style.top = `${junction.vertex.py / renderHeight * 100}%`
       hover.style.width = `${20 * scaleX}px`
       hover.style.height = `${20 * scaleY}px`
+      hover.style.setProperty('--hover-line', `${2 * Math.max(scaleX, scaleY)}px`)
     } else hover.style.display = 'none'
     overlay.style.display = 'block'
     canvas.style.cursor = 'none'

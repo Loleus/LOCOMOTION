@@ -133,7 +133,7 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  background: rgba(255,255,255,.75);
+  background: #fff;
   transform: translate(-50%, -50%);
 }
 .c64CursorMark::before { width: 100%; height: var(--line-y, 1px); }
@@ -144,12 +144,12 @@
   top: 50%;
   width: 62.5%;
   height: 62.5%;
-  border: var(--line-x, 1px) solid rgba(255,255,255,.75);
+  border: var(--line-x, 1px) solid #fff;
   border-radius: 50%;
   transform: translate(-50%, -50%);
 }
 .c64HoverMark {
-  border: 2px solid rgba(255,211,77,.9);
+  border: var(--hover-line, 2px) solid #ffd34d;
   border-radius: 50%;
 }
 
