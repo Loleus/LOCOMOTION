@@ -169,7 +169,6 @@
 .crtSettingsPanel {
   display: grid;
   gap: 8px;
-  margin-top: 6px;
   padding: 4px 0 0;
   background: transparent;
 }

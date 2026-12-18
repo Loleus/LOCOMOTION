@@ -4779,3 +4779,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i155 (2026-12-08): szybka weryfikacja kodu źródłowego SID pociągu znalazła i poprawiła konkretny błąd odwzorowania: w `$7DA5-$7DB7` wpis tabeli równy 0 prowadzi do `$D401=0`, a wpis niezerowy do `$D401=$FF`; port miał tę polaryzację odwróconą. Worker i test SID korzystają teraz z tej samej funkcji mapującej, a test przechodzi. Nadal brak bezpośredniego odsłuchu oryginalnego gameplayu/filmu i porównania percepcyjnego; nie ogłaszać zgodności. Build i trace ruchu przechodzą; ostrzeżenie Vite o chunku >500 kB pozostaje.
 
 50i207 (2026-12-08): Przywrócono zachowanie ruchu i orientacji robotów HD do stanu sprzed zmian cofania; zachowano wyłącznie glif celu poza sprite’em, w ramce nad prawym górnym rogiem.
+
+50i208 (2026-12-08): CSS: `.menuSel .wlist` max-height set to 242px; removed `margin-top` from `.crtSettingsPanel`.
