@@ -116,8 +116,11 @@ export function robotSprite(hue: number, blocked: boolean, destLetter: string, t
 export function robotDrawHeading(r: Robot, ux: number, uy: number): number {
   const moving = r.state === 'run' && (r.holdT ?? 0) <= 0
   const tangent = Math.atan2(uy, ux)
+  // During reverse travel, use the renderer's projected rail tangent (which
+  // eases through the curve) and face against it. The engine's segment angle
+  // changes at vertices and would make the rover snap to each 90-degree leg.
   const ang = r.backingUp
-    ? (r.angle ?? tangent)
+    ? tangent + Math.PI
     : (moving && Math.hypot(ux, uy) > 0.5 ? tangent : (r.angle ?? tangent))
   return ang + (moving ? Math.sin(r.wobble) * 0.025 : 0)
 }
