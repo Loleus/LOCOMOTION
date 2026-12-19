@@ -27,10 +27,10 @@ export function isC64PaletteModeActive(graphicsMode: 'hd' | 'c64'): boolean {
 }
 
 export const C64_CRT_PALETTE_LABELS: Record<C64CrtPalette, string> = {
-  current: 'ORG C64',
+  current: 'BROWSER',
   pepto: 'PEPTO',
   colodore: 'COLODORE',
-  vice: 'VICE',
+  vice: 'ORG C64',
 }
 
 export function paletteUniformData(palette: readonly number[]): Float32Array {

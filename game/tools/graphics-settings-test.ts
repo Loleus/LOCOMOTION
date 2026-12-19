@@ -1,6 +1,7 @@
 import { CRT_MODE_DEFAULTS, loadSave, loadSessionSave } from '../src/game/storage'
 import { resolveAudioSettingsPatch } from '../src/game/audioSettings'
-import { C64_CRT_PALETTES, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
+import { resolveGraphicsModePatch } from '../src/game/graphicsSettings'
+import { C64_CRT_PALETTES, C64_CRT_PALETTE_LABELS, CURRENT_C64_PALETTE, isC64PaletteModeActive } from '../src/game/render/crtPalette'
 import trainGlyphData from '../src/data/c64TrainGlyphs.json'
 
 const store = new Map<string, string>()
@@ -14,8 +15,21 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: l
 if (!isC64PaletteModeActive('c64') || isC64PaletteModeActive('hd')) {
   throw new Error('C64 palette controls must be visible only in Authentic C64 mode, never ROBOT HD')
 }
+if (C64_CRT_PALETTE_LABELS.vice !== 'ORG C64' || C64_CRT_PALETTE_LABELS.current !== 'BROWSER') {
+  throw new Error(`C64 palette labels are reversed: ${JSON.stringify(C64_CRT_PALETTE_LABELS)}`)
+}
 
 const defaults = loadSave()
+for (const crtEnabled of [true, false]) {
+  const hdPrefs = { ...defaults.settings, graphicsMode: 'hd' as const, crtEnabled, crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35 }
+  const c64Prefs = { ...hdPrefs, ...resolveGraphicsModePatch('c64') }
+  const returnedToHd = { ...c64Prefs, ...resolveGraphicsModePatch('hd') }
+  if (c64Prefs.crtEnabled !== crtEnabled || returnedToHd.crtEnabled !== crtEnabled ||
+      returnedToHd.crtAntialiasing !== hdPrefs.crtAntialiasing || returnedToHd.crtRasterWidth !== hdPrefs.crtRasterWidth ||
+      returnedToHd.crtIntensity !== hdPrefs.crtIntensity) {
+    throw new Error(`Switching HD → C64 → HD must preserve CRT preferences: ${JSON.stringify(returnedToHd)}`)
+  }
+}
 if (defaults.settings.graphicsMode !== 'c64' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.75 || defaults.settings.crtPalette !== 'current' ||
     defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
@@ -52,6 +66,7 @@ if (JSON.stringify(C64_CRT_PALETTES.vice) !== JSON.stringify(c64WikiVicePalette)
 }
 
 store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 1,
   settings: {
     graphicsMode: 'hd', smoothC64Mouse: true, crtEnabled: false,
     crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35,
@@ -66,6 +81,45 @@ if (saved.graphicsMode !== 'hd' || !saved.smoothC64Mouse || saved.crtEnabled ||
     saved.sidProfile !== '8580' || 'graphicsPalette' in saved) {
   throw new Error(`Saved CRT settings did not round-trip: ${JSON.stringify(saved)}`)
 }
+store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 1,
+  settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 0.4, crtAntialiasing: true },
+}))
+const normalizedLegacyMaxWidth = loadSave().settings
+if (normalizedLegacyMaxWidth.crtRasterWidth !== CRT_MODE_DEFAULTS.color.crtRasterWidth ||
+    normalizedLegacyMaxWidth.crtIntensity !== 0.4 || !normalizedLegacyMaxWidth.crtAntialiasing) {
+  throw new Error(`Legacy max-width CRT value should migrate to the selected preset while preserving other preferences: ${JSON.stringify(normalizedLegacyMaxWidth)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 1,
+  settings: { crtColorMode: 'bw', crtRasterWidth: 2.5, crtIntensity: 0.4 },
+}))
+const normalizedLegacyBwWidth = loadSave().settings
+if (normalizedLegacyBwWidth.crtRasterWidth !== CRT_MODE_DEFAULTS.bw.crtRasterWidth) {
+  throw new Error(`Legacy max-width B/W setting should migrate to its preset width: ${JSON.stringify(normalizedLegacyBwWidth)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({
+  crtPresetDefaultsVersion: 2,
+  settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 1 },
+}))
+const intentionalMaxWidth = loadSave().settings
+if (intentionalMaxWidth.crtRasterWidth !== 2.5) {
+  throw new Error(`Current-version custom max width should remain saved: ${JSON.stringify(intentionalMaxWidth)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({
+  settings: { crtColorMode: 'color', crtRasterWidth: 2.5, crtIntensity: 1 },
+}))
+const migratedColorPreset = loadSave().settings
+if (migratedColorPreset.crtRasterWidth !== 1.4 || migratedColorPreset.crtIntensity !== 0.75) {
+  throw new Error(`First-run color preset should migrate to 1.4x and 75%: ${JSON.stringify(migratedColorPreset)}`)
+}
+store.set('locobots-save-v2', JSON.stringify({ settings: { crtColorMode: 'bw', crtRasterWidth: 2.5, crtIntensity: 0 } }))
+const migratedBwPreset = loadSave().settings
+if (migratedBwPreset.crtRasterWidth !== 1.9 || migratedBwPreset.crtIntensity !== 0.95) {
+  throw new Error(`First-run B/W preset should apply its width/intensity values: ${JSON.stringify(migratedBwPreset)}`)
+}
+
+store.set('locobots-save-v2', JSON.stringify({ crtPresetDefaultsVersion: 1, settings: { crtColorMode: 'color', crtRasterWidth: 1.4, crtIntensity: 0.75, crtPalette: 'pepto', smoothC64Mouse: true } }))
 const freshSession = loadSessionSave().settings
 if (freshSession.audioOn || freshSession.musicOn || freshSession.sfxOn || !freshSession.c64SoundOn || !freshSession.smoothC64Mouse || freshSession.crtPalette !== 'pepto') {
   throw new Error(`Fresh sessions must start with master audio, music, and FX OFF while preserving non-audio settings: ${JSON.stringify(freshSession)}`)
@@ -77,7 +131,7 @@ if (audioOff.audioOn || !audioOff.musicOn || audioOff.sfxOn) {
   throw new Error(`Audio master OFF should preserve selected sound mode without enabling playback: ${JSON.stringify(audioOff)}`)
 }
 
-store.set('locobots-save-v2', JSON.stringify({ settings: { smoothC64Mouse: 'yes', crtRasterWidth: 99, crtIntensity: -2, crtColorMode: 'weird', crtPalette: 'retro', graphicsPalette: 'green', sidProfile: 'bad', c64SoundOn: 'yes' } }))
+store.set('locobots-save-v2', JSON.stringify({ crtPresetDefaultsVersion: 1, settings: { smoothC64Mouse: 'yes', crtRasterWidth: 99, crtIntensity: -2, crtColorMode: 'weird', crtPalette: 'retro', graphicsPalette: 'green', sidProfile: 'bad', c64SoundOn: 'yes' } }))
 const clamped = loadSave().settings
 if (!clamped.smoothC64Mouse || clamped.crtRasterWidth !== 2.5 || clamped.crtIntensity !== 0 ||
     clamped.crtColorMode !== 'color' || clamped.crtPalette !== 'current' || clamped.audioOn || !clamped.c64SoundOn || clamped.sidProfile !== '6581-r2' ||

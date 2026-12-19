@@ -1,5 +1,20 @@
 # Status rekonstrukcji plansz (2026-12-04, sesja SHAPES)
 
+## Build 50i198 — correct C64 palette option names
+The palette mapped to the browser's current colors is labeled `BROWSER`; the VICE palette option is labeled `ORG C64`, as requested. Regression coverage asserts both labels. `npm run test:graphics-settings`, `npm run build`, and `git diff --check` pass.
+
+## Build 50i197 — migrate legacy max CRT raster width to its preset
+A one-time CRT settings migration normalizes the old saved x2.5 maximum to the selected Color/BW/Mono preset width, which was an accidental legacy default. It preserves intensity, antialiasing, and other user preferences; saves on migration version 2 keep a deliberate custom x2.5 value. Regression coverage includes both legacy normalization and current-version custom-value retention. `npm run test:graphics-settings`, `npm run build`, and `git diff --check` pass.
+
+## Build 50i196 — preserve graphics preferences when switching renderer
+The C64/HD buttons now update only `graphicsMode`; they no longer force the shared CRT toggle on or off. A regression test switches HD → C64 → HD with CRT both enabled and disabled and verifies that the toggle, antialiasing, raster width and intensity remain unchanged. `npm run test:graphics-settings`, `npm run build`, and `git diff --check` pass.
+
+## Build 50i195 — preserve bank score and track level completion
+Selecting another available level now carries forward the current bank score. Replaying a previously cleared level starts with scoring disabled and cannot change the carried score or submit a new bank result. Completion is tracked per player and bank; the first-time frontier remains sequential, but an explicit all-level unlock allows clears in any order. Existing locked rows remain, with a persistent blue right-edge check on each completed level and green checks across all nine after bank completion. The bank-score regression covers score preservation, replay scoring, legacy migration, unlock order, out-of-order completion, player isolation, temporary badges and full-bank completion. `npm run test:bank-scores`, the campaign progression regression (bundled with the SID file loader), `npm run build`, and `git diff --check` all pass. Visual verification in the browser remains for the user.
+
+## Build 50i192 — apply CRT preset defaults on first install/migration
+A one-time `crtPresetDefaultsVersion` migration now derives scanline width/intensity and antialiasing from the selected color/BW/mono preset instead of preserving stale pre-preset slider values. New Color defaults stay at 1.4x/75%; later user edits remain persisted. Added regression coverage for Color and BW preset migration plus preservation of versioned custom settings. `npm run build`, `npm run test:graphics-settings`, and `git diff --check` passed.
+
 ## Build 50i191 — allow MUSIC and FX together outside C64 output
 MUSIC and FX are now independent persisted toggles and both WebAudio/SID effect paths can run alongside their music channel. Switching the C64 SOUND output on forces MUSIC off but leaves FX selected. Switching the master AUDIO gate still clears both channels. Added settings regression coverage for simultaneous MUSIC/FX and the C64 handoff. `npm run build`, `npm run test:graphics-settings`, `npm run test:sid-effects`, and `git diff --check` passed.
 
@@ -4762,3 +4777,7 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i151 (2026-12-08): shorten the Polish board-editor settings toggle from “PARAMETRY PLANSZY” to “PARAMETRY”; retain its English label and section description.
 
 50i155 (2026-12-08): szybka weryfikacja kodu źródłowego SID pociągu znalazła i poprawiła konkretny błąd odwzorowania: w `$7DA5-$7DB7` wpis tabeli równy 0 prowadzi do `$D401=0`, a wpis niezerowy do `$D401=$FF`; port miał tę polaryzację odwróconą. Worker i test SID korzystają teraz z tej samej funkcji mapującej, a test przechodzi. Nadal brak bezpośredniego odsłuchu oryginalnego gameplayu/filmu i porównania percepcyjnego; nie ogłaszać zgodności. Build i trace ruchu przechodzą; ostrzeżenie Vite o chunku >500 kB pozostaje.
+
+50i207 (2026-12-08): Przywrócono zachowanie ruchu i orientacji robotów HD do stanu sprzed zmian cofania; zachowano wyłącznie glif celu poza sprite’em, w ramce nad prawym górnym rogiem.
+
+50i208 (2026-12-08): CSS: `.menuSel .wlist` max-height set to 242px; removed `margin-top` from `.crtSettingsPanel`.

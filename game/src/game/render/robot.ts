@@ -159,7 +159,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
   ctx.rotate(-ang)
   if (showDestination) {
     ctx.fillStyle = 'rgba(10,6,3,0.94)'
-    roundRect(ctx, -9.2, -7.6, 9.4, 8.6, 2)
+    roundRect(ctx, 12, -19, 9.4, 8.6, 2)
     ctx.fill()
     ctx.strokeStyle = r.paintBorder
     ctx.lineWidth = 1
@@ -168,7 +168,7 @@ export function drawRobot(ctx: CanvasRenderingContext2D, r: Robot, x: number, y:
     ctx.font = 'bold 9px monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(r.destLetter ?? '?', -4.5, -3.3)
+    ctx.fillText(r.destLetter ?? '?', 16.7, -14.7)
   }
   ctx.rotate(ang)
 

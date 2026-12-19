@@ -44,7 +44,7 @@
 .bankLevelSelect .wlist { max-height: 240px; }
 .menuSel .wselBtn { padding: 0 8px; font-size: 12px; font-weight: 700; border-radius: 6px; height: 100%; }
 /* the dropdown rows: TIGHT (no huge paddings) — IDENTICAL for both dropdowns */
-.menuSel .wlist { max-height: 240px; padding: 2px; }
+.menuSel .wlist { max-height: 242px; padding: 2px; }
 .menuSel .wopt { padding: 2px 8px; font-size: 12.5px; border-radius: 5px; }
 /* the PASSWORD dropdown: SAME rows as the levels one — only the list height
  * differs (11 entries visible at once, no giant scroll box) */

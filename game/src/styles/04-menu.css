@@ -58,14 +58,14 @@
   z-index: 1;
   width: 100%;
   max-width: 520px;
-  border: 5px solid #c65a11;
-  background: #455447;
-  border-radius: 14px;
+  border: 5px solid var(--accent);
+  background: #484c49;
+  border-radius: 23px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 14px 40px rgba(41, 8, 1, 0.6);
+  box-shadow: 0 0 15px 4px black;
 }
 
 /* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
@@ -206,7 +206,7 @@
   font-size: 26px;
   font-weight: 900;
   letter-spacing: 0.12em;
-  color: var(--panel2);
+  color: var(--panel);
   line-height: 1.1;
 }
 
@@ -435,7 +435,7 @@ display: inline-block;
   flex-direction: column;
   gap: 6px;
   border: 2px solid rgba(198, 90, 17, 0.6);
-  background: rgb(69, 84, 80);
+  background: var(--dim);
   border-radius: 8px;
   padding: 8px;
 }
@@ -556,6 +556,15 @@ display: inline-block;
   cursor: not-allowed;
   opacity: 0.6;
 }
+
+.wopt .levelBadge {
+  min-width: 1.25em;
+  text-align: center;
+  font-size: 1.15em;
+  font-weight: 900;
+}
+.wopt .levelBadge.blue { color: #1688d4; }
+.wopt .levelBadge.green { color: #268c3c; }
 
 .wbanner {
   display: flex;

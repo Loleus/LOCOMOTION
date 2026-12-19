@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { MenuBoard } from './menu/MenuBoard'
 import { translate } from '../game/i18n'
+import { resolveGraphicsModePatch } from '../game/graphicsSettings'
 import { BoardEditor } from './menu/BoardEditor'
 import { C64IntroPlayer } from './menu/C64IntroPlayer'
 import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
-import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, isBankComplete, maxPlayableBankLevel, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { C64_CRT_PALETTE_LABELS, isC64PaletteModeActive, type C64CrtPalette } from '../game/render/crtPalette'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -33,7 +34,6 @@ interface Props {
   onResetBankProgress: (bank: string) => void
   onResetBankLevels: (bank: string) => void
   bankProgress: SaveData['bankProgress']
-  bankUnlocked: SaveData['bankUnlocked']
   onCloseSettings: () => void
   onUnlockBank: (bank: string) => void
   onSaveBoard: (b: CustomBoard) => void
@@ -42,7 +42,7 @@ interface Props {
   showToast: (msg: string) => void
 }
 
-export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPreviewLevel, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, bankUnlocked, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
+export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPreviewLevel, setSettings, onSelectPlayer, onAddPlayer, onStart, onStartBankLevel, onStartC64Bank, selectedC64Bank, onC64BankChange, onResetBankProgress, onResetBankLevels, bankProgress, onUnlockBank, onSaveBoard, onDeleteBoard, onImportBoards, showToast, onCloseSettings }: Props) {
   // The browser menu is bank-first: level choices are local to the selected bank.
   const [levelSel, setLevelSel] = useState(() => Math.min(9, Math.max(1, bankProgress[selectedC64Bank]?.currentLevel ?? 1)))
   const [playerDraft, setPlayerDraft] = useState(save.playerName)
@@ -98,10 +98,8 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const bankLevelStart = isGameBank ? gameStartLevel(bankIndex) : 0
   const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
   const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
-  const allLevelsUnlocked = bankUnlocked[selectedC64Bank] === true
-  const maxSelectableLevel = isGameBank
-    ? allLevelsUnlocked ? 9 : Math.max(1, Math.min(9, currentBankProgress.furthestLevel + 1))
-    : 0
+  const bankCompleted = isGameBank && isBankComplete(save, selectedC64Bank)
+  const maxSelectableLevel = isGameBank ? maxPlayableBankLevel(save, selectedC64Bank) : 0
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
   const formatLevelOption = (localLevel: number) => {
     const meta = levelMeta(bankLevelStart + localLevel - 1)
@@ -327,11 +325,17 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                 {Array.from({ length: 9 }, (_, index) => index + 1).map((local) => {
                   const locked = local > maxSelectableLevel
                   const selected = local === levelSel
+                  const levelCompleted = (currentBankProgress.completedLevels ?? []).includes(local)
+                  const showCheck = bankCompleted || levelCompleted
+                  const checkColor = bankCompleted ? 'green' : 'blue'
                   return <button key={local} ref={selected ? selectedLevelOptionRef : undefined} type="button" role="option"
                     aria-selected={selected} disabled={locked}
                     className={`wopt ${selected ? 'sel' : ''} ${locked ? 'lock' : ''}`}
                     onClick={() => { setLevelSel(local); setLevelDropOpen(false) }}>
-                    <span>{formatLevelOption(local)}</span>{locked && <span aria-hidden="true">🔒</span>}
+                    <span>{formatLevelOption(local)}</span>
+                    <span className={`levelBadge ${showCheck ? checkColor : ''}`} aria-label={showCheck ? 'Ukończony poziom' : locked ? 'Zablokowany poziom' : undefined}>
+                      {showCheck ? '✓' : locked ? '🔒' : ''}
+                    </span>
                   </button>
                 })}
               </div>}
@@ -410,10 +414,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <div className="wgroup graphicsSettingsGroup">
           <div className="wgroupTitle">{tx("GRAFIKA")}</div>
           <div className="wgrid2">
-            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'c64', crtEnabled: true })}>
+            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch('c64'))}>
               {tx('C64 AUTHENTIC')}
             </button>
-            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings({ graphicsMode: 'hd', crtEnabled: false })}>
+            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch('hd'))}>
               {tx('ROBOT')} {tx('HD')}
             </button>
           </div>

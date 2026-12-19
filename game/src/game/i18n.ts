@@ -41,6 +41,7 @@ const COPY: Record<string, readonly [string, string]> = {
   'DISPLAY COLOR': ['KOLOR OBRAZU', 'DISPLAY COLOR'],
   'C64 PALETTE': ['PALETA C64', 'C64 PALETTE'],
   'ORG C64': ['ORG C64', 'ORG C64'],
+  'BROWSER': ['BROWSER', 'BROWSER'],
   'PEPTO': ['PEPTO', 'PEPTO'],
   'COLODORE': ['COLODORE', 'COLODORE'],
   'VICE': ['VICE', 'VICE'],
