@@ -333,7 +333,7 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                     className={`wopt ${selected ? 'sel' : ''} ${locked ? 'lock' : ''}`}
                     onClick={() => { setLevelSel(local); setLevelDropOpen(false) }}>
                     <span>{formatLevelOption(local)}</span>
-                    <span className={`levelBadge ${showCheck ? 'blue' : ''}`} aria-label={showCheck ? 'Ukończony poziom' : locked ? 'Zablokowany poziom' : undefined}>
+                    <span className={`levelBadge ${showCheck ? 'green' : ''}`} aria-label={showCheck ? 'Ukończony poziom' : locked ? 'Zablokowany poziom' : undefined}>
                       {showCheck ? '✓' : locked ? '🔒' : ''}
                     </span>
                   </button>
