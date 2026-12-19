@@ -22,15 +22,16 @@ if (C64_CRT_PALETTE_LABELS.vice !== 'ORG C64' || C64_CRT_PALETTE_LABELS.current 
 const defaults = loadSave()
 for (const crtEnabled of [true, false]) {
   const hdPrefs = { ...defaults.settings, graphicsMode: 'hd' as const, crtEnabled, crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35 }
-  const c64Prefs = { ...hdPrefs, ...resolveGraphicsModePatch('c64') }
-  const returnedToHd = { ...c64Prefs, ...resolveGraphicsModePatch('hd') }
-  if (c64Prefs.crtEnabled !== crtEnabled || returnedToHd.crtEnabled !== crtEnabled ||
+  const c64Prefs = { ...hdPrefs, ...resolveGraphicsModePatch('hd', 'c64') }
+  const returnedToHd = { ...c64Prefs, ...resolveGraphicsModePatch('c64', 'hd') }
+  const selectedHdAgain = { ...hdPrefs, ...resolveGraphicsModePatch('hd', 'hd') }
+  if (c64Prefs.crtEnabled !== crtEnabled || returnedToHd.graphicsMode !== 'hd' || returnedToHd.crtEnabled ||
       returnedToHd.crtAntialiasing !== hdPrefs.crtAntialiasing || returnedToHd.crtRasterWidth !== hdPrefs.crtRasterWidth ||
-      returnedToHd.crtIntensity !== hdPrefs.crtIntensity) {
-    throw new Error(`Switching HD → C64 → HD must preserve CRT preferences: ${JSON.stringify(returnedToHd)}`)
+      returnedToHd.crtIntensity !== hdPrefs.crtIntensity || selectedHdAgain.crtEnabled !== crtEnabled) {
+    throw new Error(`Only the C64 → HD transition should disable CRT; other selections must retain the chosen state: ${JSON.stringify(returnedToHd)}`)
   }
 }
-if (defaults.settings.graphicsMode !== 'c64' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
+if (defaults.settings.graphicsMode !== 'hd' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.75 || defaults.settings.crtPalette !== 'current' ||
     defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
     JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify({

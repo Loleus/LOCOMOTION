@@ -4781,3 +4781,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i207 (2026-12-08): Przywrócono zachowanie ruchu i orientacji robotów HD do stanu sprzed zmian cofania; zachowano wyłącznie glif celu poza sprite’em, w ramce nad prawym górnym rogiem.
 
 50i208 (2026-12-08): CSS: `.menuSel .wlist` max-height set to 242px; removed `margin-top` from `.crtSettingsPanel`.
+
+50i209 (2026-12-08): Set first-run graphics to HD with CRT off. Selecting HD from C64 also disables CRT while preserving its other saved tuning values; App's initial render options match those defaults to avoid a first-frame CRT flash. Graphics-settings regressions cover defaults and the C64→HD switch.
