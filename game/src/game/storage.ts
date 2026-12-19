@@ -639,6 +639,16 @@ export function completeBankProgress(data: SaveData, bank: string): SaveData {
   return data
 }
 
+/** Begin a fresh replay after a completed bank, keeping its unlocks and score rows. */
+export function startBankReplay(data: SaveData, bank: string): SaveData {
+  if (!/^[A-L]$/.test(bank)) throw new Error(`Invalid game bank: ${bank}`)
+  if (!isBankComplete(data, bank)) return data
+  const previous = data.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+  data.bankProgress[bank] = { ...previous, currentLevel: 1, score: 0, completedLevels: [] }
+  persist(data)
+  return data
+}
+
 export function unlockBankLevels(data: SaveData, bank: string): SaveData {
   if (!/^[A-X]$/.test(bank)) throw new Error(`Invalid bank: ${bank}`)
   data.bankUnlocked[bank] = true

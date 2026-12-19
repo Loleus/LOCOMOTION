@@ -14,7 +14,7 @@ import { useGameLoop } from './game/useGameLoop'
 import { C64_ACTIVE_HEIGHT, C64_ACTIVE_WIDTH, gfxUrl, invalidateStatic, preloadTileFiles, preloadC64Art } from './game/render'
 import { preloadGrounds } from './game/render/ground'
 import { music } from './game/audio'
-import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, markBankLevelCleared, isBankComplete, shouldScoreBankLevel, getBankScore, maxPlayableBankLevel, nextIncompleteBankLevel, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
+import { loadSessionSave, persist, submitScore, submitBankScore, recordLevelBest, recordBankProgress, checkpointBankProgress, completeBankProgress, markBankLevelCleared, isBankComplete, shouldScoreBankLevel, getBankScore, maxPlayableBankLevel, nextIncompleteBankLevel, submitOwnBankScore, unlockBankLevels, resetProgress, resetBankProgress, resetBankLevels, startBankReplay, addPlayer, selectPlayer, lockBankPlayer, unlockBankPlayer, type SaveData, type Settings } from './game/storage'
 import { isCampaignLevel, advanceCampaign } from './game/campaign'
 import { effectiveTrainers } from './game/trainers'
 import { resolveAudioSettingsPatch } from './game/audioSettings'
@@ -416,10 +416,14 @@ export default function App() {
       return
     }
     setSelectedC64Bank(bank)
-    const savedBank = saveRef.current.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
+    let bankSave = { ...saveRef.current }
+    // A bank result is a finished run, not a permanent lockout. The next
+    // launch starts a new zero-score replay with fresh per-run clear markers.
+    if (isBankComplete(bankSave, bank)) bankSave = startBankReplay(bankSave, bank)
+    const savedBank = bankSave.bankProgress[bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
     const localLevel = Math.max(1, Math.min(9, savedBank.currentLevel ?? 1))
     const score = Math.max(0, savedBank.score)
-    const lockedSave = lockBankPlayer({ ...saveRef.current }, bank)
+    const lockedSave = lockBankPlayer(bankSave, bank)
     const nextSave = checkpointBankProgress(lockedSave, bank, localLevel, score)
     saveRef.current = nextSave
     setSave(nextSave)
@@ -431,15 +435,17 @@ export default function App() {
   const startOwnBankLevel = useCallback((bank: string, localLevel: number) => {
     const bankIndex = bank.charCodeAt(0) - 65
     if (bankIndex < 0 || bankIndex >= 12 || localLevel < 1 || localLevel > 9) return
-    const maxPlayableLevel = maxPlayableBankLevel(saveRef.current, bank)
+    setSelectedC64Bank(bank)
+    let bankSave = { ...saveRef.current, selectedBank: bank }
+    if (isBankComplete(bankSave, bank)) bankSave = startBankReplay(bankSave, bank)
+    const maxPlayableLevel = maxPlayableBankLevel(bankSave, bank)
     if (localLevel > maxPlayableLevel) {
       showToast(`DOSTĘPNE POZIOMY BANKU ${bank}: 1–${maxPlayableLevel}`)
       return
     }
-    setSelectedC64Bank(bank)
     // Selecting another available level changes the board, not the bank score.
-    const score = getBankScore(saveRef.current, bank)
-    const lockedSave = lockBankPlayer({ ...saveRef.current, selectedBank: bank }, bank)
+    const score = getBankScore(bankSave, bank)
+    const lockedSave = lockBankPlayer(bankSave, bank)
     const nextSave = checkpointBankProgress(lockedSave, bank, localLevel, score)
     saveRef.current = nextSave
     persist(nextSave)

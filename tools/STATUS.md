@@ -4791,3 +4791,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i213 (2026-12-08): Corrected the 50i212 badge color per user clarification: actual completed levels remain marked with green checks as before; the blue badge change was reverted.
 
 50i214 (2026-12-08): On explicit follow-up, hide all green level-row checks once the bank is fully complete. For an incomplete bank, only individually completed levels retain their existing green check. Added regression coverage for both states.
+
+50i215 (2026-12-08): A completed bank is a finished run, not a permanent completed state. Starting that bank again now begins a fresh zero-score run with per-run clear markers reset, while preserving unlocked levels and appending future leaderboard entries. Levels completed during the new run get green checks again; a regression covers reset, scoring eligibility, checkmarks, and leaderboard preservation.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, markBankLevelCleared, isBankLevelCompleted, shouldScoreBankLevel, isBankComplete, shouldShowLevelCompletionCheck, maxPlayableBankLevel, nextIncompleteBankLevel, getBankScore, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, markBankLevelCleared, isBankLevelCompleted, shouldScoreBankLevel, isBankComplete, shouldShowLevelCompletionCheck, maxPlayableBankLevel, nextIncompleteBankLevel, getBankScore, resetBankProgress, resetBankLevels, unlockBankLevels, startBankReplay, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -109,6 +109,20 @@ assert.equal(Array.from({ length: 9 }, (_, index) => index + 1).every((level) =>
 assert.equal(nextIncompleteBankLevel(save, 'C'), null)
 completeBankProgress(save, 'C')
 assert.equal(isBankComplete(save, 'C'), true, 'bank completion remains visible after the result screen')
+submitBankScore(save, 'C', 1800, 27, 'MIRA')
+const priorCRows = structuredClone(save.scoresByBank.C)
+startBankReplay(save, 'C')
+assert.equal(isBankComplete(save, 'C'), false, 'starting a replay begins a new incomplete run')
+assert.deepEqual(save.bankProgress.C.completedLevels, [], 'a replay tracks only levels cleared in that replay')
+assert.equal(save.bankProgress.C.score, 0, 'a replay starts with zero carried score')
+assert.equal(save.bankProgress.C.currentLevel, 1)
+assert.equal(save.bankUnlocked.C, true, 'replay keeps every level available')
+assert.equal(shouldScoreBankLevel(save, 'C', 7), true, 'previously cleared levels are scoreable in the fresh replay')
+assert.deepEqual(save.scoresByBank.C, priorCRows, 'starting a replay does not overwrite/add to the completed-run leaderboard row')
+assert.equal(shouldShowLevelCompletionCheck(save, 'C', 7), false, 'previous-run clears do not show in the fresh replay')
+recordBankProgress(save, 'C', 7, 250)
+assert.equal(shouldShowLevelCompletionCheck(save, 'C', 7), true, 'new replay clears get their green check')
+assert.equal(isBankComplete(save, 'C'), false, 'one replay clear does not immediately mark the bank complete')
 resetBankProgress(save, 'C')
 assert.equal(isBankComplete(save, 'C'), false, 'resetting bank progress clears its completion set')
 resetBankProgress(save, 'A')
