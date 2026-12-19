@@ -4782,4 +4782,4 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 
 50i208 (2026-12-08): CSS: `.menuSel .wlist` max-height set to 242px; removed `margin-top` from `.crtSettingsPanel`.
 
-50i209 (2026-12-08): Set first-run graphics to HD with CRT off. Selecting HD from C64 also disables CRT while preserving its other saved tuning values; App's initial render options match those defaults to avoid a first-frame CRT flash. Graphics-settings regressions cover defaults and the C64→HD switch.
+50i210 (2026-12-08): First-run graphics mode remains C64; only the initial CRT checkbox defaults to off. Switching between C64 and HD leaves the saved CRT checkbox and tuning values unchanged. The initial render options match the defaults to avoid a first-frame CRT flash; graphics-settings regressions cover both the initial state and mode switching.

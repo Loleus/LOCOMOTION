@@ -414,10 +414,10 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
         <div className="wgroup graphicsSettingsGroup">
           <div className="wgroupTitle">{tx("GRAFIKA")}</div>
           <div className="wgrid2">
-            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch(save.settings.graphicsMode, 'c64'))}>
+            <button className={`wbtn ${save.settings.graphicsMode === 'c64' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch('c64'))}>
               {tx('C64 AUTHENTIC')}
             </button>
-            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch(save.settings.graphicsMode, 'hd'))}>
+            <button className={`wbtn ${save.settings.graphicsMode === 'hd' ? 'on-green' : 'muted'}`} onClick={() => setSettings(resolveGraphicsModePatch('hd'))}>
               {tx('ROBOT')} {tx('HD')}
             </button>
           </div>
