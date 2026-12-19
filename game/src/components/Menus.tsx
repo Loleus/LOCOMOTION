@@ -8,7 +8,7 @@ import { C64OriginalMenu } from './menu/C64OriginalMenu'
 import { Engine, type EngineEvents } from '../game/engine'
 import { gfxUrl } from '../game/render'
 import { gameStartLevel, levelMeta, CELL, registerCustomLevel, buildGraph, type LevelGraph } from '../game/level'
-import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, isBankComplete, maxPlayableBankLevel, type SaveData, type Settings, type CustomBoard } from '../game/storage'
+import { CRT_MODE_DEFAULTS, DEFAULT_CUSTOM_PARAMS, normalizePlayerName, maxPlayableBankLevel, type SaveData, type Settings, type CustomBoard } from '../game/storage'
 import { C64_CRT_PALETTE_LABELS, isC64PaletteModeActive, type C64CrtPalette } from '../game/render/crtPalette'
 import { customRaw, connsFromEdges, edgesFromConns, validateDraft, EDITOR_W, EDITOR_H, EDITOR_PIECES, PIECE_ERASE, EDITOR_MAX_STATIONS, iconEdges } from '../game/customBoard'
 
@@ -98,7 +98,6 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
   const bankLevelStart = isGameBank ? gameStartLevel(bankIndex) : 0
   const selectedGlobalLevel = isGameBank ? bankLevelStart + levelSel - 1 : 0
   const currentBankProgress = bankProgress[selectedC64Bank] ?? { furthestLevel: 0, currentLevel: 1, score: 0 }
-  const bankCompleted = isGameBank && isBankComplete(save, selectedC64Bank)
   const maxSelectableLevel = isGameBank ? maxPlayableBankLevel(save, selectedC64Bank) : 0
   const selectedEditorBank = selectedC64Bank >= 'M' && selectedC64Bank <= 'X' ? selectedC64Bank : 'M'
   const formatLevelOption = (localLevel: number) => {
@@ -326,14 +325,15 @@ export function Menus({ screen, setScreen, save, settingsScoredRun, settingsPrev
                   const locked = local > maxSelectableLevel
                   const selected = local === levelSel
                   const levelCompleted = (currentBankProgress.completedLevels ?? []).includes(local)
-                  const showCheck = bankCompleted || levelCompleted
-                  const checkColor = bankCompleted ? 'green' : 'blue'
+                  // Show only per-level clears. A completed bank must not paint
+                  // every row green; the individual marks identify actual clears on replay.
+                  const showCheck = levelCompleted
                   return <button key={local} ref={selected ? selectedLevelOptionRef : undefined} type="button" role="option"
                     aria-selected={selected} disabled={locked}
                     className={`wopt ${selected ? 'sel' : ''} ${locked ? 'lock' : ''}`}
                     onClick={() => { setLevelSel(local); setLevelDropOpen(false) }}>
                     <span>{formatLevelOption(local)}</span>
-                    <span className={`levelBadge ${showCheck ? checkColor : ''}`} aria-label={showCheck ? 'Ukończony poziom' : locked ? 'Zablokowany poziom' : undefined}>
+                    <span className={`levelBadge ${showCheck ? 'blue' : ''}`} aria-label={showCheck ? 'Ukończony poziom' : locked ? 'Zablokowany poziom' : undefined}>
                       {showCheck ? '✓' : locked ? '🔒' : ''}
                     </span>
                   </button>
