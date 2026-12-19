@@ -401,6 +401,11 @@ export function isBankComplete(data: SaveData, bank: string): boolean {
   return /^[A-L]$/.test(bank) && (data.bankProgress[bank]?.completedLevels ?? []).length === 9
 }
 
+/** Hide row checks once the entire bank is complete; keep individual green checks beforehand. */
+export function shouldShowLevelCompletionCheck(data: SaveData, bank: string, localLevel: number): boolean {
+  return !isBankComplete(data, bank) && isBankLevelCompleted(data, bank, localLevel)
+}
+
 export function maxPlayableBankLevel(data: SaveData, bank: string): number {
   if (!/^[A-L]$/.test(bank)) return 0
   return data.bankUnlocked[bank]

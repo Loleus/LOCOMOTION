@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, markBankLevelCleared, isBankLevelCompleted, shouldScoreBankLevel, isBankComplete, maxPlayableBankLevel, nextIncompleteBankLevel, getBankScore, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
+import { loadSave, submitScore, submitBankScore, submitOwnBankScore, recordBankProgress, markBankLevelCleared, isBankLevelCompleted, shouldScoreBankLevel, isBankComplete, shouldShowLevelCompletionCheck, maxPlayableBankLevel, nextIncompleteBankLevel, getBankScore, resetBankProgress, resetBankLevels, unlockBankLevels, addPlayer, selectPlayer, checkpointBankProgress, lockBankPlayer, unlockBankPlayer, completeBankProgress } from '../src/game/storage'
 
 const store = new Map<string, string>()
 globalThis.localStorage = {
@@ -83,6 +83,8 @@ assert.equal(shouldScoreBankLevel(save, 'A', 1), false, 'a completed level can b
 assert.equal(shouldScoreBankLevel(save, 'A', 2), true, 'the next uncleared level remains scoreable')
 assert.equal(isBankLevelCompleted(save, 'A', 1), true)
 assert.equal(isBankComplete(save, 'A'), false)
+assert.equal(shouldShowLevelCompletionCheck(save, 'A', 1), true, 'in an incomplete bank, a cleared level keeps its green check')
+assert.equal(shouldShowLevelCompletionCheck(save, 'A', 2), false, 'uncleared levels have no completion check')
 assert.equal(save.bankUnlocked.A, undefined, 'one cleared level does not unlock level selection')
 recordBankProgress(save, 'A', 9, 900)
 assert.equal(save.bankUnlocked.A, true, 'clearing the ninth level unlocks the bank levels')
@@ -102,6 +104,8 @@ assert.equal(isBankComplete(save, 'C'), false, 'clearing an unlocked stage out o
 assert.equal(nextIncompleteBankLevel(save, 'C'), 1)
 for (let level = 1; level <= 9; level++) recordBankProgress(save, 'C', level, level * 100)
 assert.equal(isBankComplete(save, 'C'), true, 'the bank completes only after all nine distinct levels are cleared')
+assert.equal(Array.from({ length: 9 }, (_, index) => index + 1).every((level) =>
+  !shouldShowLevelCompletionCheck(save, 'C', level)), true, 'hide all level-list checks after the whole bank is complete')
 assert.equal(nextIncompleteBankLevel(save, 'C'), null)
 completeBankProgress(save, 'C')
 assert.equal(isBankComplete(save, 'C'), true, 'bank completion remains visible after the result screen')

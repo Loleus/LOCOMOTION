@@ -4788,4 +4788,6 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 
 50i212 (2026-12-08): Removed bank-completion-wide green checkmarks from every level row. The list now displays only per-level completion marks, so only actually cleared levels are marked.
 
-50i213 (2026-12-08): Corrected the 50i212 badge color per user clarification: actual completed levels remain marked with green checks as before; the blue badge change was reverted. The list is driven only by individual level completion, not by the bank-wide completion flag.
+50i213 (2026-12-08): Corrected the 50i212 badge color per user clarification: actual completed levels remain marked with green checks as before; the blue badge change was reverted.
+
+50i214 (2026-12-08): On explicit follow-up, hide all green level-row checks once the bank is fully complete. For an incomplete bank, only individually completed levels retain their existing green check. Added regression coverage for both states.
