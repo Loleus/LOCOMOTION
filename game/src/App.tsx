@@ -155,7 +155,7 @@ export default function App() {
   const fpsRefEl = useRef<HTMLSpanElement | null>(null)
   const hudOrders = useRef(1)
   const phaseRef = useRef<Phase>('ready') // the rAF closure must not depend on state
-  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, graphicsMode: 'c64' as 'hd' | 'c64', crt: { enabled: false, effectsEnabled: false, antialiasing: false, rasterWidth: 1.4, intensity: 0.75, colorMode: 'color' as const, palette: 'current' as const } })
+  const optsRef = useRef({ scale: 1, cursor: null as { x: number; y: number } | null, hoverJunction: -1 as number | undefined, graphicsMode: 'c64' as 'hd' | 'c64', crt: { enabled: true, effectsEnabled: true, antialiasing: false, rasterWidth: 1.4, intensity: 0.75, colorMode: 'color' as const, palette: 'current' as const } })
   const [speedMultiplier, setSpeedMultiplier] = useState<number>(1)
   const turboPointerRef = useRef<number | null>(null)
   const turboMouseRef = useRef(false)
@@ -919,9 +919,17 @@ export default function App() {
   }, [drawC64PointerOverlay])
 
   const setSettings = useCallback((s: Partial<Settings>) => {
+    // Keep CRT choices independent per graphics mode; changing a mode selects
+    // that mode's saved checkbox without overwriting the other mode's choice.
+    const settingsPatch: Partial<Settings> = { ...s }
+    if (s.crtEnabled !== undefined) {
+      const targetMode = s.graphicsMode ?? saveRef.current.settings.graphicsMode
+      if (targetMode === 'c64') settingsPatch.crtEnabledC64 = s.crtEnabled
+      else settingsPatch.crtEnabledHd = s.crtEnabled
+    }
     // Music and FX are independent channels. The shared resolver handles the
     // master-output reset and the C64-switch rule without coupling MUSIC to FX.
-    const patch = resolveAudioSettingsPatch(s)
+    const patch = resolveAudioSettingsPatch(settingsPatch)
 
     // Commit the controlled checkbox/settings state before calling WebAudio.
     // A browser audio error must not leave the C64 SOUND checkbox stuck ON

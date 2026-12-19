@@ -13,7 +13,11 @@ export interface Settings {
   trainerNoCollisions: boolean // TRAINER: trains cannot crash
   graphicsMode: 'hd' | 'c64'
   smoothC64Mouse: boolean
+  /** Active CRT checkbox state for the selected graphics mode. */
   crtEnabled: boolean
+  /** Persist independent CRT choices for C64 and HD modes. */
+  crtEnabledC64: boolean
+  crtEnabledHd: boolean
   crtAntialiasing: boolean
   crtRasterWidth: number
   crtIntensity: number
@@ -119,7 +123,7 @@ const DEFAULTS: SaveData = {
   playerName: 'PLAYER',
   players: [{ name: 'PLAYER', bankProgress: {}, bankUnlocked: {} }],
   activeBankLock: null,
-  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', smoothC64Mouse: true, crtEnabled: false, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75, crtColorMode: 'color', crtPalette: 'current' },
+  settings: { language: 'pl', musicOn: false, sfxOn: false, audioOn: false, c64SoundOn: true, sidProfile: '6581-r2', showFps: false, showDpad: false, trainerTime: false, trainerNoCollisions: false, graphicsMode: 'c64', smoothC64Mouse: true, crtEnabled: true, crtEnabledC64: true, crtEnabledHd: false, crtAntialiasing: false, crtRasterWidth: 1.4, crtIntensity: 0.75, crtColorMode: 'color', crtPalette: 'current' },
   maxLevel: 1,
   progress: { level: 1, score: 0 },
   levelBest: {},
@@ -184,6 +188,15 @@ export function loadSave(): SaveData {
     const migrateCrtPreset = crtDefaultsVersion < 1
     const migrateCrtMaxRasterWidth = crtDefaultsVersion < 2 && src.settings?.crtRasterWidth === 2.5
     const crtPreset = CRT_MODE_DEFAULTS[crtColorMode]
+    const graphicsMode = src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64'
+    const legacyCrtEnabled = src.settings?.crtEnabled === true
+    // Older saves had one shared checkbox. Keep a legacy explicit ON choice in
+    // HD, while old OFF/missing values migrate to the requested C64-on / HD-off
+    // defaults. Newer saves retain each mode's independent preference.
+    const crtEnabledC64 = typeof src.settings?.crtEnabledC64 === 'boolean'
+      ? src.settings.crtEnabledC64 : true
+    const crtEnabledHd = typeof src.settings?.crtEnabledHd === 'boolean'
+      ? src.settings.crtEnabledHd : legacyCrtEnabled
     return {
       cursorDefaultsVersion: 1,
       crtPresetDefaultsVersion: 2,
@@ -193,14 +206,16 @@ export function loadSave(): SaveData {
         ...DEFAULTS.settings,
         ...storedSettings,
         language: src.settings?.language === 'en' ? 'en' : 'pl',
-        graphicsMode: src.settings?.graphicsMode === 'hd' ? 'hd' : 'c64',
+        graphicsMode,
         smoothC64Mouse: (src.cursorDefaultsVersion ?? 0) >= 1
           ? src.settings?.smoothC64Mouse !== false
           : true,
         crtColorMode,
         crtPalette: src.settings?.crtPalette === 'pepto' || src.settings?.crtPalette === 'colodore' || src.settings?.crtPalette === 'vice'
           ? src.settings.crtPalette : 'current',
-        crtEnabled: src.settings?.crtEnabled !== false,
+        crtEnabledC64,
+        crtEnabledHd,
+        crtEnabled: graphicsMode === 'c64' ? crtEnabledC64 : crtEnabledHd,
         crtAntialiasing: migrateCrtPreset ? crtPreset.crtAntialiasing : src.settings?.crtAntialiasing === true,
         crtRasterWidth: migrateCrtPreset || migrateCrtMaxRasterWidth
           ? crtPreset.crtRasterWidth

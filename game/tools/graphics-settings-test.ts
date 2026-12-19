@@ -20,17 +20,20 @@ if (C64_CRT_PALETTE_LABELS.vice !== 'ORG C64' || C64_CRT_PALETTE_LABELS.current 
 }
 
 const defaults = loadSave()
-for (const crtEnabled of [true, false]) {
-  const hdPrefs = { ...defaults.settings, graphicsMode: 'hd' as const, crtEnabled, crtAntialiasing: true, crtRasterWidth: 2.2, crtIntensity: 0.35 }
-  const c64Prefs = { ...hdPrefs, ...resolveGraphicsModePatch('c64') }
-  const returnedToHd = { ...c64Prefs, ...resolveGraphicsModePatch('hd') }
-  if (c64Prefs.crtEnabled !== crtEnabled || returnedToHd.crtEnabled !== crtEnabled ||
-      returnedToHd.crtAntialiasing !== hdPrefs.crtAntialiasing || returnedToHd.crtRasterWidth !== hdPrefs.crtRasterWidth ||
-      returnedToHd.crtIntensity !== hdPrefs.crtIntensity) {
-    throw new Error(`Switching HD → C64 → HD must preserve CRT preferences: ${JSON.stringify(returnedToHd)}`)
-  }
+const startC64 = { ...defaults.settings }
+const startHd = { ...startC64, ...resolveGraphicsModePatch('hd', startC64) }
+const returnC64 = { ...startHd, ...resolveGraphicsModePatch('c64', startHd) }
+const hdWithCustomChoice = { ...returnC64, crtEnabledHd: true, ...resolveGraphicsModePatch('hd', { ...returnC64, crtEnabledHd: true }) }
+const c64AfterCustomHd = { ...hdWithCustomChoice, ...resolveGraphicsModePatch('c64', hdWithCustomChoice) }
+const returnedToCustomHd = { ...c64AfterCustomHd, ...resolveGraphicsModePatch('hd', c64AfterCustomHd) }
+if (!startC64.crtEnabled || startC64.crtEnabledC64 !== true || startC64.crtEnabledHd !== false ||
+    startHd.crtEnabled || !returnC64.crtEnabled || !hdWithCustomChoice.crtEnabled ||
+    !c64AfterCustomHd.crtEnabled || !returnedToCustomHd.crtEnabled ||
+    returnedToCustomHd.crtAntialiasing !== startC64.crtAntialiasing || returnedToCustomHd.crtRasterWidth !== startC64.crtRasterWidth ||
+    returnedToCustomHd.crtIntensity !== startC64.crtIntensity) {
+  throw new Error(`C64 and HD must keep independent CRT defaults and saved preferences: ${JSON.stringify(returnedToCustomHd)}`)
 }
-if (defaults.settings.graphicsMode !== 'c64' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
+if (defaults.settings.graphicsMode !== 'c64' || !defaults.settings.smoothC64Mouse || defaults.settings.crtColorMode !== 'color' || !defaults.settings.crtEnabled || defaults.settings.crtAntialiasing ||
     defaults.settings.crtRasterWidth !== 1.4 || defaults.settings.crtIntensity !== 0.75 || defaults.settings.crtPalette !== 'current' ||
     defaults.settings.audioOn || !defaults.settings.c64SoundOn || defaults.settings.sidProfile !== '6581-r2' ||
     JSON.stringify(CRT_MODE_DEFAULTS) !== JSON.stringify({
@@ -75,7 +78,7 @@ store.set('locobots-save-v2', JSON.stringify({
   },
 }))
 const saved = loadSave().settings
-if (saved.graphicsMode !== 'hd' || !saved.smoothC64Mouse || saved.crtEnabled ||
+if (saved.graphicsMode !== 'hd' || !saved.smoothC64Mouse || saved.crtEnabled || !saved.crtEnabledC64 || saved.crtEnabledHd ||
     !saved.crtAntialiasing || saved.crtRasterWidth !== 2.2 || saved.crtIntensity !== 0.35 ||
     saved.crtColorMode !== 'mono' || saved.crtPalette !== 'pepto' || !saved.musicOn || !saved.sfxOn || !saved.audioOn || !saved.c64SoundOn ||
     saved.sidProfile !== '8580' || 'graphicsPalette' in saved) {

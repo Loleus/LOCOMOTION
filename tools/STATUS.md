@@ -4783,3 +4783,5 @@ Korekta po uwadze użytkownika: wcześniejsze 8 pikseli B/C nie było diagnozą 
 50i208 (2026-12-08): CSS: `.menuSel .wlist` max-height set to 242px; removed `margin-top` from `.crtSettingsPanel`.
 
 50i210 (2026-12-08): First-run graphics mode remains C64; only the initial CRT checkbox defaults to off. Switching between C64 and HD leaves the saved CRT checkbox and tuning values unchanged. The initial render options match the defaults to avoid a first-frame CRT flash; graphics-settings regressions cover both the initial state and mode switching.
+
+50i211 (2026-12-08): Corrected the mode-specific CRT defaults per user clarification: C64 starts with CRT enabled; HD starts with CRT disabled. Each mode keeps its own saved CRT checkbox preference, so returning to a mode restores its choice. Existing legacy saves with the old shared OFF default migrate to C64 ON / HD OFF; palette, raster-width, intensity, and antialiasing values remain preserved.
