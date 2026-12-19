@@ -5,7 +5,7 @@
   --panel: #d6d3c1;
   --panel2: #e79041;
   --ink: #6d1703;
-  --dim: #504c4e;
+  --dim: #4f5e5d;
   --accent: #c65a11;
   --good: #c65a11;
   --bad: #6d1703;
@@ -382,7 +382,7 @@ button:disabled {
 background: var(--panel);
   border: 5px solid #c65a11;
   border-radius: 12px;
-  padding: 18px 22px;
+  padding: 16px 22px 10px;
   max-width: 440px;
   width: min(92vw, 440px);
   max-height: 86vh;
@@ -393,7 +393,7 @@ background: var(--panel);
 .panelbox h1 {
   color: var(--accent);
   letter-spacing: 6px;
-  margin: 0 0 6px;
+  margin: 0 0 15px;
   font-size: 25px;
   text-shadow: 0 0 2px #00000080;
   border: 3px solid var(--good);

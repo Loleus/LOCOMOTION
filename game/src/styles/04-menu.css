@@ -58,14 +58,14 @@
   z-index: 1;
   width: 100%;
   max-width: 520px;
-  border: 5px solid #c65a11;
-  background: #817d7e;
-  border-radius: 14px;
+  border: 5px solid var(--accent);
+  background: #484c49;
+  border-radius: 23px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: 0 14px 40px rgba(41, 8, 1, 0.6);
+  box-shadow: 0 0 15px 4px black;
 }
 
 /* PORTRAIT: the menu must FIT the viewport — shrink paddings, gaps and the
